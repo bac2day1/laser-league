@@ -51,7 +51,8 @@ const S = {
   name: typeof saved.name === 'string' ? saved.name : 'Player',
   cfg: { mapId: mapById(cfg0.mapId).id, size: int(cfg0.size, 1, 4, 4), tier: int(cfg0.tier, 0, 3, 2), winRounds: [1, 3, 5].includes(cfg0.winRounds) ? cfg0.winRounds : 3, mode: modeByKey(cfg0.mode).key },
   loadout: loadoutFromSaved(lo0),
-  theme: saved.theme === 'dark' ? 'dark' : 'light',
+  theme: saved.themeV === 2 && saved.theme === 'dark' ? 'dark' : 'light', // the daylight look is the default; only a dark choice made since the redesign is kept
+  themeV: 2,
   sfx: num(saved.sfx, 0.8), music: num(saved.music, 0.5),
   quality: ['auto', 'high', 'medium', 'low'].includes(saved.quality) ? saved.quality : 'auto',
   stats: saved.stats !== false,
@@ -952,11 +953,9 @@ function showSettings(from) {
   const row = (label, keys) => { const r = el('div', 'krow'); r.append(tx('span', '', label)); const k = el('span', 'keys'); k.innerHTML = keys.map((x) => `<kbd>${x}</kbd>`).join(''); r.append(k); return r; };
   const controls = card('Controls', row('Move', ['W A S D', 'Arrows', 'Left stick']), row('Aim (disc)', ['Mouse', 'Right stick']), row('Throw (disc)', ['Left Mouse', 'K', 'RT']), row('Stun (disc)', ['Right Mouse', 'L', 'LT']), row('Dash / Jet', ['Space', 'Gamepad A']), row('Special', ['E', 'Shift', 'Gamepad X']), row('Menu', ['Esc']), toggle('Controller rumble', S.rumble, (v) => { S.rumble = v; haptics.enabled = v; persist(); if (v) haptics.play('catch'); }, 'rumble'));
   const note2 = tx('p', 'fnote', 'Disc: tap throw for a soft pass, hold for a hard shot. Spread out: long passes give a speed boost, and only one defender per team may stand in the goal crease at full speed. Ghost, Snipe and Thief hold Space to jet.'); controls.appendChild(note2);
-    const credits = card('Credits', tx('p', 'muted', 'Crowd recordings: Gregor Quendel (gregorquendel.com), CC BY 4.0. Sound effects: Kenney and OpenGameArt contributors (CC0). Robot model: Quaternius (CC0). Full list in assets/audio/CREDITS.txt.'));
+    const credits = card('Credits', tx('p', 'muted', 'Crowd recordings: Gregor Quendel (gregorquendel.com), CC BY 4.0. Sound effects: Kenney and OpenGameArt contributors (CC0). Characters, props and animations: KayKit by Kay Lousberg (CC0). Fredoka font: Milena Brandao (OFL). Full list in assets/audio/CREDITS.txt.'));
 
-  const left = el('div', 'setcol'), right = el('div', 'setcol');
-  left.append(appearance, audioCard); right.append(gfx, controls, credits);
-  grid.append(left, right);
+  grid.append(appearance, audioCard, credits, gfx, controls); // CSS columns balance the cards, so no column is left short
   p.appendChild(grid);
   root.appendChild(p);
   setMenu(root, 'settings', from === 'pause' ? 'pause' : 'panel');
