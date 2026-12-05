@@ -1,0 +1,20 @@
+{
+  "name": "laser-league",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Neon arena laser dodging game: up to 4v4, bots, localhost authoritative server.",
+  "scripts": {
+    "build": "node tools/build.mjs",
+    "start": "node tools/build.mjs && node server/server.js",
+    "dev": "node tools/build.mjs --watch",
+    "test": "node tests/sim.test.mjs"
+  },
+  "dependencies": {
+    "three": "^0.187.0",
+    "ws": "^8.18.0"
+  },
+  "devDependencies": {
+    "esbuild": "^0.24.0"
+  }
+}

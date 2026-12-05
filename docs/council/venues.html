@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Venue test</title>
+<style>
+:root{--bg:#f4f6f9;--fg:#0f1620;--card:#fff;--line:#dbe1e9;--acc:#1f5bff}
+@media(prefers-color-scheme:dark){:root{--bg:#0c1118;--fg:#e8edf4;--card:#141b25;--line:#263140;--acc:#6aa0ff}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font:14px/1.35 "Segoe UI",system-ui,sans-serif;overflow-x:hidden}
+main{padding:12px}
+.bar{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px}
+button{font:inherit;border:1px solid var(--line);background:var(--card);color:var(--fg);padding:7px 11px;border-radius:8px;cursor:pointer}
+button[aria-pressed=true]{background:var(--acc);color:#fff;border-color:var(--acc)}
+.stage{border:1px solid var(--line);border-radius:10px;overflow:hidden;background:#000}
+canvas{display:block;width:100%}
+.meta{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-top:6px;opacity:.8}
+</style></head><body><main>
+<div class="bar" id="bar"></div>
+<div class="stage"><canvas id="c"></canvas></div>
+<div class="meta"><span id="dn"></span><span id="fps"></span></div>
+</main><script src="venues.js?v=3"></script></body></html>

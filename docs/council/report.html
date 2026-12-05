@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="en" data-theme="light"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Laser League: Council Report, Loop 1b</title>
+<style>
+:root{--bg:#f4f6f9;--fg:#0f1620;--mut:#5b6677;--card:#fff;--line:#dbe1e9;--acc:#1f5bff;--good:#0a8f4e;--bad:#c62828;--warn:#b86e00;--chip:#eef2f7}
+[data-theme=dark]{--bg:#0c1118;--fg:#e8edf4;--mut:#94a1b4;--card:#141b25;--line:#263140;--acc:#6aa0ff;--good:#41d38a;--bad:#ff6b6b;--warn:#ffb347;--chip:#1b2431}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--fg);font:14px/1.35 "Segoe UI",system-ui,sans-serif;overflow-x:hidden}
+main{width:100%;padding:14px clamp(10px,2vw,28px) 48px}
+header{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+h1{font-size:clamp(18px,2.4vw,24px);margin:0}
+h2{font-size:15px;letter-spacing:.04em;text-transform:uppercase;color:var(--mut);margin:22px 0 8px;display:flex;align-items:center;gap:10px}
+h2::after{content:"";flex:1;height:1px;background:var(--line)}
+.sub,.cap{color:var(--mut);font-size:12.5px}
+button.th,a.btn{border:1px solid var(--line);background:var(--card);color:var(--fg);padding:6px 12px;border-radius:8px;cursor:pointer;font:inherit;text-decoration:none}
+a.btn.pri{background:var(--acc);color:#fff;border-color:var(--acc)}
+/* fluid tile grids: tiles size to their content, minimums are small so columns are never wasted */
+.g{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(min(100%,var(--m,160px)),1fr))}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.v8{display:grid;gap:10px;grid-template-columns:repeat(2,1fr)}
+@media(min-width:640px){.v8{grid-template-columns:repeat(4,1fr)}}
+@media(min-width:1500px){.v8{grid-template-columns:repeat(8,1fr)}}
+.s10{display:grid;gap:10px;grid-template-columns:1fr}
+@media(min-width:560px){.s10{grid-template-columns:repeat(2,1fr)}}
+@media(min-width:1000px){.s10{grid-template-columns:repeat(5,1fr)}}
+.chip{font-size:12px;padding:2px 9px;border-radius:99px;background:var(--chip);border:1px solid var(--line)}
+.chip.k{border-color:var(--good);color:var(--good)}
+.stat b{display:block;font-size:clamp(18px,2.2vw,24px);line-height:1.1}.stat span{color:var(--mut);font-size:12px}
+.shot{position:relative;border-radius:8px;overflow:hidden;border:1px solid var(--line);background:#000;aspect-ratio:822/883}
+.shot img{width:100%;height:100%;object-fit:cover;display:block}
+.pin{position:absolute;transform:translate(-50%,-50%);width:22px;height:22px;border-radius:50%;background:#ff2d55;color:#fff;font-weight:700;font-size:12px;display:flex;align-items:center;justify-content:center;border:2px solid #fff;box-shadow:0 2px 6px #0008}
+.vn{position:relative;border-radius:8px;overflow:hidden;border:1px solid var(--line);background:#000;aspect-ratio:16/9;display:block}
+.vn img{width:100%;height:100%;object-fit:cover;display:block;transition:transform .25s}
+.vn:hover img{transform:scale(1.04)}
+.vn span{position:absolute;left:0;right:0;bottom:0;padding:16px 8px 6px;background:linear-gradient(transparent,#000c);color:#fff;font-size:12.5px;display:flex;justify-content:space-between;gap:6px;flex-wrap:wrap}
+.vn b{font-weight:600}.vn i{font-style:normal;opacity:.8;font-size:11.5px}
+.bars{display:grid;gap:5px}
+.br{display:grid;grid-template-columns:minmax(70px,max-content) 1fr auto;gap:8px;align-items:center;font-size:12.5px}
+.br div.t{height:12px;border-radius:6px;background:var(--chip);position:relative;overflow:hidden}
+.br div.t i{position:absolute;left:0;top:0;bottom:0;border-radius:6px}
+.mark{position:absolute;top:-2px;bottom:-2px;width:2px;background:var(--fg);opacity:.6}
+.tile{display:flex;flex-direction:column;gap:6px}
+.tile .top{display:flex;align-items:center;gap:8px}
+.tile .n{flex:none;width:26px;height:26px;border-radius:7px;background:var(--acc);color:#fff;font-weight:700;display:flex;align-items:center;justify-content:center;font-size:13px}
+.tile h3{margin:0;font-size:14px;line-height:1.2}
+.tile p{margin:0;font-size:12.5px;color:var(--mut)}
+.dots{display:flex;gap:4px;margin-left:auto;flex:none}
+.d{width:16px;height:16px;border-radius:50%;font-size:9px;font-weight:700;display:flex;align-items:center;justify-content:center;color:#fff}
+.d.k{background:var(--good)}.d.m{background:var(--warn)}.d.c{background:var(--bad)}
+details{font-size:12.5px;color:var(--mut)}summary{cursor:pointer;color:var(--acc)}
+details ul{margin:4px 0 0;padding-left:16px}
+.lane h3{margin:0 0 6px;font-size:13px}
+.lane .tile{padding:6px 8px;border:1px solid var(--line);border-radius:8px;margin-bottom:6px;font-size:12.5px;background:var(--bg)}
+.tiers{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,110px),1fr));gap:8px}
+.tr b{display:block;font-size:13px}.tr span{font-size:12px;color:var(--mut)}
+.tr i{display:block;height:6px;border-radius:3px;background:var(--acc);margin:4px 0}
+</style></head><body><main>
+<header>
+<div><h1>Laser League: Council Report, Loop 1b</h1><div class="sub">4 models, 2 rounds, cross-judged, checked against code + measured. Light/dark.</div></div>
+<div class="chips"><a class="btn pri" href="venues.html">Open live venue test</a><button class="th" id="th">Light / Dark</button></div>
+</header>
+
+<h2>Locked from your answers</h2>
+<div class="g" style="--m:200px">
+<div class="card"><b>Every map = its own world</b><div class="cap">shape, floor material, palette, lights, props. Not just colour.</div></div>
+<div class="card"><b>Fun beats everything</b><div class="cap">radical changes are on the table.</div></div>
+<div class="card"><b>Disc Arena = flagship</b><div class="cap">plus many more modes over a few days.</div></div>
+<div class="card"><b>Visuals first, words last</b><div class="cap">this page is the new format.</div></div>
+</div>
+
+<h2>Venues: 8 playable worlds (live 3D, same gameplay layout)</h2>
+<div class="v8" id="venues"></div>
+<div class="cap" style="margin-top:6px">Each changes pitch outline (rect, stadium, hex, octagon), floor material, team palette, light mood, and props. Test models, not final art: real models and materials come next.</div>
+
+<h2>Seen in the live game (real captures)</h2>
+<div class="g" style="--m:150px">
+<div><div class="shot"><img src="img/laser.png" alt=""><span class="pin" style="left:50%;top:80%">1</span><span class="pin" style="left:44%;top:43%">2</span><span class="pin" style="left:90%;top:20%">3</span></div><div class="cap"><b>Laser:</b> 1 void + crowd = over half the screen. 2 tiny players, labels collide. 3 text feed over action.</div></div>
+<div><div class="shot"><img src="img/disc.png" alt=""><span class="pin" style="left:73%;top:70%">1</span><span class="pin" style="left:50%;top:22%">2</span><span class="pin" style="left:44%;top:55%">3</span></div><div class="cap"><b>Disc:</b> 1 unexplained pink wedge. 2 disc is not the brightest thing. 3 teal haze flattens depth. Goal clarity is great.</div></div>
+<div><div class="shot"><img src="img/menu.png" alt=""></div><div class="cap"><b>Menu:</b> competent, generic glass cards. Nothing says "this game".</div></div>
+</div>
+
+<h2>Measured</h2>
+<div class="g" style="--m:120px">
+<div class="card stat"><b>0.3 ms</b><span>sim/tick laser (Disc 1.4). Budget 16.7.</span></div>
+<div class="card stat"><b>15 KB/s</b><span>per player (255 B x 60/s)</span></div>
+<div class="card stat"><b class="bad">68 ms</b><span>worst frame, this iGPU (median 14.8)</span></div>
+<div class="card stat"><b>41.7 MB</b><span>assets, 11.6 MB WAV, no compression</span></div>
+<div class="card stat"><b class="bad">1 core</b><span>host CPU pinned during matches</span></div>
+</div>
+<div class="g" style="--m:280px;margin-top:10px">
+<div class="card"><b>Frame time, ms (line = 16.7 budget)</b>
+<div class="bars" id="b-frame"></div></div>
+<div class="card"><b>Host loop: lateness p99, ms (lower = better)</b>
+<div class="bars" id="b-loop"></div><div class="cap">Every sleep-based loop fails on Windows (15 ms timer). Only the spin is precise, but it costs a core. Fix is a test, see roadmap.</div></div>
+</div>
+
+<h2>Roadmap: a few days, in lanes</h2>
+<div class="g" style="--m:210px" id="lanes"></div>
+
+<h2>Council-judged priorities <span class="chips" style="margin-left:6px"><span class="chip"><span class="d k" style="display:inline-flex;vertical-align:middle">K</span> keep</span><span class="chip"><span class="d m" style="display:inline-flex;vertical-align:middle">C</span> change</span><span class="chip"><span class="d c" style="display:inline-flex;vertical-align:middle">X</span> cut</span><span class="chip">dots = Opus, Astra, Neon, Sonnet</span></span></h2>
+<div class="s10" id="sprint"></div>
+
+<h2>Bots: five human-like tiers (hypotheses; validate against friends' sessions)</h2>
+<div class="card"><div class="tiers" id="tiers"></div>
+<div class="cap" style="margin-top:8px">Humanised via lognormal reaction time, a steady aim bias per engagement, pressure error, tilt, fatigue. Validate: reaction histograms vs recorded friends; blind clip test under 60%.</div></div>
+
+<h2>What survived / what I fixed</h2>
+<div class="g" style="--m:230px">
+<div class="card"><b>New ideas kept</b><ul style="margin:6px 0 0;padding-left:16px"><li>Play of the round (snapshot clip)</li><li>Last-hit spotlight on goals</li><li>Match state projected on the court</li><li>First-launch auto-calibration</li><li>TV director cam + QR join</li><li>Bench relay for 10 friends</li></ul></div>
+<div class="card"><b>Corrections I made</b><ul style="margin:6px 0 0;padding-left:16px"><li>Camera shake is not doubled (separate modes)</li><li>Snapshots are 60/s, not 30</li><li>Keep the 1.2x saturation (offsets tone-map)</li><li>Limiter already exists</li><li>Sleep+spin fails on Windows</li><li>Art test lighting made fair</li></ul></div>
+<div class="card"><b>Cut or later</b><ul style="margin:6px 0 0;padding-left:16px"><li>WebGPU, rollback, delta snapshots</li><li>HRTF audio, SSR, TAA</li><li>Ranked ladder, killcam</li><li>Public-internet security (needed before any public link)</li></ul></div>
+</div>
+<div class="cap" style="margin-top:14px">Files: report.html, venues.html (live), img/. Next up for your go: build the Day 1 lane in the game, behind switches, with before/after captures.</div>
+</main>
+<script>
+const $=s=>document.querySelector(s),h=(t,a,c)=>{const e=document.createElement(t);Object.assign(e,a||{});(c||[]).forEach(x=>e.append(x));return e};
+const VEN=[['neon','Neon Core','rect / tech panels'],['velo','Velodrome','stadium / concrete'],['day','Daylight Studio','rect / light panels'],['wood','Hardwood Court','rect / planks'],['ice','Frozen Rink','stadium / ice'],['turf','Turf Pitch','rect / mown grass'],['hex','Hex Foundry','hexagon / hex tiles'],['ruins','Desert Ruins','octagon / sandstone']];
+VEN.forEach(([k,n,s])=>$('#venues').append(h('a',{className:'vn',href:'venues.html?v='+k,innerHTML:`<img src="img/v_${k}.png" alt=""><span><b>${n}</b><i>${s}</i></span>`})));
+const bar=(id,rows,max,mark)=>rows.forEach(([n,v,c,t])=>$(id).append(h('div',{className:'br',innerHTML:`<span>${n}</span><div class="t"><i style="width:${Math.min(100,v/max*100)}%;background:${c}"></i>${mark?`<u class="mark" style="left:${mark/max*100}%"></u>`:''}</div><b>${t||v}</b>`})));
+bar('#b-frame',[['median',14.8,'var(--good)'],['p95',31.7,'var(--warn)'],['worst',68.4,'var(--bad)']],70,16.7);
+bar('#b-loop',[['spin',0.08,'var(--good)','0.08 (100% CPU)'],['hybrid',12.75,'var(--bad)','12.8 (3% CPU)'],['atomics',14.16,'var(--bad)','14.2 (1% CPU)'],['timer',15.49,'var(--bad)','15.5 (1% CPU)']],16);
+const LANES=[['Day 1: foundations',['Smoothing by time, UI text from constants, git','Frame-budget readout (draw calls, p95, event spikes)','Spring camera + rumble + dash buffer','Venue system skeleton (shape + floor + palette + lights)']],
+['Day 2: look + readability',['3 venues in-game: Velodrome, Hardwood, Frozen Rink','Lethal vs safe beams by pattern; ground-arc name tags','Bots see on a delay (3 tiers)','Disc: clear disc, remove wedge, 3-pt line']],
+['Day 3: modes + house night',['Mode lab: council designs 6-8 new modes','Disc rule trial: 3v3, clock, halves, curve throw','QR join, TV director cam, bench relay','10-player soak test on your laptops']]];
+LANES.forEach(([t,items])=>$('#lanes').append(h('div',{className:'card lane',innerHTML:`<h3>${t}</h3>`+items.map(i=>`<div class="tile">${i}</div>`).join('')})));
+const SP=[
+['Fix-now bundle','Time-based smoothing, text from constants, git, dist cleanup','S','kkkk',['Blade 2 s vs 1.5 s; Surge 10 s vs 12 s','Smoothing is per frame (game.js:109)']],
+['Performance gate','Budget readout, auto-calibrate, no MSAA with post, drop backdrop blur','S-M','kmkm',['Keep mid-match fallback','Gate on event spikes, not average fps']],
+['Threat readability','Lethal beams by pattern; ground-arc tags; shapes for colour-blind','M','kkkk',['Greyscale test: lethal vs safe','Test at TV distance']],
+['Game feel','Spring camera, render-only hit-stop (max 45 ms), rumble, dash buffer','M','kmkk',['Hit-stop never in the sim','One event table: sound + rumble + visual']],
+['Venue system','Per-map shape, floor material, palette, lights, props (8 shown)','M-L','mmkc',['Theme = data, so more maps are cheap','Day theme needs a dark-core beam shader']],
+['Host + load diet','Opus audio, brotli, hashed cache; host loop tests','S-M','mmkk',['41.7 MB to far less','Soak test: host AND remote smooth']],
+['Bots v1','Delayed perception, 3 tiers, seeded randomness','M','kkmm',['Laser bots roll beams exactly (bots.js:4)','Disc bots have no reaction delay']],
+['Disc flagship','Clear disc, rule trial, 3-pt line, goal receipt, curve throw','M','kkkm',['Harness: no-shot possessions, comeback rate','8/10 viewers explain a 3-pointer']],
+['House night','QR join, TV director cam, bench relay, pad ID','M','kkkk',['Stopwatch: scan to lobby, 10 people','Per-pad colour pulse']],
+['Sound: finish','Measure loudness, duck crowd under threats, stingers on beat','S-M','mmkk',['Chain exists (audio.js:221-227)','Target about -16 LUFS']]];
+SP.forEach(([t,p,e,v,d],i)=>$('#sprint').append(h('div',{className:'card tile',innerHTML:`<div class="top"><span class="n">${i+1}</span><h3>${t}</h3></div><p>${p}</p><div class="chips" style="align-items:center"><span class="chip">${e}</span><span class="dots">${[...v].map(c=>`<span class="d ${c}">${c==='k'?'K':c==='m'?'C':'X'}</span>`).join('')}</span></div><details><summary>proof</summary><ul>${d.map(x=>`<li>${x}</li>`).join('')}</ul></details>`})));
+const TI=[['Rookie',430,'430 / 750 ms','9 deg, 20% misread'],['Club',340,'340 / 570','6 deg, 14%'],['Captain',275,'275 / 450','4 deg, 10%'],['Pro',225,'225 / 365','3 deg, 7%'],['Legend',195,'195 / 315','2 deg, 5%']];
+TI.forEach(([n,v,a,b])=>$('#tiers').append(h('div',{className:'tr',innerHTML:`<b>${n}</b><i style="width:${v/430*100}%"></i><span>${a}<br>${b}</span>`})));
+const r=document.documentElement,k='cr-theme';r.dataset.theme=localStorage.getItem(k)||'light';
+$('#th').onclick=()=>{r.dataset.theme=r.dataset.theme==='light'?'dark':'light';localStorage.setItem(k,r.dataset.theme)};
+</script></body></html>

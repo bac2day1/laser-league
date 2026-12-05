@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Laser League – Build Status</title>
+<style>
+:root{--bg:#f2f5fb;--card:#fff;--ink:#14203a;--mut:#5b6a8c;--line:#d8e0f0;--a:#0aa6c4;--b:#d12fc0;--ok:#16a34a;--warn:#d97706}
+body.dark{--bg:#070a14;--card:#10172b;--ink:#eaf2ff;--mut:#8fa0c4;--line:#243052;--a:#39e6ff;--b:#ff3df0;--ok:#4ade80;--warn:#fbbf24}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 "Segoe UI",system-ui,sans-serif}
+main{max-width:1000px;margin:0 auto;padding:28px 18px 60px}
+header{display:flex;justify-content:space-between;align-items:center;gap:12px}
+h1{margin:0;font-size:34px;letter-spacing:.1em;background:linear-gradient(90deg,var(--a),var(--b));-webkit-background-clip:text;background-clip:text;color:transparent}
+button{font:inherit;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:8px 14px;cursor:pointer}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:14px;margin-top:18px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px 18px}
+h2{margin:0 0 8px;font-size:12px;letter-spacing:.22em;color:var(--mut)}
+ul{margin:0;padding-left:18px}li{margin:4px 0}
+img{width:100%;border-radius:12px;border:1px solid var(--line);margin-top:18px}
+.pill{display:inline-block;padding:1px 9px;border-radius:99px;font-size:12px;font-weight:700;border:1px solid var(--line)}
+.ok{color:var(--ok)}.warn{color:var(--warn)}
+table{width:100%;border-collapse:collapse}td,th{text-align:left;padding:6px 8px;border-bottom:1px solid var(--line)}th{color:var(--mut);font-size:12px;letter-spacing:.15em}
+code{background:rgba(120,140,200,.15);padding:1px 6px;border-radius:6px}
+</style></head>
+<body class="dark"><main>
+<header><h1>LASER LEAGUE</h1><button id="t">Light / Dark</button></header>
+<p style="color:var(--mut);margin:4px 0 0">Version 2: rebuilt as a real 3D scene. Playable, not a mockup. Add <code>?r=2d</code> to the address for the old flat look.</p>
+<img src="arena3d.png" alt="Game screenshot">
+
+<div class="grid">
+<div class="card"><h2>V5: FROM THE ORIGINAL GAME + FEEDBACK</h2><ul>
+<li><b>Researched the original</b> (wiki, map list, map editor guide). It has wall wrapping, laser paths (figure-eights, loops, breathing), turrets, lasers that switch on later, timed lasers, and 16 power-ups</li>
+<li><b>Wall wrap</b>: leave one edge, arrive on the opposite one. New Wraparound arena, a Wraparound rule twist, and a Lockdown power-up that blocks the other team from wrapping. Glowing portal edges and a see-through ghost on both sides</li>
+<li><b>10 arenas</b>: added Wraparound, Ricochet (figure-eight beams) and Warzone (telegraphed turrets that join in over time). Gauntlet now escalates</li>
+<li><b>10 rule twists</b>: added Wraparound and Short Fuse (captured lasers burn out after 10 seconds)</li>
+<li><b>10 power-ups</b>: Shield, Haste, Switch, plus new Slowdown, Pause, Divide (gaps in beams), Stun, Lockdown, Reset, Grace. Bots go after them</li>
+<li><b>Banner</b> restored on all four sides, taller and readable, mounted on the wall</li>
+<li><b>Audience</b>: darker, moodier, rim-lit, phone lights, glow sticks, far rows fade out</li>
+<li><b>Crowd sound</b> rebuilt: hundreds of individual claps, shouts, groans and chants that swell and fade with the action. New Crowd volume slider</li>
+<li><b>Sound check</b>: a speaker chip shows whether sound is on, blocked or missing, and a Test sound button in Settings. Browsers allow no sound until your first click or key press</li>
+</ul></div>
+
+<div class="card"><h2>PERFORMANCE NOTE</h2><ul>
+<li>Your laptop has two graphics chips. Windows often runs browsers on the weak Intel one. To use the RTX: Windows Settings, System, Display, Graphics, add your browser (or VS Code), Options, High performance</li>
+<li>If it feels choppy, Settings, Graphics lets you pick Low. The game also lowers quality by itself on a slow machine</li>
+<li>I could not measure the real frame rate from my test browser (it was throttled), so treat any fps number I quoted as unconfirmed</li>
+</ul></div>
+
+<div class="card"><h2>V4: CLASSES, SKINS, MODES, MAPS</h2><ul>
+<li><b>7 classes</b> with abilities on <kbd>E</kbd> / Shift: Runner (fast dash), Smash (Bash), Ghost (Phase), Shock (Pulse stun), Snipe (Warp beacon), Thief (Hack a laser), Blade (Slash stun). Bots use them too</li>
+<li><b>8 skins</b> (cosmetic): Classic, Chrome, Carbon, Champion (crown), Arctic (antenna), Neon (halo), Ember (horns), Holo</li>
+<li><b>4 modes</b>: Classic, Chaos (a random twist every round), Elimination (no revives), Sudden Death</li>
+<li><b>8 rule twists</b> for Chaos: Surge, Reverse, Rush Hour, Blackout, Color Swap, Shield Rain, Meteor Shower</li>
+<li><b>7 arenas</b>: new Orbital (orbiting beams), Pulse Core (expanding laser ring with gaps), Gauntlet (lanes of sweeping walls)</li>
+<li><b>Venue</b>: banner bolted to a real parapet, truss and spotlights hanging from columns, a jumbotron showing the live score, stands with stairs and rails, beam crossing sparks, wall impacts, real 3D map thumbnails</li>
+<li><b>Sound</b>: rebuilt music (layered, intensity-driven), crowd (claps, chants, gasps, roars), a sound for every ability and twist, a siren during sudden death</li>
+<li><b>Menus</b>: Loadout screen (class + skin with live preview), 2-step match setup with real arena facts, ability orb in the HUD</li>
+</ul></div>
+
+<div class="card"><h2>V3: THIS ROUND OF CHANGES</h2><ul>
+<li><b>Game mode</b>: pop-up nodes (run over them to recolor lasers), teammate revives, faster lasers, and a 45 second sudden death where deadly walls close in. No more stalling</li>
+<li><b>Audience</b>: front rows are the same animated robots as the players (sit, thumbs-up, wave, dance, jump), back rows fade into darkness</li>
+<li><b>Beams</b> stop at the arena wall instead of clipping into the crowd</li>
+<li><b>Bots</b>: team coordination (who takes which node/revive/power-up), exact laser lookahead, no more standoffs</li>
+<li><b>Menus</b>: new title, match setup, lobby, pause, results, settings and how-to-play, in light and dark</li>
+<li><b>Research</b>: the original has 6 classes (Smash, Thief, Ghost, Shock, Snipe, Blade), 16 power-ups, 60+ characters and 250 customizations. Classes and skins are the next big build</li>
+</ul></div>
+
+<div class="card"><h2>NEW IN 3D (V2)</h2><ul>
+<li>Tilted broadcast camera with an intro swoop each round, slow-mo on kills, camera punch and shake</li>
+<li>Tiered stadium with ~2,500 3D fans who jump and throw their arms up by team, plus phone/camera flashes</li>
+<li>Glossy lit floor, volumetric spotlights, lasers that glow, reflect under the floor and light the arena</li>
+<li>Animated CC0 robots (run, dash-jump, death, victory dance), team-colored, with real shadows</li>
+<li>Sparks with real physics: gravity and floor bounce; shockwaves and flash lights on every kill</li>
+<li>Real-time bloom; auto quality drop if a PC is slow</li>
+</ul></div>
+
+<div class="card"><h2>HOW TO PLAY IT</h2><ul>
+<li>In <code>V:\repo\laser-league</code> run <code>npm start</code></li>
+<li>Open <code>http://localhost:8080</code></li>
+<li><b>Solo vs Bots (instant)</b>: runs in your browser, zero lag</li>
+<li><b>Host online room</b>: friends join with the 4-letter code (same network: your PC's address + :8080)</li>
+<li>Move: WASD / arrows / gamepad. Dash: Space or Shift</li>
+</ul></div>
+
+<div class="card"><h2>WHAT'S IN</h2><ul>
+<li><b>Up to 4v4</b>, bots fill empty seats; human who leaves is replaced by a bot</li>
+<li><b>4 arenas</b>: Neon Core, The Cross, Twin Reactors, Sweeper Grid</li>
+<li><b>4 bot tiers</b>: Rookie, Regular, Pro, Legend</li>
+<li><b>Crowd</b>: ~1,300 fans, cheer/wave by team, camera flashes, sweeping spotlights, confetti</li>
+<li><b>Twists</b>: dash, shield, haste, <i>Prism</i> (flips every laser color), overtime</li>
+<li><b>Sound</b>: all synthesized live (crowd, laser buzz that grows as a beam nears you, zaps, music that speeds up)</li>
+<li>Light + dark menus</li>
+</ul></div>
+
+<div class="card"><h2>SPEED (MEASURED)</h2><table>
+<tr><th>Thing</th><th>Result</th></tr>
+<tr><td>Ping to local server</td><td class="ok">0.5 ms</td></tr>
+<tr><td>Server updates</td><td class="ok">60 / sec</td></tr>
+<tr><td>Your own movement</td><td class="ok">instant (predicted)</td></tr>
+<tr><td>Prediction error</td><td class="ok">0.00 px</td></tr>
+<tr><td>Frame rate (4v4)</td><td class="ok">60 fps</td></tr>
+<tr><td>Auto quality</td><td>drops bloom/crowd if a PC struggles</td></tr>
+</table></div>
+
+<div class="card"><h2>HOW IT STAYS FAST</h2><ul>
+<li>PixiJS (GPU sprite batching), crowd = one atlas</li>
+<li>All art painted once at load into GPU textures</li>
+<li>Binary network messages, ~130 bytes per update</li>
+<li>Lasers are pure math from the clock, so they're never sent over the network</li>
+<li>Server busy-waits during matches for steady ticks (Windows timers only tick every ~15 ms)</li>
+</ul></div>
+
+<div class="card"><h2>RESEARCH DECISIONS</h2><ul>
+<li><b>Engine</b>: PixiJS v8 (best for thousands of glowing 2D sprites). Three.js is 3D overhead we don't need</li>
+<li><b>Net</b>: server is the referee; WebSocket now. WebRTC/WebTransport only matter over the internet, not localhost</li>
+<li><b>Skeletal animation</b>: Spine needs paid licenses, Rive needs a subscription. Not needed for top-down runners</li>
+<li><b>Free art</b>: Kenney, Quaternius, 0x72, Pixel Frog are CC0 (no credit, commercial OK)</li>
+</ul></div>
+
+<div class="card"><h2>BOT SKILL CHECK</h2>
+<ul><li>Regular beats Rookie about 6 to 1 <span class="pill ok">good</span></li><li>Legend beats Pro about 2 to 1 <span class="pill ok">good</span></li><li>Pro vs Regular is roughly even <span class="pill warn">needs tuning</span></li></ul>
+<p style="color:var(--mut);margin:8px 0 0">Pro and Regular feel too similar right now. Next step: give Pro smarter planning, not just faster reactions.</p></div>
+
+<div class="card"><h2>V6: DISC ARENA + SOUND OVERHAUL</h2><ul>
+<li><span class="pill ok">new</span> Disc Arena mode: a glowing disc you charge, throw, pass, steal and bank off walls. 2 fields (Open Field, Pinball), 160 m x 80 m, first to 3/5/7 goals, 10 s shot clock</li>
+<li><span class="pill ok">new</span> Disc Arena is now UP/DOWN: goals at the two ends of a 90 m x 170 m pitch, recessed like hockey nets (play behind them), chamfered corners, symmetric obstacles. Bounces lose energy, no aim assist, tap = soft pass / hold = hard shot, right mouse = stun, jetpacks for Ghost/Snipe/Thief, solid player bodies, no sudden death, brighter pitch</li>
+<li><span class="pill ok">new</span> Disc Arena sound and visuals rework; the disc compass is a fixed chip that only rotates</li>
+<li><span class="pill ok">new</span> Disc bots (goalie, shooters, passers, stealers) at 4 skill levels</li>
+<li><span class="pill ok">new</span> Real recorded sounds: stadium crowd from all sides, lightsaber beam hum, soft crackle when beams cross, 5 different deaths with matching sounds</li>
+<li><span class="pill ok">new</span> 5 death animations (electrocute, vaporize, launch, slide, shatter); crowd is now a dark silhouette that fades to black</li>
+<li><span class="pill ok">new</span> Asset polish: bigger readable robots with class gear and jetpacks, layered hover disc, Echo-style goals and crystal islands, icon set, loadout stat bars, less chiptune music and a rebalanced mix</li>
+<li><span class="pill warn">todo</span> Not yet polished: power-up pickups, wrap portals, beam materials and laser floor decals; audio and fps still unconfirmed on the real machine</li></ul></div>
+
+<div class="card"><h2>NOT DONE YET (HONEST LIST)</h2><ul>
+<li><span class="pill warn">art</span> Robots are one stock CC0 model (recolored). Next: more characters, helmets/emotes, unique looks per team</li>
+<li><span class="pill warn">art</span> Crowd fans are simple figures; hero fans near the front could use the same animated robots (sitting, waving, dancing)</li>
+<li><span class="pill warn">art</span> Floor has no true mirror reflection of the robots yet, only of the lasers</li>
+<li><span class="pill warn">speed</span> 3D runs ~45 to 60 fps on this PC at a big window; I'd tune crowd cost further</li>
+<li><span class="pill warn">audio</span> Synth sound is a start; real CC0 sample packs would add punch</li>
+<li><span class="pill warn">play</span> Needs human playtesting: pad balance, round length (equal-skill bot matches can run 3 to 7 minutes), bot feel</li>
+<li><span class="pill warn">net</span> Only tested on one PC. LAN/friends untested</li>
+<li><span class="pill warn">ui</span> No touch controls, no replay/slow-mo</li>
+</ul></div>
+
+<div class="card"><h2>ASSET RECOMMENDATION</h2><ul>
+<li><b>Quaternius</b> (CC0): more animated sci-fi characters and a crowd pack. Free, no credit needed</li>
+<li><b>Kenney</b> (CC0): sci-fi props for arena dressing</li>
+<li><b>Mixamo</b> (free Adobe login, you download): extra human run/celebrate/dive animations if we want human athletes</li>
+<li><b>Sound</b>: Kenney and OpenGameArt CC0 sample packs to layer on the synth</li>
+<li>Your part, if you want it: pick a character look you like and download the packs I list</li>
+</ul></div>
+</div>
+</main>
+<script>
+const b=document.body;document.getElementById('t').onclick=()=>b.classList.toggle('dark');
+if(matchMedia('(prefers-color-scheme: light)').matches)b.classList.remove('dark');
+</script>
+</body></html>

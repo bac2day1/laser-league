@@ -1,0 +1,64 @@
+Audio credits: every file in this folder is a trimmed / mono-mixed / loop-crossfaded / peak-normalized WAV derived from the sources below.
+Only CC0 / public-domain sources, plus ONE CC-BY 4.0 source (Gregor Quendel crowd recordings: attribution below is required and must be kept).
+
+1) Gregor Quendel - "Free Crowd Cheering Sounds" (real field recordings of a cheering crowd)
+   Source: https://opengameart.org/content/free-crowd-cheering-sounds  (author site: www.gregorquendel.com)
+   License: CC-BY 4.0  https://creativecommons.org/licenses/by/4.0/   (attribution required: "Crowd recordings by Gregor Quendel, CC-BY 4.0")
+   Files: crowd_bed (track 10 "Ambience"), crowd_roar (01), crowd_cheer_strong (03), crowd_cheer_short (04), crowd_cheer_soft (05), crowd_chant (08 "Rhythmic cheering")
+
+2) Applause in a large hall or church (immersive stereo applause)
+   Source: https://opengameart.org/content/applause-in-a-large-hall-or-church
+   License: CC0 1.0 (public domain dedication)
+   File: crowd_applause
+
+3) aquinn - "Light Sabre Sounds" (long drones and stabs)
+   Source: https://opengameart.org/content/light-sabre-sounds
+   License: CC0 1.0
+   Files: saber_a (light_sabre1.mp3), saber_b (light_sabre2.mp3)
+
+4) PFNienow - "Electricity Game Sound Pack"
+   Source: https://opengameart.org/content/electricity-game-sound-pack
+   License: CC0 1.0
+   Files: crackle_loop, shield_loop, death_1, deathboom, groundhit, powerup, powerdown, recharge, chargestart, shieldhit, teleport_1
+
+5) "Electricity Sound Effects" (spark, continuousspark)
+   Source: https://opengameart.org/content/electricity-sound-effects-0
+   License: CC0 1.0
+   Files: spark, continuousspark
+
+6) bonder - "Electric Buzz"
+   Source: https://opengameart.org/content/electric-buzz   License: CC0 1.0   File: buzz
+
+7) qubodup - "Swishes Sound Pack"
+   Source: https://opengameart.org/content/swishes-sound-pack   License: CC0 1.0   Files: swish-1, swish-3, swish-5, swish-7, swish-9, swish-11
+
+8) "Air whoosh"
+   Source: https://opengameart.org/content/air-whoosh   License: CC0 1.0   File: whoosh_air
+
+9) looneybits - "Sirens and alarm noise"
+   Source: https://opengameart.org/content/sirens-and-alarm-noise   License: CC0 1.0   File: siren_loop
+
+10) qubodup - "Short alarm"
+    Source: https://opengameart.org/content/short-alarm   License: CC0 1.0   File: alarm_blip
+
+11) Cokabear / Nenad Simic - "Muffled Distant Explosion"
+    Source: https://opengameart.org/content/muffled-distant-explosion   License: CC0 1.0   File: explosion_far
+
+12) Snabisch - "25 CC0 bang / firework SFX"
+    Source: https://opengameart.org/content/25-cc0-bang-firework-sfx   License: CC0 1.0   Files: bang_01, bang_03, cannon_01
+
+13) Kirill09 - "Seamless energy emission loop"
+    Source: https://opengameart.org/content/seamless-energy-emission-loop   License: CC0 1.0   File: energy_loop
+
+14) Clint Bellanger - "Teleport spell"
+    Source: https://opengameart.org/content/teleport-spell   License: CC0 1.0   File: teleport
+
+15) Kenney (www.kenney.nl) - Sci-Fi Sounds, Impact Sounds, Interface Sounds
+    Sources: https://kenney.nl/assets/sci-fi-sounds , https://kenney.nl/assets/impact-sounds , https://kenney.nl/assets/interface-sounds
+    License: CC0 1.0 (see each pack's License.txt)
+    Files: all files prefixed "k_" (forceField, spaceEngineLow, lowFrequency_explosion, explosionCrunch, doorClose, impact*, click, tick, back, confirmation, glitch, scratch, drop, toggle, switch, select)
+
+Considered and NOT used: SFXMint (CC0 but AI-generated and download-gated), OpenGameArt "Free General Ambience Sounds" (CC-BY-SA), "Weird whooshes" (CC-BY 3.0), Archive.org Red Library (license unclear).
+Not sourced (synthesized in code, client/audio*.js): crowd gasp/groan voices, whistles, goal horn, saber-hum synth layers, disc/bumper boings, sub-bass thumps.
+
+Music: no third-party tracks are used. The score is generated live in client/audio-music.js (original code; warm pads, sub bass, soft kick, filtered plucks).

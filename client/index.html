@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Laser League Arena</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body class="dark">
+<script>try { document.body.className = JSON.parse(localStorage.getItem('ll-settings') || '{}').theme === 'light' ? 'light' : 'dark'; } catch (e) {}</script>
+<div id="stage"></div>
+<div id="hud" class="hidden">
+  <div id="scorebar">
+    <div class="team a"><div class="trow"><span class="tn">CYAN</span><span class="pips" id="pipsA"></span></div><div class="roster" id="rosterA"></div></div>
+    <div id="clock"><div id="round">ROUND 1</div><div id="time">0:00</div></div>
+    <div class="team b"><div class="trow"><span class="pips" id="pipsB"></span><span class="tn">MAGENTA</span></div><div class="roster" id="rosterB"></div></div>
+  </div>
+  <div id="feed"></div>
+  <div id="fxbar"><div id="mutchip"></div><div id="fxchips"></div></div>
+  <div id="mutcard"></div>
+  <div id="rcard"></div>
+  <div id="banner"></div>
+  <div id="stunfx"><span>Stunned</span></div>
+  <div id="chargebar"><div class="cb"><i id="chargefill"></i><b class="tick"></b></div><div class="cl"><span class="pass">Pass</span><span class="shot">Shot</span></div></div>
+  <div id="dischint" role="note">
+    <button type="button" class="x" aria-label="Dismiss controls hint">&times;</button>
+    <div class="hg">
+      <div><span class="hk"><kbd>W A S D</kbd> or left stick</span><small>Move</small></div>
+      <div><span class="hk"><kbd>Mouse</kbd> or right stick</span><small>Aim</small></div>
+      <div><span class="hk"><kbd>Left Mouse</kbd> <kbd>K</kbd> <kbd>RT</kbd></span><small>Tap: soft pass. Hold: hard shot</small></div>
+      <div><span class="hk"><kbd>Right Mouse</kbd> <kbd>L</kbd> <kbd>LT</kbd></span><small>Stun: aim it. A miss staggers you. Dashing or jetting dodges it</small></div>
+      <div><span class="hk"><kbd>Space</kbd></span><small>Dash, or hold to jet (Ghost, Snipe, Thief)</small></div>
+      <div><span class="hk"><kbd>E</kbd></span><small>Class special. Runner steals</small></div>
+    </div>
+  </div>
+  <div id="stchip"><div class="orb"><svg viewBox="0 0 56 56" aria-hidden="true"><circle class="trk" cx="28" cy="28" r="24"/><circle id="starc" class="arc" cx="28" cy="28" r="24" pathLength="100"/></svg><span class="sg"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M13 3L5 13.5h6L10 21l8-10.5h-6z"/></svg></span><span id="sttime"></span><i id="stimm"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 3v6c0 5-3.4 8-8 9-4.6-1-8-4-8-9V6z"/></svg></i></div>  <div class="abtxt"><b>Stun</b><small id="stsub">Right mouse</small></div></div>
+  <div id="dashbar"><div id="dashfill"></div><span>DASH</span></div>
+  <div id="abil" class="hidden">
+    <div class="orb">
+      <svg viewBox="0 0 56 56" aria-hidden="true"><circle class="trk" cx="28" cy="28" r="24"/><circle id="abarc" class="arc" cx="28" cy="28" r="24" pathLength="100"/></svg>
+      <span id="abglyph"></span><span id="abtime"></span><kbd>E</kbd>
+    </div>
+    <div class="abtxt"><b id="abclass"></b><small id="abname"></small></div>
+  </div>
+  <div id="status"></div>
+  <button id="menubtn" type="button" aria-label="Open menu"><kbd>Esc</kbd> Menu</button>
+  <button id="sndchip" class="sndchip" type="button"></button>
+</div>
+<div id="menu" class="hidden"></div>
+<div id="toast" role="status" aria-live="polite"></div>
+<div id="sndtoast" role="alert"><button type="button" class="go">Sound is blocked by the browser: click here to enable</button><button type="button" class="x" aria-label="Dismiss">&times;</button></div>
+<script type="module" src="app.js"></script>
+</body>
+</html>
