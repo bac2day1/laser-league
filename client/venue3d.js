@@ -101,7 +101,7 @@ export function buildVenue(scene, res, { crowd = true } = {}) {
   // glowing kerb light strip at the foot of the field side of the wall, held by brackets
   V.kerb = [];
   const kerbMat = (c) => new THREE.MeshBasicMaterial({ color: hdr(c, 2.2), toneMapped: false });
-  V.kerbMats = [kerbMat(0xaac8ff), kerbMat(0x39e6ff), kerbMat(0xff3df0)];
+  V.kerbMats = [kerbMat(0xaac8ff), kerbMat(0x2f7bff), kerbMat(0xff4a3d)];
   const mkKerb = (w, d, x, z, mi) => {
     const m = new THREE.Mesh(new THREE.BoxGeometry(w, 0.16, d), V.kerbMats[mi]); m.position.set(x, 0.34, z); V.group.add(m);
   };
@@ -114,9 +114,9 @@ export function buildVenue(scene, res, { crowd = true } = {}) {
   const SLOGANS = { core: ['REACTOR ONLINE', 'FIRST TO 3'], cross: ['HOLD THE CENTRE', 'FOUR CORNERS'], twin: ['TWIN REACTORS', 'TIME THE GAP'], sweep: ['KEEP MOVING', 'GRID LIVE'], orbit: ['ORBITAL DEFENSE', 'WATCH THE SKY'], pulse: ['PULSE CORE', 'MIND THE GAPS'], gauntlet: ['RUN THE GAUNTLET', 'LANES OPEN'], rink: ['ICE TIME', 'NO BRAKES'], bunker: ['HOLD THE LANE', 'MIND THE GAP'], lattice: ['FIND COVER', 'FIGURE EIGHTS'] };
   const LED_H = 4.0, LED_Y0 = 0.55, LED_Y1 = LED_Y0 + LED_H;
   const X0 = HX + PE - 0.52, Z0 = HZ + PE - 0.52, PERIM = 4 * (X0 + Z0);
-  V.board = { score: [0, 0], mapName: 'ARENA', slogan: ['LASER LEAGUE', 'DODGE'], mut: '', wrap: false, lock: false, accent: ['#39e6ff', '#ff3df0'] };
+  V.board = { score: [0, 0], mapName: 'ARENA', slogan: ['LASER LEAGUE', 'DODGE'], mut: '', wrap: false, lock: false, accent: ['#2f7bff', '#ff4a3d'] };
   const boardItems = () => {
-    const b = V.board, items = [[`CYAN ${b.score[0]}`, '#39e6ff'], [`MAGENTA ${b.score[1]}`, '#ff3df0'], [b.mapName, b.accent[0]], [b.slogan[0], '#ffffff']];
+    const b = V.board, items = [[`BLUE ${b.score[0]}`, '#2f7bff'], [`RED ${b.score[1]}`, '#ff4a3d'], [b.mapName, b.accent[0]], [b.slogan[0], '#ffffff']];
     if (b.mut) items.push([b.mut, '#ffe14a']);
     if (b.wrap) items.push(['WRAP ACTIVE', '#b684ff']);
     if (b.lock) items.push(['LOCKDOWN', '#ff4a3a']);
@@ -299,7 +299,7 @@ export function buildVenue(scene, res, { crowd = true } = {}) {
   // PAR can strip along the inner ring (small coloured wash lights, instanced)
   const parN = 56, par = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.34, 0.28, 0.6, 8), new THREE.MeshBasicMaterial({ color: 0xffffff, toneMapped: false }), parN);
   par.frustumCulled = false; const m4 = new THREE.Matrix4(); let pi = 0; const pcol = new THREE.Color();
-  const place = (x, z) => { if (pi >= parN) return; m4.makeTranslation(x, TY - 0.8, z); par.setMatrixAt(pi, m4); par.setColorAt(pi, pcol.setHex(pi % 4 === 0 ? 0x39e6ff : pi % 4 === 2 ? 0xff3df0 : 0xfff2dc).multiplyScalar(2.6)); pi++; };
+  const place = (x, z) => { if (pi >= parN) return; m4.makeTranslation(x, TY - 0.8, z); par.setMatrixAt(pi, m4); par.setColorAt(pi, pcol.setHex(pi % 4 === 0 ? 0x2f7bff : pi % 4 === 2 ? 0xff4a3d : 0xfff2dc).multiplyScalar(2.6)); pi++; };
   for (let x = -IRX + 8; x <= IRX - 8; x += 12) place(x, -IRZ);
   for (let z = -IRZ + 6; z <= IRZ - 6; z += 12) { place(-IRX, z); place(IRX, z); }
   par.count = pi; V.par = par; V.group.add(par);
@@ -350,11 +350,11 @@ export function buildVenue(scene, res, { crowd = true } = {}) {
     if (key === V._scoreKey) return; V._scoreKey = key;
     const g = V.jumboCtx; g.clearRect(0, 0, 512, 256);
     const gr = g.createLinearGradient(0, 0, 512, 0); gr.addColorStop(0, '#04222c'); gr.addColorStop(0.5, '#0a0a1c'); gr.addColorStop(1, '#2a0626'); g.fillStyle = gr; g.fillRect(0, 0, 512, 256);
-    g.fillStyle = hexA('#39e6ff', 0.25); g.fillRect(0, 0, 200, 256); g.fillStyle = hexA('#ff3df0', 0.25); g.fillRect(312, 0, 200, 256);
+    g.fillStyle = hexA('#2f7bff', 0.25); g.fillRect(0, 0, 200, 256); g.fillStyle = hexA('#ff4a3d', 0.25); g.fillRect(312, 0, 200, 256);
     g.textAlign = 'center'; g.textBaseline = 'middle'; g.shadowBlur = 14;
     g.font = '900 150px "Segoe UI", sans-serif';
-    g.fillStyle = '#39e6ff'; g.shadowColor = '#39e6ff'; g.fillText(String(score[0]), 105, 120);
-    g.fillStyle = '#ff3df0'; g.shadowColor = '#ff3df0'; g.fillText(String(score[1]), 407, 120);
+    g.fillStyle = '#2f7bff'; g.shadowColor = '#2f7bff'; g.fillText(String(score[0]), 105, 120);
+    g.fillStyle = '#ff4a3d'; g.shadowColor = '#ff4a3d'; g.fillText(String(score[1]), 407, 120);
     g.shadowBlur = 8; g.fillStyle = '#fff'; g.shadowColor = '#fff'; g.font = '800 34px "Segoe UI", sans-serif'; g.fillText(`ROUND ${round}`, 256, 70);
     g.font = '800 26px "Segoe UI", sans-serif'; g.fillStyle = '#ffe14a'; g.shadowColor = '#ffe14a'; g.fillText(label || 'LASER LEAGUE', 256, 150);
     g.shadowBlur = 0; g.fillStyle = 'rgba(0,0,0,.35)'; for (let y = 0; y < 256; y += 4) g.fillRect(0, y, 512, 1.4);

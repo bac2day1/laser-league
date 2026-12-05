@@ -1,5 +1,5 @@
 // Procedural canvas art (no engine dependencies): floor paint, bump and roughness maps, LED board, small sprites.
-export const COL = { a: 0x39e6ff, b: 0xff3df0, n: 0xffe14a, off: 0x56627a };
+export const COL = { a: 0x2f7bff, b: 0xff4a3d, n: 0xffe14a, off: 0x56627a };
 export const CSS = { a: '#2f7bff', b: '#ff4a3d', n: '#ffe14a' };
 
 const mk = (w, h) => {

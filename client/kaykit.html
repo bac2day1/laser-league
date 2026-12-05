@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#0b1020">
+<title>KayKit Asset Library — Laser League</title>
+<link rel="stylesheet" href="kaykit.css">
+</head>
+<body class="kaykit-page dark">
+<script>
+try {
+  const saved = JSON.parse(localStorage.getItem('ll-settings') || '{}');
+  document.body.className = `kaykit-page ${saved.theme === 'light' ? 'light' : 'dark'}`;
+} catch {}
+</script>
+<header class="topbar">
+  <a class="brand" href="index.html" aria-label="Back to Laser League">
+    <span class="brand-mark" aria-hidden="true">◈</span>
+    <span><b>KAYKIT</b><small>ASSET LIBRARY</small></span>
+  </a>
+  <div class="top-summary"><strong id="headerCount">…</strong><span>unique 3D assets</span><i></i><strong id="packCount">…</strong><span>packs</span></div>
+  <div class="top-actions">
+    <button id="themeToggle" class="theme-toggle" type="button" aria-label="Switch color theme"></button>
+    <a class="back-link" href="index.html">← Back to game</a>
+  </div>
+</header>
+
+<main class="library">
+  <section class="browser" aria-label="Browse KayKit assets">
+    <div class="browser-head">
+      <p class="eyebrow">ASSETS</p>
+      <span id="resultCount" class="result-count">Building catalog…</span>
+    </div>
+    <label class="search-wrap">
+      <span aria-hidden="true">⌕</span>
+      <input id="assetSearch" type="search" placeholder="Search models, tags, packs…" autocomplete="off" aria-label="Search models, tags, and packs">
+      <kbd>/</kbd>
+    </label>
+    <div class="filters">
+      <label class="select-wrap"><span>PACK</span><select id="packFilter" aria-label="Filter by pack"><option value="">All packs</option></select></label>
+      <label class="select-wrap"><span>CATEGORY</span><select id="categoryFilter" aria-label="Filter by category"><option value="">All</option></select></label>
+      <label class="select-wrap"><span>TYPE</span><select id="typeFilter" aria-label="Filter by asset type"><option value="">All</option></select></label>
+      <label class="select-wrap"><span>THEME</span><select id="themeFilter" aria-label="Filter by theme"><option value="">All</option></select></label>
+      <label class="select-wrap"><span>COLOR</span><select id="colorFilter" aria-label="Filter by color"><option value="">All</option></select></label>
+      <label class="select-wrap"><span>MATERIAL</span><select id="materialFilter" aria-label="Filter by material"><option value="">All</option></select></label>
+      <label class="select-wrap"><span>SIZE</span><select id="sizeFilter" aria-label="Filter by size"><option value="">All</option></select></label>
+    </div>
+    <div class="results-line"><button id="clearFilters" type="button">Clear filters</button></div>
+    <div id="assetGrid" class="asset-grid" aria-live="polite"></div>
+  </section>
+
+  <section class="detail" aria-label="Selected asset preview">
+    <div class="detail-top">
+      <div class="selection-count"><span class="live-dot"></span><span id="selectionPosition">Select an asset</span></div>
+      <div class="step-controls">
+        <button id="previousAsset" type="button" aria-label="Previous asset" title="Previous asset">←</button>
+        <button id="nextAsset" type="button" aria-label="Next asset" title="Next asset">→</button>
+      </div>
+    </div>
+    <div id="viewerStage" class="viewer-stage">
+      <canvas id="modelCanvas" aria-label="Interactive 3D model preview"></canvas>
+      <div class="stage-wash" aria-hidden="true"></div>
+      <div id="viewerLoading" class="viewer-loading"><span class="loader-ring"></span><span>Loading model…</span></div>
+      <div id="viewerError" class="viewer-error" role="status" hidden></div>
+      <div class="drag-hint"><span class="mouse-icon" aria-hidden="true"><i></i></span><span>LEFT-DRAG TO ROTATE</span></div>
+      <div class="viewer-controls">
+        <div class="viewer-choice-controls">
+          <div id="poseControls" class="pose-controls" hidden>
+            <label id="animationControl" class="animation-control"><span>POSE</span><select id="animationSelect" aria-label="Choose character pose"></select></label>
+            <button id="animationPause" class="pose-pause" type="button" aria-label="Pause pose" aria-pressed="false" disabled>Pause</button>
+          </div>
+          <label id="variantControl" class="variant-control" hidden><span>COLOR</span><select id="variantSelect" aria-label="Choose asset color variation"></select></label>
+        </div>
+        <button id="resetView" type="button" title="Reset model view">Reset view</button>
+      </div>
+    </div>
+    <div id="animationTimeline" class="animation-timeline" hidden aria-label="Animation playback progress">
+      <span id="frameReadout">0 / 0 frames</span>
+      <div class="timeline-track"><div id="animationProgress"></div></div>
+      <span id="durationReadout">0.0 / 0.0 s</span>
+    </div>
+    <div class="asset-detail">
+      <div class="asset-title-row"><div><p id="assetPack" class="eyebrow">KAYKIT</p><h2 id="assetName">Choose an asset</h2></div><a id="sourceLink" class="source-link" href="#" target="_blank" rel="noreferrer" hidden>Source file ↗</a></div>
+      <div class="asset-meta"><span id="assetCategory" class="category-pill">3D ASSET</span><span id="assetFormat" class="format-label">GLTF / GLB</span><span id="assetPath" class="path-label"></span></div>
+      <div id="assetTags" class="asset-tags"></div>
+      <div id="alsoIn" class="also-in" hidden></div>
+    </div>
+    <div class="detail-footer"><span id="loadStatus" role="status">Ready when you are</span></div>
+  </section>
+</main>
+<script type="module" src="kaykit.js"></script>
+</body>
+</html>

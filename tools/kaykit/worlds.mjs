@@ -22,11 +22,15 @@ const preferred = (hits) => hits.find((h) => /[\\/]gltf[\\/]/i.test(h) && !/fbx|
 
 for (const [id, T] of Object.entries(themes)) {
   if (only && !only.has(id)) continue;
-  const files = walk(path.join(SRC, T.pack)), byName = new Map();
-  for (const f of files) { const n = path.basename(f, '.gltf'); (byName.get(n) || byName.set(n, []).get(n)).push(f); }
+  const byName = new Map(), srcs = [{ pack: T.pack, props: T.props }, ...(T.extra || [])];
   const names = [];
-  for (const p of T.props) {
-    if (p.startsWith('re:')) { const re = new RegExp(p.slice(3)); for (const n of byName.keys()) if (re.test(n)) names.push(n); } else names.push(p);
+  for (const sp of srcs) {
+    const local = new Map();
+    for (const f of walk(path.join(SRC, sp.pack))) { const n = path.basename(f, '.gltf'); (local.get(n) || local.set(n, []).get(n)).push(f); }
+    for (const p of sp.props) {
+      const hit = p.startsWith('re:') ? [...local.keys()].filter((n) => new RegExp(p.slice(3)).test(n)) : [p];
+      for (const n of hit) { if (!local.has(n)) { console.warn(id, 'missing prop', n); continue; } if (!byName.has(n)) { byName.set(n, local.get(n)); names.push(n); } }
+    }
   }
   const doc = new Document(), scene = doc.createScene('props'), used = [], sizes = {};
   for (const n of [...new Set(names)]) {

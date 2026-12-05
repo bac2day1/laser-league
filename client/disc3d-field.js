@@ -433,7 +433,7 @@ export function buildStatic(map, group, themed = false) {
 
   // hologram banners (top, bottom), facing the camera
   for (const top of [true, false]) {
-    const tex = bannerTexture(top ? cB : cA, top ? 'MAGENTA' : 'CYAN'), bg = new THREE.PlaneGeometry(26, 6.5);
+    const tex = bannerTexture(top ? cB : cA, top ? 'RED' : 'BLUE'), bg = new THREE.PlaneGeometry(26, 6.5);
     const bm = new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false, color: new THREE.Color(1.4, 1.4, 1.4) });
     const bn = new THREE.Mesh(bg, bm); bn.position.set(0, 15.5, lz(top ? gg.topY : gg.botY)); bn.renderOrder = 5; bn.frustumCulled = false; group.add(bn);
     st.banners.push(bn); st.geos.push(bg); st.mats.push(bm); st.tex.push(tex);

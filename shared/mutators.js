@@ -8,7 +8,7 @@ export const MUTATORS = [
   { id: 2, key: 'reverse', name: 'Reverse', desc: `Lasers reverse direction every ${secs(MUT.REVERSE_EVERY)}.`, color: '#b684ff' },
   { id: 3, key: 'rush', name: 'Rush Hour', desc: `Everything is ${Math.round((MUT.RUSH - 1) * 100)} percent faster, players and lasers.`, color: '#ff6a2a' },
   { id: 4, key: 'blackout', name: 'Blackout', desc: 'The arena lights go dark. Only the lasers glow.', color: '#5ee7ff' },
-  { id: 5, key: 'mirror', name: 'Color Swap', desc: `At ${secs(MUT.SWAP_AT_S)} every team laser swaps color.`, color: '#ff3df0' },
+  { id: 5, key: 'mirror', name: 'Color Swap', desc: `At ${secs(MUT.SWAP_AT_S)} every team laser swaps color.`, color: '#ff4a3d' },
   { id: 6, key: 'shields', name: 'Shield Rain', desc: 'Shields drop constantly. Nobody dies to the first hit.', color: '#8ff0ff' },
   { id: 7, key: 'meteors', name: 'Meteor Shower', desc: 'Red strike zones appear and detonate after a moment. Get out of the circle.', color: '#ff5a3a' },
   { id: 8, key: 'wrap', name: 'Wraparound', desc: 'Leave one side of the arena and arrive on the opposite side. Lasers do not wrap.', color: '#7dff9a' },

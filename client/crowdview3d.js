@@ -286,7 +286,7 @@ export class CrowdView {
       uTime: { value: 0 }, uEx: { value: 0.3 }, uBright: { value: 1 }, uPx: { value: 800 }, uFlash: { value: 0 }, uLean: { value: 0.5 },
       uCheer: { value: new THREE.Vector2() }, uSlump: { value: new THREE.Vector2() }, uHalf: { value: new THREE.Vector2(80, 45) },
       uWave: { value: new THREE.Vector3(0, 0, 0.3) }, uBurst: { value: bursts },
-      uRimA: { value: new THREE.Color(0x39e6ff) }, uRimB: { value: new THREE.Color(0xff3df0) }, uAtlas: { value: null },
+      uRimA: { value: new THREE.Color(0x2f7bff) }, uRimB: { value: new THREE.Color(0xff4a3d) }, uAtlas: { value: null },
     };
     this._v2 = new THREE.Vector2(); this.sx = 1; this.sy = 1; this.K = 0.1; this.HX = 80; this.HZ = 45; this.t0 = { axis: 'x', sign: -1 };
   }

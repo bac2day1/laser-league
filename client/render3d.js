@@ -1,7 +1,5 @@
 // Real-time 3D renderer (Three.js). 1 sim unit = 0.1 world units. Sim x -> world X, sim y -> world Z, Y is up.
 import * as THREE from 'three';
-import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
-import { clone as skClone } from 'three/examples/jsm/utils/SkeletonUtils.js';
 import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
@@ -16,10 +14,8 @@ import { buildVenue, setArenaDims, HX, HZ } from './venue3d.js';
 import { CrowdView } from './crowdview3d.js';
 import { Ambience } from './ambience3d.js';
 import * as venueLayout from './venue3d.js';
-import { applySkin, holoUniforms } from './skins3d.js';
-import { buildGear, gearHandPos } from './classgear3d.js';
-import { loadTripoRobot, createRobot } from './tripobot3d.js';
-import { loadKayKit, createHero, heroAt } from './kaykit3d.js';
+import { loadKayKit, createHero } from './kaykit3d.js';
+import { heroOfSkin, kitOfSkin } from '../shared/looks.js';
 import { WORLDS } from './worlds.js';
 
 // vertical sky gradient (screen-space background) with optional stars
@@ -29,9 +25,7 @@ function skyGradient(e) {
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
 }
 
-const noMergeAnc = (o) => { for (let p = o.parent; p; p = p.parent) if (p.userData.noMerge) return true; return false; };
 import { buildArena, tagRefl } from './arena3d.js';
-import { createPreview } from './preview3d.js';
 import { FastPost } from './post3d.js';
 import { DiscView } from './disc3d.js';
 import { Sparks, Confetti, Arcs, BeamFx, Frags, DIM, setDims, distSeg, K, TAU, BEAM_Y, wx, wz, hdr, rnd, CA, CB, CN, teamHex, beamHex, beamGain, VERT } from './fx3d.js';
@@ -91,18 +85,7 @@ export class Renderer3D {
     this.post = new FastPost(gl, scene, this.camera); // one-pass-composite bloom + tone mapping + FXAA (see post3d.js)
 
     this.glowTex = tex(glowCanvas()); this.ringTex = tex(ringCanvas(), true); this.shadowTex = tex(contactShadowCanvas());
-    // Mixamo-rigged chibi robot (tripobot3d.js) is the default; ?robot=old keeps the previous Quaternius robot as a fallback
-    const oldBot = new URLSearchParams(location.search).get('robot') === 'old';
-    this.kk = !oldBot && new URLSearchParams(location.search).get('chars') !== 'old'; // KayKit heroes (kaykit3d.js); ?chars=old keeps the Mixamo robot for comparison
-    if (this.kk) { await loadKayKit(); this.tripo = true; this.robot = null; this.robotH = 8.6; this.robotScale = 1; this.robotFloor = 0; }
-    else if (!oldBot) { try { await loadTripoRobot(); this.tripo = true; } catch (err) { console.warn('tripo robot failed, using the old robot', err); this.tripo = false; } }
-    if (this.tripo) { this.robot = null; this.robotH = 8.6; this.robotScale = 1; this.robotFloor = 0; } else {
-      const gltf = this.robot = await new GLTFLoader().loadAsync('assets/RobotExpressive.glb');
-      const box = new THREE.Box3().setFromObject(gltf.scene);
-      this.robotH = box.max.y - box.min.y;
-      this.robotScale = 8.6 / this.robotH;
-      this.robotFloor = -box.min.y * this.robotScale;
-    }
+    await loadKayKit(); this.robotH = 8.6; // KayKit heroes (kaykit3d.js): one shared skeleton and one animation file
 
     // planar reflection of the layer-2 objects (players, beams, hubs) into a half-res target
     this.refl = { tex: { value: null }, matrix: { value: new THREE.Matrix4() }, k: { value: 0.55 }, rt: new THREE.WebGLRenderTarget(8, 8, { type: THREE.HalfFloatType }), cam: new THREE.PerspectiveCamera() };
@@ -469,32 +452,9 @@ export class Renderer3D {
   makePlayer(m, you) {
     const root = new THREE.Group(); this.scene.add(root);
     const team = teamHex(m.team);
-    let obj, look, gear, dis, mixer = null, actions = {}, R = null;
-    if (this.kk) {
-      R = createHero({ hero: heroAt(m.skin | 0), team: m.team });
-      obj = R.root; dis = this.patchDissolve(obj, team);
-      look = { get mats() { return R.materials(); }, update() {}, hat: null };
-      gear = { hands: [], pose() {}, update() {}, setDetail() {} };
-      R.whenReady(() => { obj.traverse((o) => { if (o.isMesh) { o.frustumCulled = false; o.castShadow = true; o.receiveShadow = true; } }); this.patchDissolve(obj, team, dis); tagRefl(obj); });
-    } else if (this.tripo) {
-      R = createRobot({ cls: m.cls | 0, skin: m.skin | 0, face: m.fid, fc: m.fc, fs: m.fs, team, quality: Math.min(this.quality, 1), height: 8.6 });
-      obj = R.root; obj.traverse((o) => { if (o.isMesh) { o.frustumCulled = false; o.castShadow = !o.userData.flame && !o.userData.small; o.receiveShadow = true; } });
-      look = { mats: [], update() {}, get hat() { const h = R.hat; return h ? { g: { set visible(b) { h.meshes.forEach((q) => { q.visible = b; }); }, get visible() { return h.meshes[0]?.visible ?? false; } } } : null; } };
-      Object.defineProperty(look, 'mats', { get: () => R.materials() });
-      gear = { hands: [], pose() {}, update() {}, setDetail() {} };
-      dis = this.patchDissolve(obj, team);
-    } else {
-      obj = skClone(this.robot.scene);
-      obj.scale.setScalar(this.robotScale); obj.position.y = this.robotFloor;
-      obj.traverse((o) => { if (!o.isMesh) return; o.frustumCulled = false; o.castShadow = true; o.receiveShadow = true; o.material = o.material.clone(); });
-      look = applySkin(obj, m.skin | 0, team);
-      gear = buildGear(obj, m.cls | 0, team);
-      this.mergeRobot(obj);
-      this.pruneSmall(obj);
-      dis = this.patchDissolve(obj, team);
-      mixer = new THREE.AnimationMixer(obj);
-      for (const c of this.robot.animations) actions[c.name] = mixer.clipAction(c);
-    }
+    const R = createHero({ hero: heroOfSkin(m.skin | 0), kit: kitOfSkin(m.skin | 0), team: m.team }), obj = R.root, dis = this.patchDissolve(obj, team);
+    const look = { get mats() { return R.materials(); }, update() {}, hat: null }, gear = { hands: [], pose() {}, update() {}, setDetail() {} };
+    R.whenReady(() => { obj.traverse((o) => { if (o.isMesh) { o.frustumCulled = false; o.castShadow = true; o.receiveShadow = true; } }); this.patchDissolve(obj, team, dis); tagRefl(obj); });
     const vis = this.vis || 1; root.scale.setScalar(vis);
     const pivot = new THREE.Group(); pivot.add(obj); root.add(pivot);
     const ring = new THREE.Mesh(new THREE.PlaneGeometry(9, 9), new THREE.MeshBasicMaterial({ map: this.ringTex, color: hdr(team, 3.0), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false }));
@@ -522,9 +482,9 @@ export class Renderer3D {
     label.style.cssText = `position:absolute;left:0;top:0;transform:translate(-50%,-100%);padding:1px 7px;border-radius:9px;background:rgba(4,8,18,.55);box-shadow:0 0 0 1px ${m.team === 0 ? '#2f7bff88' : '#ff4a3d88'};font:800 12px "Segoe UI",sans-serif;color:${m.id === you ? '#fff' : m.team === 0 ? '#bcd6ff' : '#ffc4bd'};text-shadow:0 0 6px #000,0 1px 3px #000;white-space:nowrap`;
     this.labels.appendChild(label);
     tagRefl(root); obj.traverse((o) => { if (o.userData.small) o.layers.disable(2); });
-    const v = { root, dis, gear, pad, arrow, holdK: 0, vxw: 0, vzw: 0, death: null, pendingDeath: null, lastDeath: '', freezeAnim: false, pivot, obj, mixer, actions, cur: null, curName: '', ring, shield, stars, after, trail: [], trailT: 0, look, marker, label, face: 0, px: 0, pz: 0, init: false, alive: true, deadT: 0, lean: 0, m, ghost: false, bashT: 0, stunned: false,
+    const v = { root, dis, gear, pad, arrow, holdK: 0, vxw: 0, vzw: 0, death: null, pendingDeath: null, lastDeath: '', freezeAnim: false, pivot, obj, ring, shield, stars, after, trail: [], trailT: 0, look, marker, label, face: 0, px: 0, pz: 0, init: false, alive: true, deadT: 0, lean: 0, m, ghost: false, bashT: 0, stunned: false,
       R, inp: { stance: 'ready' }, knockT: 0, hackT: 0 };
-    if (!R) this.play(v, 'Idle'); this.applyDetail(v);
+    this.applyDetail(v);
     if (m.cls === 2) this.setGhost(v, false);
     return v;
   }
@@ -582,7 +542,7 @@ export class Renderer3D {
     v.freezeAnim = false;
     const col = teamHex(v.m.team);
     switch (p.type) {
-      case 'electrocute': if (v.R) v.R.anim.setDeath('electrocute', 1); else v.freezeAnim = true; d.hide = 2.2; break;
+      case 'electrocute': v.R.anim.setDeath('electrocute'); d.hide = 2.2; break;
       case 'vaporize': this.play(v, 'Death', { once: true, fade: 0.1, ts: 0.35 }); d.hide = 1.1; break;
       case 'launch': {
         const hs = rnd(20, 36) * (0.6 + 0.4 * p.power);
@@ -619,7 +579,7 @@ export class Renderer3D {
           const f = (0.6 + 0.4 * Math.sin(d.t * 90)) * 1.8;
           for (const m of mats) { m.userData.em0 ||= m.emissive.clone(); m.emissive.setRGB(0.55 * f, 0.8 * f, 1.0 * f); m.emissiveIntensity = 1; }
           if (this.frameNo % 2 === 0) { this.bolt(X, Z, X + rnd(-3.5, 3.5), Z + rnd(-3.5, 3.5), new THREE.Color(0x9fd8ff), rnd(1, 7), 2, 0.12, 1.2); this.sparks.spawn(X + rnd(-1, 1), rnd(1, 7), Z + rnd(-1, 1), rnd(-12, 12), rnd(2, 12), rnd(-12, 12), 0.4, 0.5, hdr(0xbfe8ff, 5)); }
-        } else if (v.freezeAnim || (v.R && !d.eDone)) {
+        } else if (!d.eDone) {
           d.eDone = true; v.freezeAnim = false; for (const m of mats) if (m.userData.em0) m.emissive.copy(m.userData.em0);
           this.play(v, 'Death', { once: true, fade: 0.04, ts: rnd(0.8, 1.4) });
         }
@@ -627,7 +587,7 @@ export class Renderer3D {
       }
       case 'vaporize': {
         const k = Math.min(1, d.t / 0.95); v.dis.value = k * k * (3 - 2 * k) * 1.02;
-        root.position.set(X, 0.7 * d.t, Z); if (k > 0.45 && v.look.hat) v.look.hat.g.visible = false;
+        root.position.set(X, 0.7 * d.t, Z);
         for (let i = 0; i < 3; i++) this.sparks.spawn(X + rnd(-1.2, 1.2), rnd(0.5, 8) * (1 - k * 0.4), Z + rnd(-1.2, 1.2), d.bx * rnd(8, 26) + rnd(-3, 3), rnd(1, 8), d.bz * rnd(8, 26) + rnd(-3, 3), rnd(0.5, 1.1), 0.5, hdr(i ? 0xff9a40 : 0xffd080, 4), 0.1, 3);
         break;
       }
@@ -664,90 +624,14 @@ export class Renderer3D {
     if (!v.death && !v.freezeAnim) return;
     v.death = null; v.freezeAnim = false; if (v.dis) v.dis.value = 0;
     for (const m of v.look.mats) if (m.userData.em0) m.emissive.copy(m.userData.em0);
-    if (v.look.hat) v.look.hat.g.visible = this.quality > 0;
     v.obj.visible = true;
   }
 
-  play(v, name, { fade = 0.18, ts = 1, once = false } = {}) {
-    if (v.R) { // tripo robot: 'Death' picks a death pose (the animator owns every other state from the per-frame input)
-      if (name === 'Death') v.R.anim.setDeath(Math.random() < 0.5 ? 'death_back' : 'death_forward', Math.max(1.2, 1.8 * ts));
-      return;
-    }
-    const a = v.actions[name]; if (!a) return;
-    if (v.curName !== name) {
-      const prev = v.cur;
-      a.reset(); a.enabled = true; a.setEffectiveWeight(1);
-      a.setLoop(once ? THREE.LoopOnce : THREE.LoopRepeat, Infinity); a.clampWhenFinished = once;
-      if (prev) a.crossFadeFrom(prev, fade, false);
-      a.play(); v.cur = a; v.curName = name;
-    }
-    a.timeScale = ts;
-  }
+  // a death clip for the hero (the animator owns every other state from the per-frame input)
+  play(v, name, { ts = 1 } = {}) { if (name === 'Death') v.R.anim.setDeath(Math.random() < 0.5 ? 'death_back' : 'death_forward', Math.max(1.2, 1.8 * ts)); }
 
-  // Fold the robot's ~15 rigid bone-attached parts into one skinned mesh per material (weight 1 to the owning bone): 3 draw calls
-  // instead of 15 in every pass. The merged mesh has its own skeleton over the same animated bones.
-  mergeRobot(obj) {
-    obj.updateMatrixWorld(true);
-    const bones = []; obj.traverse((o) => { if (o.isBone) bones.push(o); });
-    if (!bones.length) return;
-    const inv = new THREE.Matrix4().copy(obj.matrixWorld).invert(), rel = new THREE.Matrix4();
-    const groups = new Map();
-    const rigid = []; obj.traverse((o) => { if (o.isMesh && !o.isSkinnedMesh && o.geometry?.attributes.position && !noMergeAnc(o)) rigid.push(o); });
-    for (const m of rigid) {
-      let b = m.parent; while (b && !b.isBone) b = b.parent;
-      if (!b || Object.keys(m.geometry.morphAttributes || {}).length) continue; // face morph targets stay on their own mesh
-      const g = m.geometry.index ? m.geometry.toNonIndexed() : m.geometry.clone();
-      for (const k of Object.keys(g.attributes)) if (k !== 'position' && k !== 'normal' && k !== 'uv') g.deleteAttribute(k);
-      g.applyMatrix4(rel.multiplyMatrices(inv, m.matrixWorld));
-      const n = g.attributes.position.count, bi = bones.indexOf(b);
-      if (!g.attributes.normal) g.computeVertexNormals();
-      if (!g.attributes.uv) g.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(n * 2), 2));
-      const si = new Uint16Array(n * 4), sw = new Float32Array(n * 4);
-      for (let i = 0; i < n; i++) { si[i * 4] = bi; sw[i * 4] = 1; }
-      g.setAttribute('skinIndex', new THREE.BufferAttribute(si, 4)); g.setAttribute('skinWeight', new THREE.BufferAttribute(sw, 4));
-      (groups.get(m.material.name) || groups.set(m.material.name, []).get(m.material.name)).push({ g, m });
-    }
-    if (!groups.size) return;
-    const skel = new THREE.Skeleton(bones);
-    for (const [name, list] of groups) {
-      const geo = mergeGeometries(list.map((x) => x.g)); if (!geo) continue;
-      const mesh = new THREE.SkinnedMesh(geo, list[0].m.material);
-      mesh.name = 'merged_' + name; mesh.frustumCulled = false; mesh.castShadow = mesh.receiveShadow = true;
-      obj.add(mesh); mesh.updateMatrixWorld(true); mesh.bind(skel);
-      for (const { m } of list) m.parent.remove(m);
-    }
-  }
-
-  // Fingers, palms and other tiny parts do not need to cast shadows or be mirrored: marks them so the shadow and reflection passes skip them.
-  pruneSmall(obj) {
-    obj.updateMatrixWorld(true);
-    const b = new THREE.Box3(), s = new THREE.Vector3();
-    obj.traverse((o) => {
-      if (!o.isMesh) return;
-      b.setFromObject(o); b.getSize(s);
-      if (Math.max(s.x, s.y, s.z) < 1.2) { o.castShadow = false; o.userData.small = true; }
-    });
-  }
-
-  // Draw-call budget: on this class of machine every draw costs ~45 us of CPU, so q0 drops small parts (hands, shoulders, hat).
-  applyDetail(v) {
-    if (v.R) { // budget (draw calls): q0 low mesh and no accessories, q1 accessories on the local player only, q2 on everyone
-      const full = this.quality >= 2 || (this.quality === 1 && v.m.id === this.you), q = Math.min(this.quality, 1);
-      if (v.R.quality !== q) { v.R.setQuality(q); this.patchDissolve(v.obj, teamHex(v.m.team), v.dis); v.R.setGhost(v.ghost); }
-      v.R.setDetail({ hat: full, gear: this.quality >= 1 }); if (v.pad) v.pad.visible = this.quality > 0 && !this.wspec;
-      return;
-    }
-    // Robot draw-call budget (every robot part is one draw call on the CPU): full gear/hat/hands everywhere at q2, only on the local player at q1, nothing at q0.
-    const full = this.quality >= 2 || (this.quality === 1 && v.m.id === this.you);
-    v.obj.traverse((o) => { if (o.isMesh && (o.userData.small || /^Hand/.test(o.name)) && !noMergeAnc(o)) o.visible = full; });
-    if (v.look.hat) v.look.hat.g.visible = full;
-    v.gear?.setDetail(!full); if (v.pad) v.pad.visible = this.quality > 0 && !this.wspec;
-  }
-  setGhost(v, on) {
-    v.ghost = on;
-    if (v.R) { v.R.setGhost(on); return; }
-    v.obj.traverse((o) => { if (o.isMesh && o.material) { const sh = v.m.cls === 2 && !o.userData.noFade; o.material.transparent = on || sh; o.material.opacity = on ? 0.3 : sh ? 0.8 : 1; o.material.depthWrite = !on; } });
-  }
+  applyDetail(v) { if (v.pad) v.pad.visible = this.quality > 0 && !this.wspec; }
+  setGhost(v, on) { v.ghost = on; v.R.setGhost(on); }
 
   // ---- effects ----
   burst(x, z, color, n, speed, y = 1.4) {
@@ -792,7 +676,7 @@ export class Renderer3D {
     this._kick = { x: wx(e.x), z: wz(e.y), t: performance.now() }; // where the next camera kick comes from
     try { this.discView?.handle?.(e, cl); } catch (err) { if (!this._dvErr2) { this._dvErr2 = 1; console.warn('DiscView.handle failed', err); } }
     const meta = this.meta?.[e.a], x = wx(e.x), z = wz(e.y), v = this.pv?.[e.a];
-    if (this.tripo) this.robotEvent(e, v);
+    this.robotEvent(e, v);
     switch (e.type) {
       case EV.KILL: {
         this.planDeath(v, e, x, z);
@@ -1111,12 +995,11 @@ export class Renderer3D {
     const wave = this.waveT > 0 ? Math.min(1, this.waveT) : avgEx > 0.95 ? 0.7 : 0;
     this.crowd.setExcite(avgEx * 0.8); this.crowd.setBrightness(0.45 * (1 - this.blackout * 0.7)); this.crowd.update(t, dt, this.camera); this.amb.update(t);
     if (this.waveT > 0 && !this._wv) { this._wv = true; this.crowd.startWave(this.celebrate >= 0 ? this.celebrate : 0, 1, 2); } else if (this.waveT <= 0) this._wv = false;
-    holoUniforms.uTime.value = t;
     for (const p of this.players() ) p.look.update(t);
 
     // lights: blackout dims the house, beams get brighter
     const dim = 1 - this.blackout * 0.88;
-    this.robotFill.value = (this.kk ? 0.08 : 0.45) * (1 - this.blackout * 0.9); // self-lit fill keeps robots readable at every quality tier and on every map; Blackout still dims it
+    this.robotFill.value = 0.08 * (1 - this.blackout * 0.9); // self-lit fill keeps robots readable at every quality tier and on every map; Blackout still dims it
     const we = this.wspec?.env; this.hemi.intensity = (we ? we.hemi[2] : 1.0) * dim; this.keyLight.intensity = (we ? we.key[1] : 1.6) * dim;
     for (const p of this.pools || []) p.intensity = 650 * dim; // overhead fill dims only in Blackout
     const flr = this.arena?.floor;
@@ -1316,25 +1199,14 @@ export class Renderer3D {
     }
   }
 
-  // A second copy of a wrapping robot on the opposite edge so it looks continuous while crossing.
+  // A second copy of a wrapping hero on the opposite edge so it looks continuous while crossing.
   ghostCopy(v) {
     if (v.gc) return v.gc;
     const root = new THREE.Group(); this.scene.add(root);
-    if (v.R) {
-      const R = this.kk ? createHero({ hero: heroAt(v.m.skin | 0), team: v.m.team }) : createRobot({ cls: v.m.cls | 0, skin: v.m.skin | 0, face: v.m.fid, fc: v.m.fc, fs: v.m.fs, team: teamHex(v.m.team), quality: 0, height: 8.6 });
-      R.root.traverse((o) => { if (o.isMesh) { o.frustumCulled = false; o.castShadow = false; } });
-      R.whenReady?.(() => R.root.traverse((o) => { if (o.isMesh) { o.frustumCulled = false; o.castShadow = false; } }));
-      const pivot = new THREE.Group(); pivot.add(R.root); root.add(pivot); root.scale.setScalar(this.vis || 1);
-      v.gc = { root, pivot, obj: R.root, R }; return v.gc;
-    }
-    const obj = skClone(this.robot.scene); obj.scale.setScalar(this.robotScale); obj.position.y = this.robotFloor;
-    obj.traverse((o) => { if (o.isMesh) { o.frustumCulled = false; o.castShadow = false; o.material = o.material.clone(); } });
-    applySkin(obj, v.m.skin | 0, teamHex(v.m.team));
-    const pivot = new THREE.Group(); pivot.add(obj); root.add(pivot);
-    const mixer = new THREE.AnimationMixer(obj), actions = {};
-    for (const c of this.robot.animations) actions[c.name] = mixer.clipAction(c);
-    v.gc = { root, pivot, obj, mixer, actions, cur: null, curName: '' };
-    return v.gc;
+    const R = createHero({ hero: heroOfSkin(v.m.skin | 0), kit: kitOfSkin(v.m.skin | 0), team: v.m.team }), freeze = () => R.root.traverse((o) => { if (o.isMesh) { o.frustumCulled = false; o.castShadow = false; } });
+    freeze(); R.whenReady(freeze);
+    const pivot = new THREE.Group(); pivot.add(R.root); root.add(pivot); root.scale.setScalar(this.vis || 1);
+    return (v.gc = { root, pivot, obj: R.root, R });
   }
 
   updatePickups(snap, t) {
@@ -1430,7 +1302,7 @@ export class Renderer3D {
         v.label.style.display = 'none';
         if (v.marker) v.marker.visible = false;
       } else {
-        if (!v.alive) { v.alive = true; v.curName = ''; v.obj.visible = true; this.resetDeath(v); }
+        if (!v.alive) { v.alive = true; v.obj.visible = true; this.resetDeath(v); }
         v.ring.visible = true; v.label.style.display = '';
         const win = this.celebrate === v.m.team, round = phase === PHASE.ROUND_END || phase === PHASE.MATCH_END;
         if (v.R) {
@@ -1444,27 +1316,21 @@ export class Renderer3D {
           { const cd = classById(v.m.cls)?.cd || 6; I.ready = v.m.id === this.you && st.abCd !== undefined ? Math.max(0, Math.min(1, 1 - st.abCd / cd)) : Math.max(0, Math.min(1, (t - (v.abAt ?? -99)) / cd)); I.phasing = ghost; v.fxT = Math.max(0, (v.fxT || 0) - dt); I.fx = v.fxT > 0 ? v.fxName : null;
             // telegraph: when the ability comes off cooldown the robot pulses a ring + sparkle in its class colour (readable for opponents too)
             if (v.rdPrev === undefined) v.rdPrev = I.ready; if (v.rdPrev < 1 && I.ready >= 1 && v.m.cls > 0 && this.quality > 0 && !round) { const cc = new THREE.Color(classById(v.m.cls).color).getHex(); this.ring(X, Z, cc, 12, 0.45); this.burst(X, Z, cc, 12, 10, 1); } v.rdPrev = I.ready; }
-        } else if (phase === PHASE.ROUND_END || phase === PHASE.MATCH_END) { if (win) this.play(v, 'Dance', { ts: 1.3 }); else this.play(v, 'Idle'); }
-        else if (stunned) this.play(v, 'No', { ts: 1.6, fade: 0.1 });
-        else if (st.dashing && !st.jetting) this.play(v, 'Jump', { fade: 0.06, ts: 2.4 });
-        else if (moving) this.play(v, 'Running', { ts: Math.max(0.7, Math.min(1.7, spd / 230)) });
-        else this.play(v, 'Idle');
+        }
         v.shield.visible = !!st.shield || !!st.grace; v.shield.rotation.y = t * 2; v.shield.material.opacity = 0.18 + 0.1 * Math.sin(t * 10);
         v.ring.material.color.copy(hdr(tcol, this.wspec ? 1 : 1.8 + (st.haste > 0 ? 1.2 : 0) + (st.dashing ? 1.8 : 0)));
         v.arrow.visible = true; v.arrow.rotation.y = Math.PI / 2 - v.face; v.arrow.children[0].material.color.copy(hdr(tcol, this.wspec ? 1 : hold ? 3.6 : 2.0));
         if (st.dashing && !v.wasDash) v.sq = 1; v.wasDash = !!st.dashing; v.sq = Math.max(0, (v.sq || 0) - dt * 4.5);
-        const sqk = v.sq * v.sq; if (v.R) v.pivot.scale.set(1, 1, 1); else v.pivot.scale.set(1 + 0.12 * sqk, 1 - 0.2 * sqk, 1 + 0.12 * sqk);
+        v.pivot.scale.set(1, 1, 1);
         v.holdK += ((hold ? 1 : 0) - v.holdK) * Math.min(1, dt * 14);
-        v.gear?.update(t, { jet: v.jetting });
         if (v.R && v.m.cls === 3 && this.quality > 0 && this.frameNo % 7 === v.m.id % 7 && v.R.hands.l && (v.inp.ready ?? 1) > 0.9) { v.R.hands.l.getWorldPosition(_v2); this.sparks.spawn(_v2.x, _v2.y, _v2.z, rnd(-6, 6), rnd(2, 9), rnd(-6, 6), 0.25, 0.3, hdr(0xffe14a, 4), 0.1); }
-        if (v.gear?.hands.length && this.quality > 0 && this.frameNo % 5 === v.m.id % 5) { const hp = gearHandPos(v.gear, Math.random() < 0.5 ? 0 : 1, _v2); if (hp) this.sparks.spawn(hp.x, hp.y, hp.z, rnd(-6, 6), rnd(2, 9), rnd(-6, 6), 0.25, 0.3, hdr(0xffe14a, 4), 0.1); }
         if (v.m.cls === 2 && moving && this.frameNo % 3 === 0) { this.sparks.spawn(X - Math.cos(v.face) * 2 + rnd(-0.8, 0.8), rnd(1, 7), Z - Math.sin(v.face) * 2 + rnd(-0.8, 0.8), rnd(-1, 1), rnd(1, 3), rnd(-1, 1), 0.7, 0.4, hdr(0xb9a8ff, 2.4), 0.1); if (this.quality > 0) this.smoke.puff(X - Math.cos(v.face) * 2.2 + rnd(-0.8, 0.8), rnd(1, 6), Z - Math.sin(v.face) * 2.2 + rnd(-0.8, 0.8), 0xa898ff, rnd(2, 3.4), rnd(0.7, 1.2), rnd(0.6, 1.6), 1.5, 0.45); }
         if (v.marker) { v.marker.visible = true; v.marker.position.y = 10.8 + Math.sin(t * 5) * 0.35; v.marker.rotation.y = t * 2.5; }
         // stun: orbiting stars + dizzy sway
         v.stars.visible = stunned;
         if (stunned) {
           v.stars.children.forEach((s, i) => { const a = t * 5 + (i / 3) * TAU; s.position.set(Math.cos(a) * 1.7, Math.sin(t * 7 + i) * 0.25, Math.sin(a) * 1.7); s.rotation.y = t * 6; });
-          v.pivot.rotation.z = v.R ? 0 : Math.sin(t * 6) * 0.14;
+          v.pivot.rotation.z = 0;
           if (this.frameNo % 4 === 0) this.sparks.spawn(X + rnd(-1.5, 1.5), 9.5, Z + rnd(-1.5, 1.5), rnd(-4, 4), rnd(3, 8), rnd(-4, 4), 0.5, 0.45, hdr(0xffe14a, 4));
         } else v.pivot.rotation.z = 0;
         // phase: translucent robot with afterimage trail
@@ -1488,17 +1354,13 @@ export class Renderer3D {
         }
       }
       if (v.R) { if (!st.alive) { v.inp.alive = false; v.inp.vx = v.inp.vy = 0; v.inp.speed01 = 0; } v.R.update(vdt, t, v.inp);
-        if ((this.frameNo + v.m.id) % 8 === 0) { // distance LOD: small on screen -> 4k-triangle mesh (a full 19k mesh is wasted below ~110 px)
-          const d = this.camera.position.distanceTo(v.root.position), px = (8.6 * v.root.scale.y) / (2 * Math.max(1, d) * Math.tan(this.camera.fov * Math.PI / 360)) * (this.host.clientHeight || 800), low = px < (v.lodLow ? 125 : 105);
-          if (low !== !!v.lodLow) { v.lodLow = low; v.R.setLod(low); this.patchDissolve(v.obj, teamHex(v.m.team), v.dis); v.R.setGhost(v.ghost); }
-        } } else if (!v.freezeAnim) v.mixer.update(vdt);
-      if (v.holdK > 0.01 && st.alive) v.gear?.pose(v.holdK);
+      }
       // wall wrap: while crossing an edge, a second copy of the robot stands on the opposite side
       const nearX = st.x < 40 ? 1 : st.x > DIM.w - 40 ? -1 : 0, nearY = st.y < 40 ? 1 : st.y > DIM.h - 40 ? -1 : 0;
       if (st.wrapping && st.alive && (nearX || nearY)) {
         const gc = this.ghostCopy(v); gc.root.visible = true;
         gc.root.position.set(X + nearX * 2 * HX, 0, Z + nearY * 2 * HZ); gc.pivot.rotation.copy(v.pivot.rotation);
-        if (v.gc.R) v.gc.R.update(vdt, t, v.inp); else { if (gc.curName !== v.curName) this.play(gc, v.curName, { fade: 0.1 }); gc.mixer.update(vdt); }
+        gc.R.update(vdt, t, v.inp);
       } else if (v.gc) v.gc.root.visible = false;
       this.project(v, X, Z);
     }
@@ -1528,7 +1390,6 @@ export class Renderer3D {
     for (const v of L) v.label.style.transform = `translate(${v._sx}px,${v._ly}px) translate(-50%,-100%)`;
   }
 
-  createPreview(canvas) { return createPreview(this, canvas); }
 
   // ---- map thumbnails: a real offscreen render of the arena in its own scene/context; cached per map ----
   thumbnail(mapId, w = 320, h = 180) {

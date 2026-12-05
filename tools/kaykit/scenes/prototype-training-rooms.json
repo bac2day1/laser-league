@@ -1,0 +1,77 @@
+{
+  "id": "prototype-training-rooms",
+  "name": "Prototype Training Rooms",
+  "sourcePack": "KayKit Prototype Bits 1.1",
+  "themes": ["Prototype"],
+  "materials": ["Metal"],
+  "tags": ["prototype", "training", "rooms", "modular", "targets", "practice", "color variants"],
+  "groups": [
+    {
+      "offset": [-11, 0, -8],
+      "placements": [
+        { "asset": "Assets/gltf/Floor_Prototype.gltf", "grid": { "x": -4, "y": 0, "z": -2, "countX": 3, "countZ": 2, "stepX": 4, "stepZ": 4 } },
+        { "asset": "Assets/gltf/Wall_Doorway.gltf", "position": [-4, 0.5, -2.2] },
+        { "asset": "Assets/gltf/Wall_Window_Open.gltf", "position": [4, 0.5, -2.2] },
+        { "asset": "Assets/gltf/Door_A_Decorated.gltf", "position": [-4, 0.5, -2.35] },
+        { "asset": "Assets/gltf/Wall_Target.gltf", "position": [0, 0.5, -2.2] },
+        { "asset": "Assets/gltf/Wall.gltf", "positions": [[-6, 0.5, 0, 90], [-6, 0.5, 4, 90], [6, 0.5, 0, 90], [6, 0.5, 4, 90]] },
+        { "asset": "Assets/gltf/Primitive_Stairs.gltf", "position": [0, 0.5, 2] },
+        { "asset": "Assets/gltf/Floor_Prototype.gltf", "position": [0, 4.5, -2] },
+        { "asset": "Assets/gltf/target_stand_A_Decorated.gltf", "positions": [[-3, 0.5, 2], [3, 0.5, 2, 180]] },
+        { "asset": "Assets/gltf/table_medium_Decorated.gltf", "position": [4, 0.5, 0] },
+        { "asset": "Assets/gltf/Dummy_Base.gltf", "positions": [[-4, 0.5, 1], [4, 0.5, 3]] }
+      ]
+    },
+    {
+      "offset": [11, 0, -8],
+      "texture": "Textures/prototypebits_texture_alt_A.png",
+      "placements": [
+        { "asset": "Assets/gltf/Floor_Prototype.gltf", "grid": { "x": -4, "y": 0, "z": -2, "countX": 3, "countZ": 2, "stepX": 4, "stepZ": 4 } },
+        { "asset": "Assets/gltf/Wall_Doorway.gltf", "position": [-4, 0.5, -2.2] },
+        { "asset": "Assets/gltf/Wall_Window_Open.gltf", "position": [4, 0.5, -2.2] },
+        { "asset": "Assets/gltf/Door_A_Decorated.gltf", "position": [-4, 0.5, -2.35] },
+        { "asset": "Assets/gltf/Wall_Target.gltf", "position": [0, 0.5, -2.2] },
+        { "asset": "Assets/gltf/Wall.gltf", "positions": [[-6, 0.5, 0, 90], [-6, 0.5, 4, 90], [6, 0.5, 0, 90], [6, 0.5, 4, 90]] },
+        { "asset": "Assets/gltf/Primitive_Stairs.gltf", "position": [0, 0.5, 2] },
+        { "asset": "Assets/gltf/Floor_Prototype.gltf", "position": [0, 4.5, -2] },
+        { "asset": "Assets/gltf/target_stand_B.gltf", "positions": [[-3, 0.5, 2], [3, 0.5, 2, 180]] },
+        { "asset": "Assets/gltf/table_medium_Decorated.gltf", "position": [4, 0.5, 0] },
+        { "asset": "Assets/gltf/Dummy_Base.gltf", "positions": [[-4, 0.5, 1], [4, 0.5, 3]] }
+      ]
+    },
+    {
+      "offset": [-11, 0, 8],
+      "texture": "Textures/prototypebits_texture_alt_B.png",
+      "placements": [
+        { "asset": "Assets/gltf/Floor_Prototype.gltf", "grid": { "x": -4, "y": 0, "z": -2, "countX": 3, "countZ": 2, "stepX": 4, "stepZ": 4 } },
+        { "asset": "Assets/gltf/Wall_Doorway.gltf", "position": [-4, 0.5, -2.2] },
+        { "asset": "Assets/gltf/Wall_Window_Open.gltf", "position": [4, 0.5, -2.2] },
+        { "asset": "Assets/gltf/Door_A_Decorated.gltf", "position": [-4, 0.5, -2.35] },
+        { "asset": "Assets/gltf/Wall_Target.gltf", "position": [0, 0.5, -2.2] },
+        { "asset": "Assets/gltf/Wall.gltf", "positions": [[-6, 0.5, 0, 90], [-6, 0.5, 4, 90], [6, 0.5, 0, 90], [6, 0.5, 4, 90]] },
+        { "asset": "Assets/gltf/Primitive_Stairs.gltf", "position": [0, 0.5, 2] },
+        { "asset": "Assets/gltf/Floor_Prototype.gltf", "position": [0, 4.5, -2] },
+        { "asset": "Assets/gltf/target_stand_A.gltf", "positions": [[-3, 0.5, 2], [3, 0.5, 2, 180]] },
+        { "asset": "Assets/gltf/table_medium_Decorated.gltf", "position": [4, 0.5, 0] },
+        { "asset": "Assets/gltf/Dummy_Base.gltf", "positions": [[-4, 0.5, 1], [4, 0.5, 3]] }
+      ]
+    },
+    {
+      "offset": [11, 0, 8],
+      "texture": "Textures/prototypebits_texture_alt_C.png",
+      "placements": [
+        { "asset": "Assets/gltf/Floor_Prototype.gltf", "grid": { "x": -4, "y": 0, "z": -2, "countX": 3, "countZ": 2, "stepX": 4, "stepZ": 4 } },
+        { "asset": "Assets/gltf/Wall_Doorway.gltf", "position": [-4, 0.5, -2.2] },
+        { "asset": "Assets/gltf/Wall_Window_Open.gltf", "position": [4, 0.5, -2.2] },
+        { "asset": "Assets/gltf/Door_A_Decorated.gltf", "position": [-4, 0.5, -2.35] },
+        { "asset": "Assets/gltf/Wall_Target.gltf", "position": [0, 0.5, -2.2] },
+        { "asset": "Assets/gltf/Wall.gltf", "positions": [[-6, 0.5, 0, 90], [-6, 0.5, 4, 90], [6, 0.5, 0, 90], [6, 0.5, 4, 90]] },
+        { "asset": "Assets/gltf/Primitive_Stairs.gltf", "position": [0, 0.5, 2] },
+        { "asset": "Assets/gltf/Floor_Prototype.gltf", "position": [0, 4.5, -2] },
+        { "asset": "Assets/gltf/target_stand_B.gltf", "positions": [[-3, 0.5, 2], [3, 0.5, 2, 180]] },
+        { "asset": "Assets/gltf/table_medium_Decorated.gltf", "position": [4, 0.5, 0] },
+        { "asset": "Assets/gltf/Dummy_Base.gltf", "positions": [[-4, 0.5, 1], [4, 0.5, 3]] }
+      ]
+    }
+  ]
+}

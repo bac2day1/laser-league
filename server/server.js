@@ -6,21 +6,34 @@ import { fileURLToPath } from 'node:url';
 import { WebSocketServer } from 'ws';
 import { Game, PHASE, TICK } from '../shared/sim.js';
 import { createBot, botLoadout } from '../shared/bots.js';
-import { sanitizeLook } from '../shared/faces.js';
+import { sanitizeLook } from '../shared/looks.js';
 import { MODES } from '../shared/modes.js';
 import { MAPS, mapById } from '../shared/maps.js';
 import { encodeSnapshot, patchAck, decodeInput, MSG_INPUT } from '../shared/protocol.js';
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'dist');
+const KAYKIT_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', 'assets_src', 'kaykit', 'The Complete KayKit Collection v8');
 const PORT = Number(process.env.PORT || 8080);
 const MIME = {
   '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css',
   '.png': 'image/png', '.jpg': 'image/jpeg', '.webp': 'image/webp', '.svg': 'image/svg+xml',
   '.json': 'application/json', '.mp3': 'audio/mpeg', '.ogg': 'audio/ogg', '.wav': 'audio/wav', '.map': 'application/json',
+  '.gltf': 'model/gltf+json', '.glb': 'model/gltf-binary', '.bin': 'application/octet-stream', '.jpeg': 'image/jpeg',
 };
 
 const server = http.createServer((req, res) => {
   let p = decodeURIComponent((req.url || '/').split('?')[0]);
+  if (p.startsWith('/kaykit-assets/')) {
+    const file = path.resolve(KAYKIT_ROOT, p.slice('/kaykit-assets/'.length));
+    const relative = path.relative(KAYKIT_ROOT, file);
+    if (!relative || relative.startsWith('..') || path.isAbsolute(relative)) { res.writeHead(403); return res.end(); }
+    if (!['.gltf', '.glb', '.bin', '.png', '.jpg', '.jpeg', '.webp'].includes(path.extname(file).toLowerCase())) { res.writeHead(403); return res.end(); }
+    return fs.readFile(file, (err, data) => {
+      if (err) { res.writeHead(404); return res.end('not found'); }
+      res.writeHead(200, { 'Content-Type': MIME[path.extname(file).toLowerCase()] || 'application/octet-stream', 'Cache-Control': 'public, max-age=3600' });
+      res.end(data);
+    });
+  }
   if (p === '/') p = '/index.html';
   const file = path.normalize(path.join(ROOT, p));
   if (!file.startsWith(ROOT)) { res.writeHead(403); return res.end(); }
@@ -64,7 +77,7 @@ class Room {
   lobbyMsg() {
     return JSON.stringify({
       t: 'lobby', code: this.code, cfg: this.cfg, playing: this.playing,
-      members: [...this.members].map((m) => ({ id: m.uid, name: m.name, team: m.team, host: m === this.host, cls: m.loadout.cls, skin: m.loadout.skin, fid: m.loadout.fid, fc: m.loadout.fc, fs: m.loadout.fs })),
+      members: [...this.members].map((m) => ({ id: m.uid, name: m.name, team: m.team, host: m === this.host, cls: m.loadout.cls, skin: m.loadout.skin })),
     });
   }
 
@@ -95,7 +108,7 @@ class Room {
   matchMsg(you) {
     return JSON.stringify({
       t: 'match', you, map: this.cfg.mapId, winRounds: this.game.winRounds, mode: this.cfg.mode,
-      players: this.game.players.map((p) => ({ id: p.id, team: p.team, name: p.name, bot: !!p.bot, tier: p.bot ? p.bot.tierIndex : -1, cls: p.cls, skin: p.skin, fid: p.fid, fc: p.fc, fs: p.fs })),
+      players: this.game.players.map((p) => ({ id: p.id, team: p.team, name: p.name, bot: !!p.bot, tier: p.bot ? p.bot.tierIndex : -1, cls: p.cls, skin: p.skin })),
     });
   }
 
@@ -137,7 +150,7 @@ class Room {
 
 wss.on('connection', (ws, req) => {
   ws.binaryType = 'nodebuffer';
-  const m = { ws, name: 'Player', team: 0, pid: -1, room: null, loadout: { cls: 0, skin: 0, fid: 0, fc: -1, fs: 0 }, uid: Math.random().toString(36).slice(2, 8) };
+  const m = { ws, name: 'Player', team: 0, pid: -1, room: null, loadout: { cls: 0, skin: 0 }, uid: Math.random().toString(36).slice(2, 8) };
   ws.send(JSON.stringify({ t: 'hello', id: m.uid }));
   ws.on('message', (data, isBinary) => {
     if (isBinary) {

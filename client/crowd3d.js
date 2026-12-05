@@ -21,7 +21,7 @@ export class Crowd {
     this.R = R; this.venue = venue;
     this.u = {
       uTime: { value: 0 }, uEx: { value: new THREE.Vector3(0.3, 0.3, 0.3) }, uWave: { value: 0 }, uBounce: { value: 0 }, uBright: { value: 0 },
-      uRimA: { value: new THREE.Color(0x39e6ff) }, uRimB: { value: new THREE.Color(0xff3df0) }, uRimK: { value: 0.35 }, uHalf: { value: new THREE.Vector2(HX, HZ) },
+      uRimA: { value: new THREE.Color(0x2f7bff) }, uRimB: { value: new THREE.Color(0xff4a3d) }, uRimK: { value: 0.35 }, uHalf: { value: new THREE.Vector2(HX, HZ) },
     };
     this.waveAmt = 0; this.bounce = 0; this.group = new THREE.Group(); R.scene.add(this.group);
     this.buildSeats(); this.buildFans(); this.buildFlashes(); this.buildFade(); this.buildHaze(); this.buildDrones();
@@ -180,7 +180,7 @@ export class Crowd {
     for (let i = 0; i < 3; i++) {
       const g = new THREE.Group();
       g.add(new THREE.Mesh(new THREE.BoxGeometry(1.2, 0.35, 1.2), new THREE.MeshStandardMaterial({ color: 0x1a1e2a, roughness: 0.4, metalness: 0.8 })));
-      const eye = new THREE.Mesh(new THREE.SphereGeometry(0.22, 8, 6), new THREE.MeshBasicMaterial({ color: new THREE.Color(i % 2 ? 0xff3df0 : 0x39e6ff).multiplyScalar(3), toneMapped: false })); eye.position.y = -0.3; g.add(eye);
+      const eye = new THREE.Mesh(new THREE.SphereGeometry(0.22, 8, 6), new THREE.MeshBasicMaterial({ color: new THREE.Color(i % 2 ? 0xff4a3d : 0x2f7bff).multiplyScalar(3), toneMapped: false })); eye.position.y = -0.3; g.add(eye);
       this.group.add(g); this.drones.push({ g, ph: i * 2.1, rx: HX + 25 + i * 6, rz: HZ + 17 + i * 5, y: 16 + i * 3, sp: 0.12 + i * 0.03 });
     }
   }

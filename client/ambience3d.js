@@ -21,7 +21,7 @@ export class Ambience {
     for (let i = 0; i < 3; i++) {
       const d = new THREE.Group();
       d.add(new THREE.Mesh(new THREE.BoxGeometry(1.2, 0.35, 1.2), new THREE.MeshStandardMaterial({ color: 0x1a1e2a, roughness: 0.4, metalness: 0.8 })));
-      const eye = new THREE.Mesh(new THREE.SphereGeometry(0.22, 8, 6), new THREE.MeshBasicMaterial({ color: new THREE.Color(i % 2 ? 0xff3df0 : 0x39e6ff).multiplyScalar(3), toneMapped: false })); eye.position.y = -0.3; d.add(eye);
+      const eye = new THREE.Mesh(new THREE.SphereGeometry(0.22, 8, 6), new THREE.MeshBasicMaterial({ color: new THREE.Color(i % 2 ? 0xff4a3d : 0x2f7bff).multiplyScalar(3), toneMapped: false })); eye.position.y = -0.3; d.add(eye);
       this.group.add(d); this.drones.push({ g: d, ph: i * 2.1, rx: HX + 25 + i * 6, rz: HZ + 17 + i * 5, y: 16 + i * 3, sp: 0.12 + i * 0.03 });
     }
   }

@@ -11,7 +11,7 @@ export const tagRefl = (o) => { o.traverse((c) => c.layers.enable(2)); return o;
 
 const padMat = () => new THREE.ShaderMaterial({
   transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
-  uniforms: { uBase: { value: new THREE.Color() }, uColA: { value: hdr(0x39e6ff, 4.4) }, uColB: { value: hdr(0xff3df0, 3) }, uV: { value: 0 }, uTime: { value: 0 } },
+  uniforms: { uBase: { value: new THREE.Color() }, uColA: { value: hdr(0x2f7bff, 4.4) }, uColB: { value: hdr(0xff4a3d, 3) }, uV: { value: 0 }, uTime: { value: 0 } },
   vertexShader: VERT,
   fragmentShader: `uniform vec3 uBase,uColA,uColB; uniform float uV,uTime; varying vec2 vUv;
     void main(){ vec2 p=vUv*2.0-1.0; float r=length(p); float ang=atan(p.y,p.x)/6.2831853+0.5;

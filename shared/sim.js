@@ -351,7 +351,7 @@ export class Game {
       p.name = info.name; p.bot = info.bot || null; p.human = !info.bot;
       p.slot = slotCount[info.team]++;
       p.q = []; p.ackSeq = 0; p.inp = { ax: 0, ay: 0, btn: 0 };
-      p.cls = info.cls | 0; p.skin = info.skin | 0; p.fid = info.fid | 0; p.fc = info.fc ?? -1; p.fs = info.fs | 0;
+      p.cls = info.cls | 0; p.skin = info.skin | 0;
       p.kills = 0; p.deaths = 0;
       this.players.push(p);
     });

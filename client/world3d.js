@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { WORLDS, GOAL } from './worlds.js';
+import { WORLDS, GOAL, CLOUDS } from './worlds.js';
 import { K } from './fx3d.js';
 
 const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
@@ -132,44 +132,91 @@ export function buildWorld(map, key, props, parent) {
     for (const sx of [-1, 1]) put(GOAL.flag[t], sx * (hwk + 1.2), 0, zb + dz * 1.2, 0, 3);
   }
 
-  // --- scenery bands outside the walls
+  // --- the setting: rings of modular slots around the pitch (see worlds.js), landmarks, then the island they sit on
   const out = map.outline || [[0, 0], [map.w, 0], [map.w, map.h], [0, map.h]];
-  const HX = Math.max(...out.map((p) => Math.abs(lx(p[0])))), HZ = Math.max(...out.map((p) => Math.abs(lz(p[1])))), cut = Math.abs(lx(out[0][0]) - (-HX));
-  const clear = wallDepth + 2;
-  for (const band of spec.ring) {
-    const rx = HX + clear + band.d, rz = HZ + clear + band.d, per = 4 * (rx + rz); let t = rand() * 20;
-    while (t < per) {
-      const nm = band.names[Math.floor(rand() * band.names.length)], sc = band.s[0] + rand() * (band.s[1] - band.s[0]), p = P(nm), fp = Math.max(p.size.x, p.size.z) * sc;
-      let u = (t + fp / 2) % per, side = 0, x, z, nx, nz; const sl = [2 * rx, 2 * rz, 2 * rx, 2 * rz];
-      while (u > sl[side]) { u -= sl[side]; side++; }
-      if (side === 0) { x = -rx + u; z = -rz; nx = 0; nz = -1; } else if (side === 1) { x = rx; z = -rz + u; nx = 1; nz = 0; } else if (side === 2) { x = rx - u; z = rz; nx = 0; nz = 1; } else { x = -rx; z = rz - u; nx = -1; nz = 0; }
-      t += fp * ((side === 1 || side === 3) && band.sideGap ? band.sideGap : band.gap || 1);
-      if (band.sides === 'ends' && side !== 0 && side !== 2) continue;
-      const yaw = band.face ? Math.atan2(-nx, -nz) + (rand() - 0.5) * 0.1 : rand() * Math.PI * 2; // props face the field
-      put(nm, x + nx * (rand() * 2), 0, z + nz * (rand() * 2), yaw, sc);
+  const HX = Math.max(...out.map((p) => Math.abs(lx(p[0])))), HZ = Math.max(...out.map((p) => Math.abs(lz(p[1]))));
+  const rx0 = HX + wallDepth, rz0 = HZ + wallDepth; let oMax = 0;
+  const yawIn = (nx, nz) => Math.atan2(-nx, -nz), yawAlong = (tx, tz) => Math.atan2(-tz, tx);
+  for (const ring of spec.rings) {
+    const T = ring.T, rx = rx0 + ring.o + T / 2, rz = rz0 + ring.o + T / 2, cnx = Math.max(2, Math.round((2 * rx) / T)), cnz = Math.max(2, Math.round((2 * rz) / T));
+    oMax = Math.max(oMax, ring.o + T);
+    const sides = [
+      { id: 0, n: cnx, step: (2 * rx) / cnx, p: (i, st) => [-rx + i * st, -rz], nrm: [0, -1], tan: [1, 0], long: false },
+      { id: 1, n: cnz, step: (2 * rz) / cnz, p: (i, st) => [rx, -rz + i * st], nrm: [1, 0], tan: [0, 1], long: true },
+      { id: 2, n: cnx, step: (2 * rx) / cnx, p: (i, st) => [rx - i * st, rz], nrm: [0, 1], tan: [-1, 0], long: false },
+      { id: 3, n: cnz, step: (2 * rz) / cnz, p: (i, st) => [-rx, rz - i * st], nrm: [-1, 0], tan: [0, -1], long: true },
+    ];
+    let prev = '';
+    const place = (it, x, z, step, faceDef, ctx, corner) => {
+      const o = typeof it === 'string' ? { n: it } : it, face = o.face || faceDef, jit = ring.jitter || 0;
+      let sc; if (o.fill || ring.fill) sc = (o.s ? o.s : step) / (o.tile || ring.tile || 2); else if (o.s) sc = o.s; else sc = Array.isArray(ring.s) ? ring.s[0] + rand() * (ring.s[1] - ring.s[0]) : ring.s;
+      if ((o.fill || ring.fill) && o.s) sc = o.s;
+      let yaw;
+      if (face === 'in') yaw = corner ? yawIn(Math.sign(x), Math.sign(z)) : yawIn(ctx.nrm[0], ctx.nrm[1]);
+      else if (face === 'out') yaw = (corner ? yawIn(Math.sign(x), Math.sign(z)) : yawIn(ctx.nrm[0], ctx.nrm[1])) + Math.PI;
+      else if (face === 'along') yaw = yawAlong(ctx.tan[0], ctx.tan[1]) + (ring.flip && rand() < 0.5 ? Math.PI : 0);
+      else yaw = rand() * Math.PI * 2;
+      yaw += o.yawOff || ring.yawOff || 0;
+      const jx = jit ? (rand() - 0.5) * 2 * jit : 0, jz = jit ? (rand() - 0.5) * 2 * jit : 0;
+      put(o.n, x + jx, o.y || ring.y || 0, z + jz, yaw, sc);
+    };
+    // corners
+    if (ring.corner) [[-rx, -rz], [rx, -rz], [rx, rz], [-rx, rz]].forEach(([x, z], k) => {
+      const name = Array.isArray(ring.corner) ? ring.corner[k] : ring.corner; if (!name) return;
+      const cs = ring.cornerYaw ? ring.cornerYaw[k] : null, step = T, o = typeof name === 'string' ? { n: name } : name;
+      const sx = Math.sign(x), sz = Math.sign(z), sc = ring.fill ? T / (ring.tile || 2) : (o.s || (Array.isArray(ring.s) ? ring.s[0] + rand() * (ring.s[1] - ring.s[0]) : ring.s));
+      void step; put(o.n, x, ring.y || 0, z, cs !== null && cs !== undefined ? cs : (ring.face === 'rand' ? rand() * 6.28 : yawIn(sx, sz)), sc);
+    });
+    const want = ring.sides === 'none' ? 'none' : ring.sides || 'all';
+    if (want === 'none') continue;
+    for (const sd of sides) {
+      if ((want === 'long' && !sd.long) || (want === 'end' && sd.long)) continue;
+      const crossAt = new Set(ring.cross && (!ring.cross.sides || (ring.cross.sides === 'long' && sd.long)) ? ring.cross.fracs.map((f) => Math.round(f * sd.n)) : []);
+      for (let i = 1; i < sd.n; i++) {
+        const [x, z] = sd.p(i, sd.step), ctx = { side: sd.id, long: sd.long, i, n: sd.n, x, z, rx, rz, nrm: sd.nrm, tan: sd.tan };
+        if (ring.every && (i + sd.id) % ring.every) continue;
+        if (ring.skip && ring.skip(ctx)) continue;
+        if (crossAt.has(i)) { const c = ring.cross; place({ n: c.name, yawOff: c.yawOff, fill: true, tile: 2 }, x, z, sd.step, 'in', ctx, false); continue; }
+        let it;
+        if (typeof ring.items === 'function') it = ring.items(ctx);
+        else { const list = ring.items; it = list[(i + sd.id * 3) % list.length]; if (list.length > 1 && !ring.seq) { let k = 0; do { it = list[Math.floor(rand() * list.length)]; } while (k++ < 4 && (typeof it === 'string' ? it : it.n) === prev); } }
+        prev = typeof it === 'string' ? it : it.n;
+        place(it, x, z, sd.step, ring.face || 'in', ctx, false);
+      }
     }
   }
-  for (const [sx, sz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) { // chamfered corners
-    const nm = spec.corner[Math.floor(rand() * spec.corner.length)], p = P(nm), sc = (cut * 0.8) / Math.max(p.size.x, p.size.z);
-    put(nm, sx * (HX - cut * 0.22), 0, sz * (HZ - cut * 0.22), rand() * 6.28, sc);
+  const H = { HX, HZ, rx0, rz0, oMax };
+  for (const f of spec.features(H)) put(f.n, f.x, f.y || 0, f.z, f.yaw || 0, f.s);
+
+  // --- the island: grass cap, soil and a tapering stone keel, with clouds drifting below the rim
+  const ix = rx0 + oMax + 6, iz = rz0 + oMax + 6, isl = spec.island, flat = (c) => new THREE.MeshLambertMaterial({ color: c, flatShading: true });
+  const capM = [flat(isl.rim), flat(isl.rim), flat(isl.top), flat(isl.rim), flat(isl.rim), flat(isl.rim)], soilM = flat(isl.soil), keelM = flat(isl.stone);
+  const cap = new THREE.Mesh(new THREE.BoxGeometry(2 * ix, 2.6, 2 * iz), capM); cap.position.y = -1.35; cap.receiveShadow = true; group.add(cap);
+  const soil = new THREE.Mesh(new THREE.BoxGeometry(2 * ix - 3, 16, 2 * iz - 3), soilM); soil.position.y = -10.6; group.add(soil);
+  const keel = new THREE.Mesh(new THREE.BoxGeometry(2 * ix * 0.66, 24, 2 * iz * 0.66), keelM); keel.position.y = -30.6; group.add(keel);
+  const tip = new THREE.Mesh(new THREE.BoxGeometry(2 * ix * 0.34, 22, 2 * iz * 0.34), keelM); tip.position.y = -53.6; group.add(tip);
+  geos.push(cap.geometry, soil.geometry, keel.geometry, tip.geometry); const mats = [...capM, soilM, keelM];
+  const cloudGeo = []; // drawn separately (own meshes per cloud so they can drift)
+  const clouds = [];
+  for (let k = 0; k < 16; k++) {
+    const a = rand() * Math.PI * 2, r = 1.25 + rand() * 0.9, nm = P(CLOUDS[k % 2]), sc = 20 + rand() * 24;
+    const g = new THREE.Group(); g.position.set(Math.cos(a) * ix * r, -16 - rand() * 36, Math.sin(a) * iz * r); g.rotation.y = rand() * 6.28; g.scale.setScalar(sc);
+    for (const part of nm.parts) g.add(new THREE.Mesh(part.geo, part.mat)); group.add(g); clouds.push({ g, sp: 0.4 + rand() * 0.8, x0: g.position.x });
   }
-  if (spec.ends) for (const top of [true, false]) { // a team castle behind each end
-    const nm = spec.ends[top ? 1 : 0][0], p = P(nm), sc = 17; put(nm, 0, 0, (top ? -1 : 1) * (HZ + clear + 38), top ? 0 : Math.PI, sc);
-  }
+  void cloudGeo;
 
   // --- merge each material's placements into one static mesh
   for (const { mat, g } of lists.values()) {
     const merged = mergeGeometries(g, false); g.forEach((x) => x.dispose()); geos.push(merged);
-    const m = new THREE.Mesh(merged, mat); merged.computeBoundingBox(); const bc = merged.boundingBox.getCenter(_p); m.castShadow = Math.abs(bc.x) < HX + 40 && Math.abs(bc.z) < HZ + 40; m.receiveShadow = true; group.add(m); // chunked by area so off-screen scenery is frustum culled
+    const m = new THREE.Mesh(merged, mat); merged.computeBoundingBox(); const bc = merged.boundingBox.getCenter(_p); m.castShadow = Math.abs(bc.x) < HX + 60 && Math.abs(bc.z) < HZ + 60; m.receiveShadow = true; group.add(m); // chunked by area so off-screen scenery is frustum culled
   }
-  // --- ground
-  const ground = new THREE.Mesh(new THREE.PlaneGeometry(2400, 2400).rotateX(-Math.PI / 2), new THREE.MeshLambertMaterial({ color: spec.ground })); ground.position.y = -0.06; ground.receiveShadow = true; group.add(ground); geos.push(ground.geometry);
   void mat0;
   const world = {
     group, spec, pillars,
     // pulse[id] of the map's solids drives the squash; `pids` maps solid index -> pulse id
     update(pulse, pids) { for (const p of pillars) { const k = Math.min(1.3, pulse[pids[p.solid]] || 0); p.g.scale.set(p.sc * (1 + 0.16 * k), p.sc * (1 - 0.24 * k), p.sc * (1 + 0.16 * k)); } },
-    dispose() { parent.remove(group); geos.forEach((g) => g.dispose()); ground.material.dispose(); },
+    drift(t) { for (const c of clouds) c.g.position.x = c.x0 + Math.sin(t * 0.05 * c.sp) * 14; },
+    dispose() { parent.remove(group); geos.forEach((g) => g.dispose()); mats.forEach((m) => m.dispose()); },
   };
   return world;
 }

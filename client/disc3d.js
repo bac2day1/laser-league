@@ -227,7 +227,7 @@ export class DiscView {
     if (this.on && this.map && this.map.id === map.id && this.map.w === map.w && this.map.h === map.h) { this.map = map; this.group.visible = true; this.syncOrigin(); this.hideArena(); return; }
     this.deactivate();
     this.map = map; this.cx = map.w / 2; this.cy = map.h / 2; this.goal = goalGeom(map); this.barriers = (map.solids || []).filter((s) => s.kind === 'barrier');
-    this.themed = !!(this.r.kk && map.theme && WORLDS[map.theme.world]);
+    this.themed = !!(map.theme && WORLDS[map.theme.world]);
     this.st = buildStatic(map, this.group, this.themed);
     if (this.themed) { const key = map.theme.world; this.r.applyWorld(key); loadWorld(key).then((props) => { if (this.on && this.map === map && !this.world) this.world = buildWorld(map, key, props, this.group); }).catch((e) => console.warn('world failed', e)); } else this.r.applyWorld(null);
     this.on = true; this.group.visible = true; this.reset(); this.syncOrigin(); this.hideArena();
@@ -531,7 +531,7 @@ export class DiscView {
     fx.begin(dt); fxN.begin(dt);
     st.uniforms.uTime.value = clock; st.update(clock); this.txt.update(dt);
     const P = st.pulse; for (let i = 0; i < PULSE_N; i++) P[i] *= Math.exp(-dt * 6);
-    this.world?.update(P, st.pids);
+    if (this.world) { this.world.update(P, st.pids); this.world.drift(clock); }
     // goal-line glow strips + banners (side 0 = top goal, 1 = bottom goal)
     for (let s = 0; s < 2; s++) {
       this.goalFlash[s] *= Math.exp(-dt * 2.2); this.bannerFlash[s] *= Math.exp(-dt * 1.6); st.uniforms.uFlash.value[s] = this.goalFlash[s]; st.eng.uFlash.value[s] = this.goalFlash[s];

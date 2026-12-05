@@ -2,14 +2,14 @@
 // Everything is drawn once (SVG/canvas + CSS animation). Colours come from CSS variables so both themes work.
 import { EV, PHASE, TICK } from '../shared/sim.js';
 import { classById } from '../shared/classes.js';
-import { skinById } from '../shared/skins.js';
+import { lookName } from '../shared/looks.js';
 import { modeByKey } from '../shared/modes.js';
 
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const fmtT = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
 const pct = (a, b) => (b > 0 ? Math.round((a / b) * 100) : 0);
 const CAUSE = { beam: 'Enemy lasers', neutral: 'Yellow beams', wall: 'Closing walls', strike: 'Meteor strike', surge: 'Surge' };
-const TEAMN = ['Cyan', 'Magenta'];
+const TEAMN = ['Blue', 'Red'];
 
 // ---------------------------------------------------------------- statistics
 export class MatchStats {
@@ -341,7 +341,7 @@ function shotMap(st) {
 
 function donut(st) {
   const t = Math.max(0.01, st.poss[0] + st.poss[1]), a = (st.poss[0] / t) * 100;
-  return `<svg class="donut" viewBox="0 0 120 120" role="img" aria-label="Possession"><circle class="dn0" cx="60" cy="60" r="44" pathLength="100"/><circle class="dn1" cx="60" cy="60" r="44" pathLength="100" stroke-dasharray="${100 - a} ${a}" stroke-dashoffset="${-a}"/><circle class="dn2" cx="60" cy="60" r="44" pathLength="100" stroke-dasharray="${a} ${100 - a}"/><text x="60" y="58" text-anchor="middle" class="dnv">${Math.round(a)}%</text><text x="60" y="74" text-anchor="middle" class="dnl">Cyan disc time</text></svg>`;
+  return `<svg class="donut" viewBox="0 0 120 120" role="img" aria-label="Possession"><circle class="dn0" cx="60" cy="60" r="44" pathLength="100"/><circle class="dn1" cx="60" cy="60" r="44" pathLength="100" stroke-dasharray="${100 - a} ${a}" stroke-dashoffset="${-a}"/><circle class="dn2" cx="60" cy="60" r="44" pathLength="100" stroke-dasharray="${a} ${100 - a}"/><text x="60" y="58" text-anchor="middle" class="dnv">${Math.round(a)}%</text><text x="60" y="74" text-anchor="middle" class="dnl">Blue disc time</text></svg>`;
 }
 
 // ---------------------------------------------------------------- round card (overlay during the match)
@@ -436,14 +436,14 @@ export function buildResults(ctx) {
     const m = res.mvp;
     const card = el('div', 'mvpcard ' + (m && pl(m.id).team ? 'b' : 'a'));
     if (m) {
-      const p = pl(m.id), cls = classById(p.cls ?? 0), skin = skinById(p.skin ?? 0);
+      const p = pl(m.id), cls = classById(p.cls ?? 0), skin = { name: lookName(p.skin ?? 0) };
       const stage3 = el('div', 'mvp3d'); const cv = el('canvas', 'mvpcv'); let pv = null;
       if (ctx.createPreview) { try { pv = ctx.createPreview(cv); } catch { pv = null; } }
       if (pv) {
         const win = p.team === w && w < 2, mine = myTeam >= 0 && myTeam === w;
-        pv.set({ cls: p.cls ?? 0, skin: p.skin ?? 0, face: p.fid, fc: p.fc ?? -1, fs: p.fs ?? 0, team: p.team, spin: false, yaw: 0.45, clip: 'Idle' });
+        pv.set(p.skin ?? 0, p.team); pv.cheer(false);
         // winners cheer once, then dance; losing or drawn teams stay idle
-        if (win) setTimeout(() => { try { pv.set({ clipOnce: myTeam < 0 || mine ? 'ThumbsUp' : 'Wave', clip: 'Dance' }); } catch { /* clips optional */ } }, 350);
+        if (win) setTimeout(() => pv.cheer(true), 350);
         stage3.appendChild(cv);
         let vis = true; const onVis = () => { vis = !document.hidden; };
         document.addEventListener('visibilitychange', onVis);
@@ -498,13 +498,13 @@ export function buildResults(ctx) {
   function paneGraphs() {
     const pane = el('section', 'rgraphs');
     const gc = (title, legend, html, cls = '') => { const c = el('div', 'gc2 ' + cls); c.innerHTML = `<header><h3>${esc(title)}</h3><span class="lg">${legend}</span></header>`; const b = el('div', 'gbody'); b.innerHTML = html; c.appendChild(b); return c; };
-    const LEG = '<i class="k ka"></i>Cyan <i class="k kb"></i>Magenta';
+    const LEG = '<i class="k ka"></i>Blue <i class="k kb"></i>Red';
     if (disc) {
       pane.appendChild(gc('Score and possession', LEG + ' <i class="k kg"></i>+3', momentumDisc(st), 'wide'));
       const tp = Math.max(0.01, st.poss[0] + st.poss[1]);
       const bars = st.meta.map((m, i) => ({ i, v: st.p[i].poss })).sort((a, b) => b.v - a.v).map(({ i, v }) => `<div class="pbar ${tcls(st.team(i))}"><span>${esc(st.name(i).slice(0, 12))}</span><i style="--w:${(v / Math.max(0.01, Math.max(...st.p.map((p) => p.poss)))) * 100}%"></i><em>${Math.round(v)} s</em></div>`).join('');
       pane.appendChild(gc('Disc possession', '', `<div class="poss">${donut(st)}<div class="pbars">${bars}</div></div>`));
-      pane.appendChild(gc('Shot map', '<i class="k ka"></i>Cyan <i class="k kb"></i>Magenta <i class="k kg"></i>Goal', st.shots.length ? shotMap(st) : '<p class="empty">No throws.</p>', 'tall'));
+      pane.appendChild(gc('Shot map', '<i class="k ka"></i>Blue <i class="k kb"></i>Red <i class="k kg"></i>Goal', st.shots.length ? shotMap(st) : '<p class="empty">No throws.</p>', 'tall'));
       pane.appendChild(gc('Where teams played', LEG, `<div class="heats">${heatmap(st, 0)}${heatmap(st, 1)}</div>`, 'tall'));
       const log = st.goals.map((g) => `<li class="${tcls(g.team)}"><b>${fmtT(g.t)}</b><span>${g.scorer >= 0 ? esc(st.name(g.scorer)) : TEAMN[g.team]} +${g.pts}${g.assist >= 0 ? ' <small>assist ' + esc(st.name(g.assist)) + '</small>' : ''}</span><em>${g.score[0]}-${g.score[1]}</em></li>`).join('');
       pane.appendChild(gc('Scoring log', '', log ? `<ol class="slog">${log}</ol>` : '<p class="empty">No goals.</p>'));
@@ -539,7 +539,7 @@ export function buildResults(ctx) {
       const m = meta[r.i], cls = classById(m.cls ?? 0), tr = el('tr', tcls(m.team) + (r.i === you ? ' you' : ''));
       const td = el('td', 'pl'); const wrap = el('div', 'pcell'); wrap.appendChild(el('i', 'tbar')); wrap.appendChild(av(r.i, 96, 'tiny'));
       const nt = el('div', 'pnm'); nt.appendChild(tx('b', '', r.i === you ? `${m.name} (you)` : m.name));
-      nt.appendChild(el('small', '', `<span style="color:var(--c)">${ctx.glyph(cls.id)}</span>${esc(cls.name)} | ${esc(skinById(m.skin ?? 0).name)}${m.bot ? ' | Bot' + (m.tier >= 0 && ctx.tierName ? ' ' + esc(ctx.tierName(m.tier)) : '') : ''}`));
+      nt.appendChild(el('small', '', `<span style="color:var(--c)">${ctx.glyph(cls.id)}</span>${esc(cls.name)} | ${esc(lookName(m.skin ?? 0))}${m.bot ? ' | Bot' + (m.tier >= 0 && ctx.tierName ? ' ' + esc(ctx.tierName(m.tier)) : '') : ''}`));
       nt.style.setProperty('--c', cls.color); wrap.appendChild(nt);
       if (res.mvp && res.mvp.id === r.i) wrap.appendChild(el('span', 'pcrown', ico('crown')));
       td.appendChild(wrap); tr.appendChild(td);

@@ -43,7 +43,7 @@ export class LocalTransport {
 
   start({ name, cfg, loadout }) {
     const lo = loadout || {};
-    const infos = [{ team: 0, name: name || 'You', bot: null, cls: lo.cls | 0, skin: lo.skin | 0, fid: lo.fid | 0, fc: lo.fc ?? -1, fs: lo.fs | 0 }];
+    const infos = [{ team: 0, name: name || 'You', bot: null, cls: lo.cls | 0, skin: lo.skin | 0 }];
     for (let i = 1; i < cfg.size; i++) infos.push({ team: 0, name: 'ALLY ' + i, bot: createBot(cfg.tier, cfg.mode), ...botLoadout() });
     for (let i = 0; i < cfg.size; i++) infos.push({ team: 1, name: 'FOE ' + (i + 1), bot: createBot(cfg.tier, cfg.mode), ...botLoadout() });
     this.game = new Game({ mapId: cfg.mapId, seed: (Math.random() * 1e9) | 0, winRounds: cfg.winRounds, mode: cfg.mode || 'classic' });
@@ -51,7 +51,7 @@ export class LocalTransport {
     this.last = performance.now(); this.acc = 0;
     this.onJSON({
       t: 'match', you: 0, map: cfg.mapId, winRounds: this.game.winRounds, mode: this.game.mode.key,
-      players: this.game.players.map((p) => ({ id: p.id, team: p.team, name: p.name, bot: !!p.bot, tier: p.bot ? p.bot.tierIndex : -1, cls: p.cls, skin: p.skin, fid: p.fid, fc: p.fc, fs: p.fs })),
+      players: this.game.players.map((p) => ({ id: p.id, team: p.team, name: p.name, bot: !!p.bot, tier: p.bot ? p.bot.tierIndex : -1, cls: p.cls, skin: p.skin })),
     });
   }
 

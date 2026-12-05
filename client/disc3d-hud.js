@@ -12,11 +12,11 @@ const CSS_A = '#2f7bff', CSS_B = '#ff4a3d', CSS_N = '#dfe6f5', GOLD = '#ffd24a';
 const teamCss = (t) => (t === 0 ? CSS_A : t === 1 ? CSS_B : CSS_N);
 const M_PER = 20, DWELL = 1000, CHIP_W = 92, CHIP_H = 30;
 
-const STYLE = `.d3k{position:absolute;left:0;top:0;width:${CHIP_W}px;height:${CHIP_H}px;display:flex;align-items:center;gap:8px;padding:0 10px 0 8px;box-sizing:border-box;border-radius:15px;background:rgba(6,10,24,.72);border:1px solid color-mix(in srgb,var(--c) 55%,transparent);color:#fff;font:700 12px/1 system-ui,Segoe UI,sans-serif;letter-spacing:.03em;opacity:0;transition:opacity .4s ease,border-color .4s ease;text-shadow:0 1px 2px #000;pointer-events:none}
+const STYLE = `.d3k{position:absolute;left:0;top:0;width:${CHIP_W}px;height:${CHIP_H}px;display:flex;align-items:center;gap:8px;padding:0 10px 0 8px;box-sizing:border-box;border-radius:15px;background:#fff;border:2px solid var(--c);box-shadow:0 3px 0 color-mix(in srgb,var(--c) 70%,#000);color:#16233f;font:700 12px/1 system-ui,Segoe UI,sans-serif;letter-spacing:.03em;opacity:0;transition:opacity .4s ease,border-color .4s ease;pointer-events:none}
 .d3k .ar{width:18px;height:18px;flex:none;color:var(--c);transition:color .4s ease}
 .d3k .ar svg{width:18px;height:18px;display:block;fill:currentColor;stroke:rgba(0,0,0,.6);stroke-width:1.4;stroke-linejoin:round}
 .d3k .tx{flex:1;text-align:right;font-variant-numeric:tabular-nums}
-.d3mm{position:absolute;left:10px;top:50%;border-radius:10px;background:rgba(8,12,26,.5);border:1px solid rgba(190,215,255,.28);box-shadow:0 4px 18px rgba(0,0,0,.28);pointer-events:none}`;
+.d3mm{position:absolute;left:10px;top:50%;border-radius:10px;background:rgba(255,255,255,.78);border:2px solid #fff;box-shadow:0 4px 0 rgba(22,35,63,.25);pointer-events:none}`;
 
 const ARROW = '<svg viewBox="0 0 24 24"><path d="M3 4l19 8-19 8 5-8z"/></svg>';
 const TAU = Math.PI * 2;

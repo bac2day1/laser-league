@@ -6,16 +6,15 @@ import { MAPS, mapById } from '../shared/maps.js';
 import { TIERS } from '../shared/bots.js';
 import { EV, PHASE, OVERTIME_TICKS, TICK, DASH_CD, POWER_NAMES } from '../shared/sim.js';
 import { CLASSES, classById, ABILITY } from '../shared/classes.js';
-import { SKINS, skinById } from '../shared/skins.js';
-import { FACES, FACE_STYLES, FACE_COLORS, faceById, sanitizeLook, migrateSkinId } from '../shared/faces.js';
+import { POOL, heroOfSkin, kitOfSkin, lookName, sanitizeLook } from '../shared/looks.js';
+import { heroThumb, createHeroStage } from './heroui.js';
 import { mutatorById, MUTATORS, FX } from '../shared/mutators.js';
 import { MODES, modeByKey } from '../shared/modes.js';
 import { DISC } from '../shared/disc.js';
-import * as P3 from './preview3d.js';
 import { MatchStats, buildResults, buildRoundCard } from './results.js';
 import { Haptics } from './haptics.js';
 
-const CSS = { a: '#39e6ff', b: '#ff3df0', n: '#ffe14a' };
+const CSS = { a: '#2f7bff', b: '#ff4a3d', n: '#ffe14a' };
 const isDisc = (k) => !!modeByKey(k).disc;
 const mapsFor = (mode) => MAPS.filter((m) => (m.kind === 'disc') === isDisc(mode));
 let lastLaser = 'classic';
@@ -44,16 +43,15 @@ const num = (v, d) => (Number.isFinite(+v) && v !== null && v !== '' ? Math.max(
 const int = (v, lo, hi, d) => (Number.isFinite(+v) ? Math.max(lo, Math.min(hi, Math.round(+v))) : d);
 const cfg0 = { mapId: 'core', size: 4, tier: 2, winRounds: 3, mode: 'classic', ...(saved.cfg || {}) };
 const lo0 = saved.loadout || {};
-// loadout = class + look (skin, face, face colour fc (-1 = team), face style fs); lv 2 = paint-job skins; older saves carry the old 18 skin ids and no face
+// loadout = class + look (skin = hero * 2 + kit, see shared/looks.js); saves from the robot era are clamped into range
 function loadoutFromSaved(o) {
-  const v2 = o.lv === 2, skin = v2 ? o.skin : migrateSkinId(o.skin);
-  return { cls: int(o.cls, 0, CLASSES.length - 1, 0), ...sanitizeLook({ ...o, skin: int(skin, 0, SKINS.length - 1, 0), fid: v2 ? o.fid : undefined }), lv: 2 };
+  return { cls: int(o.cls, 0, CLASSES.length - 1, 0), ...sanitizeLook(o), lv: 3 };
 }
 const S = {
   name: typeof saved.name === 'string' ? saved.name : 'Player',
   cfg: { mapId: mapById(cfg0.mapId).id, size: int(cfg0.size, 1, 4, 4), tier: int(cfg0.tier, 0, 3, 2), winRounds: [1, 3, 5].includes(cfg0.winRounds) ? cfg0.winRounds : 3, mode: modeByKey(cfg0.mode).key },
   loadout: loadoutFromSaved(lo0),
-  theme: saved.theme === 'light' ? 'light' : 'dark',
+  theme: saved.theme === 'dark' ? 'dark' : 'light',
   sfx: num(saved.sfx, 0.8), music: num(saved.music, 0.5),
   quality: ['auto', 'high', 'medium', 'low'].includes(saved.quality) ? saved.quality : 'auto',
   stats: saved.stats !== false,
@@ -69,7 +67,7 @@ const applyTheme = () => { document.body.classList.remove('dark', 'light'); docu
 applyTheme();
 
 const myName = () => (S.name || '').trim() || 'Player';
-const TEAM = ['Cyan', 'Magenta'];
+const TEAM = ['Blue', 'Red'];
 const TIER_BLURB = [
   'Slow to react. A gentle way to learn the arenas.',
   'Dodges well and grabs the odd node or power-up.',
@@ -174,117 +172,9 @@ const FACT_ICON = {
   bubble: svg('<path d="M4 20a8 8 0 0 1 16 0"/><circle cx="12" cy="9" r="2.4"/><path d="M12 11.4V20"/>'),
 };
 
-// ---------- robot art (skin swatches and the live loadout preview) ----------
-const TEAM_COL = ['#39e6ff', '#ff3df0'];
-// Lighten ('w') or darken ('k') a hex colour by amount 0..1.
-function shade(hex, a, to) {
-  const n = parseInt(hex.slice(1), 16), c = [n >> 16, (n >> 8) & 255, n & 255], tgt = to === 'w' ? 255 : 0;
-  return 'rgb(' + c.map((v) => Math.round(v + (tgt - v) * a)).join(',') + ')';
-}
-function paintBot(cv, skinId, { team = 0, clsId = 0, t = 0 } = {}) {
-  const g = cv.getContext('2d'), W = cv.width, H = cv.height, k = Math.min(W / 100, H / 120);
-  const sk = skinById(skinId), cl = classById(clsId), tc = TEAM_COL[team] || TEAM_COL[0];
-  g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, W, H);
-  g.setTransform(k, 0, 0, k, (W - 100 * k) / 2, (H - 120 * k) / 2);
-  const bob = Math.sin(t * 2.2) * 1.6;
-  const rr = (x, y, w, h, r) => { g.beginPath(); g.roundRect(x, y, w, h, r); };
-  const glow = (c, b) => { g.shadowColor = c; g.shadowBlur = b; };
-  const noGlow = () => { g.shadowBlur = 0; g.shadowColor = 'transparent'; };
-  const lin = (x0, y0, x1, y1, stops) => { const gr = g.createLinearGradient(x0, y0, x1, y1); stops.forEach(([o, c]) => gr.addColorStop(o, c)); return gr; };
-  const hue = (o) => shade(tc, 0.1 + 0.3 * (0.5 + 0.5 * Math.sin(t * 1.6 + o / 60)), 'w');
-  // Every finish is a lighting of the TEAM colour: lighten/darken it, never swap to another hue.
-  const fills = {
-    matte: (y0, y1) => lin(0, y0, 0, y1, [[0, shade(tc, 0.18, 'w')], [0.5, tc], [1, shade(tc, 0.35, 'k')]]),
-    chrome: (y0, y1) => lin(20, y0, 80, y1, [[0, shade(tc, 0.8, 'w')], [0.22, shade(tc, 0.35, 'k')], [0.48, shade(tc, 0.55, 'w')], [0.74, shade(tc, 0.5, 'k')], [1, shade(tc, 0.35, 'w')]]),
-    carbon: (y0, y1) => lin(0, y0, 0, y1, [[0, shade(tc, 0.62, 'k')], [1, shade(tc, 0.84, 'k')]]),
-    frost: (y0, y1) => lin(0, y0, 0, y1, [[0, shade(tc, 0.82, 'w')], [0.55, shade(tc, 0.62, 'w')], [1, shade(tc, 0.35, 'w')]]),
-    neon: (y0, y1) => lin(0, y0, 0, y1, [[0, shade(tc, 0.78, 'k')], [1, shade(tc, 0.9, 'k')]]),
-    ember: (y0, y1) => lin(0, y0, 0, y1, [[0, shade(tc, 0.72, 'k')], [1, shade(tc, 0.88, 'k')]]),
-    holo: (y0, y1) => lin(10, y0, 90, y1, [[0, hue(0)], [0.35, shade(tc, 0.3, 'k')], [0.7, hue(200)], [1, shade(tc, 0.15, 'k')]]),
-  };
-  const fill = fills[sk.finish] || fills.matte;
-  const trim = sk.finish === 'neon' || sk.finish === 'carbon' ? tc : sk.finish === 'ember' ? shade(tc, 0.4, 'w') : null;
-  const finish = (x, y, w, h, r) => {
-    rr(x, y, w, h, r); g.fillStyle = fill(y, y + h); g.fill();
-    g.save(); rr(x, y, w, h, r); g.clip();
-    if (sk.pattern === 'weave') {
-      g.strokeStyle = shade(tc, 0.3, 'w'); g.globalAlpha = 0.22; g.lineWidth = 1.2;
-      for (let i = -60; i < 120; i += 5) { g.beginPath(); g.moveTo(x + i, y); g.lineTo(x + i + h, y + h); g.stroke(); g.beginPath(); g.moveTo(x + i + h, y); g.lineTo(x + i, y + h); g.stroke(); }
-      g.globalAlpha = 1;
-    }
-    if (sk.pattern === 'chevrons') {
-      g.strokeStyle = shade(tc, 0.45, 'k'); g.globalAlpha = 0.6; g.lineWidth = 2;
-      for (let yy = y + 4; yy < y + h + 8; yy += 8) { g.beginPath(); g.moveTo(x, yy + 5); g.lineTo(x + w / 2, yy - 2); g.lineTo(x + w, yy + 5); g.stroke(); }
-      g.globalAlpha = 1;
-    }
-    if (sk.pattern === 'cracks') {
-      g.strokeStyle = shade(tc, 0.35, 'w'); g.lineWidth = 1.3; glow(tc, 6);
-      g.beginPath(); g.moveTo(x + w * 0.2, y + h); g.lineTo(x + w * 0.4, y + h * 0.55); g.lineTo(x + w * 0.3, y + h * 0.3); g.moveTo(x + w * 0.7, y + h); g.lineTo(x + w * 0.62, y + h * 0.6); g.lineTo(x + w * 0.8, y + h * 0.35); g.stroke(); noGlow();
-    }
-    if (sk.finish === 'chrome') { g.fillStyle = 'rgba(255,255,255,.4)'; g.fillRect(x + w * 0.14, y, 3, h); }
-    if (sk.finish === 'matte' || sk.finish === 'frost') { g.fillStyle = 'rgba(255,255,255,.12)'; g.fillRect(x, y, w, h * 0.3); }
-    if (sk.finish === 'holo') { const sx = x + ((t * 30) % (w + 40)) - 20; g.fillStyle = 'rgba(255,255,255,.22)'; g.fillRect(sx, y, 7, h); }
-    g.restore();
-    if (trim) { glow(trim, 8); rr(x, y, w, h, r); g.strokeStyle = trim; g.lineWidth = 1.4; g.stroke(); noGlow(); }
-    else { rr(x, y, w, h, r); g.strokeStyle = 'rgba(0,0,0,.28)'; g.lineWidth = 1; g.stroke(); }
-    if (sk.trim) { g.strokeStyle = sk.trim; g.lineWidth = 2; g.beginPath(); g.moveTo(x + r, y + h - 0.5); g.lineTo(x + w - r, y + h - 0.5); g.stroke(); }
-  };
-  // ground shadow
-  g.fillStyle = 'rgba(0,0,0,.35)'; g.beginPath(); g.ellipse(50, 112, 28, 4.5, 0, 0, 7); g.fill();
-  g.translate(0, bob);
-  // arms and shoulder rings in the class color
-  for (const sx of [21, 79]) {
-    finish(sx - 7, 66, 14, 30, 7);
-    g.beginPath(); g.arc(sx, 70, 8.5, 0, 7); g.fillStyle = fill(62, 80); g.fill();
-    glow(cl.color, 6); g.strokeStyle = cl.color; g.lineWidth = 2; g.stroke(); noGlow();
-  }
-  finish(28, 62, 44, 44, 12);
-  glow(tc, 10); g.fillStyle = tc; g.beginPath(); g.arc(50, 84, 4.4, 0, 7); g.fill(); noGlow();
-  g.fillStyle = 'rgba(0,0,0,.35)'; g.fillRect(44, 55, 12, 9);
-  // hats that sit behind the head
-  if (sk.hat === 'horns') {
-    glow(tc, 10); g.fillStyle = shade(tc, 0.3, 'w');
-    for (const s of [-1, 1]) { g.beginPath(); g.moveTo(50 + s * 15, 28); g.quadraticCurveTo(50 + s * 30, 24, 50 + s * 27, 4); g.quadraticCurveTo(50 + s * 22, 18, 50 + s * 9, 22); g.fill(); }
-    noGlow();
-  }
-  finish(30, 20, 40, 38, 14);
-  rr(35, 31, 30, 17, 7); g.fillStyle = '#080c1a'; g.fill();
-  const blink = Math.sin(t * 1.3) > 0.96 ? 0.2 : 1;
-  glow(tc, 9); g.fillStyle = tc;
-  for (const ex of [42.5, 57.5]) { rr(ex - 4, 36.5 - (blink < 1 ? -3 : 0), 8, 6 * blink + 1, 3); g.fill(); }
-  noGlow();
-  // hats that sit on top
-  if (sk.hat === 'visor') {
-    glow(tc, 10); g.fillStyle = tc; rr(32, 33, 36, 3.2, 1.6); g.fill(); noGlow();
-    g.fillStyle = 'rgba(8,12,26,.85)'; rr(32, 36, 36, 9, 2); g.fill();
-    glow(tc, 8); g.fillStyle = tc; rr(36, 39, 28, 3, 1.5); g.fill(); noGlow();
-  } else if (sk.hat === 'crown') {
-    g.fillStyle = sk.trim || '#ffcf4a'; glow(sk.trim || '#ffcf4a', 8);
-    g.beginPath(); g.moveTo(34, 21); g.lineTo(32, 6); g.lineTo(42, 13); g.lineTo(50, 3); g.lineTo(58, 13); g.lineTo(68, 6); g.lineTo(66, 21); g.closePath(); g.fill(); noGlow();
-    g.fillStyle = tc; for (const x of [32, 50, 68]) { g.beginPath(); g.arc(x, x === 50 ? 5 : 8, 1.8, 0, 7); g.fill(); }
-  } else if (sk.hat === 'antenna') {
-    g.strokeStyle = sk.trim || shade(tc, 0.7, 'w'); g.lineWidth = 2; g.beginPath(); g.moveTo(50, 21); g.lineTo(50, 6); g.stroke();
-    const on = Math.sin(t * 5) > 0; glow(tc, on ? 14 : 3); g.fillStyle = on ? tc : shade(tc, 0.5, 'k'); g.beginPath(); g.arc(50, 5, 3.6, 0, 7); g.fill(); noGlow();
-  } else if (sk.hat === 'halo') {
-    glow(tc, 14); g.strokeStyle = shade(tc, 0.5, 'w'); g.lineWidth = 2.6; g.beginPath(); g.ellipse(50, 10 + Math.sin(t * 2) * 1.2, 20, 5.2, 0, 0, 7); g.stroke(); noGlow();
-  }
-  g.setTransform(1, 0, 0, 1, 0, 0);
-}
-
-function botCanvas(w, h, skinId, opts) {
-  const cv = el('canvas', 'botcv'); cv.width = w; cv.height = h; cv.setAttribute('aria-hidden', 'true');
-  paintBot(cv, skinId, opts);
-  return cv;
-}
-
-// ---------- real 3D robot thumbnails (client/preview3d.js) ----------
-const lookOf = (s) => (s && typeof s === 'object' ? { skin: s.skin ?? 0, face: s.fid, fc: s.fc ?? -1, fs: s.fs ?? 0 } : { skin: s ?? 0 });
-const thumbOf = (o) => {
-  try {
-    if (o.kind === 'face') return P3.renderFaceThumb({ face: o.face, team: o.team, skin: 0, fc: -1, fs: 0, size: 112 });
-    return o.kind === 'class' ? P3.renderClassThumb({ cls: o.cls, team: o.team, skin: o.skin || 0 }) : P3.renderSkinThumb({ skin: o.skin, team: o.team, cls: o.cls ?? -1, face: o.face, fc: o.fc ?? -1, fs: o.fs || 0 });
-  } catch { return ''; }
-};
+// ---------- hero art (KayKit portraits: client/heroui.js) ----------
+const TEAM_COL = ['#2f7bff', '#ff4a3d'];
+const lookOf = (s) => ({ skin: s && typeof s === 'object' ? s.skin ?? 0 : s ?? 0 });
 
 // A tile that shows `placeholder` until the real render is available, then fades the picture in. Never blocks.
 function rthumb(placeholder) {
@@ -292,32 +182,17 @@ function rthumb(placeholder) {
   if (placeholder) box.appendChild(placeholder);
   box.appendChild(img);
   img.onload = () => box.classList.add('ready');
-  box.set = (o) => { const u = thumbOf(o); if (u && img.dataset.u !== u) { img.dataset.u = u; img.src = u; } return !!u; };
+  box.set = ({ skin, team = 0, size = 128, mode = 'bust' }) => {
+    const k = `${skin}|${team}|${size}|${mode}`; if (img.dataset.k === k) return; img.dataset.k = k;
+    heroThumb(skin, team, size, mode).then((u) => { if (u && img.dataset.k === k) img.src = u; });
+  };
   return box;
 }
 
-// Progressive preload per team. loadedN[team] = how many of the THUMB_N renders (all skins, then all classes) are cached.
-const THUMB_N = SKINS.length + CLASSES.length;
-const loadedN = [0, 0], loadWait = [null, null];
-function loadThumbs(team, cb) {
-  if (loadedN[team] >= THUMB_N) { cb(); return; }
-  if (!loadWait[team]) {
-    loadWait[team] = (async () => {
-      try { await P3.preloadRobotThumbs(team, { onProgress: (f) => { loadedN[team] = Math.round(f * THUMB_N); loadCbs.forEach((fn) => fn()); } }); loadedN[team] = THUMB_N; } catch { loadedN[team] = 0; loadWait[team] = null; }
-      loadCbs.forEach((fn) => fn());
-    })();
-  }
-  loadCbs.add(cb); loadWait[team]?.then(() => loadCbs.delete(cb));
-}
-const loadCbs = new Set();
-
-// Small class+skin picture for chips and rosters, rendered one at a time so menus never hitch.
-const miniQ = []; let miniBusy = false;
+// Small hero picture for chips and rosters (rendered one at a time by heroui.js, so menus never hitch).
 function avatarThumb(clsId, skinId, team, size = 96, glyphHtml = '') {
-  const lk = lookOf(skinId);
   const box = rthumb(glyphHtml ? el('span', 'mph', glyphHtml) : null); box.classList.add('mini');
-  miniQ.push(() => { try { const u = P3.renderRobotThumb({ cls: clsId, ...lk, team, frame: 'bust', size }); if (u) { box.querySelector('img').src = u; } } catch { /* keep the placeholder */ } });
-  if (!miniBusy) { miniBusy = true; P3.thumbsReady().catch(() => {}).then(function pump() { const f = miniQ.shift(); if (!f) { miniBusy = false; return; } f(); setTimeout(pump, 40); }); }
+  box.set({ skin: lookOf(skinId).skin, team, size });
   return box;
 }
 const miniThumb = (clsId, skinId, team, glyphHtml) => avatarThumb(clsId, skinId, team, 96, glyphHtml);
@@ -398,7 +273,7 @@ function thumbBox(cls = '') {
 
 // ---------- state ----------
 let renderer, client, transport, lobby = null;
-let screen = 'title', setupMode = 'quick', settingsFrom = 'title', setupStep = 1, loadoutFrom = 'title', loadoutTab = 'class', previewTeam = 0, setupBack = () => {};
+let screen = 'title', setupMode = 'quick', settingsFrom = 'title', setupStep = 1, loadoutFrom = 'title', loadoutTab = 'hero', previewTeam = 0, setupBack = () => {};
 let inMatch = false, paused = false, connecting = false, pendingQuick = false, lastWinner = -1;
 let matchMode = 'classic', dashMax = 0, warpUntil = 0, mutTimer = 0, lastMut = -1, matchEndAt = 0, lastRound = '', hintTimer = 0;
 let timers = [], rosterEls = [], rosterState = [], previewTimer = 0, toastTimer = 0;
@@ -732,19 +607,19 @@ function arenaPicker({ cfg, editable, compact, onPick }) {
 
 const GAME_ART = {
   laser: `<svg class="ill" viewBox="0 0 160 90" aria-hidden="true">
-    <g class="bm" style="color:#39e6ff"><line class="flow" x1="12" y1="22" x2="92" y2="22"/></g>
-    <g class="bm" style="color:#ff3df0"><line class="flow" x1="12" y1="68" x2="92" y2="68"/></g>
+    <g class="bm" style="color:#2f7bff"><line class="flow" x1="12" y1="22" x2="92" y2="22"/></g>
+    <g class="bm" style="color:#ff4a3d"><line class="flow" x1="12" y1="68" x2="92" y2="68"/></g>
     <g class="spin" style="transform-origin:122px 45px"><line class="arm" x1="122" y1="45" x2="150" y2="45"/><line class="arm" x1="122" y1="45" x2="108" y2="69"/><line class="arm" x1="122" y1="45" x2="108" y2="21"/></g>
     <circle cx="122" cy="45" r="7" fill="#0b1226" stroke="#fff" stroke-width="2"/>
-    <circle cx="100" cy="22" r="7" fill="#ff3df0"/><circle cx="100" cy="68" r="7" fill="#39e6ff"/>
+    <circle cx="100" cy="22" r="7" fill="#ff4a3d"/><circle cx="100" cy="68" r="7" fill="#2f7bff"/>
   </svg>`,
   disc: `<svg class="ill" viewBox="0 0 160 90" aria-hidden="true">
     <rect x="52" y="5" width="56" height="80" rx="5" fill="none" stroke="rgba(255,255,255,.2)" stroke-width="1.5"/>
     <path d="M52 45h56" stroke="rgba(255,255,255,.14)"/><circle cx="80" cy="45" r="9" fill="none" stroke="rgba(255,255,255,.14)"/>
-    <path d="M68 85h24" stroke="#39e6ff" stroke-width="4" stroke-linecap="round"/>
-    <path d="M68 5h24" stroke="#ff3df0" stroke-width="4" stroke-linecap="round"/>
+    <path d="M68 85h24" stroke="#2f7bff" stroke-width="4" stroke-linecap="round"/>
+    <path d="M68 5h24" stroke="#ff4a3d" stroke-width="4" stroke-linecap="round"/>
     <path class="flow" d="M70 72L88 46L80 20" fill="none" stroke="#fff" stroke-opacity=".7" stroke-width="2" stroke-linecap="round"/>
-    <circle cx="68" cy="74" r="6" fill="#39e6ff"/><circle cx="80" cy="16" r="6" fill="#ff3df0"/>
+    <circle cx="68" cy="74" r="6" fill="#2f7bff"/><circle cx="80" cy="16" r="6" fill="#ff4a3d"/>
     <circle class="pulse" cx="88" cy="46" r="4.5" fill="#ffe14a"/>
   </svg>`,
 };
@@ -822,7 +697,7 @@ function sendLoadout() {
 }
 
 function loadoutChip(from) {
-  const c = classById(S.loadout.cls), s = skinById(S.loadout.skin);
+  const c = classById(S.loadout.cls), s = { name: lookName(S.loadout.skin) };
   const b = el('button', 'lchip', `<span class="lt"><b>${c.name}</b><small>${s.name} skin</small></span><span class="lc">Change</span>`);
   b.insertBefore(miniThumb(c.id, S.loadout, 0, `<span class="gtile" style="--c:${c.color}">${glyph(c.id)}</span>`), b.firstChild);
   b.type = 'button'; b.dataset.k = 'loadout'; b.setAttribute('aria-label', `Loadout: ${c.name}, ${s.name}. Change`);
@@ -850,17 +725,19 @@ function showTitle() {
   const root = el('div', 's-title');
   const col = el('div', 'title-col');
   col.append(
-    el('div', 'logo', `<svg class="emblem" viewBox="0 0 100 100" aria-hidden="true"><circle class="er" cx="50" cy="50" r="33"/><g class="espin"><line x1="50" y1="50" x2="92" y2="50" stroke="#39e6ff"/><line x1="50" y1="50" x2="29" y2="86.4" stroke="#ff3df0"/><line x1="50" y1="50" x2="29" y2="13.6" stroke="#ffe14a"/></g><circle class="ec" cx="50" cy="50" r="13"/><circle cx="50" cy="50" r="5" fill="currentColor"/></svg><span class="l1">LASER</span><span class="l2">LEAGUE</span><i class="beam"></i>`),
+    el('div', 'logo', `<svg class="emblem" viewBox="0 0 100 100" aria-hidden="true"><circle class="er" cx="50" cy="50" r="33"/><g class="espin"><line x1="50" y1="50" x2="92" y2="50" stroke="#2f7bff"/><line x1="50" y1="50" x2="29" y2="86.4" stroke="#ff4a3d"/><line x1="50" y1="50" x2="29" y2="13.6" stroke="#ffe14a"/></g><circle class="ec" cx="50" cy="50" r="13"/><circle cx="50" cy="50" r="5" fill="currentColor"/></svg><span class="l1">LASER</span><span class="l2">LEAGUE</span><i class="beam"></i>`),
     tx('p', 'tagline', 'Two teams. One arena. Stay out of the beams.'),
   );
   const list = el('div', 'tlist'); list.dataset.nav = 'v';
   const cl = classById(S.loadout.cls);
-  const lo = tbtn('', 'Loadout', `${cl.name} class, ${skinById(S.loadout.skin).name} skin`, () => showLoadout('title'), 'loadout');
+  const lo = tbtn('', 'Loadout', `${cl.name} class, ${lookName(S.loadout.skin)}`, () => showLoadout('title'), 'loadout');
   lo.querySelector('.ti').replaceChildren(miniThumb(cl.id, S.loadout, 0, `<span class="gl" style="--c:${cl.color}">${glyph(cl.id)}</span>`));
   const pair = el('div', 'tpair');
   for (const [ic, label, fn, k] of [[ICON.sliders, 'Settings', () => showSettings('title'), 'settings'], [ICON.help, 'How to play', showHow, 'how']]) {
     const b = el('button', 'tbtn small', `<span class="ti">${ic}</span><span class="tt"><b>${label}</b></span>`); b.type = 'button'; b.dataset.k = k; b.onclick = fn; pair.appendChild(b);
   }
+  const library = el('button', 'tbtn small', `<span class="ti">◈</span><span class="tt"><b>KayKit library</b></span>`);
+  library.type = 'button'; library.onclick = () => { window.location.href = 'kaykit.html'; }; pair.appendChild(library);
   list.append(
     tbtn(ICON.play, 'Play', 'Quick match against bots', () => { setupStep = 1; showSetup('quick'); }, 'play', true),
     tbtn(ICON.online, 'Online', 'Host, join or test a connection', showOnline, 'online'),
@@ -958,12 +835,12 @@ function humanSlot(m, team) {
   const top = el('div', 'srow'); top.append(nm);
   if (mine) top.append(tx('span', 'tag', 'You'));
   if (m.host) top.append(el('span', 'tag host', ICON.crown + 'Host'));
-  const ld = mine ? S.loadout : { cls: m.cls, skin: m.skin, fid: m.fid, fc: m.fc, fs: m.fs };
+  const ld = mine ? S.loadout : { cls: m.cls, skin: m.skin };
   const info = el('div', 'sinfo'); info.appendChild(top);
   const hasLd = Number.isInteger(ld.cls) && Number.isInteger(ld.skin);
   if (hasLd) {
     const c = classById(ld.cls);
-    const chips = el('div', 'schips', `<span class="cchip" style="--c:${c.color}">${glyph(c.id)}${c.name}</span><span class="cchip skin">${skinById(ld.skin).name}</span>`);
+    const chips = el('div', 'schips', `<span class="cchip" style="--c:${c.color}">${glyph(c.id)}${c.name}</span><span class="cchip skin">${lookName(ld.skin)}</span>`);
     info.appendChild(chips);
   }
   if (hasLd) { const mt = miniThumb(ld.cls, ld, team, av.outerHTML); mt.classList.add('onslot'); s.append(mt, info); } else s.append(av, info);
@@ -1099,33 +976,33 @@ function showHow() {
     return s;
   };
   const beams = `<svg class="ill" viewBox="0 0 160 90" aria-hidden="true">
-    <g class="bm" style="color:#39e6ff"><line class="flow" x1="8" y1="17" x2="104" y2="17"/></g>
-    <g class="bm" style="color:#ff3df0"><line class="flow" x1="8" y1="45" x2="104" y2="45"/></g>
+    <g class="bm" style="color:#2f7bff"><line class="flow" x1="8" y1="17" x2="104" y2="17"/></g>
+    <g class="bm" style="color:#ff4a3d"><line class="flow" x1="8" y1="45" x2="104" y2="45"/></g>
     <g class="bm" style="color:#ffe14a"><line class="flow" x1="8" y1="73" x2="92" y2="73"/></g>
-    <circle cx="124" cy="17" r="8" fill="#ff3df0"/><circle cx="124" cy="45" r="8" fill="#39e6ff"/>
-    <circle cx="106" cy="73" r="8" fill="#39e6ff"/><circle cx="132" cy="73" r="8" fill="#ff3df0"/>
+    <circle cx="124" cy="17" r="8" fill="#ff4a3d"/><circle cx="124" cy="45" r="8" fill="#2f7bff"/>
+    <circle cx="106" cy="73" r="8" fill="#2f7bff"/><circle cx="132" cy="73" r="8" fill="#ff4a3d"/>
     <g stroke="#fff" stroke-width="2" stroke-linecap="round" class="spark"><path d="M108 8l-4-4M140 8l4-4M108 27l-4 4M140 27l4 4M108 36l-4-4M140 36l4-4M108 55l-4 4M140 55l4 4M92 64l-4-4M118 64l4-4M92 83l-4 4M144 83l4 4"/></g>
   </svg>`;
   const nodes = `<svg class="ill" viewBox="0 0 160 90" aria-hidden="true">
     <g class="spin"><line class="arm" x1="80" y1="45" x2="136" y2="45"/><line class="arm" x1="80" y1="45" x2="52" y2="93.5"/><line class="arm" x1="80" y1="45" x2="52" y2="-3.5"/></g>
-    <circle class="pulse" cx="80" cy="45" r="20" fill="none" stroke="#39e6ff" stroke-width="2"/>
+    <circle class="pulse" cx="80" cy="45" r="20" fill="none" stroke="#2f7bff" stroke-width="2"/>
     <circle cx="80" cy="45" r="15" fill="#0b1226" stroke="#fff" stroke-width="2.5"/>
-    <circle cx="80" cy="45" r="7" fill="#39e6ff"/>
+    <circle cx="80" cy="45" r="7" fill="#2f7bff"/>
   </svg>`;
   const revive = `<svg class="ill" viewBox="0 0 160 90" aria-hidden="true">
-    <circle cx="30" cy="45" r="8" fill="#39e6ff"/>
-    <path class="flow" d="M44 45h40" stroke="#39e6ff" stroke-width="3" stroke-linecap="round" fill="none"/>
-    <circle class="pulse" cx="118" cy="40" r="20" fill="none" stroke="#39e6ff" stroke-width="2" stroke-dasharray="5 4"/>
-    <circle cx="118" cy="40" r="9" fill="none" stroke="#39e6ff" stroke-opacity=".5" stroke-width="2"/>
-    <path d="M114 36l8 8M122 36l-8 8" stroke="#39e6ff" stroke-opacity=".6" stroke-width="2" stroke-linecap="round"/>
-    <text x="118" y="78" text-anchor="middle" font-size="9" font-weight="800" letter-spacing="1.5" fill="#39e6ff">REVIVE</text>
+    <circle cx="30" cy="45" r="8" fill="#2f7bff"/>
+    <path class="flow" d="M44 45h40" stroke="#2f7bff" stroke-width="3" stroke-linecap="round" fill="none"/>
+    <circle class="pulse" cx="118" cy="40" r="20" fill="none" stroke="#2f7bff" stroke-width="2" stroke-dasharray="5 4"/>
+    <circle cx="118" cy="40" r="9" fill="none" stroke="#2f7bff" stroke-opacity=".5" stroke-width="2"/>
+    <path d="M114 36l8 8M122 36l-8 8" stroke="#2f7bff" stroke-opacity=".6" stroke-width="2" stroke-linecap="round"/>
+    <text x="118" y="78" text-anchor="middle" font-size="9" font-weight="800" letter-spacing="1.5" fill="#2f7bff">REVIVE</text>
   </svg>`;
   const POWER_DESC = { 0: 'Blocks one hit', 1: 'Move faster', 2: 'Flips colors', 8: 'Slows lasers', 9: 'Freezes lasers', 10: 'Cuts beam gaps', 11: 'Stuns foes 1.6 s', 12: 'Blocks enemy wrap', 13: 'Resets colors', 14: 'Shields team' };
   const power = `<ul class="plist2">${Object.keys(POWER_NAMES).map((k) => `<li style="--c:${POWER_COLOR[k]}"><span class="pi">${picon(k)}</span><b>${POWER_NAMES[k]}</b><span>${POWER_DESC[k] || ''}</span></li>`).join('')}</ul>`;
   const wrapIll = `<svg class="ill" viewBox="0 0 160 90" aria-hidden="true">
     <rect x="10" y="8" width="140" height="74" rx="6" fill="none" stroke="rgba(255,255,255,.18)" stroke-width="1.5"/>
-    <circle cx="132" cy="45" r="6" fill="#39e6ff"/><path class="flow" d="M140 45h16" stroke="#7dff9a" stroke-width="3" stroke-linecap="round" fill="none"/>
-    <circle cx="28" cy="45" r="6" fill="#39e6ff" fill-opacity=".45"/><path class="flow" d="M4 45h14" stroke="#7dff9a" stroke-width="3" stroke-linecap="round" fill="none"/>
+    <circle cx="132" cy="45" r="6" fill="#2f7bff"/><path class="flow" d="M140 45h16" stroke="#7dff9a" stroke-width="3" stroke-linecap="round" fill="none"/>
+    <circle cx="28" cy="45" r="6" fill="#2f7bff" fill-opacity=".45"/><path class="flow" d="M4 45h14" stroke="#7dff9a" stroke-width="3" stroke-linecap="round" fill="none"/>
     <circle cx="80" cy="18" r="4" fill="#ff6a2a"/><line x1="80" y1="22" x2="80" y2="74" stroke="#ff6a2a" stroke-opacity=".5" stroke-width="2" stroke-dasharray="3 4"/>
   </svg>`;
   const classes = `<div class="cgrid">${CLASSES.map((c) => `<span class="cg" style="--c:${c.color}" title="${c.name}">${glyph(c.id)}</span>`).join('')}<kbd>E</kbd></div>`;
@@ -1133,11 +1010,11 @@ function showHow() {
   const sudden = `<svg class="ill" viewBox="0 0 160 90" aria-hidden="true">
     <rect x="12" y="8" width="136" height="74" rx="6" fill="none" stroke="rgba(255,255,255,.14)" stroke-width="1.5"/>
     <rect class="squeeze" x="12" y="8" width="136" height="74" rx="6" fill="rgba(255,106,42,.06)" stroke="#ff6a2a" stroke-width="4"/>
-    <circle cx="72" cy="46" r="6" fill="#39e6ff"/><circle cx="92" cy="40" r="6" fill="#ff3df0"/>
+    <circle cx="72" cy="46" r="6" fill="#2f7bff"/><circle cx="92" cy="40" r="6" fill="#ff4a3d"/>
   </svg>`;
   const keys = `<div class="keysill"><div class="wasd"><kbd class="w">W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></div><div class="kcol"><div class="kk"><kbd>Space</kbd><small>Dash</small></div><div class="kk"><kbd>E</kbd><small>Ability</small></div></div></div>`;
   steps.append(
-    step(1, 'Dodge the beams', beams, '<b class="c-cyan">Cyan</b> beams burn <b class="c-mag">Magenta</b>, and the reverse. <b class="c-yel">Yellow</b> beams burn everyone.'),
+    step(1, 'Dodge the beams', beams, '<b class="c-cyan">Blue</b> beams burn <b class="c-mag">Red</b>, and the reverse. <b class="c-yel">Yellow</b> beams burn everyone.'),
     step(2, 'Capture nodes', nodes, 'Run over a glowing node to turn the lasers around it to your team color.'),
     step(3, 'Revive allies', revive, 'Touch a fallen teammate\'s marker before it fades to bring them back.'),
     step(4, 'Choose a class', classes, 'Each class has one ability. Press <kbd>E</kbd> to use it. Pick yours in Loadout.'),
@@ -1164,124 +1041,90 @@ const loadoutBack = () => {
 function showLoadout(from) {
   screen = 'loadout'; if (from) loadoutFrom = from;
   const root = el('div'); const p = el('section', 'panel loadout');
-  const head = panelHead('Loadout', 'Choose a class and a look. Skins are cosmetic only.', loadoutBack);
+  const head = panelHead('Loadout', 'Pick a hero, an outfit and a class. Looks are cosmetic only.', loadoutBack);
   const done = button('Done', 'primary', loadoutBack, 'done'); done.dataset.autofocus = ''; done.classList.add('endbtn');
   head.appendChild(done); p.appendChild(head);
   const grid = el('div', 'lgrid');
 
   const prev = el('aside', 'lprev');
-  const stage = el('div', 'lstage'); const cv = el('canvas', 'botlive'); cv.width = 260; cv.height = 300; cv.setAttribute('aria-hidden', 'true');
-  let pv = null, cv3 = null;
-  if (typeof renderer?.createPreview === 'function') {
-    try { cv3 = el('canvas', 'botlive'); cv3.setAttribute('aria-hidden', 'true'); stage.appendChild(cv3); pv = renderer.createPreview(cv3); } catch { pv = null; }
-  }
-  if (!pv) { cv3?.remove(); stage.appendChild(cv); }
+  const stage = el('div', 'lstage'); const cv3 = el('canvas', 'botlive'); cv3.setAttribute('aria-hidden', 'true'); stage.appendChild(cv3);
+  let pv = null; try { pv = createHeroStage(cv3); } catch { pv = null; }
   const cname = el('div', 'lname'), cdesc = tx('p', 'ldesc', ''), meta = el('div', 'lmeta');
-  const teamSeg = seg([[0, '<i class="sw tA"></i>Cyan'], [1, '<i class="sw tB"></i>Magenta']], previewTeam, (v) => { previewTeam = +v; repaintSwatches(); pv?.set(lookSet()); refreshFaces(); }, 'pteam', 'two compact');
-  const lookSet = () => ({ cls: S.loadout.cls, skin: S.loadout.skin, face: S.loadout.fid, fc: S.loadout.fc, fs: S.loadout.fs, team: previewTeam });
+  const teamSeg = seg([[0, '<i class="sw tA"></i>Blue'], [1, '<i class="sw tB"></i>Red']], previewTeam, (v) => { previewTeam = +v; pv?.set(S.loadout.skin, previewTeam); refreshThumbs(); }, 'pteam', 'two compact');
   const statsBox = el('div', 'lstats');
   prev.append(stage, cname, cdesc, statsBox, meta, teamSeg);
 
   const right = el('div', 'lright');
-  const tabs = seg([['class', 'Class'], ['skin', 'Skin'], ['face', 'Face']], loadoutTab, (v) => { loadoutTab = v; paintTab(); if (v === 'face') refreshFaces(); }, 'ltab', 'three');
+  const tabs = seg([['hero', 'Hero'], ['class', 'Class']], loadoutTab === 'class' ? 'class' : 'hero', (v) => { loadoutTab = v; paintTab(); }, 'ltab', 'two');
   const classGrid = el('div', 'picks'); classGrid.setAttribute('role', 'radiogroup'); classGrid.setAttribute('aria-label', 'Class'); classGrid.dataset.grid = '';
-  const skinGrid = el('div', 'picks skins'); skinGrid.setAttribute('role', 'radiogroup'); skinGrid.setAttribute('aria-label', 'Skin'); skinGrid.dataset.grid = '';
-  const faceWrap = el('div', 'fwrap'); faceWrap.style.cssText = 'display:flex;flex-direction:column;gap:12px';
-  const faceGrid = el('div', 'picks faces'); faceGrid.setAttribute('role', 'radiogroup'); faceGrid.setAttribute('aria-label', 'Face'); faceGrid.dataset.grid = '';
-  const cThumbs = [], sThumbs = [], fThumbs = [];
+  const heroWrap = el('div', 'fwrap'); heroWrap.style.cssText = 'display:flex;flex-direction:column;gap:12px';
+  const heroGrid = el('div', 'picks skins'); heroGrid.setAttribute('role', 'radiogroup'); heroGrid.setAttribute('aria-label', 'Hero'); heroGrid.dataset.grid = '';
+  const kitRow = el('div', 'picks kits'); kitRow.setAttribute('role', 'radiogroup'); kitRow.setAttribute('aria-label', 'Outfit');
   const cBtns = CLASSES.map((c) => {
     const b = el('button', 'pick ccard');
-    const tile = el('span', 'rtile');
-    const rt = rthumb(el('span', 'mph big', glyph(c.id))); cThumbs.push(rt);
-    tile.append(rt, el('span', 'gbadge', glyph(c.id)));
+    const tile = el('span', 'rtile'); tile.append(el('span', 'mph big', glyph(c.id)), el('span', 'gbadge', glyph(c.id)));
     b.append(tile, tx('b', '', c.name), el('span', 'ab', c.ability || 'Fast dash'), tx('small', '', c.blurb));
     b.querySelector('.ab').style.setProperty('--c', c.color); tile.style.setProperty('--c', c.color);
     b.type = 'button'; b.setAttribute('role', 'radio'); b.dataset.k = 'cls-' + c.id; b.style.setProperty('--c', c.color);
-    b.onclick = () => { S.loadout.cls = c.id; persist(); sendLoadout(); mark(); update(); repaintSwatches(); };
+    b.onclick = () => { S.loadout.cls = c.id; persist(); sendLoadout(); mark(); update(); };
     return b;
   });
-  const sCanvas = [];
-  const sBtns = SKINS.map((s) => {
-    const b = el('button', 'pick scard'); b.type = 'button'; b.setAttribute('role', 'radio'); b.dataset.k = 'skin-' + s.id;
-    const rt = rthumb(null); sThumbs.push(rt);
-    const wrap = el('span', 'rtile swatch'); wrap.appendChild(rt);
-    b.append(wrap, tx('b', '', s.name), tx('small', '', s.blurb));
-    if (s.swatch) { const tc2 = el('i', 'trimchip'); tc2.style.setProperty('--t', s.swatch[1]); tc2.title = 'Livery'; wrap.appendChild(tc2); }
-    b.onclick = () => { S.loadout.skin = s.id; persist(); sendLoadout(); mark(); update(); };
+  const hThumbs = [];
+  const hBtns = POOL.map((h, i) => {
+    const b = el('button', 'pick scard'); b.type = 'button'; b.setAttribute('role', 'radio'); b.dataset.k = 'hero-' + h.id;
+    const rt = rthumb(null); hThumbs.push(rt); const wrap = el('span', 'rtile swatch'); wrap.appendChild(rt);
+    b.append(wrap, tx('b', '', h.name));
+    b.onclick = () => { S.loadout.skin = i * 2 + kitOfSkin(S.loadout.skin); persist(); sendLoadout(); mark(); update(); };
     return b;
   });
-  // ---- faces: independent of the skin; colour (team / preset / custom hue) and an animated style
-  const fBtns = FACES.map((f) => {
-    const b = el('button', 'pick fcard'); b.type = 'button'; b.setAttribute('role', 'radio'); b.dataset.k = 'face-' + f.id;
-    const tile = el('span', 'rtile'); const rt = rthumb(null); fThumbs.push(rt); tile.appendChild(rt); b.append(tile, tx('b', '', f.name));
-    b.onclick = () => { S.loadout.fid = f.id; persist(); sendLoadout(); mark(); update(); };
+  const kThumbs = [], kBtns = ['Home kit', 'Alt kit'].map((name, k) => {
+    const b = el('button', 'pick scard kit'); b.type = 'button'; b.setAttribute('role', 'radio'); b.dataset.k = 'kit-' + k;
+    const rt = rthumb(null); kThumbs.push(rt); const wrap = el('span', 'rtile swatch'); wrap.appendChild(rt);
+    b.append(wrap, tx('b', '', name), tx('small', '', k ? 'Alternate outfit' : 'The classic outfit'));
+    b.onclick = () => { S.loadout.skin = (S.loadout.skin & ~1) | k; persist(); sendLoadout(); mark(); update(); };
     return b;
   });
-  faceGrid.append(...fBtns);
-  const ftools = el('div', 'ftools'); const colRow = el('div', 'fsw'), styRow = el('div', 'fsty');
-  const hex2css = (n) => '#' + n.toString(16).padStart(6, '0');
-  const setFaceCol = (fc) => { S.loadout.fc = fc; persist(); sendLoadout(); mark(); update(); };
-  const teamBtn = el('button', 'sw1 team', 'Team'); teamBtn.type = 'button'; teamBtn.title = 'Follow the team colour'; teamBtn.onclick = () => setFaceCol(-1);
-  const colBtns = FACE_COLORS.map((c) => { const b = el('button', 'sw1'); b.type = 'button'; b.title = c.name; b.style.setProperty('--c', hex2css(c.hex)); b.onclick = () => setFaceCol(c.hex); b.dataset.hex = c.hex; return b; });
-  const hue = el('input', 'fhue'); hue.type = 'range'; hue.min = 0; hue.max = 360; hue.value = 180; hue.setAttribute('aria-label', 'Custom face hue'); hue.title = 'Custom hue';
-  const hsl2int = (h) => { const f = (n) => { const k = (n + h / 30) % 12; return Math.round(255 * (0.6 - 0.4 * Math.max(-1, Math.min(k - 3, 9 - k, 1)))); }; return (f(0) << 16) | (f(8) << 8) | f(4); };
-  hue.oninput = () => setFaceCol(hsl2int(+hue.value));
-  colRow.append(teamBtn, ...colBtns, hue);
-  const STY_G = ['', 'linear-gradient(90deg,#b8860b,#ffe27a)', 'linear-gradient(90deg,#7a8794,#fff)', 'linear-gradient(90deg,#fff,#39e6ff,#fff)', 'linear-gradient(90deg,#f00,#ff0,#0f0,#0ff,#f0f)', 'linear-gradient(90deg,#39e6ff,#ff3df0)', 'linear-gradient(90deg,#39e6ff,#fff)', 'linear-gradient(90deg,#bfe,#fbe,#ebf)', 'linear-gradient(90deg,#f10,#f90,#ff6)', 'linear-gradient(90deg,#7cf,#fff)', 'linear-gradient(90deg,#63f,#f4c)', 'linear-gradient(90deg,#0a3,#7f9)', 'linear-gradient(90deg,#f0f,#0ff,#ff0)'];
-  const styBtns = FACE_STYLES.map((s) => { const b = el('button', '', s.name); b.type = 'button'; b.style.setProperty('--g', STY_G[s.id] || 'transparent'); if (STY_G[s.id]) b.appendChild(el('i')); b.onclick = () => { S.loadout.fs = s.id; persist(); sendLoadout(); mark(); update(); }; return b; });
-  styRow.append(...styBtns);
-  ftools.append(tx('h4', '', 'Face colour'), colRow, tx('h4', '', 'Style (animated)'), styRow);
-  faceWrap.append(ftools, faceGrid);
-  classGrid.append(...cBtns, el('div', 'picknote', '<kbd>E</kbd><span>Press E or Shift in a match to use your ability.</span>')); skinGrid.append(...sBtns);
-  right.append(tabs, classGrid, skinGrid, faceWrap);
+  classGrid.append(...cBtns, el('div', 'picknote', '<kbd>E</kbd><span>Press E or Shift in a match to use your ability.</span>'));
+  heroGrid.append(...hBtns); kitRow.append(...kBtns); heroWrap.append(kitRow, heroGrid);
+  right.append(tabs, heroWrap, classGrid);
   grid.append(prev, right); p.appendChild(grid);
-  let faceQ = 0;
-  const refreshFaces = () => {
-    if (!root.isConnected || loadoutTab !== 'face') return;
-    clearTimeout(faceQ); let i = 0;
-    const step = () => { if (!root.isConnected) return; for (let k = 0; k < 3 && i < fThumbs.length; k++, i++) fThumbs[i].set({ kind: 'face', face: i, team: previewTeam }); if (i < fThumbs.length) faceQ = setTimeout(step, 24); };
-    P3.thumbsReady().then(step).catch(() => {});
-  };
 
+  // portraits render one at a time; the selected hero's kits first
   const refreshThumbs = () => {
     if (!root.isConnected) return;
-    const n = loadedN[previewTeam];
-    sThumbs.forEach((b, i) => { if (i < n) b.set({ kind: 'skin', skin: i, team: previewTeam }); });
-    cThumbs.forEach((b, i) => { if (i < n - SKINS.length) b.set({ kind: 'class', cls: i, team: previewTeam }); });
+    const hi = S.loadout.skin >> 1;
+    kThumbs.forEach((t, k) => t.set({ skin: hi * 2 + k, team: previewTeam, size: 160 }));
+    hThumbs.forEach((t, i) => t.set({ skin: i * 2 + kitOfSkin(S.loadout.skin), team: previewTeam, size: 128 }));
   };
-  const repaintSwatches = () => { sCanvas.forEach((c) => paintBot(c, +c.dataset.skin, { team: previewTeam, clsId: S.loadout.cls })); loadThumbs(previewTeam, refreshThumbs); refreshThumbs(); };
-  setTimeout(() => { try { P3.useRobotSource?.(renderer); } catch { /* optional */ } loadThumbs(previewTeam, refreshThumbs); loadThumbs(1 - previewTeam, () => {}); refreshThumbs(); }, 60);
-  const paintTab = () => { classGrid.classList.toggle('hidden', loadoutTab !== 'class'); skinGrid.classList.toggle('hidden', loadoutTab !== 'skin'); faceWrap.classList.toggle('hidden', loadoutTab !== 'face'); };
+  const paintTab = () => { heroWrap.classList.toggle('hidden', loadoutTab === 'class'); classGrid.classList.toggle('hidden', loadoutTab !== 'class'); };
   const mark = () => {
     cBtns.forEach((b, i) => { const on = i === S.loadout.cls; b.classList.toggle('sel', on); b.setAttribute('aria-checked', String(on)); b.tabIndex = on ? 0 : -1; });
-    sBtns.forEach((b, i) => { const on = i === S.loadout.skin; b.classList.toggle('sel', on); b.setAttribute('aria-checked', String(on)); b.tabIndex = on ? 0 : -1; });
-    fBtns.forEach((b, i) => { const on = i === S.loadout.fid; b.classList.toggle('sel', on); b.setAttribute('aria-checked', String(on)); b.tabIndex = on ? 0 : -1; });
-    teamBtn.classList.toggle('sel', S.loadout.fc < 0); colBtns.forEach((b) => b.classList.toggle('sel', +b.dataset.hex === S.loadout.fc));
-    styBtns.forEach((b, i) => b.classList.toggle('sel', i === S.loadout.fs));
-    ftools.classList.toggle('dim', false);
+    hBtns.forEach((b, i) => { const on = i === S.loadout.skin >> 1; b.classList.toggle('sel', on); b.setAttribute('aria-checked', String(on)); b.tabIndex = on ? 0 : -1; });
+    kBtns.forEach((b, k) => { const on = k === kitOfSkin(S.loadout.skin); b.classList.toggle('sel', on); b.setAttribute('aria-checked', String(on)); b.tabIndex = on ? 0 : -1; });
   };
   const update = () => {
-    const c = classById(S.loadout.cls), s = skinById(S.loadout.skin);
+    const c = classById(S.loadout.cls);
     stage.style.setProperty('--c', c.color);
-    cname.innerHTML = `<span class="gtile" style="--c:${c.color}">${glyph(c.id)}</span><div><b>${c.name}</b><small>${c.ability ? c.ability : 'No ability'}</small></div>`;
+    cname.innerHTML = `<span class="gtile" style="--c:${c.color}">${glyph(c.id)}</span><div><b>${heroOfSkin(S.loadout.skin).name}</b><small>${c.name} class${c.ability ? ' | ' + c.ability : ''}</small></div>`;
     cdesc.textContent = c.desc;
     const st = CLASS_STATS[c.id] || [3, 3, 3];
     statsBox.innerHTML = ['Attack', 'Control', 'Mobility'].map((n, i) => `<div class="stat"><span>${n}</span><i class="bar">${[0, 1, 2, 3, 4].map((k) => `<b class="${k < st[i] ? 'on' : ''}"></b>`).join('')}</i></div>`).join('');
     statsBox.style.setProperty('--c', c.color);
-    pv?.set(lookSet());
-    meta.innerHTML = (c.ability ? `<span class="mchip"><kbd>E</kbd>${c.ability}</span><span class="mchip">${c.cd} s cooldown</span>` : '<span class="mchip">Shorter dash cooldown</span>') + `<span class="mchip">${s.name} skin</span><span class="mchip">${faceById(S.loadout.fid).name} face</span>`;
+    pv?.set(S.loadout.skin, previewTeam);
+    meta.innerHTML = (c.ability ? `<span class="mchip"><kbd>E</kbd>${c.ability}</span><span class="mchip">${c.cd} s cooldown</span>` : '<span class="mchip">Shorter dash cooldown</span>') + `<span class="mchip">${kitOfSkin(S.loadout.skin) ? 'Alt kit' : 'Home kit'}</span>`;
+    refreshThumbs();
   };
   paintTab(); mark(); update();
   let lw = 0, lh = 0;
-  const tick = (now) => {
-    if (!(pv ? cv3 : cv).isConnected) { try { pv?.dispose(); } catch { /* already gone */ } return; }
-    if (pv) { if (cv3.clientWidth !== lw || cv3.clientHeight !== lh) { lw = cv3.clientWidth; lh = cv3.clientHeight; try { pv.resize(); } catch { /* ignore */ } } }
-    else paintBot(cv, S.loadout.skin, { team: previewTeam, clsId: S.loadout.cls, t: now / 1000 });
+  const tick = () => {
+    if (!cv3.isConnected) { try { pv?.dispose(); } catch { /* already gone */ } return; }
+    if (pv && (cv3.clientWidth !== lw || cv3.clientHeight !== lh)) { lw = cv3.clientWidth; lh = cv3.clientHeight; try { pv.resize(); } catch { /* ignore */ } }
     requestAnimationFrame(tick);
   };
   requestAnimationFrame(tick);
   root.appendChild(p);
   setMenu(root, 'loadout');
+  refreshThumbs();
 }
 
 function showPause() {
@@ -1290,7 +1133,7 @@ function showPause() {
   const root = el('div'); const p = el('section', 'panel narrow');
   p.appendChild(panelHead(offline ? 'Paused' : 'Menu', null, null));
   const s = client?.latest?.score || client?.score || [0, 0];
-  const sc = el('div', 'miniscore', `<span class="a">${s[0]}</span><i>Cyan vs Magenta</i><span class="b">${s[1]}</span>`);
+  const sc = el('div', 'miniscore', `<span class="a">${s[0]}</span><i>Blue vs Red</i><span class="b">${s[1]}</span>`);
   p.append(sc, tx('p', 'psub center', offline ? 'The match is on hold.' : 'The match keeps running while this menu is open.'));
   const list = el('div', 'plist'); list.dataset.nav = 'v';
   const resume = button('Resume', 'primary lg', resumeMatch, 'resume'); resume.dataset.autofocus = '';
@@ -1344,7 +1187,7 @@ function showResults() {
     sizeText: `${n0}v${n1}  |  ${modeByKey(matchMode).league ? '6:00 + golden goal' : `First to ${client.winRounds}${dsc ? ' pts' : ''}`}`,
     glyph, tierName: (t) => (TIERS[t] ? TIERS[t].name : ''),
     avatar: (c, s, t, size) => avatarThumb(c, s, t, size),
-    createPreview: typeof renderer?.createPreview === 'function' ? (cv) => renderer.createPreview(cv) : null,
+    createPreview: (cv) => createHeroStage(cv),
     onTab: () => {},
   });
   const row = el('div', 'rrow');
@@ -1475,7 +1318,7 @@ function buildRoster() {
     const s = el('span', 'rp' + (i === client.you ? ' you' : ''));
     const skin = Number.isInteger(m.skin) ? m.skin : i === client.you ? S.loadout.skin : 0;
     s.append(avatarThumb(c.id, { ...(i === client.you && !Number.isInteger(m.skin) ? S.loadout : m), skin }, m.team ? 1 : 0, 64, glyph(c.id)), el('i', 'cg', glyph(c.id)));
-    s.title = `${m.name}${i === client.you ? ' (you)' : ''}, ${c.name}, ${skinById(skin).name}`;
+    s.title = `${m.name}${i === client.you ? ' (you)' : ''}, ${c.name}, ${lookName(skin)}`;
     boxes[m.team ? 1 : 0].appendChild(s); rosterEls[i] = s;
   });
   const mine = client.you >= 0 && client.meta[client.you] ? client.meta[client.you].team : -1;
@@ -1710,14 +1553,14 @@ function showRoundCard(kind) {
     title = `${g.pts === 3 ? 'LONG SHOT' : 'GOAL'} +${g.pts}`;
     lines.push(`${g.scorer >= 0 ? name(g.scorer) : TEAM[g.team]} scored${g.assist >= 0 ? ', assist ' + name(g.assist) : ''}`);
     const tp = Math.max(1, stats.poss[0] + stats.poss[1]);
-    lines.push(`Disc time: Cyan ${Math.round((stats.poss[0] / tp) * 100)}% | Magenta ${Math.round((stats.poss[1] / tp) * 100)}%`);
+    lines.push(`Disc time: Blue ${Math.round((stats.poss[0] / tp) * 100)}% | Red ${Math.round((stats.poss[1] / tp) * 100)}%`);
   } else {
     const r = stats.lastRound; if (!r) return;
     team = r.winner; round = r.n; pid = r.clutchId >= 0 ? r.clutchId : r.lastId;
     kicker = `Round ${r.n}`; title = r.winner > 1 ? 'DRAW' : `${TEAM[r.winner].toUpperCase()} WINS THE ROUND`;
     if (r.clutchId >= 0) lines.push(`Last alive: ${name(r.clutchId)} after ${Math.round(r.dur)} s`);
     else lines.push(`${Math.round(r.dur)} s | ${r.how}`);
-    if (r.caps[0] + r.caps[1] > 0) lines.push(`Nodes: Cyan ${r.caps[0]} | Magenta ${r.caps[1]}`);
+    if (r.caps[0] + r.caps[1] > 0) lines.push(`Nodes: Blue ${r.caps[0]} | Red ${r.caps[1]}`);
   }
   const m = client.meta[pid];
   const avatar = m ? avatarThumb(m.cls ?? 0, m, m.team, 192) : null;
@@ -1777,7 +1620,7 @@ function handleEvents(now) {
       case EV.ROUND_END: case EV.MATCH_END: {
         const w = e.a, mine = client.you >= 0 ? client.meta[client.you].team : -1;
         audio.siren?.(false);
-        if (!discNow() || e.type === EV.MATCH_END) banner(w > 1 ? 'DRAW' : (w ? 'MAGENTA' : 'CYAN') + (e.type === EV.MATCH_END ? ' WINS THE MATCH' : ' SCORES'), w > 1 ? '#fff' : w ? '#ff3df0' : '#39e6ff', true);
+        if (!discNow() || e.type === EV.MATCH_END) banner(w > 1 ? 'DRAW' : (w ? 'RED' : 'BLUE') + (e.type === EV.MATCH_END ? ' WINS THE MATCH' : ' SCORES'), w > 1 ? '#fff' : w ? '#ff4a3d' : '#2f7bff', true);
         if (w < 2) {
           if (!discNow() || e.type === EV.MATCH_END) (mine === w ? audio.win() : audio.lose());
           audio.crowdReact?.(e.type === EV.MATCH_END ? 'matchWin' : 'roundWin', w, 1);
@@ -1814,7 +1657,7 @@ function updateHud(now) {
     tc.classList.toggle('show', !!live);
     if (live) {
       const left = Math.max(0, DISC.TEAM_CLOCK - ds.tc);
-      tc.style.setProperty('--c', ds.tcTeam === 0 ? '#39e6ff' : '#ff3df0');
+      tc.style.setProperty('--c', ds.tcTeam === 0 ? '#2f7bff' : '#ff4a3d');
       $('tcnum').textContent = String(Math.ceil(left));
       $('tcfill').style.transform = `scaleX(${(left / DISC.TEAM_CLOCK).toFixed(3)})`;
       tc.classList.toggle('low', left < 5);
@@ -1936,7 +1779,7 @@ async function boot() {
   applyVolumes();
   showTitle();
   setTimeout(async () => { for (const m of MAPS) { if (inMatch) break; await getThumb(m.id); await new Promise((r) => setTimeout(r, 350)); } }, 1500);
-  window.__ll = { get client() { return client; }, get renderer() { return renderer; }, S, startSolo, stats, showResults: (w) => { lastWinner = w; showResults(); }, set matchMode(v) { matchMode = v; } };
+  window.__ll = { heroThumb, get client() { return client; }, get renderer() { return renderer; }, S, startSolo, stats, showResults: (w) => { lastWinner = w; showResults(); }, set matchMode(v) { matchMode = v; } };
   let px = 0, py = 0, pf = 0;
   addEventListener('pointermove', (e) => {
     if (screen !== 'results' || pf) return;

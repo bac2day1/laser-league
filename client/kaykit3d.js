@@ -1,5 +1,5 @@
 // KayKit heroes: loading, team colourways and the animation state machine, behind the small character API the renderer uses.
-//   const R = createHero({ hero, team, skin, scale })   returns at once; the hero mesh streams in (R.ready, R.whenReady(fn))
+//   const R = createHero({ hero, team, kit, scale })   kit 0 = Home outfit, 1 = Alt outfit   returns at once; the hero mesh streams in (R.ready, R.whenReady(fn))
 //   R.root (Group, feet at the origin, +Z forward) · R.update(dt, t, input) · R.setGhost(on) · R.hands.{l,r} · R.anim.{event, hit, release, setDeath, stopAll, has, dispose} · R.dispose()
 // Every hero shares one skeleton (Rig_Medium), so all of them play the same clips from one animation file (assets/kk/anims.glb).
 // Team identity is the hero's own outfit: the tiles of its palette that carry the costume colour are rotated to the team hue (see tools/kaykit/palette.mjs).
@@ -16,8 +16,7 @@ export const TEAM_STYLE = [{ hue: 212, hex: 0x2f7bff }, { hue: 6, hex: 0xff4a3d 
 const BASE = 'assets/kk/';
 const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
 const heroById = new Map(HEROES.map((h, i) => [h.id, { ...h, index: i }]));
-export const POOL = HEROES.filter((h) => h.cover >= 0.25); // heroes whose outfit carries enough recolourable colour to read as a team at a glance
-export const heroAt = (i) => POOL[((i % POOL.length) + POOL.length) % POOL.length];
+
 
 // ---------------------------------------------------------------- loading
 let animsP = null;
@@ -32,20 +31,28 @@ const loadHero = (id) => { let p = heroCache.get(id); if (!p) heroCache.set(id, 
 const rgb2hsv = (r, g, b) => { const mx = Math.max(r, g, b), mn = Math.min(r, g, b), d = mx - mn; let h = 0; if (d) { if (mx === r) h = ((g - b) / d) % 6; else if (mx === g) h = (b - r) / d + 2; else h = (r - g) / d + 4; h *= 60; if (h < 0) h += 360; } return [h, mx ? d / mx : 0, mx]; };
 const hsv2rgb = (h, s, v) => { h = ((h % 360) + 360) % 360; const c = v * s, x = c * (1 - Math.abs(((h / 60) % 2) - 1)), m = v - c, k = Math.floor(h / 60), t = [[c, x, 0], [x, c, 0], [0, c, x], [0, x, c], [x, 0, c], [c, 0, x]][k]; return [(t[0] + m) * 255, (t[1] + m) * 255, (t[2] + m) * 255]; };
 const imageCache = new Map(), palCache = new Map();
-const loadImage = (id) => { let p = imageCache.get(id); if (!p) imageCache.set(id, p = new Promise((res, rej) => { const im = new Image(); im.onload = () => res(im); im.onerror = rej; im.src = `${BASE}p/${id}.png`; })); return p; };
+const loadImage = (file) => { let p = imageCache.get(file); if (!p) imageCache.set(file, p = new Promise((res, rej) => { const im = new Image(); im.onload = () => res(im); im.onerror = rej; im.src = `${BASE}p/${file}.png`; })); return p; };
+const isSkin = (h, s, v) => (h < 40 || h > 350) && s > 0.2 && s < 0.7 && v > 0.45;
 
-// palette texture for (hero, team): team < 0 = the hero's own colours
-export function palette(id, team) {
-  const key = id + '|' + team; let p = palCache.get(key);
-  if (!p) palCache.set(key, p = loadImage(id).then((im) => {
+// Palette texture for (hero, team, kit). The palette is an 8x8 grid of tiles; the tiles that carry the costume colour (hero.team) take the team hue.
+// kit 0 = Home (the hero's own outfit). kit 1 = Alt: the pack's real alternate palette when it ships one, otherwise a generated "deep" kit
+// (team colour darkened, the remaining costume colours softened) so the two kits read clearly different but still as one team.
+export function palette(id, team, kit = 0) {
+  const hero = heroById.get(id), real = kit === 1 && hero.alt, key = `${id}|${team}|${kit}`; let p = palCache.get(key);
+  if (!p) palCache.set(key, p = loadImage(real ? id + '_b' : id).then((im) => {
     const S = im.width, T = S / 8, cv = document.createElement('canvas'); cv.width = cv.height = S; const cx = cv.getContext('2d', { willReadFrequently: true }); cx.drawImage(im, 0, 0);
-    const hero = heroById.get(id);
+    const teamTiles = new Set(hero.team), generated = kit === 1 && !hero.alt;
     if (team >= 0 && hero.team.length) {
       const base = cx.getImageData(Math.floor((hero.team[0] % 8) * T + T * 0.3), Math.floor((Math.floor(hero.team[0] / 8) + 0.5) * T), 1, 1).data, bh = rgb2hsv(base[0] / 255, base[1] / 255, base[2] / 255)[0], th = TEAM_STYLE[team & 1].hue;
-      for (const ti of hero.team) {
+      for (let ti = 0; ti < 64; ti++) {
+        const mine = teamTiles.has(ti); if (!mine && !generated) continue;
         const x0 = (ti % 8) * T, y0 = Math.floor(ti / 8) * T, img = cx.getImageData(x0, y0, T, T), d = img.data;
         for (let i = 0; i < d.length; i += 4) {
-          const [h, s, v] = rgb2hsv(d[i] / 255, d[i + 1] / 255, d[i + 2] / 255), dh = ((h - bh + 540) % 360) - 180, [r, g, b] = hsv2rgb(th + dh * 0.08, s < 0.3 ? s : Math.min(1, Math.max(s, 0.55)), v);
+          const [h, s, v] = rgb2hsv(d[i] / 255, d[i + 1] / 255, d[i + 2] / 255);
+          let r, g, b;
+          if (mine) { const dh = ((h - bh + 540) % 360) - 180; [r, g, b] = hsv2rgb(th + dh * 0.08, s < 0.3 ? s : Math.min(1, Math.max(s, 0.55)), generated ? v * 0.62 : v); }
+          else if (s > 0.35 && v > 0.3 && !isSkin(h, s, v)) [r, g, b] = hsv2rgb(h, s * 0.5, Math.min(1, v * 1.12)); // generated kit: soften the other costume colours
+          else continue;
           d[i] = r; d[i + 1] = g; d[i + 2] = b;
         }
         cx.putImageData(img, x0, y0);
@@ -56,6 +63,7 @@ export function palette(id, team) {
   }));
   return p;
 }
+
 
 // ---------------------------------------------------------------- animation
 const UPPER = /^(spine|chest|head|upperarm|lowerarm|wrist|hand)/;
@@ -151,7 +159,7 @@ function createAnimator(rig, clips) {
 }
 
 // ---------------------------------------------------------------- hero
-export function createHero({ hero, team = 0, scale = 5.4 } = {}) {
+export function createHero({ hero, team = 0, kit = 0, scale = 5.4 } = {}) {
   const info = typeof hero === 'string' ? heroById.get(hero) : hero, root = new THREE.Group(), holder = new THREE.Group(); root.add(holder);
   const R = { root, holder, hero: info, team, quality: 1, ready: false, hands: { l: null, r: null }, mesh: null, anim: null, uniforms: {} };
   const waiters = []; R.whenReady = (fn) => { if (R.ready) fn(R); else waiters.push(fn); };
@@ -161,9 +169,9 @@ export function createHero({ hero, team = 0, scale = 5.4 } = {}) {
   R.setLod = R.setDetail = R.setSkin = () => {};
   R.gearEvent = () => {};
   R.setGhost = (on) => { ghost = on; const m = R.mesh?.material; if (m) { m.transparent = on; m.opacity = on ? 0.4 : 1; m.depthWrite = !on; } };
-  R.setTeam = async (t) => { R.team = t; if (!R.mesh) return; const tex = await palette(info.id, t); if (!disposed) { R.mesh.material.map = tex; R.mesh.material.needsUpdate = true; } };
+  R.setTeam = async (t) => { R.team = t; if (!R.mesh) return; const tex = await palette(info.id, t, kit); if (!disposed) { R.mesh.material.map = tex; R.mesh.material.needsUpdate = true; } };
   R.dispose = () => { disposed = true; A?.dispose(); R.mesh?.material.dispose(); root.parent?.remove(root); };
-  Promise.all([loadHero(info.id), loadKayKit(), palette(info.id, team)]).then(([g, clips, tex]) => {
+  Promise.all([loadHero(info.id), loadKayKit(), palette(info.id, team, kit)]).then(([g, clips, tex]) => {
     if (disposed) return;
     const rig = skClone(g.scene); rig.scale.setScalar(scale); holder.add(rig);
     rig.traverse((o) => { if (o.isSkinnedMesh) R.mesh = o; if (o.isBone) { if (/^handslot.?r$/i.test(o.name)) R.hands.r = o; else if (/^handslot.?l$/i.test(o.name)) R.hands.l = o; } });

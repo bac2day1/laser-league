@@ -1,0 +1,28 @@
+{
+  "id": "dungeon-tavern",
+  "name": "Dungeon Tavern",
+  "sourcePack": "KayKit Dungeon Pack 1.1",
+  "themes": ["Fantasy"],
+  "materials": ["Stone", "Wood", "Metal"],
+  "tags": ["dungeon", "tavern", "interior", "fantasy", "bar", "tables", "wood", "stone"],
+  "groups": [
+    {
+      "placements": [
+        { "asset": "Assets/gltf/floor_wood_large.gltf", "grid": { "x": -4, "y": 0, "z": -2, "countX": 3, "countZ": 2, "stepX": 4, "stepZ": 4 } },
+        { "asset": "Assets/gltf/wall.gltf", "positions": [[-4, 0.05, -4.5], [4, 0.05, -4.5]] },
+        { "asset": "Assets/gltf/wall_inset_shelves_decoratedA.gltf", "position": [0, 0.05, -4.5] },
+        { "asset": "Assets/gltf/wall.gltf", "positions": [[-6.5, 0.05, -2, 90], [-6.5, 0.05, 2, 90], [6.5, 0.05, -2, 90], [6.5, 0.05, 2, 90]] },
+        { "asset": "Assets/gltf/bar_straight_A.gltf", "position": [0, 0.05, -1] },
+        { "asset": "Assets/gltf/bar_innercorner.gltf", "position": [-1, 0.05, -1], "yaw": 180 },
+        { "asset": "Assets/gltf/stool_round.gltf", "positions": [[-1.5, 0.05, 0.1], [0, 0.05, 0.1], [1.5, 0.05, 0.1]] },
+        { "asset": "Assets/gltf/table_small_decorated_A.gltf", "positions": [[-3.5, 0.05, 2], [3.5, 0.05, 2]] },
+        { "asset": "Assets/gltf/chair.gltf", "positions": [[-4.5, 0.05, 2], [-2.5, 0.05, 2], [2.5, 0.05, 2], [4.5, 0.05, 2]] },
+        { "asset": "Assets/gltf/barrel_large_decorated.gltf", "positions": [[-5, 0.05, -3], [5, 0.05, -3]] },
+        { "asset": "Assets/gltf/keg_decorated.gltf", "positions": [[-4, 0.05, -2], [4, 0.05, -2]] },
+        { "asset": "Assets/gltf/plate_food_A.gltf", "positions": [[-3.5, 1.05, 2], [3.5, 1.05, 2]] },
+        { "asset": "Assets/gltf/bottle_A_labeled_brown.gltf", "positions": [[-0.7, 1.05, -1], [0, 1.05, -1], [0.7, 1.05, -1]] },
+        { "asset": "Assets/gltf/torch_mounted.gltf", "positions": [[-4, 2.8, -4.45], [4, 2.8, -4.45]] }
+      ]
+    }
+  ]
+}

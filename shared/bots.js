@@ -7,7 +7,7 @@ import { DT, TICK, PLAYER_R, BEAM_HALF, PAD_R, computeBeams, distToSeg, lethalTo
 import { ABILITY } from './classes.js';
 import { W, H } from './maps.js';
 import { DiscBot } from './discbot.js';
-import { randomLook } from './faces.js';
+import { randomLook } from './looks.js';
 import { modeByKey } from './modes.js';
 
 // Picks the right bot brain for the mode.

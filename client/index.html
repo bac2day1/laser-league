@@ -4,10 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Laser League Arena</title>
+<link rel="preload" href="assets/fonts/fredoka.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="style.css">
 </head>
-<body class="dark">
-<script>try { document.body.className = JSON.parse(localStorage.getItem('ll-settings') || '{}').theme === 'light' ? 'light' : 'dark'; } catch (e) {}</script>
+<body class="light">
+<script>try { document.body.className = JSON.parse(localStorage.getItem('ll-settings') || '{}').theme === 'dark' ? 'dark' : 'light'; } catch (e) {}</script>
 <div id="stage"></div>
 <div id="hud" class="hidden">
   <div id="scorebar">

@@ -1,0 +1,34 @@
+{
+  "id": "space-base-outpost",
+  "name": "Space Base Outpost",
+  "sourcePack": "KayKit Space Base Bits 1.0",
+  "themes": ["Sci-Fi"],
+  "materials": ["Metal", "Stone"],
+  "tags": ["space", "outpost", "sci-fi", "base", "rovers", "terrain", "cargo", "solar"],
+  "groups": [
+    {
+      "texture": "Textures/spacebits_texture_alt.png",
+      "placements": [
+        { "asset": "Assets/gltf/terrain_low.gltf", "grid": { "x": -7, "y": 0, "z": -3, "countX": 8, "countZ": 5, "stepX": 2, "stepZ": 2 } },
+        { "asset": "Assets/gltf/terrain_low.gltf", "positions": [[-7, 0, -5], [-5, 0, -5], [5, 0, -5], [7, 0, -5]] },
+        { "asset": "Assets/gltf/terrain_tall.gltf", "grid": { "x": -3, "y": 0, "z": -5, "countX": 4, "countZ": 1, "stepX": 2, "stepZ": 2 } },
+        { "asset": "Assets/gltf/terrain_slope.gltf", "positions": [[-5, 0, 5, 180], [5, 0, 5, 180]] },
+        { "asset": "Assets/gltf/rock_A.gltf", "positions": [[-7, 0, -5], [7, 0, -5], [-7, 0, 3], [7, 0, 3]], "scale": 1.2 },
+        { "asset": "Assets/gltf/rocks_A.gltf", "positions": [[-5, 0, 5], [7, 0, 5], [-7, 0, 1]], "scale": 1.1 },
+        { "asset": "Assets/gltf/basemodule_A.gltf", "position": [-3, 1, -5] },
+        { "asset": "Assets/gltf/basemodule_B.gltf", "position": [-1, 1, -5] },
+        { "asset": "Assets/gltf/basemodule_garage.gltf", "position": [1, 1, -5] },
+        { "asset": "Assets/gltf/dome.gltf", "position": [3, 1, -5] },
+        { "asset": "Assets/gltf/roofmodule_solarpanels.gltf", "position": [-3, 2, -5] },
+        { "asset": "Assets/gltf/solarpanel.gltf", "positions": [[-5, 0, -1, 90], [5, 0, -1, 90]] },
+        { "asset": "Assets/gltf/cargo_A_stacked.gltf", "position": [-5, 0, -3] },
+        { "asset": "Assets/gltf/containers_A.gltf", "position": [5, 0, -3] },
+        { "asset": "Assets/gltf/mobile_base_command.gltf", "positions": [[-5, 0, 3, 90], [5, 0, 3, 90]] },
+        { "asset": "Assets/gltf/mobile_base_carriage.gltf", "positions": [[-3, 0, 3, 90], [1, 0, 3, 90]] },
+        { "asset": "Assets/gltf/mobile_base_cargo.gltf", "positions": [[-1, 0, 3, 90], [3, 0, 3, 90]] },
+        { "asset": "Assets/gltf/spacetruck_large.gltf", "position": [6, 0, 0, 180] },
+        { "asset": "Assets/gltf/lander_A.gltf", "position": [5, 0, 1] }
+      ]
+    }
+  ]
+}
