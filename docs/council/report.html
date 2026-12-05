@@ -18,6 +18,9 @@ a.btn.pri{background:var(--acc);color:#fff;border-color:var(--acc)}
 .g{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(min(100%,var(--m,160px)),1fr))}
 .card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 12px}
 .chips{display:flex;flex-wrap:wrap;gap:6px}
+#shipped{columns:230px;column-gap:10px}
+#shipped .card{break-inside:avoid;margin-bottom:10px;display:block}
+#shipped .card.span{column-span:all;display:flex}
 .v8{display:grid;gap:10px;grid-template-columns:repeat(2,1fr)}
 @media(min-width:640px){.v8{grid-template-columns:repeat(4,1fr)}}
 @media(min-width:1500px){.v8{grid-template-columns:repeat(8,1fr)}}
@@ -70,10 +73,10 @@ details ul{margin:4px 0 0;padding-left:16px}
 </div>
 
 <h2>Shipped and proven in the game (Day 1 + 2, committed)</h2>
-<div class="g" style="--m:300px" id="shipped">
+<div id="shipped">
+<div class="card span" style="display:flex;gap:14px;flex-wrap:wrap;align-items:flex-start"><div style="flex:1 1 360px;max-width:860px"><b>Lethal-to-you beams: flowing chevrons (same frame: before / after / greyscale)</b><img src="img/beam_compare.png" alt="" style="width:100%;height:auto;display:block;margin-top:6px;border-radius:8px"></div><div style="flex:1 1 180px"><div class="chips" style="margin-top:22px"><span class="chip">your beams: clean</span><span class="chip">enemy beams: chevrons</span><span class="chip">works in greyscale</span></div><div class="cap" style="margin-top:8px">Pattern, not just colour, so lethal reads at a glance and for colour-blind players. Lethal beams were already thicker and hotter; this adds the flowing cue.</div></div></div>
 <div class="card"><b>Spring camera: hit on you</b><svg id="camsvg" viewBox="0 0 320 120" style="width:100%;height:auto;display:block;margin-top:6px"></svg>
 <div class="cap">Grey = old random jitter. Blue = new spring: shoves away from the impact, one soft overshoot, settles in 0.6 s. Peak 1.6 units, roll 0.4 deg. Shake off = 0, Reduced = 35%.</div></div>
-<div class="card" style="grid-column:span 2"><b>Lethal-to-you beams: flowing chevrons (same frame, before / after / greyscale)</b><img src="img/beam_compare.png" alt="" style="width:100%;height:auto;display:block;margin-top:6px;border-radius:8px"><div class="cap">Your own team's beams stay clean. The cue also works without colour.</div></div>
 <div class="card"><b>Rumble (mock pad log)</b><div class="chips" style="margin-top:6px"><span class="chip">you die: strong .9 / weak .5, 420 ms</span><span class="chip">dash: weak .35, 70 ms</span></div><div class="cap">Also: stun, steal, catch, goals, shield, abilities. Settings, Controls: on/off. Needs a real pad test.</div></div>
 <div class="card"><b>Wrong text fixed</b><div class="chips" style="margin-top:6px"><span class="chip">Blade stun 2 s &rarr; 1.5 s</span><span class="chip">Shock stun 1 s &rarr; 0.85 s</span><span class="chip">Surge "every 10 s" &rarr; first at 10 s, then every 12 s</span></div><div class="cap">Text is now built from the sim numbers.</div></div>
 <div class="card"><b>Frame-budget readout (F3)</b><div class="chips" style="margin-top:6px"><span class="chip">p50 / p95 / worst ms</span><span class="chip">hitches</span><span class="chip">draw calls</span><span class="chip">triangles</span></div><div class="cap">Live: 211 calls, 132k tris, laser, Low. Read timing on your laptops, my test browser is throttled.</div></div>
