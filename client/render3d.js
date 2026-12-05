@@ -1459,13 +1459,30 @@ export class Renderer3D {
       } else if (v.gc) v.gc.root.visible = false;
       this.project(v, X, Z);
     }
+    this.layoutLabels();
     this.celebrate = (phase === PHASE.ROUND_END || phase === PHASE.MATCH_END) ? this.celebrate : -1;
   }
 
   project(v, X, Z) {
     const p = _v.set(X, 9.4 * (this.vis || 1) + 0.6, Z).project(this.camera);
     const w = window.innerWidth, h = window.innerHeight;
-    v.label.style.transform = `translate(${((p.x + 1) / 2) * w}px,${((1 - p.y) / 2) * h}px) translate(-50%,-100%)`;
+    v._sx = ((p.x + 1) / 2) * w; v._sy = ((1 - p.y) / 2) * h;
+  }
+
+  // Name tags that would overlap are nudged apart (yours stays put, others lift just enough), so every name stays readable in a scrum.
+  layoutLabels() {
+    const L = [];
+    for (const v of this.pv || []) { if (v.label.style.display === 'none' || v._sx === undefined) continue; v._ly = v._sy; v._lw = (v.m.name || '').length * 8 + 16; L.push(v); }
+    L.sort((a, b) => b._sy - a._sy);
+    for (let pass = 0; pass < 3; pass++) {
+      for (let i = 0; i < L.length; i++) for (let j = i + 1; j < L.length; j++) {
+        const a = L[i], b = L[j];
+        if (Math.abs(a._sx - b._sx) >= (a._lw + b._lw) / 2 || Math.abs(a._ly - b._ly) >= 19) continue;
+        const mover = a.m.id === this.you ? b : b.m.id === this.you ? a : a._ly < b._ly ? a : b, other = mover === a ? b : a;
+        mover._ly = other._ly - 20;
+      }
+    }
+    for (const v of L) v.label.style.transform = `translate(${v._sx}px,${v._ly}px) translate(-50%,-100%)`;
   }
 
   createPreview(canvas) { return createPreview(this, canvas); }

@@ -69,6 +69,18 @@ details ul{margin:4px 0 0;padding-left:16px}
 <div class="card"><b>Visuals first, words last</b><div class="cap">this page is the new format.</div></div>
 </div>
 
+<h2>Shipped and proven in the game (Day 1 + 2, committed)</h2>
+<div class="g" style="--m:300px" id="shipped">
+<div class="card"><b>Spring camera: hit on you</b><svg id="camsvg" viewBox="0 0 320 120" style="width:100%;height:auto;display:block;margin-top:6px"></svg>
+<div class="cap">Grey = old random jitter. Blue = new spring: shoves away from the impact, one soft overshoot, settles in 0.6 s. Peak 1.6 units, roll 0.4 deg. Shake off = 0, Reduced = 35%.</div></div>
+<div class="card" style="grid-column:span 2"><b>Lethal-to-you beams: flowing chevrons (same frame, before / after / greyscale)</b><img src="img/beam_compare.png" alt="" style="width:100%;height:auto;display:block;margin-top:6px;border-radius:8px"><div class="cap">Your own team's beams stay clean. The cue also works without colour.</div></div>
+<div class="card"><b>Rumble (mock pad log)</b><div class="chips" style="margin-top:6px"><span class="chip">you die: strong .9 / weak .5, 420 ms</span><span class="chip">dash: weak .35, 70 ms</span></div><div class="cap">Also: stun, steal, catch, goals, shield, abilities. Settings, Controls: on/off. Needs a real pad test.</div></div>
+<div class="card"><b>Wrong text fixed</b><div class="chips" style="margin-top:6px"><span class="chip">Blade stun 2 s &rarr; 1.5 s</span><span class="chip">Shock stun 1 s &rarr; 0.85 s</span><span class="chip">Surge "every 10 s" &rarr; first at 10 s, then every 12 s</span></div><div class="cap">Text is now built from the sim numbers.</div></div>
+<div class="card"><b>Frame-budget readout (F3)</b><div class="chips" style="margin-top:6px"><span class="chip">p50 / p95 / worst ms</span><span class="chip">hitches</span><span class="chip">draw calls</span><span class="chip">triangles</span></div><div class="cap">Live: 211 calls, 132k tris, laser, Low. Read timing on your laptops, my test browser is throttled.</div></div>
+<div class="card"><b>Also fixed</b><div class="chips" style="margin-top:6px"><span class="chip">time-based smoothing</span><span class="chip">100 ms dash buffer</span><span class="chip">Camera shake + Reduced toggles now work</span><span class="chip">name tags no longer overlap (0.11 &rarr; 0 per frame)</span></div><div class="cap">The two toggles did nothing before.</div></div>
+<div class="card"><b>Bots: human timing</b><svg id="botsvg" viewBox="0 0 320 120" style="width:100%;height:auto;display:block;margin-top:6px"></svg><div class="cap" id="botcap"></div></div>
+</div>
+
 <h2>Venues: 8 playable worlds (live 3D, same gameplay layout)</h2>
 <div class="v8" id="venues"></div>
 <div class="cap" style="margin-top:6px">Each changes pitch outline (rect, stadium, hex, octagon), floor material, team palette, light mood, and props. Test models, not final art: real models and materials come next.</div>
@@ -108,7 +120,7 @@ details ul{margin:4px 0 0;padding-left:16px}
 <h2>What survived / what I fixed</h2>
 <div class="g" style="--m:230px">
 <div class="card"><b>New ideas kept</b><ul style="margin:6px 0 0;padding-left:16px"><li>Play of the round (snapshot clip)</li><li>Last-hit spotlight on goals</li><li>Match state projected on the court</li><li>First-launch auto-calibration</li><li>TV director cam + QR join</li><li>Bench relay for 10 friends</li></ul></div>
-<div class="card"><b>Corrections I made</b><ul style="margin:6px 0 0;padding-left:16px"><li>Camera shake is not doubled (separate modes)</li><li>Snapshots are 60/s, not 30</li><li>Keep the 1.2x saturation (offsets tone-map)</li><li>Limiter already exists</li><li>Sleep+spin fails on Windows</li><li>Art test lighting made fair</li></ul></div>
+<div class="card"><b>Corrections I made</b><ul style="margin:6px 0 0;padding-left:16px"><li>Camera shake is not doubled (separate modes)</li><li>Snapshots are 60/s, not 30</li><li>Keep the 1.2x saturation (offsets tone-map)</li><li>Limiter already exists</li><li>Sleep+spin fails on Windows</li><li>Art test lighting made fair</li><li>Lethal beams were already thicker and hotter (I added the pattern cue)</li><li>Laser bots already had reaction gaps, lapses and noise</li><li>The "pink wedge" in Disc is the stun telegraph, not a bug</li><li>The 3-point line and a clear disc already exist</li></ul></div>
 <div class="card"><b>Cut or later</b><ul style="margin:6px 0 0;padding-left:16px"><li>WebGPU, rollback, delta snapshots</li><li>HRTF audio, SSR, TAA</li><li>Ranked ladder, killcam</li><li>Public-internet security (needed before any public link)</li></ul></div>
 </div>
 <div class="cap" style="margin-top:14px">Files: report.html, venues.html (live), img/. Next up for your go: build the Day 1 lane in the game, behind switches, with before/after captures.</div>
@@ -138,6 +150,20 @@ const SP=[
 SP.forEach(([t,p,e,v,d],i)=>$('#sprint').append(h('div',{className:'card tile',innerHTML:`<div class="top"><span class="n">${i+1}</span><h3>${t}</h3></div><p>${p}</p><div class="chips" style="align-items:center"><span class="chip">${e}</span><span class="dots">${[...v].map(c=>`<span class="d ${c}">${c==='k'?'K':c==='m'?'C':'X'}</span>`).join('')}</span></div><details><summary>proof</summary><ul>${d.map(x=>`<li>${x}</li>`).join('')}</ul></details>`})));
 const TI=[['Rookie',430,'430 / 750 ms','9 deg, 20% misread'],['Club',340,'340 / 570','6 deg, 14%'],['Captain',275,'275 / 450','4 deg, 10%'],['Pro',225,'225 / 365','3 deg, 7%'],['Legend',195,'195 / 315','2 deg, 5%']];
 TI.forEach(([n,v,a,b])=>$('#tiers').append(h('div',{className:'tr',innerHTML:`<b>${n}</b><i style="width:${v/430*100}%"></i><span>${a}<br>${b}</span>`})));
+const camChart=()=>{ const svg=$('#camsvg'); if(!svg) return; const W=320,H=120,cy=62,sc=26,N=90,col='var(--acc)';
+ let p=0,v=0,sh=1.6,seed=7; const rnd=()=>{seed=(seed*16807)%2147483647;return seed/2147483647}; const sp=[],old=[];
+ for(let i=0;i<N;i++){ if(i===3){ v+=1.6*26*0.97; } for(let k=0;k<2;k++){ const h=1/120; v+=-170*p*h; v*=1-13*h; p+=v*h; } sp.push(p); old.push(i<3?0:(rnd()*2-1)*1.6*Math.pow(0.004,(i-3)/60)); }
+ const X=i=>(i/(N-1))*W, Y=y=>cy-y*sc;
+ const path=(a)=>a.map((y,i)=>(i?'L':'M')+X(i).toFixed(1)+' '+Y(y).toFixed(1)).join(' ');
+ svg.innerHTML=`<line x1="0" x2="${W}" y1="${cy}" y2="${cy}" stroke="var(--line)"/><path d="${path(old)}" fill="none" stroke="var(--mut)" stroke-width="1" opacity=".6"/><path d="${path(sp)}" fill="none" stroke="${col}" stroke-width="2.2"/><text x="4" y="12" fill="var(--mut)" font-size="9">camera offset (units) over 1.5 s</text><text x="${W-4}" y="${H-4}" fill="var(--mut)" font-size="9" text-anchor="end">hit</text>`; };
+camChart();
+const botChart=()=>{ const svg=$('#botsvg'); if(!svg) return; const W=320,H=120,base=104,top=14;
+ const T=[['Rookie',367,[0,0,0,181,409,656,671,623,455,351,232,161,106,43,36,30,17,13,8,8,0,0,0,0],'#ff9a3d'],['Regular',217,[0,10,395,1118,1164,722,351,141,63,21,11,4,0,0,0,0,0,0,0,0,0,0,0,0],'#c35cff'],['Pro',183,[0,15,667,1656,1137,412,91,18,3,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0],'var(--acc)'],['Legend',83,[2,2731,1246,21,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],'var(--good)']];
+ const X=ms=>ms/1200*W; let s=`<line x1="0" x2="${W}" y1="${base}" y2="${base}" stroke="var(--line)"/>`;
+ T.forEach(([n,fx,b,c])=>{ const mx=Math.max(...b); const pts=b.map((v,i)=>[X(i*50+25),base-(v/mx)*(base-top)]); s+=`<path d="M${X(0)} ${base} ${pts.map(p=>'L'+p[0].toFixed(1)+' '+p[1].toFixed(1)).join(' ')} L${X(1200)} ${base}" fill="${c}" fill-opacity=".14" stroke="${c}" stroke-width="1.6"/><line x1="${X(fx)}" x2="${X(fx)}" y1="${base}" y2="${base+6}" stroke="${c}" stroke-width="2"/>`; });
+ s+=`<text x="4" y="10" fill="var(--mut)" font-size="9">time between decisions (ms): curve = new, tick = old fixed beat</text>`+[0,300,600,900,1200].map(m=>`<text x="${X(m)}" y="${H-2}" fill="var(--mut)" font-size="8" text-anchor="${m?'middle':'start'}">${m}</text>`).join('');
+ svg.innerHTML=s; $('#botcap').textContent='Same mean as before (Rookie 370 ms, Pro 187, Legend 84), now with human-like spread and a personal tempo per bot. Tiers still rank in order: Regular beats Rookie 107-1, Pro beats Regular 93-14, Legend beats Pro 62-43.'; };
+botChart();
 const r=document.documentElement,k='cr-theme';r.dataset.theme=localStorage.getItem(k)||'light';
 $('#th').onclick=()=>{r.dataset.theme=r.dataset.theme==='light'?'dark':'light';localStorage.setItem(k,r.dataset.theme)};
 </script></body></html>

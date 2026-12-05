@@ -13,12 +13,13 @@ import { randomLook } from './faces.js';
 export const createBot = (tier, mode) => (mode === 'disc' ? new DiscBot(tier) : new Bot(tier));
 
 // react = ticks between decisions (60 ticks = 1 s), horizon = rollout length in ticks, stepTicks = beam sample spacing (>1 = stale, imprecise),
-// noise = steering noise, margin = how far from a beam it likes to stay, blind = chance to skip a decision (a lapse).
+// noise = steering noise, margin = how far from a beam it likes to stay, blind = chance to skip a decision (a lapse),
+// jitter = log-spread of the time between decisions (human timing is never a metronome).
 export const TIERS = [
-  { name: 'Rookie', react: 22, horizon: 14, stepTicks: 3, dirs: 8, noise: 0.9, dash: 0, nodes: 0.3, pickups: 0.1, revive: 0, ability: 0, coord: 0, margin: 0, blind: 0.12, aware: 0, caution: 0, contest: 0, threat: 0, padReact: 10 },
-  { name: 'Regular', react: 13, horizon: 22, stepTicks: 2, dirs: 12, noise: 0.55, dash: 0.3, nodes: 0.65, pickups: 0.4, revive: 0.45, ability: 0.3, coord: 1, margin: 4, blind: 0.06, aware: 0.4, caution: 0.5, contest: 0, threat: 0.2, padReact: 7 },
-  { name: 'Pro', react: 11, horizon: 34, stepTicks: 1, dirs: 24, noise: 0.5, dash: 0.5, nodes: 0.95, pickups: 0.8, revive: 0.85, ability: 0.8, coord: 1, margin: 10, blind: 0.02, aware: 0.8, caution: 0.5, contest: 0, threat: 0.5, padReact: 6 },
-  { name: 'Legend', react: 5, horizon: 22, stepTicks: 1, dirs: 24, noise: 0.35, dash: 1, nodes: 1, pickups: 1, revive: 1, ability: 1, coord: 2, margin: 10, blind: 0.02, aware: 1, caution: 0.5, contest: 0, threat: 1, padReact: 3 },
+  { name: 'Rookie', react: 22, horizon: 14, stepTicks: 3, dirs: 8, noise: 0.9, dash: 0, nodes: 0.3, pickups: 0.1, revive: 0, ability: 0, coord: 0, margin: 0, blind: 0.12, aware: 0, caution: 0, contest: 0, threat: 0, padReact: 10, jitter: 0.35 },
+  { name: 'Regular', react: 13, horizon: 22, stepTicks: 2, dirs: 12, noise: 0.55, dash: 0.3, nodes: 0.65, pickups: 0.4, revive: 0.45, ability: 0.3, coord: 1, margin: 4, blind: 0.06, aware: 0.4, caution: 0.5, contest: 0, threat: 0.2, padReact: 7, jitter: 0.3 },
+  { name: 'Pro', react: 11, horizon: 34, stepTicks: 1, dirs: 24, noise: 0.5, dash: 0.5, nodes: 0.95, pickups: 0.8, revive: 0.85, ability: 0.8, coord: 1, margin: 10, blind: 0.02, aware: 0.8, caution: 0.5, contest: 0, threat: 0.5, padReact: 6, jitter: 0.25 },
+  { name: 'Legend', react: 5, horizon: 22, stepTicks: 1, dirs: 24, noise: 0.35, dash: 1, nodes: 1, pickups: 1, revive: 1, ability: 1, coord: 2, margin: 10, blind: 0.02, aware: 1, caution: 0.5, contest: 0, threat: 1, padReact: 3, jitter: 0.2 },
 ];
 
 const ghost = { x: 0, y: 0, vx: 0, vy: 0, face: 0, haste: 0, dashT: 0, dashCd: 0, grace: 0 };
@@ -251,6 +252,7 @@ export class Bot {
 
   reset(game, p) {
     if (game && p && !this.seeded) { this.seeded = true; this.rnd = mulberry32(((game.rng() * 4294967296) >>> 0) ^ Math.imul(p.id + 1, 0x85ebca6b)); }
+    this.tempo = 0.88 + 0.24 * this.rnd(); // personal pace: some bots are a little quicker, some a little slower, within the tier
     this.cool = Math.floor(this.rnd() * this.tier.react) + 6; this.ax = 0; this.ay = 0; this.btn = 0; this.ab = 0;
     this.goal = null; this.goalCool = 0; this.ban = {}; this.rolls = {}; this.nearPad = false; this.stillT = 0; this.prevD = -1; this.noiseV = []; this.noiseT = 0;
     this.die = -1;
@@ -263,11 +265,19 @@ export class Bot {
     if (this.btn) { p.inp.btn |= 1; this.btn = 0; }
     if (this.ab) { p.inp.btn |= 2; this.ab = 0; }
     if (--this.cool > 0) return;
-    this.cool = this.nearPad ? Math.min(T.react, T.padReact) : T.react; // fine control while closing in on a pad
+    // Human timing: the gap to the next decision varies around the tier's reaction time (lognormal, same mean) and each bot has its own tempo.
+    this.cool = Math.max(2, Math.round((this.nearPad ? Math.min(T.react, T.padReact) : T.react) * this.tempo * this.lognormal(T.jitter ?? 0.25))); // fine control while closing in on a pad
     this.decide(game, p);
     p.inp.ax = this.ax; p.inp.ay = this.ay;
     if (this.btn) { p.inp.btn |= 1; this.btn = 0; }
     if (this.ab) { p.inp.btn |= 2; this.ab = 0; }
+  }
+
+  // Multiplier with mean 1 and log-spread `sigma`, clamped so one unlucky roll never freezes or machine-guns a bot.
+  lognormal(sigma) {
+    const u1 = Math.max(1e-9, this.rnd()), u2 = this.rnd();
+    const z = Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * u2);
+    return Math.min(2.4, Math.max(0.45, Math.exp(sigma * z - (sigma * sigma) / 2)));
   }
 
   // Drops goals that vanished or that the bot has been stuck on, and bans them for a few seconds.
