@@ -19,6 +19,7 @@ import * as venueLayout from './venue3d.js';
 import { applySkin, holoUniforms } from './skins3d.js';
 import { buildGear, gearHandPos } from './classgear3d.js';
 import { loadTripoRobot, createRobot } from './tripobot3d.js';
+import { loadKayKit, createHero, heroAt } from './kaykit3d.js';
 
 const noMergeAnc = (o) => { for (let p = o.parent; p; p = p.parent) if (p.userData.noMerge) return true; return false; };
 import { buildArena, tagRefl } from './arena3d.js';
@@ -84,7 +85,9 @@ export class Renderer3D {
     this.glowTex = tex(glowCanvas()); this.ringTex = tex(ringCanvas(), true); this.shadowTex = tex(contactShadowCanvas());
     // Mixamo-rigged chibi robot (tripobot3d.js) is the default; ?robot=old keeps the previous Quaternius robot as a fallback
     const oldBot = new URLSearchParams(location.search).get('robot') === 'old';
-    if (!oldBot) { try { await loadTripoRobot(); this.tripo = true; } catch (err) { console.warn('tripo robot failed, using the old robot', err); this.tripo = false; } }
+    this.kk = new URLSearchParams(location.search).get('chars') === 'kaykit'; // KayKit heroes (kaykit3d.js)
+    if (this.kk) { await loadKayKit(); this.tripo = true; this.robot = null; this.robotH = 8.6; this.robotScale = 1; this.robotFloor = 0; }
+    else if (!oldBot) { try { await loadTripoRobot(); this.tripo = true; } catch (err) { console.warn('tripo robot failed, using the old robot', err); this.tripo = false; } }
     if (this.tripo) { this.robot = null; this.robotH = 8.6; this.robotScale = 1; this.robotFloor = 0; } else {
       const gltf = this.robot = await new GLTFLoader().loadAsync('assets/RobotExpressive.glb');
       const box = new THREE.Box3().setFromObject(gltf.scene);
@@ -440,7 +443,13 @@ export class Renderer3D {
     const root = new THREE.Group(); this.scene.add(root);
     const team = teamHex(m.team);
     let obj, look, gear, dis, mixer = null, actions = {}, R = null;
-    if (this.tripo) {
+    if (this.kk) {
+      R = createHero({ hero: heroAt(m.skin | 0), team: m.team });
+      obj = R.root; dis = this.patchDissolve(obj, team);
+      look = { get mats() { return R.materials(); }, update() {}, hat: null };
+      gear = { hands: [], pose() {}, update() {}, setDetail() {} };
+      R.whenReady(() => { obj.traverse((o) => { if (o.isMesh) { o.frustumCulled = false; o.castShadow = true; o.receiveShadow = true; } }); this.patchDissolve(obj, team, dis); tagRefl(obj); });
+    } else if (this.tripo) {
       R = createRobot({ cls: m.cls | 0, skin: m.skin | 0, face: m.fid, fc: m.fc, fs: m.fs, team, quality: Math.min(this.quality, 1), height: 8.6 });
       obj = R.root; obj.traverse((o) => { if (o.isMesh) { o.frustumCulled = false; o.castShadow = !o.userData.flame && !o.userData.small; o.receiveShadow = true; } });
       look = { mats: [], update() {}, get hat() { const h = R.hat; return h ? { g: { set visible(b) { h.meshes.forEach((q) => { q.visible = b; }); }, get visible() { return h.meshes[0]?.visible ?? false; } } } : null; } };
@@ -1080,7 +1089,7 @@ export class Renderer3D {
 
     // lights: blackout dims the house, beams get brighter
     const dim = 1 - this.blackout * 0.88;
-    this.robotFill.value = 0.45 * (1 - this.blackout * 0.9); // self-lit fill keeps robots readable at every quality tier and on every map; Blackout still dims it
+    this.robotFill.value = (this.kk ? 0.08 : 0.45) * (1 - this.blackout * 0.9); // self-lit fill keeps robots readable at every quality tier and on every map; Blackout still dims it
     this.hemi.intensity = 1.0 * dim; this.keyLight.intensity = 1.6 * dim;
     for (const p of this.pools || []) p.intensity = 650 * dim; // overhead fill dims only in Blackout
     const flr = this.arena?.floor;
@@ -1284,8 +1293,9 @@ export class Renderer3D {
     if (v.gc) return v.gc;
     const root = new THREE.Group(); this.scene.add(root);
     if (v.R) {
-      const R = createRobot({ cls: v.m.cls | 0, skin: v.m.skin | 0, face: v.m.fid, fc: v.m.fc, fs: v.m.fs, team: teamHex(v.m.team), quality: 0, height: 8.6 });
+      const R = this.kk ? createHero({ hero: heroAt(v.m.skin | 0), team: v.m.team }) : createRobot({ cls: v.m.cls | 0, skin: v.m.skin | 0, face: v.m.fid, fc: v.m.fc, fs: v.m.fs, team: teamHex(v.m.team), quality: 0, height: 8.6 });
       R.root.traverse((o) => { if (o.isMesh) { o.frustumCulled = false; o.castShadow = false; } });
+      R.whenReady?.(() => R.root.traverse((o) => { if (o.isMesh) { o.frustumCulled = false; o.castShadow = false; } }));
       const pivot = new THREE.Group(); pivot.add(R.root); root.add(pivot); root.scale.setScalar(this.vis || 1);
       v.gc = { root, pivot, obj: R.root, R }; return v.gc;
     }
