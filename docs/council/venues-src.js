@@ -3,15 +3,16 @@ import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer
 import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
+import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 
 // Venues: each changes pitch SHAPE, floor MATERIAL, palette, light mood and props. Gameplay positions are identical.
 const V = {
   neon:   { name: 'Neon Core',      shape: 'rect',    tex: 'tech',   tile: 17, floor: '#1a2030', line: '#3a4766', rough: 0.35, bg: 0x03040a, A: 0x22e6ff, B: 0xff2fe0, hz: 0xffe14a, paint: 0x6a7a99, key: [0x9fb4ff, 2.4], amb: 0.32, bloom: [0.55, 0.5, 0.9], pl: 380, wall: 0x2a3140, props: 'stands' },
   velo:   { name: 'Velodrome',      shape: 'stadium', tex: 'concrete', tile: 20, floor: '#2b2f35', line: '#1a1d22', rough: 0.7, bg: 0x0b0d10, A: 0x1f7bff, B: 0xff4a1f, hz: 0xffb800, paint: 0xe9edf2, key: [0xfff0dc, 2.6], amb: 0.35, bloom: [0.55, 0.5, 0.9], pl: 900, wall: 0x9aa3ad, props: 'stands' },
   day:    { name: 'Daylight Studio', shape: 'rect',   tex: 'tech',   tile: 17, floor: '#cfd6dd', line: '#9aa5b1', rough: 0.55, bg: 0xdfe5ea, A: 0x0a63ff, B: 0xff2d4a, hz: 0xffa800, paint: 0x39424d, key: [0xffffff, 2.4], amb: 0.9, bloom: [0.55, 0.5, 0.9], pl: 350, wall: 0x7d8792, props: 'none', day: true },
-  wood:   { name: 'Hardwood Court', shape: 'rect',    tex: 'wood',   tile: 20, floor: '#b8793a', line: '#5a3515', rough: 0.4, bg: 0x120c08, A: 0x12c9b6, B: 0xe8344f, hz: 0xffd24a, paint: 0xf4efe6, key: [0xffe2b8, 2.8], amb: 0.4, bloom: [0.45, 0.5, 0.92], pl: 700, wall: 0x3a2616, props: 'stands' },
-  ice:    { name: 'Frozen Rink',    shape: 'stadium', tex: 'ice',    tile: 40, floor: '#cfe6f5', line: '#9ec3dc', rough: 0.1, bg: 0x0a1118, A: 0x1f6bff, B: 0xff7a1a, hz: 0xff3b3b, paint: 0xd23a3a, key: [0xdcefff, 2.8], amb: 0.55, bloom: [0.5, 0.5, 0.9], pl: 420, wall: 0xe8f2f9, props: 'snow' },
-  turf:   { name: 'Turf Pitch',     shape: 'rect',    tex: 'turf',   tile: 16, floor: '#2f8a3c', line: '#fff', rough: 0.95, bg: 0x0c1410, A: 0xff7a18, B: 0x8a3dff, hz: 0xfff04a, paint: 0xffffff, key: [0xfff4d6, 2.7], amb: 0.45, bloom: [0.4, 0.5, 0.95], pl: 600, wall: 0xf2f2f2, props: 'boards' },
+  wood:   { name: 'Hardwood Court', shape: 'rect',    tex: 'wood',   tile: 20, floor: '#b8793a', line: '#5a3515', rough: 0.4, bg: 0x120c08, A: 0x12c9b6, B: 0xe8344f, hz: 0xffd24a, paint: 0xd9d4ca, key: [0xffe2b8, 1.9], amb: 0.3, bloom: [0.4, 0.5, 0.96], pl: 700, wall: 0x3a2616, props: 'stands', pbr: 'tex/WoodFloor051/WoodFloor051_1K-JPG', pbrTile: 34, ao: true },
+  ice:    { name: 'Frozen Rink',    shape: 'stadium', tex: 'ice',    tile: 40, floor: '#cfe6f5', line: '#9ec3dc', rough: 0.1, bg: 0x0a1118, A: 0x1f6bff, B: 0xff7a1a, hz: 0xff3b3b, paint: 0xd23a3a, key: [0xdcefff, 1.5], amb: 0.25, bloom: [0.3, 0.5, 0.97], pl: 300, wall: 0xa9b8c6, props: 'snow', pbr: 'tex/Ice003/Ice003_1K-JPG', pbrTile: 60 },
+  turf:   { name: 'Turf Pitch',     shape: 'rect',    tex: 'turf',   tile: 16, floor: '#2f8a3c', line: '#fff', rough: 0.95, bg: 0x0c1410, A: 0xff7a18, B: 0x8a3dff, hz: 0xfff04a, paint: 0xe8e8e8, key: [0xfff4d6, 2.0], amb: 0.35, bloom: [0.35, 0.5, 0.97], pl: 450, wall: 0xf2f2f2, props: 'boards', pbr: 'tex/Grass004/Grass004_1K-JPG', pbrTile: 30, ao: true },
   hex:    { name: 'Hex Foundry',    shape: 'hex',     tex: 'hex',    tile: 14, floor: '#23262c', line: '#ff7a1a', rough: 0.3, bg: 0x0a0605, A: 0x20e0ff, B: 0xff2f7d, hz: 0xff8a1a, paint: 0xff9a3a, key: [0xffb27a, 1.8], amb: 0.25, bloom: [0.7, 0.55, 0.8], pl: 520, wall: 0x3b3f46, props: 'lava' },
   ruins:  { name: 'Desert Ruins',   shape: 'oct',     tex: 'sand',   tile: 24, floor: '#d3b27a', line: '#a98650', rough: 0.9, bg: 0x2a1a14, A: 0x14c9b8, B: 0xd6314a, hz: 0xffcf4a, paint: 0x6e5636, key: [0xffc58a, 3.2], amb: 0.5, bloom: [0.4, 0.5, 0.95], pl: 450, wall: 0x8d6f45, props: 'pillars' },
 };
@@ -21,6 +22,8 @@ const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, preserveDraw
 renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 const scene = new THREE.Scene();
+const PROC = new URLSearchParams(location.search).get('proc') === '1'; // ?proc=1 shows the old procedural textures
+const env = new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(), 0.04).texture;
 const cam = new THREE.PerspectiveCamera(38, 16 / 9, 1, 500);
 cam.position.set(0, 128, 104); cam.lookAt(0, 0, 6);
 
@@ -58,11 +61,20 @@ function build(v) {
   Object.assign(key.shadow.camera, { left: -110, right: 110, top: 80, bottom: -80, near: 10, far: 280 }); key.shadow.bias = -0.0005; key.shadow.radius = 4;
   root.add(key, new THREE.AmbientLight(0xffffff, v.amb), new THREE.HemisphereLight(v.A, v.B, v.amb * 0.4));
   const pts = outline(v.shape), shape = new THREE.Shape(pts.map(([x, z]) => new THREE.Vector2(x, -z)));
-  const t = tex(v.tex, v); t.repeat.set(1 / v.tile, 1 / v.tile);
+  let floorMat, tile = v.tile;
+  if (v.pbr && !PROC) {
+    // real scanned PBR set (CC0, ambientCG): colour + normal + roughness (+ AO), lit by an image-based environment
+    const L = new THREE.TextureLoader(), mk = (suffix, srgb) => { const t = L.load(`${v.pbr}_${suffix}.jpg`); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; if (srgb) t.colorSpace = THREE.SRGBColorSpace; return t; };
+    tile = v.pbrTile;
+    floorMat = new THREE.MeshStandardMaterial({ map: mk('Color', true), normalMap: mk('NormalGL'), roughnessMap: mk('Roughness'), aoMap: v.ao ? mk('AmbientOcclusion') : null, roughness: 1, metalness: 0, normalScale: new THREE.Vector2(1.2, 1.2) });
+    for (const k of ['map', 'normalMap', 'roughnessMap', 'aoMap']) floorMat[k]?.repeat.set(1 / tile, 1 / tile);
+    scene.environment = env; scene.environmentIntensity = 0.55;
+  } else { const t = tex(v.tex, v); t.repeat.set(1 / tile, 1 / tile); floorMat = new THREE.MeshStandardMaterial({ map: t, roughness: v.rough, metalness: v.tex === 'ice' ? 0.0 : 0.12 }); scene.environment = null; }
   const floorGeo = new THREE.ExtrudeGeometry(shape, { depth: 3, bevelEnabled: false });
-  const floor = new THREE.Mesh(floorGeo, [new THREE.MeshStandardMaterial({ map: t, roughness: v.rough, metalness: v.tex === 'ice' ? 0.0 : 0.12 }), new THREE.MeshStandardMaterial({ color: v.wall, roughness: 0.6 })]);
+  const floor = new THREE.Mesh(floorGeo, [floorMat, new THREE.MeshStandardMaterial({ color: v.wall, roughness: 0.6 })]);
   floor.rotation.x = -Math.PI / 2; floor.position.y = -3; floor.receiveShadow = true; root.add(floor);
   // outer ground
+  if (v.tex === 'turf' && v.pbr && !PROC) for (let i = 0; i < 10; i++) { const st = new THREE.Mesh(new THREE.PlaneGeometry(170, 11), new THREE.MeshBasicMaterial({ color: i % 2 ? 0x0a2a08 : 0xffffff, transparent: true, opacity: i % 2 ? 0.2 : 0.07, depthWrite: false })); st.rotation.x = -Math.PI / 2; st.position.set(0, 0.03, -55 + 11 * i + 5.5); root.add(st); }
   const gm = new THREE.Mesh(new THREE.PlaneGeometry(700, 500), new THREE.MeshStandardMaterial({ color: new THREE.Color(v.bg).multiplyScalar(day ? 0.97 : 1.6), roughness: 1 })); gm.rotation.x = -Math.PI / 2; gm.position.y = -3.2; gm.receiveShadow = true; root.add(gm);
   const paint = new THREE.MeshStandardMaterial({ color: v.paint, roughness: 0.18 });
   const lineBox = (x, z, w, l) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, 0.12, l), paint); m.position.set(x, 0.06, z); m.receiveShadow = true; root.add(m); };
@@ -101,7 +113,7 @@ function build(v) {
   // props per venue
   const dark = new THREE.MeshStandardMaterial({ color: new THREE.Color(v.bg).multiplyScalar(day ? 0.85 : 3), roughness: 0.95 });
   if (v.props === 'stands') for (const sz of [-1, 1]) for (let k = 0; k < 5; k++) box(210, 6, 10, dark, 0, 3 + k * 5, sz * (72 + k * 9));
-  if (v.props === 'snow') { const sm = new THREE.MeshStandardMaterial({ color: 0xf4fbff, roughness: 1 }); for (let i = 0; i < 26; i++) { const a = (i / 26) * Math.PI * 2, s = new THREE.Mesh(new THREE.SphereGeometry(rnd(5, 9), 12, 8), sm); s.scale.y = 0.45; s.position.set(Math.cos(a) * 122, 0, Math.sin(a) * 84); s.castShadow = true; root.add(s); } for (const sz of [-1, 1]) for (let k = 0; k < 3; k++) box(210, 6, 10, dark, 0, 3 + k * 5, sz * (86 + k * 9)); }
+  if (v.props === 'snow') { const sm = new THREE.MeshStandardMaterial({ color: 0xc9d6e0, roughness: 1 }); for (let i = 0; i < 26; i++) { const a = (i / 26) * Math.PI * 2, s = new THREE.Mesh(new THREE.SphereGeometry(rnd(5, 9), 12, 8), sm); s.scale.y = 0.45; s.position.set(Math.cos(a) * 122, 0, Math.sin(a) * 84); s.castShadow = true; root.add(s); } for (const sz of [-1, 1]) for (let k = 0; k < 3; k++) box(210, 6, 10, dark, 0, 3 + k * 5, sz * (86 + k * 9)); }
   if (v.props === 'boards') for (let i = 0; i < 12; i++) { const m = emit([v.A, v.B, v.hz][i % 3], 0.5); box(24, 5, 1.5, m, -110 + i * 20, 2.5, -62); box(24, 5, 1.5, m, -110 + i * 20, 2.5, 62); }
   if (v.props === 'lava') { const ring = new THREE.Mesh(new THREE.TorusGeometry(128, 1.2, 8, 6), emit(0xff6a10, 0.9)); ring.rotation.x = Math.PI / 2; ring.scale.set(1, 0.74, 1); ring.position.y = -2.8; root.add(ring); const ll = new THREE.PointLight(0xff5a10, 220, 80, 2); ll.position.set(0, 3, 84); root.add(ll); const l2 = ll.clone(); l2.position.z = -84; root.add(l2); }
   if (v.props === 'pillars') { const st = new THREE.MeshStandardMaterial({ color: 0xb59468, roughness: 0.95 }); for (const [x, z] of [[-96, -62], [96, -62], [-96, 62], [96, 62], [0, -78], [0, 78]]) { const p = new THREE.Mesh(new THREE.CylinderGeometry(5, 6.5, rnd(26, 38), 10), st); p.position.set(x, 12, z); p.castShadow = p.receiveShadow = true; root.add(p); const cap = new THREE.Mesh(new THREE.BoxGeometry(14, 3, 14), st); cap.position.set(x, 26, z); cap.castShadow = true; root.add(cap); } }

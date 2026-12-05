@@ -21,7 +21,7 @@ const q8 = (x) => Math.max(-32768, Math.min(32767, Math.round(x * 8)));
 // Returns a Buffer-ready Uint8Array. `ackOffset` lets the server patch the per-client ack without re-encoding.
 export function encodeSnapshot(game, ackSeq = 0) {
   const n = game.players.length;
-  const size = 1 + 4 + 4 + 2 + 1 + 2 + 3 + 5 + 1 + n * 21 + 1 + game.emColor.length + 1 + game.nodeS.length + 1 + game.pickups.length * 6 + 1 + game.events.length * 7 + 1 + (game.disc ? 10 : 0);
+  const size = 1 + 4 + 4 + 2 + 1 + 2 + 3 + 5 + 1 + n * 21 + 1 + game.emColor.length + 1 + game.nodeS.length + 1 + game.pickups.length * 6 + 1 + game.events.length * 7 + 1 + (game.disc ? 15 : 0);
   const buf = new Uint8Array(size);
   const v = new DataView(buf.buffer);
   let o = 0;
@@ -73,6 +73,9 @@ export function encodeSnapshot(game, ackSeq = 0) {
     v.setInt16(o, q8(dd.x)); o += 2; v.setInt16(o, q8(dd.y)); o += 2;
     v.setInt16(o, Math.round(dd.vx * 4)); o += 2; v.setInt16(o, Math.round(dd.vy * 4)); o += 2;
     v.setUint8(o++, dd.owner < 0 ? 255 : dd.owner); v.setUint8(o++, Math.min(255, Math.round(dd.hold * 20)));
+    // league: team possession clock (tenths of a second), controlling team, clock left (tenths) and golden-goal flag
+    v.setUint8(o++, dd.tcTeam < 0 ? 255 : dd.tcTeam); v.setUint8(o++, Math.min(255, Math.round(dd.tcT * 10)));
+    v.setUint16(o, game.mode.league ? Math.max(0, Math.round((DISC.LEAGUE_SECONDS - game.leagueTicks / 60) * 10)) : 0); o += 2; v.setUint8(o++, game.golden ? 1 : 0);
   }
   return buf;
 }
@@ -146,6 +149,8 @@ export function decodeSnapshot(ab) {
     d.x = v.getInt16(o) / 8; o += 2; d.y = v.getInt16(o) / 8; o += 2;
     d.vx = v.getInt16(o) / 4; o += 2; d.vy = v.getInt16(o) / 4; o += 2;
     const ow = v.getUint8(o++); d.owner = ow === 255 ? -1 : ow; d.hold = v.getUint8(o++) / 20;
+    const tt = v.getUint8(o++); d.tcTeam = tt === 255 ? -1 : tt; d.tc = v.getUint8(o++) / 10;
+    d.left = v.getUint16(o) / 10; o += 2; d.golden = v.getUint8(o++) === 1;
     s.disc = d;
   }
   return s;

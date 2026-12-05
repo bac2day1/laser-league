@@ -315,7 +315,8 @@ export class DiscBot {
     const nearest = foes.reduce((m, f) => Math.min(m, dist(f, p)), 999);
     const attackingThird = toGoal < 1400;
     const pressure = nearest < (attackingThird ? 200 : 300);
-    const force = hold > DISC.HOLD_WARN - 1.5;
+    const clockLeft = g.mode.league && g.disc.tcTeam === p.team ? DISC.TEAM_CLOCK - g.disc.tcT : 99; // league: the team possession clock
+    const force = hold > DISC.HOLD_WARN - 1.5 || clockLeft < 4;
     // stun a defender who is right in front of us (rarely: it is a gamble)
     if (nearest < DISC.STUN_REACH * 0.7) { const f = foes.reduce((a, b) => (dist(a, p) < dist(b, p) ? a : b)); if (this.tryStun(g, p, f)) return; }
     // shot: choose the mouth point with the biggest gap to defenders

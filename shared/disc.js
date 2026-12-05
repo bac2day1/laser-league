@@ -28,6 +28,8 @@ export const DISC = {
   JET_CLASSES: [2, 4, 5], JET_SPEED: 1.6, JET_DRAIN: 0.8, JET_REGEN: 0.3, JET_DELAY: 0.5, JET_RELOCK: 0.25,
   POST_R: 13, GOAL_DEPTH: 130,
   GOALS: { 1: 7, 3: 11, 5: 15 }, // points to win (a close goal is 2 points, a long shot from outside the bubble is 3)
+  // League rules (mode 'league'): timed match, a team possession clock and a golden goal on a tie.
+  LEAGUE_SECONDS: 360, TEAM_CLOCK: 16, TEAM_BLOCK: 1.0,
 };
 const TAU = Math.PI * 2;
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
@@ -91,7 +93,7 @@ export function predictDisc(map, x, y, vx, vy, seconds = 1.4, step = 1 / 30) {
 
 // ---------- game flow ----------
 export function initDisc(g) {
-  g.disc = { x: g.map.w / 2, y: g.map.h / 2, vx: 0, vy: 0, owner: -1, last: -1, lastTeam: -1, noCatch: -1, noCatchT: 0, hold: 0, settle: 0, relX: g.map.w / 2, relY: g.map.h / 2, bounced: false };
+  g.disc = { x: g.map.w / 2, y: g.map.h / 2, vx: 0, vy: 0, owner: -1, last: -1, lastTeam: -1, noCatch: -1, noCatchT: 0, hold: 0, settle: 0, relX: g.map.w / 2, relY: g.map.h / 2, bounced: false, tcTeam: -1, tcT: 0, blockTeam: -1, blockT: 0 };
 }
 
 export function resetDiscRound(g) {
@@ -297,8 +299,23 @@ function consume(g, move) {
   if (move) { separatePlayers(g); updateCrease(g); }
 }
 
+// League rules: a team has TEAM_CLOCK seconds from first control. Passes and rebounds do not refresh it. On expiry the disc pops loose, the
+// other team is awarded control and the team that ran out cannot touch it for TEAM_BLOCK seconds, so stalling gives the ball away.
+function teamClock(g) {
+  const d = g.disc, h = holder(g), ctl = h ? h.team : d.lastTeam;
+  if (d.blockT > 0) d.blockT--;
+  if (ctl < 0) return;
+  if (ctl !== d.tcTeam) { d.tcTeam = ctl; d.tcT = 0; }
+  d.tcT += DT;
+  if (d.tcT < DISC.TEAM_CLOCK) return;
+  if (h) dropDisc(g, h, h.vx * 0.5, h.vy * 0.5, 2); else g.emit(EV.DROP, 255, 2, d.x, d.y);
+  d.blockTeam = ctl; d.blockT = Math.round(DISC.TEAM_BLOCK * TICK);
+  d.lastTeam = 1 - ctl; d.tcTeam = 1 - ctl; d.tcT = 0;
+}
+
 function updateDisc(g, live) {
   const d = g.disc, map = g.map;
+  if (live && g.mode.league) teamClock(g);
   const h = holder(g);
   if (h) {
     const a = h.aim;
@@ -334,6 +351,7 @@ function updateDisc(g, live) {
     }
     if (dist > PLAYER_R + DISC.R + DISC.CATCH_PAD) continue;
     if (d.noCatch === p.id && d.noCatchT > 0) continue;
+    if (d.blockT > 0 && d.blockTeam === p.team) continue; // league: the team whose clock ran out cannot take it straight back
     catchDisc(g, p, d.lastTeam >= 0 && d.lastTeam !== p.team);
     return;
   }
@@ -349,7 +367,7 @@ function updateDisc(g, live) {
       g.emit(EV.GOAL, scorer, d.last >= 0 && g.players[d.last] && g.players[d.last].team === scorer ? d.last : 255, d.x, d.y);
       d.vx *= 0.25; d.vy *= 0.25;
       for (const p of g.players) { p.charge = 0; p.chargeOn = false; }
-      if (g.score[scorer] >= g.winRounds) { g.phase = PHASE.MATCH_END; g.matchWinner = scorer; g.emit(EV.MATCH_END, scorer); }
+      if (g.mode.league ? g.golden : g.score[scorer] >= g.winRounds) { g.phase = PHASE.MATCH_END; g.matchWinner = scorer; g.emit(EV.MATCH_END, scorer); }
       else { g.phase = PHASE.ROUND_END; g.emit(EV.ROUND_END, scorer); }
     }
   }
@@ -372,6 +390,11 @@ export function stepDisc(g) {
   const live = phase === PHASE.ROUND;
   consume(g, true);
   updateDisc(g, live);
+  if (live && g.mode.league && g.phase === PHASE.ROUND && ++g.leagueTicks >= DISC.LEAGUE_SECONDS * TICK) {
+    const lead = g.score[0] === g.score[1] ? -1 : g.score[0] > g.score[1] ? 0 : 1;
+    if (lead >= 0) { g.phase = PHASE.MATCH_END; g.winner = g.matchWinner = lead; g.phaseTick = g.tick; g.emit(EV.MATCH_END, lead); }
+    else if (!g.golden) { g.golden = true; g.emit(EV.OVERTIME); } // tied at the buzzer: next goal wins
+  }
   if (!live) {
     const len = phase === PHASE.ROUND_END ? 3 * TICK : 10 * TICK;
     if (g.tick - g.phaseTick >= len) {

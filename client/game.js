@@ -1,6 +1,7 @@
 // Client-side game state: input sampling, local prediction with server reconciliation, remote interpolation.
 import { stepPlayer, newPlayerState, PHASE, TICK } from '../shared/sim.js';
 import { mapById } from '../shared/maps.js';
+import { modeByKey } from '../shared/modes.js';
 import { discMove, separateFromOthers } from '../shared/disc.js';
 import { JET_CLASS_IDS } from '../shared/classes.js';
 
@@ -81,7 +82,7 @@ export class GameClient {
   onMatch(m) {
     this.reset();
     this.you = m.you; this.meta = m.players; this.map = mapById(m.map); this.winRounds = m.winRounds;
-    this.input.disc = m.mode === 'disc'; this.input.screenToField = this.screenToField || null;
+    this.input.disc = !!modeByKey(m.mode).disc; this.input.screenToField = this.screenToField || null;
     this.me = newPlayerState(m.you, m.you >= 0 ? m.players[m.you].team : 0);
     if (m.you >= 0) { this.me.cls = m.players[m.you].cls | 0; this.me.skin = m.players[m.you].skin | 0; }
     this.mode = m.mode || 'classic';

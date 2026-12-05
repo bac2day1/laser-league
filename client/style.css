@@ -538,6 +538,13 @@ input[type=range]::-moz-range-thumb { width:16px; height:16px; border-radius:50%
 body.disc-play #stage, body.disc-play #stage canvas { cursor:crosshair; }
 #hud.disc #mutchip, #hud.disc #mutcard { display:none !important; }
 #round { white-space:nowrap; }
+#clock.league #round { font-size:17px; font-weight:800; letter-spacing:.06em; color:#eaf2ff; font-variant-numeric:tabular-nums; margin-bottom:1px; }
+/* League possession clock: sits under the scorebar, takes the controlling team's colour, flashes as it runs out */
+#tclock { --c:#5ee7ff; position:absolute; top:128px; left:50%; transform:translateX(-50%); display:none; align-items:center; gap:10px; padding:5px 16px 8px; border-radius:999px; background:rgba(8,12,26,.8); border:1px solid color-mix(in srgb,var(--c) 70%,transparent); color:#eaf2ff; font-size:11px; font-weight:800; letter-spacing:.2em; text-transform:uppercase; overflow:hidden; white-space:nowrap; }
+#tclock.show { display:flex; } #tclock b { font-size:18px; letter-spacing:0; font-variant-numeric:tabular-nums; color:var(--c); min-width:1.6em; text-align:right; }
+#tclock i { position:absolute; left:0; bottom:0; height:3px; width:100%; background:var(--c); transform-origin:left; box-shadow:0 0 8px var(--c); }
+#tclock.low { border-color:#ff6a3a; animation:blink .3s infinite alternate; } #tclock.low b { color:#ff8a5a; } #tclock.low i { background:#ff6a3a; box-shadow:0 0 8px #ff6a3a; }
+@media (prefers-reduced-motion:reduce) { #tclock.low { animation:none; } }
 @media (max-width:900px) { .discsteps { grid-template-columns:1fr 1fr; } #dischint .hg { grid-template-columns:1fr 1fr; } }
 @media (max-height:680px) { .gcard .gart { height:70px; } .gcard .gtxt { padding:8px 14px 10px; } .ds { padding:8px 12px; } #dischint { bottom:78px; padding:10px 36px 10px 14px; } #dischint .hg { gap:6px 14px; } }
 

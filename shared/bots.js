@@ -8,9 +8,10 @@ import { ABILITY } from './classes.js';
 import { W, H } from './maps.js';
 import { DiscBot } from './discbot.js';
 import { randomLook } from './faces.js';
+import { modeByKey } from './modes.js';
 
 // Picks the right bot brain for the mode.
-export const createBot = (tier, mode) => (mode === 'disc' ? new DiscBot(tier) : new Bot(tier));
+export const createBot = (tier, mode) => (modeByKey(mode).disc ? new DiscBot(tier) : new Bot(tier));
 
 // react = ticks between decisions (60 ticks = 1 s), horizon = rollout length in ticks, stepTicks = beam sample spacing (>1 = stale, imprecise),
 // noise = steering noise, margin = how far from a beam it likes to stay, blind = chance to skip a decision (a lapse),

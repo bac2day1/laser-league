@@ -302,7 +302,8 @@ export class Game {
     this.map = mapById(mapId);
     this.rng = mulberry32(seed);
     this.mode = modeByKey(mode);
-    this.winRounds = this.mode.disc ? (DISC.GOALS[winRounds] || 5) : winRounds;
+    this.winRounds = this.mode.league ? 999 : this.mode.disc ? (DISC.GOALS[winRounds] || 5) : winRounds; // league ends on the clock, not on a score
+    this.leagueTicks = 0; this.golden = false;
     this.otTicks = this.mode.squeezeAt * TICK;
     this.mutator = 0; this.mfx = 0; this.lastMutator = 0; this.surgeSaved = null;
     this.slowUntil = 0; this.freezeUntil = 0; this.divideUntil = 0; this.lockUntil = [0, 0]; this.emTime = [];
@@ -352,7 +353,7 @@ export class Game {
       p.kills = 0; p.deaths = 0;
       this.players.push(p);
     });
-    this.score = [0, 0]; this.round = 0; this.matchWinner = 2;
+    this.score = [0, 0]; this.round = 0; this.matchWinner = 2; this.leagueTicks = 0; this.golden = false;
     this.startCountdown();
   }
 

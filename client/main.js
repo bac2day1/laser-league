@@ -761,6 +761,8 @@ function gamePicker(cfg, onChange) {
   g.append(...cards); wrap.appendChild(g);
   if (cur === 'laser') wrap.appendChild(modePicker(cfg, { compact: false, onChange }));
   else {
+    const rn = tx('p', 'fnote', modeByKey(cfg.mode).desc);
+    wrap.append(field('Rules', seg([['disc', 'Arcade'], ['league', 'League']], cfg.mode, (v) => { rn.textContent = modeByKey(v).desc; onChange({ mode: v }); }, 'discrules'), rn));
     const how = el('div', 'discsteps');
     for (const [t, d] of [['Grab', 'Touch the disc to pick it up'], ['Pass', 'Tap to pass. Long passes give a speed boost'], ['Stun', 'Right mouse. Aim it: a miss staggers you'], ['Score', '2 points, or 3 from outside the bubble']]) how.append(el('div', 'ds', `<b>${t}</b><small>${d}</small>`));
     wrap.append(field('How it works', how));
@@ -777,6 +779,7 @@ function modePicker(cfg, { compact, onChange }) {
     const type = seg([['laser', 'Laser Arena'], ['disc', 'Disc Arena']], disc ? 'disc' : 'laser', (v) => onChange({ mode: v === 'disc' ? 'disc' : lastLaser }), 'game', 'two compact');
     box.appendChild(type);
     if (!disc) box.appendChild(seg(laserModes.map((m) => [m.key, m.name]), cfg.mode, (v) => { note.textContent = modeByKey(v).desc; onChange({ mode: v }); }, 'mode', 'grid2 compact'));
+    else box.appendChild(seg([['disc', 'Arcade'], ['league', 'League']], cfg.mode, (v) => { note.textContent = modeByKey(v).desc; onChange({ mode: v }); }, 'discrules', 'two compact'));
     return field('Game', box, note);
   }
   const g = el('div', 'modes'); g.setAttribute('role', 'radiogroup'); g.dataset.grid = '';
@@ -800,7 +803,7 @@ function optionGroups(cfg, { compact, onChange }) {
   box.append(
     field('Team size', seg([[1, '1v1'], [2, '2v2'], [3, '3v3'], [4, '4v4']], cfg.size, (v) => onChange({ size: v }), 'size')),
     field('Bot skill', seg(TIERS.map((t, i) => [i, t.name]), cfg.tier, (v) => { tierNote.textContent = TIER_BLURB[v]; onChange({ tier: v }); }, 'tier'), tierNote),
-    field(disc ? 'First to (points)' : 'Rounds to win', seg(disc ? (compact ? goalsC : goals) : compact ? [[1, '1'], [3, '3'], [5, '5']] : [[1, '1', 'Quick'], [3, '3', 'Standard'], [5, '5', 'Marathon']], cfg.winRounds, (v) => onChange({ winRounds: v }), 'rounds')),
+    ...(cfg.mode === 'league' ? [] : [field(disc ? 'First to (points)' : 'Rounds to win', seg(disc ? (compact ? goalsC : goals) : compact ? [[1, '1'], [3, '3'], [5, '5']] : [[1, '1', 'Quick'], [3, '3', 'Standard'], [5, '5', 'Marathon']], cfg.winRounds, (v) => onChange({ winRounds: v }), 'rounds'))]),
   );
   return box;
 }
@@ -934,7 +937,7 @@ function showSetup(mode) {
     const paintSummary = () => {
       const c = S.cfg, m = mapById(c.mapId), d = isDisc(c.mode);
       sum.innerHTML = '';
-      for (const t of [modeByKey(c.mode).name, m.name, `${c.size}v${c.size}`, d ? `First to ${DISC.GOALS[c.winRounds] || 11} points` : `First to ${c.winRounds} rounds`]) sum.appendChild(tx('span', 'rc', t));
+      for (const t of [modeByKey(c.mode).name, m.name, `${c.size}v${c.size}`, c.mode === 'league' ? '6:00 + golden goal' : d ? `First to ${DISC.GOALS[c.winRounds] || 11} points` : `First to ${c.winRounds} rounds`]) sum.appendChild(tx('span', 'rc', t));
     };
     paintSummary();
     const go = button(mode === 'quick' ? 'Start match' : 'Create room', 'primary lg', () => (mode === 'quick' ? startSolo() : goOnline('create')), 'start');
@@ -1336,7 +1339,7 @@ function showResults() {
   const built = buildResults({
     el, tx, st: stats, meta: client.meta, you: client.you, score: [a, b], reduced: S.reduced,
     mapName: client.map ? client.map.name : '', modeName: modeByKey(matchMode).name,
-    sizeText: `${n0}v${n1}  |  First to ${client.winRounds}${dsc ? ' pts' : ''}`,
+    sizeText: `${n0}v${n1}  |  ${modeByKey(matchMode).league ? '6:00 + golden goal' : `First to ${client.winRounds}${dsc ? ' pts' : ''}`}`,
     glyph, tierName: (t) => (TIERS[t] ? TIERS[t].name : ''),
     avatar: (c, s, t, size) => avatarThumb(c, s, t, size),
     createPreview: typeof renderer?.createPreview === 'function' ? (cv) => renderer.createPreview(cv) : null,
@@ -1765,7 +1768,9 @@ function handleEvents(now) {
         break;
       case EV.DASH: if (e.a === client.you) audio.dash(); break;
       case EV.PRISM: audio.prism(); banner('PRISM!', '#ffffff'); break;
-      case EV.OVERTIME: if (discNow()) break; audio.overtime(); audio.siren?.(true); audio.crowdReact?.('suddenDeath', -1, 0.8); banner('SUDDEN DEATH', '#ff6a2a'); break;
+      case EV.OVERTIME:
+        if (discNow()) { if (modeByKey(matchMode).league) { audio.overtime(); audio.siren?.(true); audio.crowdReact?.('suddenDeath', -1, 0.8); banner('GOLDEN GOAL', '#ffe14a'); } break; }
+        audio.overtime(); audio.siren?.(true); audio.crowdReact?.('suddenDeath', -1, 0.8); banner('SUDDEN DEATH', '#ff6a2a'); break;
       case EV.NODE: audio.nodeSpawn ? audio.nodeSpawn() : audio.click(); break;
       case EV.ROUND_END: case EV.MATCH_END: {
         const w = e.a, mine = client.you >= 0 ? client.meta[client.you].team : -1;
@@ -1782,6 +1787,7 @@ function handleEvents(now) {
         } else if (!discNow()) showRoundCard('laser');
         break;
       }
+      case EV.DROP: if (e.b === 2 && client.meta[e.a]) feedLine(e.a, '% ran out the clock'); break;
       default: handleExtraEvent(e, now); break;
     }
   }
@@ -1795,9 +1801,22 @@ function updateHud(now) {
   document.querySelectorAll('#pipsB .pip').forEach((p, i) => p.classList.toggle('on', i < s.score[1]));
   const tEl = $('time');
   if (discNow()) {
-    tEl.textContent = `${s.score[0]} - ${s.score[1]}`; tEl.classList.remove('ot');
-    const rl = s.phase === PHASE.COUNT ? 'KICKOFF' : 'FIRST TO ' + client.winRounds;
+    tEl.textContent = `${s.score[0]} - ${s.score[1]}`;
+    const league = !!modeByKey(matchMode).league, ds = s.disc;
+    tEl.classList.toggle('ot', league && !!(ds && ds.golden));
+    const fmt = (sec) => Math.floor(sec / 60) + ':' + String(Math.floor(sec % 60)).padStart(2, '0');
+    const rl = s.phase === PHASE.COUNT ? 'KICKOFF' : league ? (ds && ds.golden ? 'GOLDEN GOAL' : fmt(ds ? ds.left : 0)) : 'FIRST TO ' + client.winRounds;
+    $('clock').classList.toggle('league', league);
     if (rl !== lastRound) { lastRound = rl; $('round').textContent = rl; }
+    const tc = $('tclock'), live = league && ds && s.phase === PHASE.ROUND && ds.tcTeam >= 0;
+    tc.classList.toggle('show', !!live);
+    if (live) {
+      const left = Math.max(0, DISC.TEAM_CLOCK - ds.tc);
+      tc.style.setProperty('--c', ds.tcTeam === 0 ? '#39e6ff' : '#ff3df0');
+      $('tcnum').textContent = String(Math.ceil(left));
+      $('tcfill').style.transform = `scaleX(${(left / DISC.TEAM_CLOCK).toFixed(3)})`;
+      tc.classList.toggle('low', left < 5);
+    }
     const ch = pl0(s);
     const cg = ch ? Math.max(0, Math.min(1, ch.charge || 0)) : 0;
     $('chargebar').classList.toggle('show', cg > 0.02); $('chargebar').classList.toggle('shot', cg > 0.25);
