@@ -30,7 +30,10 @@ const beamMat = (floor) => new THREE.ShaderMaterial({
       float w=0.62+0.38*sin(vUv.x*uLen*0.4-uTime*24.0)*sin(vUv.x*uLen*0.13+uTime*9.0);
       float endFade=smoothstep(0.0,0.015,vUv.x)*smoothstep(1.0,0.985,vUv.x);
       float dash=mix(1.0,step(0.5,fract(vUv.x*uLen*0.28-uTime*1.5)),uDash);
-      float a=(halo*0.46*w+core*0.5)*endFade*uPow*dash; gl_FragColor=vec4(uColor*a*1.25,a); }`,
+      // Lethal-to-you beams carry marching hazard ticks in the halo, so threat reads by pattern and not only by hue (colour-blind safe).
+      float ph=fract(vUv.x*uLen*0.22-uTime*0.8+d*0.9);
+      float teeth=uHot*smoothstep(0.0,0.1,ph)*(1.0-smoothstep(0.3,0.44,ph))*smoothstep(0.05,0.16,d)*(1.0-smoothstep(0.32,0.5,d));
+      float a=(halo*0.46*w+core*0.5+teeth*0.7)*endFade*uPow*dash; gl_FragColor=vec4(uColor*a*1.25,a); }`,
 });
 
 // Instanced sparks with real physics: gravity, floor bounce, velocity-aligned streaks.
