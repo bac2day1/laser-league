@@ -444,7 +444,7 @@ const discBase = { kind: 'disc', w: DW, h: DH, goalW: GOAL_W, goalLine: GOAL_LIN
   MAPS.push({
     ...discBase, id: 'disc1', name: 'Echo Hall',
     blurb: 'A wide centre corridor with a tunnel down each side. Spread into the wings to open sightlines.',
-    theme: { floor: '#0a1830', accent: '#4fd8ff', accent2: '#ff4fa8' },
+    theme: { floor: '#0a1830', accent: '#4fd8ff', accent2: '#ff4fa8', world: 'city' },
     outline: f1.outline,
     solids: [
       ...f1.solids,
@@ -457,11 +457,36 @@ const discBase = { kind: 'disc', w: DW, h: DH, goalW: GOAL_W, goalLine: GOAL_LIN
   MAPS.push({
     ...discBase, id: 'disc2', name: 'Pinball',
     blurb: 'Bouncy bumpers fill the middle. Bank your shots and stay alert for rebounds.',
-    theme: { floor: '#160a28', accent: '#b684ff', accent2: '#ffcf4f' },
+    theme: { floor: '#160a28', accent: '#b684ff', accent2: '#ffcf4f', world: 'space' },
     outline: f2.outline,
     solids: [
       ...f2.solids,
       ...mirror4([cap(DW / 2, DH / 2 - 330, DW / 2, DH / 2 - 330, 78, 'bumper', 1.0), cap(DW / 2 - 440, DH / 2 - 120, DW / 2 - 440, DH / 2 - 120, 54, 'bumper', 1.0), cap(DW / 2 - 330, 1010, DW / 2 - 330, 1010, 46, 'bumper', 1.0), cap(450, 700, 450, 700, 40, 'bumper', 1.0)]),
+    ],
+  });
+  const f3 = discField(360), CX3 = DW / 2, CY3 = DH / 2;
+  MAPS.push({
+    ...discBase, id: 'disc3', name: 'Keep Yard',
+    blurb: 'Gatehouse walls guard each goal and towers hold the middle. Pass through the gates or go wide.',
+    theme: { floor: '#3a3220', accent: '#ffd36b', accent2: '#6bb8ff', world: 'castle' },
+    outline: f3.outline,
+    solids: [
+      ...f3.solids,
+      // gatehouse: a short wall each side of the goal lane, so the shot has to come through the gap
+      ...mirror4([cap(CX3 - 150, 720, CX3 - 420, 720, 20), cap(CX3 - 420, 720, CX3 - 420, 900, 20)]),
+      // towers: one big pair on the diagonal of the faceoff, small crates near the wings
+      ...mirror4([cap(CX3 - 380, CY3 - 140, CX3 - 380, CY3 - 140, 62, 'bumper', 0.9), cap(CX3 - 620, 1250, CX3 - 620, 1250, 40, 'bumper', 0.85), cap(CX3 - 200, CY3 - 560, CX3 - 200, CY3 - 560, 34, 'bumper', 0.85)]),
+    ],
+  });
+  const f4 = discField(300), CX4 = DW / 2, CY4 = DH / 2;
+  MAPS.push({
+    ...discBase, id: 'disc4', name: 'Meadow Run',
+    blurb: 'Open grass with boulders to bank off. Boulders flank the faceoff: choose a side.',
+    theme: { floor: '#1d3a1a', accent: '#9be36a', accent2: '#ffe06b', world: 'forest' },
+    outline: f4.outline,
+    solids: [
+      ...f4.solids,
+      ...mirror4([cap(CX4 - 360, CY4 - 380, CX4 - 360, CY4 - 380, 48, 'bumper', 0.9), cap(CX4 - 560, 1000, CX4 - 560, 1000, 38, 'bumper', 0.9), cap(CX4 - 180, 880, CX4 - 180, 880, 34, 'bumper', 0.9), cap(CX4 - 640, CY4 - 120, CX4 - 640, CY4 - 120, 30, 'bumper', 0.9), cap(CX4 - 230, CY4, CX4 - 230, CY4, 58, 'bumper', 0.9)]),
     ],
   });
 }

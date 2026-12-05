@@ -8,7 +8,7 @@ export const setDims = (w, h) => { DIM.w = w; DIM.h = h; };
 export const wx = (x) => (x - DIM.w / 2) * K, wz = (y) => (y - DIM.h / 2) * K;
 export const hdr = (hex, m = 1) => new THREE.Color(hex).multiplyScalar(m);
 export const rnd = (a, b) => a + Math.random() * (b - a);
-export const CA = 0x39e6ff, CB = 0xff3df0, CN = 0xffe14a, COFF = 0x56627a;
+export const CA = 0x2f7bff, CB = 0xff4a3d, CN = 0xffe14a, COFF = 0x56627a;
 // Beams use a deeper cyan-blue than the UI/team accent: a pale cyan has two channels above 1.0 after the HDR boost and ACES/bloom whiten it,
 // while a blue with a single dominant channel stays blue. Its luminance (~0.35) matches the magenta beam (~0.31).
 export const BEAM_A = 0x2ab4ff;

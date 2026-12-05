@@ -20,6 +20,14 @@ import { applySkin, holoUniforms } from './skins3d.js';
 import { buildGear, gearHandPos } from './classgear3d.js';
 import { loadTripoRobot, createRobot } from './tripobot3d.js';
 import { loadKayKit, createHero, heroAt } from './kaykit3d.js';
+import { WORLDS } from './worlds.js';
+
+// vertical sky gradient (screen-space background) with optional stars
+function skyGradient(e) {
+  const c = document.createElement('canvas'); c.width = 4; c.height = 256; const g = c.getContext('2d'), gr = g.createLinearGradient(0, 0, 0, 256), hex = (h) => '#' + h.toString(16).padStart(6, '0');
+  gr.addColorStop(0, hex(e.sky)); gr.addColorStop(1, hex(e.sky2)); g.fillStyle = gr; g.fillRect(0, 0, 4, 256);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+}
 
 const noMergeAnc = (o) => { for (let p = o.parent; p; p = p.parent) if (p.userData.noMerge) return true; return false; };
 import { buildArena, tagRefl } from './arena3d.js';
@@ -69,7 +77,7 @@ export class Renderer3D {
     this.labels = document.createElement('div'); this.labels.style.cssText = 'position:fixed;inset:0;pointer-events:none;z-index:1;overflow:hidden';
     document.body.appendChild(this.labels);
     const ov = (css) => { const d = document.createElement('div'); d.style.cssText = `position:fixed;inset:0;pointer-events:none;z-index:1;${css}`; document.body.appendChild(d); return d; };
-    ov('background:radial-gradient(ellipse 78% 74% at 50% 50%,rgba(0,0,6,0) 55%,rgba(0,0,6,.8) 100%)');
+    this.vigEl = ov('background:radial-gradient(ellipse 78% 74% at 50% 50%,rgba(0,0,6,0) 55%,rgba(0,0,6,.8) 100%)');
     this.warnEl = ov('opacity:0;background:radial-gradient(ellipse 70% 65% at 50% 50%,rgba(255,120,0,0) 45%,rgba(255,120,20,.75) 100%)');
     this.flashEl = ov('opacity:0;background:#fff;mix-blend-mode:screen');
 
@@ -85,7 +93,7 @@ export class Renderer3D {
     this.glowTex = tex(glowCanvas()); this.ringTex = tex(ringCanvas(), true); this.shadowTex = tex(contactShadowCanvas());
     // Mixamo-rigged chibi robot (tripobot3d.js) is the default; ?robot=old keeps the previous Quaternius robot as a fallback
     const oldBot = new URLSearchParams(location.search).get('robot') === 'old';
-    this.kk = new URLSearchParams(location.search).get('chars') === 'kaykit'; // KayKit heroes (kaykit3d.js)
+    this.kk = !oldBot && new URLSearchParams(location.search).get('chars') !== 'old'; // KayKit heroes (kaykit3d.js); ?chars=old keeps the Mixamo robot for comparison
     if (this.kk) { await loadKayKit(); this.tripo = true; this.robot = null; this.robotH = 8.6; this.robotScale = 1; this.robotFloor = 0; }
     else if (!oldBot) { try { await loadTripoRobot(); this.tripo = true; } catch (err) { console.warn('tripo robot failed, using the old robot', err); this.tripo = false; } }
     if (this.tripo) { this.robot = null; this.robotH = 8.6; this.robotScale = 1; this.robotFloor = 0; } else {
@@ -278,6 +286,25 @@ export class Renderer3D {
     this.crowd.setQuality(this.quality); this.amb?.setQuality(this.quality);
     this.scene.traverse((o) => { if (o.isLight) o.layers.enable(2); });
     this.resize();
+  }
+
+  // Daylight toy look for a themed KayKit arena (key = WORLDS id) or back to the stadium (null): sky, fog, lights, tone curve; hides the stadium, crowd and neon floor.
+  applyWorld(key) {
+    const W = key ? WORLDS[key] : null; this.wspec = W; const on = !!W, e = W?.env;
+    this.venue.group.visible = !on; this.crowd.group.visible = !on; if (this.amb) this.amb.group.visible = !on;
+    if (this.arena?.floor) this.arena.floor.visible = !on;
+    for (const s of this.spots || []) { s.l.visible = !on; s.g.visible = !on; s.cone.visible = !on && this.quality >= 1; }
+    for (const p of this.pools || []) p.visible = !on;
+    if (this.vigEl) this.vigEl.style.opacity = on ? 0.35 : 1;
+    for (const v of this.pv || []) { // team rings and arrows: solid colour on a daylight floor instead of additive glow
+      for (const m of [v.ring.material, v.arrow.children[0].material]) { m.blending = on ? THREE.NormalBlending : THREE.AdditiveBlending; m.needsUpdate = true; }
+      v.ring.material.opacity = on ? 0.9 : 1; if (v.pad) v.pad.visible = !on && this.quality > 0;
+    }
+    this.post.tone = on ? 1 : 0; this.post.thresh = on ? 1.6 : 1.15;
+    if (on) {
+      this.skyTex?.dispose(); this.scene.background = this.skyTex = skyGradient(e); this.scene.fog = new THREE.FogExp2(e.fog, e.fogD);
+      this.hemi.color.setHex(e.hemi[0]); this.hemi.groundColor.setHex(e.hemi[1]); this.keyLight.color.setHex(e.key[0]);
+    } else { this.skyTex?.dispose(); this.skyTex = null; this.scene.background = new THREE.Color(0x03040a); this.scene.fog = new THREE.FogExp2(0x03040a, 0.0035); this.hemi.groundColor.setHex(0x2a3040); this.keyLight.color.setHex(0xfff4e6); }
   }
 
   simToWorld(x, y) { return { x: wx(x), z: wz(y) }; }
@@ -492,7 +519,7 @@ export class Renderer3D {
     }
     const label = document.createElement('div');
     label.textContent = m.name;
-    label.style.cssText = `position:absolute;left:0;top:0;transform:translate(-50%,-100%);padding:1px 7px;border-radius:9px;background:rgba(4,8,18,.55);box-shadow:0 0 0 1px ${m.team === 0 ? '#39e6ff88' : '#ff3df088'};font:800 12px "Segoe UI",sans-serif;color:${m.id === you ? '#fff' : m.team === 0 ? '#9ff3ff' : '#ffb0f6'};text-shadow:0 0 6px #000,0 1px 3px #000;white-space:nowrap`;
+    label.style.cssText = `position:absolute;left:0;top:0;transform:translate(-50%,-100%);padding:1px 7px;border-radius:9px;background:rgba(4,8,18,.55);box-shadow:0 0 0 1px ${m.team === 0 ? '#2f7bff88' : '#ff4a3d88'};font:800 12px "Segoe UI",sans-serif;color:${m.id === you ? '#fff' : m.team === 0 ? '#bcd6ff' : '#ffc4bd'};text-shadow:0 0 6px #000,0 1px 3px #000;white-space:nowrap`;
     this.labels.appendChild(label);
     tagRefl(root); obj.traverse((o) => { if (o.userData.small) o.layers.disable(2); });
     const v = { root, dis, gear, pad, arrow, holdK: 0, vxw: 0, vzw: 0, death: null, pendingDeath: null, lastDeath: '', freezeAnim: false, pivot, obj, mixer, actions, cur: null, curName: '', ring, shield, stars, after, trail: [], trailT: 0, look, marker, label, face: 0, px: 0, pz: 0, init: false, alive: true, deadT: 0, lean: 0, m, ghost: false, bashT: 0, stunned: false,
@@ -707,14 +734,14 @@ export class Renderer3D {
     if (v.R) { // budget (draw calls): q0 low mesh and no accessories, q1 accessories on the local player only, q2 on everyone
       const full = this.quality >= 2 || (this.quality === 1 && v.m.id === this.you), q = Math.min(this.quality, 1);
       if (v.R.quality !== q) { v.R.setQuality(q); this.patchDissolve(v.obj, teamHex(v.m.team), v.dis); v.R.setGhost(v.ghost); }
-      v.R.setDetail({ hat: full, gear: this.quality >= 1 }); if (v.pad) v.pad.visible = this.quality > 0;
+      v.R.setDetail({ hat: full, gear: this.quality >= 1 }); if (v.pad) v.pad.visible = this.quality > 0 && !this.wspec;
       return;
     }
     // Robot draw-call budget (every robot part is one draw call on the CPU): full gear/hat/hands everywhere at q2, only on the local player at q1, nothing at q0.
     const full = this.quality >= 2 || (this.quality === 1 && v.m.id === this.you);
     v.obj.traverse((o) => { if (o.isMesh && (o.userData.small || /^Hand/.test(o.name)) && !noMergeAnc(o)) o.visible = full; });
     if (v.look.hat) v.look.hat.g.visible = full;
-    v.gear?.setDetail(!full); if (v.pad) v.pad.visible = this.quality > 0;
+    v.gear?.setDetail(!full); if (v.pad) v.pad.visible = this.quality > 0 && !this.wspec;
   }
   setGhost(v, on) {
     v.ghost = on;
@@ -1090,17 +1117,17 @@ export class Renderer3D {
     // lights: blackout dims the house, beams get brighter
     const dim = 1 - this.blackout * 0.88;
     this.robotFill.value = (this.kk ? 0.08 : 0.45) * (1 - this.blackout * 0.9); // self-lit fill keeps robots readable at every quality tier and on every map; Blackout still dims it
-    this.hemi.intensity = 1.0 * dim; this.keyLight.intensity = 1.6 * dim;
+    const we = this.wspec?.env; this.hemi.intensity = (we ? we.hemi[2] : 1.0) * dim; this.keyLight.intensity = (we ? we.key[1] : 1.6) * dim;
     for (const p of this.pools || []) p.intensity = 650 * dim; // overhead fill dims only in Blackout
     const flr = this.arena?.floor;
     if (flr) { // the pitch stays lit by its own emissive floor fill; only Blackout lowers it
       const fk = 1 - this.blackout * 0.88, std = flr.userData.std || flr.material;
       if (std.emissiveIntensity !== undefined) std.emissiveIntensity = 0.26 * fk;
       if (flr.userData.basic) flr.userData.basic.color.setRGB(0.6 * fk, 0.62 * fk, 0.69 * fk);
-    } this.scene.environmentIntensity = 0.28 * (1 - this.blackout * 0.8);
-    this.gl.toneMappingExposure = 1.1 * (1 - this.blackout * 0.2);
+    } this.scene.environmentIntensity = (we ? 0.55 : 0.28) * (1 - this.blackout * 0.8);
+    this.gl.toneMappingExposure = (we ? we.expo : 1.1) * (1 - this.blackout * 0.2);
     const sirenOn = this.sqOn ? 1 : 0;
-    if (sirenOn) { this.hemi.color.setRGB(0.35 + 0.6 * Math.max(0, Math.sin(t * 9)), 0.25, 0.3); } else this.hemi.color.setHex(this.isDisc ? 0x9ea8c0 : 0x5a78c8);
+    if (sirenOn) { this.hemi.color.setRGB(0.35 + 0.6 * Math.max(0, Math.sin(t * 9)), 0.25, 0.3); } else if (!we) this.hemi.color.setHex(this.isDisc ? 0x9ea8c0 : 0x5a78c8);
     for (const s of this.spots) {
       s.l.target.position.set(s.base.x + Math.sin(t * s.sp + s.ph) * 55, 0, s.base.z + Math.cos(t * s.sp * 0.8 + s.ph) * 30);
       s.l.intensity = (800 + 500 * (0.5 + 0.5 * Math.sin(t * 1.7 + s.ph)) + this.exBoost * 900) * dim * (this.isDisc ? 0.2 : 1);
@@ -1136,6 +1163,7 @@ export class Renderer3D {
     cam.rotateZ(this.camSpring.r);
     }
     cam.fov = 38 - this.punch * 3.5 + (mut === 3 ? 2 : 0); cam.updateProjectionMatrix();
+    if (this.dbgCam) { cam.position.set(...this.dbgCam.p); cam.lookAt(...this.dbgCam.t); cam.fov = this.dbgCam.fov || 38; cam.updateProjectionMatrix(); cam.updateMatrixWorld(true); } // test hook: ?dbg camera pose
 
     if (this.quality >= 2 && this.frameNo % 3 === 0) this.renderReflection();
     if (this.quality === 0) this.gl.render(this.scene, this.camera); else this.post.render();
@@ -1422,8 +1450,8 @@ export class Renderer3D {
         else if (moving) this.play(v, 'Running', { ts: Math.max(0.7, Math.min(1.7, spd / 230)) });
         else this.play(v, 'Idle');
         v.shield.visible = !!st.shield || !!st.grace; v.shield.rotation.y = t * 2; v.shield.material.opacity = 0.18 + 0.1 * Math.sin(t * 10);
-        v.ring.material.color.copy(hdr(tcol, 1.8 + (st.haste > 0 ? 1.2 : 0) + (st.dashing ? 1.8 : 0)));
-        v.arrow.visible = true; v.arrow.rotation.y = Math.PI / 2 - v.face; v.arrow.children[0].material.color.copy(hdr(tcol, hold ? 3.6 : 2.0));
+        v.ring.material.color.copy(hdr(tcol, this.wspec ? 1 : 1.8 + (st.haste > 0 ? 1.2 : 0) + (st.dashing ? 1.8 : 0)));
+        v.arrow.visible = true; v.arrow.rotation.y = Math.PI / 2 - v.face; v.arrow.children[0].material.color.copy(hdr(tcol, this.wspec ? 1 : hold ? 3.6 : 2.0));
         if (st.dashing && !v.wasDash) v.sq = 1; v.wasDash = !!st.dashing; v.sq = Math.max(0, (v.sq || 0) - dt * 4.5);
         const sqk = v.sq * v.sq; if (v.R) v.pivot.scale.set(1, 1, 1); else v.pivot.scale.set(1 + 0.12 * sqk, 1 - 0.2 * sqk, 1 + 0.12 * sqk);
         v.holdK += ((hold ? 1 : 0) - v.holdK) * Math.min(1, dt * 14);

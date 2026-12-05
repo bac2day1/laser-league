@@ -5,7 +5,7 @@ import { createBot } from '../shared/bots.js';
 import { DISC } from '../shared/disc.js';
 
 const seeds = Number(process.argv[2] || 3), tier = Number(process.argv[3] || 2);
-const maps = ['disc1', 'disc2'];
+const maps = ['disc1', 'disc2', 'disc3', 'disc4'];
 
 function play(mapId, seed, size = 4) {
   const g = new Game({ mapId, seed: seed * 31 + 7, winRounds: 3, mode: 'league' });

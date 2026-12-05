@@ -575,7 +575,7 @@ export function buildResults(ctx) {
   if (!reduced && w < 2 && (myTeam === w || myTeam < 0)) {
     const cv = el('canvas', 'confetti'); ban.appendChild(cv);
     const rect = ban.getBoundingClientRect(); cv.width = Math.max(300, rect.width | 0); cv.height = Math.max(120, rect.height | 0);
-    const g = cv.getContext('2d'), cols2 = w ? ['#ff3df0', '#ffd0fb', '#ffe14a', '#ffffff'] : ['#39e6ff', '#c6f6ff', '#ffe14a', '#ffffff'];
+    const g = cv.getContext('2d'), cols2 = w ? ['#ff4a3d', '#ffd0fb', '#ffe14a', '#ffffff'] : ['#2f7bff', '#c6f6ff', '#ffe14a', '#ffffff'];
     const ps = Array.from({ length: 110 }, () => ({ x: Math.random() * cv.width, y: -Math.random() * cv.height, vx: (Math.random() - 0.5) * 22, vy: 30 + Math.random() * 50, s: 2 + Math.random() * 3, c: cols2[(Math.random() * cols2.length) | 0], ph: Math.random() * 6 }));
     const t0 = performance.now(); let last = t0, raf = 0;
     const step = (now) => {

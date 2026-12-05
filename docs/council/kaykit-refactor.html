@@ -33,6 +33,15 @@ button.th{border:1px solid var(--line);background:var(--card);color:var(--fg);pa
 </style></head><body><main>
 <header><div><h1>Disc Arena x KayKit: first refactor</h1><div class="sub">Everything below was built or measured on your full collection (24 packs, extracted and organised).</div></div><button class="th" id="th">Light / Dark</button></header>
 
+<h2>Round 2: four themed arenas, built from real KayKit props</h2>
+<div class="g" style="--m:300px">
+<div class="card"><b>Park Plaza (city)</b><img src="img/world_disc1.png" alt="Park Plaza arena: taxis and police cars as lane walls"><div class="cap" style="margin-top:6px">Cars form the side lanes, crates and a water tower are the blockers.</div></div>
+<div class="card"><b>Moon Base (space)</b><img src="img/world_disc2.png" alt="Moon Base arena with eco domes and cargo as bumpers"><div class="cap" style="margin-top:6px">Eco domes, cargo and landers are the bumpers; base modules ring the pitch.</div></div>
+<div class="card"><b>Keep Yard (castle)</b><img src="img/world_disc3.png" alt="Keep Yard arena with castle walls and towers"><div class="cap" style="margin-top:6px">Gatehouse walls guard each goal; four towers hold the middle.</div></div>
+<div class="card"><b>Meadow Run (forest)</b><img src="img/world_disc4.png" alt="Meadow Run arena with boulders"><div class="cap" style="margin-top:6px">Boulders to bank off, trees and hills around the edge.</div></div>
+</div>
+<div class="chips"><span class="chip k">Blockers you hit are the real props (same collision as before)</span><span class="chip k">Teams are now Blue and Red everywhere</span><span class="chip k">Daylight sky, soft shadows, no neon glow</span><span class="chip m">Cost: 89-193k scenery triangles, 40-54 draw calls; ~50-60 fps on this test laptop</span></div>
+
 <h2>Round 1: built and running</h2>
 <div class="g" style="--m:420px">
 <div class="card"><b>Team = the hero's own outfit, recoloured on purpose</b><img src="img/kk_teams.png" alt="Twelve KayKit heroes, each shown original, blue team and red team"><div class="cap" style="margin-top:6px">Each trio: original, Blue team, Red team. Only the costume-colour tiles of the palette change; skin, eyes, boots and metal stay. Same idea as your dino reference.</div></div>

@@ -151,7 +151,7 @@ function createAnimator(rig, clips) {
 }
 
 // ---------------------------------------------------------------- hero
-export function createHero({ hero, team = 0, scale = 3.6 } = {}) {
+export function createHero({ hero, team = 0, scale = 5.4 } = {}) {
   const info = typeof hero === 'string' ? heroById.get(hero) : hero, root = new THREE.Group(), holder = new THREE.Group(); root.add(holder);
   const R = { root, holder, hero: info, team, quality: 1, ready: false, hands: { l: null, r: null }, mesh: null, anim: null, uniforms: {} };
   const waiters = []; R.whenReady = (fn) => { if (R.ready) fn(R); else waiters.push(fn); };

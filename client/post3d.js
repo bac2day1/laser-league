@@ -21,7 +21,11 @@ const BLUR = `uniform sampler2D tSrc; uniform vec2 uDir; varying vec2 vUv;
     gl_FragColor = vec4(c, 1.0);
   }`;
 
-const FINAL = `uniform sampler2D tScene, tB1, tB2; uniform vec2 uTexel; uniform float uStrength, uExposure, uFxaa; varying vec2 vUv;
+const FINAL = `uniform sampler2D tScene, tB1, tB2; uniform vec2 uTexel; uniform float uStrength, uExposure, uFxaa, uTone; varying vec2 vUv;
+  vec3 neutral(vec3 c) { // Khronos PBR Neutral: keeps toy colours saturated and true
+    c *= uExposure; float x = min(c.r, min(c.g, c.b)), off = x < 0.08 ? x - 6.25 * x * x : 0.04; c -= off; float pk = max(c.r, max(c.g, c.b));
+    if (pk < 0.76) return c; float d = 0.24, np = 1.0 - d * d / (pk + d - 0.76); c *= np / pk; float g = 1.0 - 1.0 / (0.15 * (pk - np) + 1.0); return mix(c, vec3(np), g);
+  }
   vec3 aces(vec3 c) {
     c *= uExposure / 0.6;
     c = mat3(vec3(0.59719, 0.07600, 0.02840), vec3(0.35458, 0.90834, 0.13383), vec3(0.04823, 0.01566, 0.83777)) * c;
@@ -32,7 +36,7 @@ const FINAL = `uniform sampler2D tScene, tB1, tB2; uniform vec2 uTexel; uniform 
   }
   vec3 srgb(vec3 c) { return mix(c * 12.92, 1.055 * pow(c, vec3(0.41666)) - 0.055, step(vec3(0.0031308), c)); }
   vec3 bl;
-  vec3 tm(vec2 uv) { return srgb(aces(texture2D(tScene, uv).rgb + bl)); }
+  vec3 tm(vec2 uv) { vec3 c = texture2D(tScene, uv).rgb + bl; return srgb(uTone > 0.5 ? clamp(neutral(c), 0.0, 1.0) : aces(c)); }
   float lum(vec3 c) { return dot(c, vec3(0.299, 0.587, 0.114)); }
   void main() {
     bl = (texture2D(tB1, vUv).rgb * 0.75 + texture2D(tB2, vUv).rgb * 0.9) * uStrength;
@@ -54,13 +58,13 @@ const FINAL = `uniform sampler2D tScene, tB1, tB2; uniform vec2 uTexel; uniform 
 export class FastPost {
   constructor(gl, scene, camera) {
     this.gl = gl; this.scene = scene; this.camera = camera;
-    this.strength = 0.2; this.bloom = true; this.fxaa = false; this.samples = 0; this.d1 = 4; this.d2 = 8; this.thresh = 1.15;
+    this.tone = 0; this.strength = 0.2; this.bloom = true; this.fxaa = false; this.samples = 0; this.d1 = 4; this.d2 = 8; this.thresh = 1.15;
     const rt = (w, h, s = 0, depth = false) => new THREE.WebGLRenderTarget(w, h, { type: THREE.HalfFloatType, samples: s, depthBuffer: depth, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, generateMipmaps: false });
     this.rtS = rt(4, 4, 0, true); this.b1a = rt(4, 4); this.b1b = rt(4, 4); this.b2a = rt(4, 4); this.b2b = rt(4, 4);
     const mat = (frag, uniforms) => new THREE.ShaderMaterial({ vertexShader: VS, fragmentShader: frag, uniforms, depthTest: false, depthWrite: false, toneMapped: false });
     this.mDown = mat(DOWN, { tSrc: { value: null }, uTexel: { value: new THREE.Vector2() }, uThresh: { value: 1 } });
     this.mBlur = mat(BLUR, { tSrc: { value: null }, uDir: { value: new THREE.Vector2() } });
-    this.mFinal = mat(FINAL, { tScene: { value: null }, tB1: { value: null }, tB2: { value: null }, uTexel: { value: new THREE.Vector2() }, uStrength: { value: 0.2 }, uExposure: { value: 1.1 }, uFxaa: { value: 0 } });
+    this.mFinal = mat(FINAL, { tScene: { value: null }, tB1: { value: null }, tB2: { value: null }, uTexel: { value: new THREE.Vector2() }, uStrength: { value: 0.2 }, uExposure: { value: 1.1 }, uFxaa: { value: 0 }, uTone: { value: 0 } });
     this.quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), this.mDown); this.quad.frustumCulled = false;
     this.pscene = new THREE.Scene(); this.pscene.add(this.quad); this.pcam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
     this.w = 4; this.h = 4;
@@ -94,7 +98,7 @@ export class FastPost {
     }
     const f = this.mFinal.uniforms;
     f.tScene.value = this.rtS.texture; f.tB1.value = this.b1a.texture; f.tB2.value = this.b2a.texture;
-    f.uStrength.value = this.bloom ? this.strength : 0; f.uExposure.value = gl.toneMappingExposure; f.uFxaa.value = this.fxaa ? 1 : 0;
+    f.uTone.value = this.tone; f.uStrength.value = this.bloom ? this.strength : 0; f.uExposure.value = gl.toneMappingExposure; f.uFxaa.value = this.fxaa ? 1 : 0;
     this.pass(this.mFinal, null);
     gl.autoClear = ac;
   }

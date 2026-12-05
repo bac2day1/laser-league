@@ -8,7 +8,7 @@
 import * as THREE from 'three';
 import { K } from './fx3d.js';
 
-const CSS_A = '#39e6ff', CSS_B = '#ff3df0', CSS_N = '#dfe6f5', GOLD = '#ffd24a';
+const CSS_A = '#2f7bff', CSS_B = '#ff4a3d', CSS_N = '#dfe6f5', GOLD = '#ffd24a';
 const teamCss = (t) => (t === 0 ? CSS_A : t === 1 ? CSS_B : CSS_N);
 const M_PER = 20, DWELL = 1000, CHIP_W = 92, CHIP_H = 30;
 
@@ -103,7 +103,7 @@ export class DiscHud {
     const path = () => { g.beginPath(); (map.outline || [[0, 0], [map.w, 0], [map.w, map.h], [0, map.h]]).forEach((p, i) => (i ? g.lineTo(X(p[0]), Y(p[1])) : g.moveTo(X(p[0]), Y(p[1])))); g.closePath(); };
     path(); g.fillStyle = 'rgba(210,225,255,0.07)'; g.fill();
     g.save(); path(); g.clip();
-    g.fillStyle = 'rgba(255,61,240,0.14)'; g.fillRect(0, 0, W, Y(map.h * 0.3)); g.fillStyle = 'rgba(57,230,255,0.14)'; g.fillRect(0, Y(map.h * 0.7), W, H);
+    g.fillStyle = 'rgba(255,74,61,0.14)'; g.fillRect(0, 0, W, Y(map.h * 0.3)); g.fillStyle = 'rgba(47,123,255,0.14)'; g.fillRect(0, Y(map.h * 0.7), W, H);
     g.strokeStyle = 'rgba(255,255,255,0.22)'; g.lineWidth = 1; g.beginPath(); g.moveTo(X(0), Y(map.h / 2)); g.lineTo(X(map.w), Y(map.h / 2)); g.stroke();
     // 3-point arcs, faint
     const gl = map.goalLine || 300, bub = map.bubble || 900, cx = map.w / 2;

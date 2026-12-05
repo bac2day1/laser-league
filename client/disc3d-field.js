@@ -4,6 +4,8 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { K, TAU, CA, CB } from './fx3d.js';
 import { DISC } from '../shared/disc.js';
+import { toyFloorTexture } from './world3d.js';
+import { WORLDS } from './worlds.js';
 
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 const smooth = (a, b, v) => { const t = clamp((v - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
@@ -217,14 +219,15 @@ function crystalGeo(kind) {
 
 // ---------------------------------------------------------------- build
 // Returns { floor, solids, nets, banners, pulse, uniforms, pids, dispose }. `pids[i]` = pulse id of map.solids[i] (or -1).
-export function buildStatic(map, group) {
+export function buildStatic(map, group, themed = false) {
   const gg = goalGeom(map), W = map.w * K, H = map.h * K, cx = map.w / 2, cy = map.h / 2;
   const lx = (x) => (x - cx) * K, lz = (y) => (y - cy) * K;
   const th = map.theme || {}, acc = new THREE.Color(th.accent || '#4fd8ff'), acc2 = new THREE.Color(th.accent2 || '#ff4fa8');
   const st = { pulse: new Float32Array(PULSE_N), uniforms: {}, geos: [], mats: [], tex: [], pids: [], banners: [] };
-  const ft = floorTexture(map);
+  const ft = themed ? toyFloorTexture(map, WORLDS[map.theme.world]) : floorTexture(map);
   const fg = new THREE.PlaneGeometry(W + 2 * ft.pad * K, H + 2 * ft.pad * K); fg.rotateX(-Math.PI / 2);
-  const fm = new THREE.MeshBasicMaterial({ map: ft.tex, transparent: true, depthWrite: false, toneMapped: false, color: new THREE.Color(1.15, 1.15, 1.15) });
+  const fm = new THREE.MeshBasicMaterial({ map: ft.tex, transparent: true, depthWrite: false, toneMapped: false, color: themed ? new THREE.Color(1, 1, 1) : new THREE.Color(1.15, 1.15, 1.15) });
+  if (themed) st.tex.push(ft.tex);
   const floor = new THREE.Mesh(fg, fm); floor.position.y = 0.06; floor.renderOrder = 2; floor.frustumCulled = false; group.add(floor); st.floor = floor; st.geos.push(fg); st.mats.push(fm);
 
   const parts = [], tmp = new THREE.Color();
@@ -435,6 +438,7 @@ export function buildStatic(map, group) {
     const bn = new THREE.Mesh(bg, bm); bn.position.set(0, 15.5, lz(top ? gg.topY : gg.botY)); bn.renderOrder = 5; bn.frustumCulled = false; group.add(bn);
     st.banners.push(bn); st.geos.push(bg); st.mats.push(bm); st.tex.push(tex);
   }
+  if (themed) for (const m of [solids, crMesh, ngMesh, nets, ...(engMesh ? [engMesh] : []), ...st.banners]) m.visible = false; // the KayKit world (client/world3d.js) replaces the neon set
   st.dispose = () => {
     for (const m of [floor, solids, nets, crMesh, ngMesh, ...(engMesh ? [engMesh] : []), ...st.banners]) group.remove(m);
     st.geos.forEach((g) => g.dispose()); st.mats.forEach((m) => m.dispose()); st.tex.forEach((t) => t.dispose());

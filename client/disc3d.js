@@ -6,6 +6,8 @@ import { EV, PHASE } from '../shared/sim.js';
 import { K, TAU, rnd, CA, CB } from './fx3d.js';
 import { DiscHud } from './disc3d-hud.js';
 import { buildStatic, goalGeom, disposeFloorCache, GLSL_OUT, PULSE_N } from './disc3d-field.js';
+import { loadWorld, buildWorld } from './world3d.js';
+import { WORLDS } from './worlds.js';
 
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 const lerp = (a, b, t) => a + (b - a) * t;
@@ -225,7 +227,9 @@ export class DiscView {
     if (this.on && this.map && this.map.id === map.id && this.map.w === map.w && this.map.h === map.h) { this.map = map; this.group.visible = true; this.syncOrigin(); this.hideArena(); return; }
     this.deactivate();
     this.map = map; this.cx = map.w / 2; this.cy = map.h / 2; this.goal = goalGeom(map); this.barriers = (map.solids || []).filter((s) => s.kind === 'barrier');
-    this.st = buildStatic(map, this.group);
+    this.themed = !!(this.r.kk && map.theme && WORLDS[map.theme.world]);
+    this.st = buildStatic(map, this.group, this.themed);
+    if (this.themed) { const key = map.theme.world; this.r.applyWorld(key); loadWorld(key).then((props) => { if (this.on && this.map === map && !this.world) this.world = buildWorld(map, key, props, this.group); }).catch((e) => console.warn('world failed', e)); } else this.r.applyWorld(null);
     this.on = true; this.group.visible = true; this.reset(); this.syncOrigin(); this.hideArena();
     this.hud.setMap(map);
   }
@@ -235,6 +239,7 @@ export class DiscView {
   deactivate() {
     this.on = false; this.group.visible = false;
     if (this.st) { this.st.dispose(); this.st = null; }
+    if (this.world) { this.world.dispose(); this.world = null; }
     this.fx.n = 0; this.fx.end(); this.fxN.n = 0; this.fxN.end(); this.map = null;
     for (const t of this.fx.tr) t.life = 0; for (const t of this.fxN.tr) t.life = 0;
     this.hud.setMap(null);
@@ -526,17 +531,18 @@ export class DiscView {
     fx.begin(dt); fxN.begin(dt);
     st.uniforms.uTime.value = clock; st.update(clock); this.txt.update(dt);
     const P = st.pulse; for (let i = 0; i < PULSE_N; i++) P[i] *= Math.exp(-dt * 6);
+    this.world?.update(P, st.pids);
     // goal-line glow strips + banners (side 0 = top goal, 1 = bottom goal)
     for (let s = 0; s < 2; s++) {
       this.goalFlash[s] *= Math.exp(-dt * 2.2); this.bannerFlash[s] *= Math.exp(-dt * 1.6); st.uniforms.uFlash.value[s] = this.goalFlash[s]; st.eng.uFlash.value[s] = this.goalFlash[s];
       const col = s === 0 ? cB : cA, gf = this.goalFlash[s], zl = this.lz(s === 0 ? gg.topY : gg.botY), m = 1.5 + gf * 3;
-      fx.put(6, 0, 0.14, zl, 0, gg.hw * K * 2.1, 3.5 + gf * 6, col.r * m, col.g * m, col.b * m, 0.75 + gf * 0.25);
+      if (!this.themed) fx.put(6, 0, 0.14, zl, 0, gg.hw * K * 2.1, 3.5 + gf * 6, col.r * m, col.g * m, col.b * m, 0.75 + gf * 0.25);
       const bn = st.banners[s]; bn.material.color.setScalar(1.3 + this.bannerFlash[s] * 2.2 + Math.sin(clock * 1.2 + s) * 0.05); bn.scale.setScalar(1 + this.bannerFlash[s] * 0.12);
     }
     // bumper halos (pinball bumpers glow harder)
     const list = map.solids || [], th = map.theme || {};
     for (let i = 0; i < list.length; i++) {
-      const s = list[i]; if (s.kind !== 'bumper') continue;
+      const s = list[i]; if (s.kind !== 'bumper' || this.themed) continue;
       const f = P[st.pids[i]], c = this._c.set(th.accent || '#4fd8ff'), pin = (s.e || 0) >= 1, sz = (s.r * 2 + Math.hypot(s.x2 - s.x1, s.y2 - s.y1)) * K * 1.5 + 3, b = (pin ? 0.55 : 0.35) + f * 1.6;
       fx.put(0, this.lx((s.x1 + s.x2) / 2), 0.12, this.lz((s.y1 + s.y2) / 2), 0, sz, sz, c.r * b, c.g * b, c.b * b, 0.45 + f * 0.5);
     }
