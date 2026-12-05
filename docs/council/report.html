@@ -82,11 +82,22 @@ details ul{margin:4px 0 0;padding-left:16px}
 <div class="card"><b>Frame-budget readout (F3)</b><div class="chips" style="margin-top:6px"><span class="chip">p50 / p95 / worst ms</span><span class="chip">hitches</span><span class="chip">draw calls</span><span class="chip">triangles</span></div><div class="cap">Live: 211 calls, 132k tris, laser, Low. Read timing on your laptops, my test browser is throttled.</div></div>
 <div class="card"><b>Also fixed</b><div class="chips" style="margin-top:6px"><span class="chip">time-based smoothing</span><span class="chip">100 ms dash buffer</span><span class="chip">Camera shake + Reduced toggles now work</span><span class="chip">name tags no longer overlap (0.11 &rarr; 0 per frame)</span></div><div class="cap">The two toggles did nothing before.</div></div>
 <div class="card"><b>Bots: human timing</b><svg id="botsvg" viewBox="0 0 320 120" style="width:100%;height:auto;display:block;margin-top:6px"></svg><div class="cap" id="botcap"></div></div>
+<div class="card"><b>Disc League: possession clock in play</b><img src="img/league_hud.png" alt="" style="width:100%;height:auto;display:block;margin-top:6px;border-radius:8px"><div class="cap">6:00 match clock, magenta team's possession clock (14 s left), turnover feed. Arcade / League chooser in setup.</div></div>
+<div class="card"><b>Disc League: what the clock does (bots, 6 matches each)</b><div class="bars" id="b-league" style="margin-top:8px"></div><div class="cap">Without a clock one match had a 638 s possession (a stall). Any clock caps it. Hard shots per match: 99 with no clock, about 140 with one. Chosen: 16 s. Passes and rebounds do not refresh it.</div></div>
 </div>
+
+<h2>Mode lab: four models, judged (build order)</h2>
+<div class="g" id="modes" style="--m:200px"></div>
+
+<h2>Venue art: real PBR textures vs procedural (same scene, same lights logic)</h2>
+<div class="card"><img src="img/pbr_compare.png" alt="" style="width:100%;height:auto;display:block;border-radius:8px">
+<div class="cap" style="margin-top:6px">Top row: procedural (rejected). Bottom row: real CC0 scanned PBR sets (ambientCG) with environment lighting. <b>Hardwood</b> is a real step up. <b>Turf</b> is much better, with mowing stripes added. <b>Ice</b> is the wrong asset (it reads as a frozen pond), which is exactly why asset choice is a sourcing task, not a settings tweak.</div></div>
+<div class="g" style="--m:200px;margin-top:10px" id="artplan"></div>
+<div class="cap" style="margin-top:6px">Sources checked by the research agent: Poly Haven, ambientCG, Kenney, Quaternius (CC0); Synty (paid, web use allowed by its licence); Fab/Megascans and the Unity store are risky for browser delivery. AI tools (Meshy, Tripo) need a paid plan for commercial rights. Not legal advice.</div>
 
 <h2>Venues: 8 playable worlds (live 3D, same gameplay layout)</h2>
 <div class="v8" id="venues"></div>
-<div class="cap" style="margin-top:6px">Each changes pitch outline (rect, stadium, hex, octagon), floor material, team palette, light mood, and props. Test models, not final art: real models and materials come next.</div>
+<div class="cap" style="margin-top:6px">Each changes pitch outline (rect, stadium, hex, octagon), team palette, light mood and props. These use procedural floors, which are rejected as final art: the next section shows the real-texture upgrade for three of them.</div>
 
 <h2>Seen in the live game (real captures)</h2>
 <div class="g" style="--m:150px">
@@ -110,7 +121,7 @@ details ul{margin:4px 0 0;padding-left:16px}
 <div class="bars" id="b-loop"></div><div class="cap">Every sleep-based loop fails on Windows (15 ms timer). Only the spin is precise, but it costs a core. Fix is a test, see roadmap.</div></div>
 </div>
 
-<h2>Roadmap: a few days, in lanes</h2>
+<h2>Roadmap: status</h2>
 <div class="g" style="--m:210px" id="lanes"></div>
 
 <h2>Council-judged priorities <span class="chips" style="margin-left:6px"><span class="chip"><span class="d k" style="display:inline-flex;vertical-align:middle">K</span> keep</span><span class="chip"><span class="d m" style="display:inline-flex;vertical-align:middle">C</span> change</span><span class="chip"><span class="d c" style="display:inline-flex;vertical-align:middle">X</span> cut</span><span class="chip">dots = Opus, Astra, Neon, Sonnet</span></span></h2>
@@ -135,9 +146,9 @@ VEN.forEach(([k,n,s])=>$('#venues').append(h('a',{className:'vn',href:'venues.ht
 const bar=(id,rows,max,mark)=>rows.forEach(([n,v,c,t])=>$(id).append(h('div',{className:'br',innerHTML:`<span>${n}</span><div class="t"><i style="width:${Math.min(100,v/max*100)}%;background:${c}"></i>${mark?`<u class="mark" style="left:${mark/max*100}%"></u>`:''}</div><b>${t||v}</b>`})));
 bar('#b-frame',[['median',14.8,'var(--good)'],['p95',31.7,'var(--warn)'],['worst',68.4,'var(--bad)']],70,16.7);
 bar('#b-loop',[['spin',0.08,'var(--good)','0.08 (100% CPU)'],['hybrid',12.75,'var(--bad)','12.8 (3% CPU)'],['atomics',14.16,'var(--bad)','14.2 (1% CPU)'],['timer',15.49,'var(--bad)','15.5 (1% CPU)']],16);
-const LANES=[['Day 1: foundations',['Smoothing by time, UI text from constants, git','Frame-budget readout (draw calls, p95, event spikes)','Spring camera + rumble + dash buffer','Venue system skeleton (shape + floor + palette + lights)']],
-['Day 2: look + readability',['3 venues in-game: Velodrome, Hardwood, Frozen Rink','Lethal vs safe beams by pattern; ground-arc name tags','Bots see on a delay (3 tiers)','Disc: clear disc, remove wedge, 3-pt line']],
-['Day 3: modes + house night',['Mode lab: council designs 6-8 new modes','Disc rule trial: 3v3, clock, halves, curve throw','QR join, TV director cam, bench relay','10-player soak test on your laptops']]];
+const LANES=[['Done (committed)',['Spring camera, rumble, F3 readout, time-based smoothing, dash buffer','Beam chevrons, name-tag de-collision, text from sim numbers','Bots: human decision timing','Disc League: 6:00 + 16 s possession clock + golden goal']],
+['Next (needs your go)',['Bots: delayed perception of opponents + 5 tiers','Disc spin-offs: Moving Crown, Keeper Duel, Bank Shot','King\'s Pad (laser objective, S) and Icebreaker ice mutator (S)','First venue at real art quality (hardwood), then ice/turf with better assets']],
+['Later',['Bench relay, party playlist, auto-balance, TV director cam, QR join','Foundry Collapse, Beatdrop Blitz, Sandstorm Blackout (M)','Asset compression (Opus, brotli, KTX2) and 10-player soak on your laptops','Bracket night (cut first)']]];
 LANES.forEach(([t,items])=>$('#lanes').append(h('div',{className:'card lane',innerHTML:`<h3>${t}</h3>`+items.map(i=>`<div class="tile">${i}</div>`).join('')})));
 const SP=[
 ['Fix-now bundle','Time-based smoothing, text from constants, git, dist cleanup','S','kkkk',['Blade 2 s vs 1.5 s; Surge 10 s vs 12 s','Smoothing is per frame (game.js:109)']],
@@ -167,6 +178,12 @@ const botChart=()=>{ const svg=$('#botsvg'); if(!svg) return; const W=320,H=120,
  s+=`<text x="4" y="10" fill="var(--mut)" font-size="9">time between decisions (ms): curve = new, tick = old fixed beat</text>`+[0,300,600,900,1200].map(m=>`<text x="${X(m)}" y="${H-2}" fill="var(--mut)" font-size="8" text-anchor="${m?'middle':'start'}">${m}</text>`).join('');
  svg.innerHTML=s; $('#botcap').textContent='Same mean as before (Rookie 370 ms, Pro 187, Legend 84), now with human-like spread and a personal tempo per bot. Tiers still rank in order: Regular beats Rookie 107-1, Pro beats Regular 93-14, Legend beats Pro 62-43.'; };
 botChart();
+const MODES=[['Disc League','Astra','M','built','Timed 6:00, 16 s team clock, golden goal'],['Moving Crown','Astra','M','next','Possession hill rotates between 3 sites; 1 pt per second held'],['King\'s Pad','Opus','S','next','Laser objective: hold the centre pad while lasers fight you'],['Icebreaker','Neon','S','next','Low-friction skating; pairs with the Frozen Rink venue'],['Keeper Duel','Astra','S','next','Shootout of 5 attempts each, for rotating-off players'],['Bank Shot','Astra','M','later','Goals count only after a wall rebound'],['Party Playlist','Sonnet','S-M','later','Hands-free rotation of 60-90 s rounds'],['Bench Relay','Sonnet','M','later','10 friends, 8 play, winners stay (cap 2 wins)'],['Foundry Collapse','Neon','M','later','Hex tiles telegraph, crack and drop into lava'],['Beatdrop Blitz','Neon','M','later','Surges and reversals locked to the music beat'],['Juggernaut','Opus','M','cut','1 boosted player vs all: needs scaling by player count'],['Bracket Night','Sonnet','M-L','cut','Biggest build, first to cut']];
+const ST={built:'var(--good)',next:'var(--acc)',later:'var(--warn)',cut:'var(--bad)'};
+MODES.forEach(([n,by,e,st,d])=>$('#modes').append(h('div',{className:'card tile',innerHTML:`<div class="top"><h3>${n}</h3></div><p>${d}</p><div class="chips"><span class="chip" style="border-color:${ST[st]};color:${ST[st]}">${st}</span><span class="chip">${e}</span><span class="chip">${by}</span></div>`})));
+const ART=[['Hardwood Court','ambientCG WoodFloor051 (CC0)','strong: ship-ready texture, needs real rails + lines'],['Turf Pitch','ambientCG Grass004 (CC0) + stripes','good, needs a neater lawn set'],['Frozen Rink','Ice003 rejected','pick Ice001/002/004 or author scratches'],['Hex Foundry','Poly Haven hex paving, ambientCG Tiles071','not yet tested'],['Desert Ruins','Poly Haven red_sandstone_pavement','not yet tested'],['Pipeline','gltf-transform + KTX2','budget: 15-25 MB, under 150 draws per venue']];
+ART.forEach(([n,s,v])=>$('#artplan').append(h('div',{className:'card tile',innerHTML:`<div class="top"><h3>${n}</h3></div><p>${s}</p><div class="chips"><span class="chip">${v}</span></div>`})));
+const lg=[['no clock',638.8,'var(--bad)','638 s possession'],['8 s clock',8,'var(--good)','8 s'],['12 s clock',12,'var(--good)','12 s'],['16 s clock (chosen)',16,'var(--good)','16 s']]; lg.forEach(([n,v,c,t])=>$('#b-league').append(h('div',{className:'br',innerHTML:`<span>${n}</span><div class="t"><i style="width:${Math.max(2,Math.min(100,v/640*100))}%;background:${c}"></i></div><b>${t}</b>`})));
 const r=document.documentElement,k='cr-theme';r.dataset.theme=localStorage.getItem(k)||'light';
 $('#th').onclick=()=>{r.dataset.theme=r.dataset.theme==='light'?'dark':'light';localStorage.setItem(k,r.dataset.theme)};
 </script></body></html>
