@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en" data-theme="light"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Laser League x KayKit: what we can do</title>
+<style>
+:root{--bg:#f4f6f9;--fg:#0f1620;--mut:#5b6677;--card:#fff;--line:#dbe1e9;--acc:#1f5bff;--good:#0a8f4e;--bad:#c62828;--warn:#b86e00;--chip:#eef2f7}
+[data-theme=dark]{--bg:#0c1118;--fg:#e8edf4;--mut:#94a1b4;--card:#141b25;--line:#263140;--acc:#6aa0ff;--good:#41d38a;--bad:#ff6b6b;--warn:#ffb347;--chip:#1b2431}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--fg);font:14px/1.35 "Segoe UI",system-ui,sans-serif;overflow-x:hidden}
+main{width:100%;padding:14px clamp(10px,2vw,28px) 48px}
+header{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+h1{font-size:clamp(18px,2.4vw,24px);margin:0}
+h2{font-size:15px;letter-spacing:.04em;text-transform:uppercase;color:var(--mut);margin:22px 0 8px;display:flex;align-items:center;gap:10px}
+h2::after{content:"";flex:1;height:1px;background:var(--line)}
+h3{margin:0;font-size:14px;line-height:1.2}
+.sub,.cap{color:var(--mut);font-size:12.5px}
+button.th{border:1px solid var(--line);background:var(--card);color:var(--fg);padding:6px 12px;border-radius:8px;cursor:pointer;font:inherit}
+.g{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(min(100%,var(--m,200px)),1fr))}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+.card img{width:100%;height:auto;display:block;border-radius:8px;margin-top:6px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.chip{font-size:12px;padding:2px 9px;border-radius:99px;background:var(--chip);border:1px solid var(--line)}
+.chip.k{border-color:var(--good);color:var(--good)}.chip.m{border-color:var(--warn);color:var(--warn)}.chip.c{border-color:var(--bad);color:var(--bad)}
+.tile{display:flex;flex-direction:column;gap:5px}.tile p{margin:0;font-size:12.5px;color:var(--mut)}
+.map{display:grid;grid-template-columns:minmax(80px,max-content) 1fr;gap:4px 12px;font-size:12.5px;margin-top:6px}
+.map b{font-weight:600}.map span{color:var(--mut)}
+.ask{border:2px solid var(--acc);border-radius:12px;padding:12px 14px;background:var(--card)}
+.ask li{margin:4px 0}
+</style></head><body><main>
+<header><div><h1>Laser League x KayKit</h1><div class="sub">Tested on the free pack you already downloaded, plus web research on the paid packs. CC0 licence.</div></div><button class="th" id="th">Light / Dark</button></header>
+
+<h2>Answer first</h2>
+<div class="g" style="--m:230px">
+<div class="card tile"><h3>Characters: yes, big win</h3><p>One shared skeleton drives 139 ready clips. I loaded the free mannequin and played clips from five separate files on it. It worked with no retargeting.</p></div>
+<div class="card tile"><h3>Skins: yes, cheap</h3><p>Each character uses one tiny palette texture (18 KB). Recolours are texture edits. Accessories are added in Blender and ride the bones.</p></div>
+<div class="card tile"><h3>Worlds: yes, but a build job</h3><p>The packs are modular props, not ready arenas. We add a "scenery ring" system around the existing field. That is new work.</p></div>
+<div class="card tile"><h3>Plug-and-play? Partly</h3><p>Assets load cleanly. Our character code is custom (face shader, 20+ skins), so swapping is a real integration, not a drop-in.</p></div>
+</div>
+
+<h2>Tested here (real files, real renderer)</h2>
+<div class="g" style="--m:340px">
+<div class="card"><b>Free mannequin + clips from 5 animation files</b><img src="img/kk_poses.png" alt=""><div class="chips"><span class="chip">idle</span><span class="chip">run</span><span class="chip">dodge</span><span class="chip">throw</span><span class="chip">hit</span><span class="chip">death</span><span class="chip">cheer</span><span class="chip">kick</span></div><div class="cap" style="margin-top:6px">Two team palettes made by editing the 18 KB texture. This hue shift also tinted the boots, so a proper team recolour should remap specific palette cells. 6,916 triangles per character.</div></div>
+<div class="card"><b>Blender (headless) adds a crown, three.js animates it</b><img src="img/kk_crown.png" alt=""><div class="chips"><span class="chip k">crown parented to the head bone</span><span class="chip k">follows every animation</span><span class="chip">429 KB file</span></div><div class="cap" style="margin-top:6px">My first crown was buried inside the head. I measured it (head top 2.20, crown 1.73 to 1.94), fixed the height and re-checked. Gold is dull here: a material pass is still to do.</div></div>
+</div>
+<div class="g" style="--m:140px;margin-top:10px">
+<div class="card tile"><h3>139</h3><p>medium-rig clips (free)</p></div>
+<div class="card tile"><h3>21 bones</h3><p>shared by all medium characters</p></div>
+<div class="card tile"><h3>6.9k tris</h3><p>per character, one material</p></div>
+<div class="card tile"><h3>~3 MB</h3><p>for the 4 clip sets we'd need</p></div>
+<div class="card tile"><h3>CC0</h3><p>free for commercial and web use</p></div>
+</div>
+
+<h2>Clips mapped to this game</h2>
+<div class="card"><div class="map" id="clipmap"></div>
+<div class="chips"><span class="chip m">gaps: Catch, a dedicated dash, electrocute</span><span class="chip">fix: blend existing clips, or author in Blender from the Animations SOURCE pack ($14.99)</span></div></div>
+
+<h2>Character ideas (what the packs could give us)</h2>
+<div class="g" id="chars" style="--m:210px"></div>
+
+<h2>World ideas: scenery rings around the existing arenas</h2>
+<div class="g" id="worlds" style="--m:210px"></div>
+<div class="cap" style="margin-top:6px">Pack contents come from the itch.io listings and the research agent. I have not loaded the environment packs, so fit and look are unverified until you add them.</div>
+
+<h2>How plug-and-play is it, honestly</h2>
+<div class="g" style="--m:230px">
+<div class="card tile"><h3 style="color:var(--good)">Easy</h3><p>Loading characters and animations (standard glTF). Playing any clip on any medium character. Scale and colour space. Prop dressing with instancing.</p></div>
+<div class="card tile"><h3 style="color:var(--warn)">Real work</h3><p>A new character class behind our existing <code>createRobot()</code> seam (state to clip mapping, mounts for the disc, abilities). A scenery-ring system with per-map themes. Palette-based skins replacing the shader skins.</p></div>
+<div class="card tile"><h3 style="color:var(--bad)">Not transferable</h3><p>The face-expression shader and current 20+ skins are tied to the Tripo robot. KayKit skins would be new. Missing clips need authoring.</p></div>
+<div class="card tile"><h3>Blender</h3><p>No Blender MCP is connected here, but Blender 5.2.1 is installed and I script it headlessly. It's repeatable and runs from the repo: add accessories, recolour, trim clips, export GLB.</p></div>
+</div>
+
+<h2>What to buy (you do the purchase)</h2>
+<div class="g" style="--m:260px">
+<div class="card tile"><h3>Option A: Complete bundle, $150</h3><p>Everything including .blend sources, all packs, future packs. Best if you want sky-is-the-limit. Page says v8, 623 MB.</p></div>
+<div class="card tile"><h3>Option B: piecemeal, about $73</h3><p>Adventurers EXTRA 7.95, Animations SOURCE 14.99, Mystery Monthly S5 19.99, Medieval Hexagon 9.99, Forest Nature 9.99, Platformer 9.99.</p></div>
+<div class="card tile"><h3>Option C: free only, $0</h3><p>Free tiers of each pack (32 to 200 models each) and the animations you already have. Enough to prove a theme.</p></div>
+</div>
+<div class="card" style="margin-top:10px"><b>Licence</b> (CC0, from the pack): "free to use in personal, educational and commercial projects... crediting is not mandatory." We ship converted, trimmed GLBs in the game. Do not publish the raw pack downloads. I did not read the licence inside the paid v8 download.</div>
+
+<h2>Decisions I need</h2>
+<div class="ask"><ul>
+<li><b>1. Style:</b> are you happy to replace the Tripo robot with KayKit characters (clean toy look), or keep the robot identity using KayKit's robot characters?</li>
+<li><b>2. Purchase:</b> option A, B or C? (I can start on C today.)</li>
+<li><b>3. First three themes:</b> my pick is Castle, City and Prototype/Arcade (Platformer hoops and bumpers suit Disc).</li>
+</ul></div>
+</main>
+<script>
+const $=s=>document.querySelector(s),h=(t,a)=>Object.assign(document.createElement(t),a||{});
+const CM=[['Disc throw','Throw'],['Dash','Dodge_Forward / Left / Right / Backward (blended with lean)'],['Laser hit','Hit_A, Hit_B'],['Death / knocked down','Death_A, Death_B, Lie_StandUp (get back up)'],['Revive','Skeletons_Death_Resurrect'],['Goal / win','Cheering, Waving'],['Round start','Spawn_Ground, Spawn_Air'],['Steal / stun','Melee_Unarmed_Attack_Kick, Punch, Block_Hit'],['Class abilities','Ranged_Magic_Raise / Spellcasting / Summon, Melee slices, Interact'],['Jetpack hover','Jump_Idle, Jump_Start / Land'],['Run, strafe, walk','Running_A/B, Running_Strafe_L/R, Walking_*']];
+CM.forEach(([a,b])=>{ $('#clipmap').append(h('b',{textContent:a}),h('span',{textContent:b})); });
+const CH=[['Adventurers','5 free + 3 extra; 3 alt textures each','fantasy heroes as team rosters'],['Skeletons','4 free + 2 extra','undead team, a good Halloween / dungeon opponent'],['Mystery Monthly S4-6','14-15 chars each, $19.99','protagonists, superhero, hiker, robots: best sporty set'],['Prototype Bits character','animated, EXTRA tier','neutral mascots for tutorials and menus'],['Palette skins','edit the 18 KB texture','8+ team looks per character, script-generated'],['Blender accessories','crowns, helmets, horns, antennas','bone-parented, free with any animation'],['Class silhouettes','props in hand slots','Smash shield, Blade sword, Thief hood, Snipe visor'],['Victory poses','Cheering, Waving + new clips','goal celebrations tied to the spotlight idea']];
+CH.forEach(([n,a,b])=>$('#chars').append(Object.assign(h('div',{className:'card tile'}),{innerHTML:`<h3>${n}</h3><p>${a}</p><div class="chips"><span class="chip">${b}</span></div>`})));
+const WD=[['Castle','Medieval Hexagon (towers, houses, 4 team colours)','banners in team colours, ramparts as the stands'],['City','City Builder Bits','skyline ring, rooftop arenas, street lights'],['Farmland','Forest Nature + Halloween tractor, scarecrow + hex windmill','golden hour, hay bales as cover props'],['Prototype / Arcade','Prototype Bits, Block Bits, Platformer','hoops, bumpers, conveyors: great for Disc'],['Dungeon','Dungeon Pack (200+ models)','torches, traps, pillars as real cover'],['Space base','Space Base Bits','pairs with Blackout and lasers'],['Halloween','Halloween Bits','graveyard ring, skeleton team'],['Winter (ice)','Forest Nature winter colourways + Holiday','snow ring around the Ice Rink']];
+WD.forEach(([n,a,b])=>$('#worlds').append(Object.assign(h('div',{className:'card tile'}),{innerHTML:`<h3>${n}</h3><p>${a}</p><div class="chips"><span class="chip">${b}</span></div>`})));
+const r=document.documentElement,k='cr-theme';r.dataset.theme=localStorage.getItem(k)||'light';
+$('#th').onclick=()=>{r.dataset.theme=r.dataset.theme==='light'?'dark':'light';localStorage.setItem(k,r.dataset.theme)};
+</script></body></html>
