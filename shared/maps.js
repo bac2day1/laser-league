@@ -317,6 +317,83 @@ MAPS.push(
 // Spinners on Warzone's hub breathe in and out.
 MAPS.find((m) => m.id === 'warzone').emitters[0].breath = 0.5;
 
+// ---------- Layout pack 2: new floor plans and one new effect (ice) ----------
+const SPAWNS = [
+  [[110, 330], [110, 450], [110, 570], [200, 450]],
+  [[1490, 330], [1490, 450], [1490, 570], [1400, 450]],
+];
+MAPS.push(
+  {
+    id: 'rink',
+    name: 'Ice Rink',
+    blurb: 'Everything slides. Plan your turns early: you glide into corners and cannot stop on a dime.',
+    theme: { floor: '#0a1a2e', accent: '#7fd8ff', accent2: '#ff8a5a' },
+    slip: { accel: 0.3, decel: 0.14 },
+    walls: [{ t: 'c', x: 800, y: 450, r: 62 }, { t: 'r', x: 560, y: 230, w: 120, h: 24 }, { t: 'r', x: 1040, y: 670, w: 120, h: 24 }, { t: 'r', x: 560, y: 670, w: 120, h: 24 }, { t: 'r', x: 1040, y: 230, w: 120, h: 24 }],
+    emitters: [
+      lissa(800, 450, 420, 190, 0.7, 0, 0, 1.0, 190, 2),
+      sp(330, 450, 2, 240, 0.8, 0, 1, 0),
+      sp(1270, 450, 2, 240, 0.8, 0, -1, 1),
+    ],
+    pads: [
+      { x: 800, y: 130, link: [0] }, { x: 800, y: 770, link: [0] },
+      { x: 330, y: 190, link: [1] }, { x: 330, y: 710, link: [1] },
+      { x: 1270, y: 190, link: [2] }, { x: 1270, y: 710, link: [2] },
+      { x: 590, y: 450, link: [0, 1] }, { x: 1010, y: 450, link: [0, 2] },
+    ],
+    spawns: SPAWNS,
+    pickups: [[800, 300], [800, 600], [560, 450], [1040, 450]],
+  },
+  {
+    id: 'bunker',
+    name: 'Bunker',
+    blurb: 'Walled lanes with one narrow gap in the middle. Side sweepers guard your chambers, turrets cover the ends.',
+    theme: { floor: '#12161c', accent: '#9aa8c0', accent2: '#ffb020' },
+    walls: [
+      { t: 'r', x: 600, y: 300, w: 340, h: 24 }, { t: 'r', x: 1000, y: 300, w: 340, h: 24 },
+      { t: 'r', x: 600, y: 600, w: 340, h: 24 }, { t: 'r', x: 1000, y: 600, w: 340, h: 24 },
+    ],
+    emitters: [
+      sp(800, 450, 4, 200, 0.7, 0, 1, 2),
+      sw(380, 450, 0, 250, 0, 150, 0.9, 0, 0),
+      sw(1220, 450, 0, 250, 0, 150, 0.9, Math.PI, 1),
+      burst(800, 60, 520, 3.2, 0, Math.PI / 2 - 0.5, 0.5, 2),
+      burst(800, 840, 520, 3.2, 0.5, -Math.PI / 2 + 0.5, -0.5, 2),
+    ],
+    pads: [
+      { x: 560, y: 450, link: [1, 0] }, { x: 1040, y: 450, link: [2, 0] },
+      { x: 380, y: 160, link: [1] }, { x: 380, y: 740, link: [1] },
+      { x: 1220, y: 160, link: [2] }, { x: 1220, y: 740, link: [2] },
+      { x: 800, y: 160, link: [3] }, { x: 800, y: 740, link: [4] },
+    ],
+    spawns: SPAWNS,
+    pickups: [[800, 230], [800, 670], [640, 450], [960, 450]],
+  },
+  {
+    id: 'lattice',
+    name: 'Lattice',
+    blurb: 'Pillars to hide behind, figure-eight beams on each side and a satellite beam circling the middle.',
+    theme: { floor: '#0f1020', accent: '#7a8cff', accent2: '#ffd24a' },
+    walls: [
+      { t: 'c', x: 800, y: 450, r: 40 }, { t: 'c', x: 560, y: 300, r: 30 }, { t: 'c', x: 1040, y: 300, r: 30 },
+      { t: 'c', x: 560, y: 600, r: 30 }, { t: 'c', x: 1040, y: 600, r: 30 },
+    ],
+    emitters: [
+      orb(800, 450, 230, 0.6, 0, 0, 1.5, 120, 2),
+      lissa(480, 450, 200, 300, 0.8, 0, 0, 1.2, 150, 0),
+      lissa(1120, 450, 200, 300, 0.8, Math.PI, 0, -1.2, 150, 1),
+    ],
+    pads: [
+      { x: 800, y: 120, link: [0] }, { x: 800, y: 780, link: [0] },
+      { x: 480, y: 150, link: [1] }, { x: 480, y: 750, link: [1] },
+      { x: 1120, y: 150, link: [2] }, { x: 1120, y: 750, link: [2] },
+      { x: 300, y: 450, link: [1, 0] }, { x: 1300, y: 450, link: [2, 0] },
+    ],
+    spawns: SPAWNS,
+    pickups: [[800, 280], [800, 620], [660, 450], [940, 450]],
+  },
+);
+
 // ---------- Disc Arena fields (no lasers) ----------
 // Orientation: UP/DOWN. x is the short axis (map.w), y the long axis (map.h). Screen up = smaller y.
 // Team 0 (cyan) is at the BOTTOM: it defends the bottom goal (y = h - goalLine) and attacks the top goal (y = goalLine). Team 1 is the mirror.

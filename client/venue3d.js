@@ -111,7 +111,7 @@ export function buildVenue(scene, res, { crowd = true } = {}) {
 
   // LED ribbon: ONE continuous strip around the whole field-side face of the parapet (four mitred panels sharing a single scrolling
   // texture, so text flows round the corners), plus an outward-facing board on the near wall so every side reads from the gameplay camera.
-  const SLOGANS = { core: ['REACTOR ONLINE', 'FIRST TO 3'], cross: ['HOLD THE CENTRE', 'FOUR CORNERS'], twin: ['TWIN REACTORS', 'TIME THE GAP'], sweep: ['KEEP MOVING', 'GRID LIVE'], orbit: ['ORBITAL DEFENSE', 'WATCH THE SKY'], pulse: ['PULSE CORE', 'MIND THE GAPS'], gauntlet: ['RUN THE GAUNTLET', 'LANES OPEN'] };
+  const SLOGANS = { core: ['REACTOR ONLINE', 'FIRST TO 3'], cross: ['HOLD THE CENTRE', 'FOUR CORNERS'], twin: ['TWIN REACTORS', 'TIME THE GAP'], sweep: ['KEEP MOVING', 'GRID LIVE'], orbit: ['ORBITAL DEFENSE', 'WATCH THE SKY'], pulse: ['PULSE CORE', 'MIND THE GAPS'], gauntlet: ['RUN THE GAUNTLET', 'LANES OPEN'], rink: ['ICE TIME', 'NO BRAKES'], bunker: ['HOLD THE LANE', 'MIND THE GAP'], lattice: ['FIND COVER', 'FIGURE EIGHTS'] };
   const LED_H = 4.0, LED_Y0 = 0.55, LED_Y1 = LED_Y0 + LED_H;
   const X0 = HX + PE - 0.52, Z0 = HZ + PE - 0.52, PERIM = 4 * (X0 + Z0);
   V.board = { score: [0, 0], mapName: 'ARENA', slogan: ['LASER LEAGUE', 'DODGE'], mut: '', wrap: false, lock: false, accent: ['#39e6ff', '#ff3df0'] };

@@ -240,7 +240,9 @@ export function stepPlayer(p, ax, ay, btn, map) {
     }
   } else {
     const tvx = mx * speed, tvy = my * speed;
-    const a = (m > 0.05 ? ACCEL : DECEL) * DT * (p.jetting ? 1.7 : 1);
+    // map.slip (ice): scales how fast velocity changes, so you glide into turns and keep sliding when you let go
+    const sl = map && map.slip ? (m > 0.05 ? map.slip.accel : map.slip.decel) : 1;
+    const a = (m > 0.05 ? ACCEL : DECEL) * DT * (p.jetting ? 1.7 : 1) * sl;
     const dvx = tvx - p.vx, dvy = tvy - p.vy;
     const d = Math.hypot(dvx, dvy);
     if (d <= a) { p.vx = tvx; p.vy = tvy; } else { p.vx += (dvx / d) * a; p.vy += (dvy / d) * a; }

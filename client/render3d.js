@@ -1373,6 +1373,11 @@ export class Renderer3D {
       const tcol = teamHex(m.team); v.jetting = !!st.jetting; const hold = snap?.disc?.owner === m.id;
       if (st.dashing && !st.jetting && st.alive && this.frameNo % 2 === 0) this.sparks.spawn(X, 1.2, Z, rnd(-3, 3), rnd(1, 5), rnd(-3, 3), 0.5, 0.6, hdr(tcol, 4));
       if (st.haste > 0 && st.alive && this.frameNo % 3 === 0) this.sparks.spawn(X + rnd(-1, 1), rnd(0.3, 2.5), Z + rnd(-1, 1), rnd(-2, 2), rnd(2, 6), rnd(-2, 2), 0.5, 0.5, hdr(CN, 4));
+      // ice: a fan of frost kicked up behind a skater (the faster you slide, the more spray)
+      if (this.map.slip && st.alive && spd > 170 && this.frameNo % 2 === 0 && this.quality > 0) {
+        const bx = (v.px - X) / Math.max(1e-3, Math.hypot(X - v.px, Z - v.pz)), bz = (v.pz - Z) / Math.max(1e-3, Math.hypot(X - v.px, Z - v.pz)), f = Math.min(1, spd / 420);
+        this.sparks.spawn(X + bx * 2, 0.5, Z + bz * 2, bx * rnd(4, 12) * f + rnd(-3, 3), rnd(2, 6) * f, bz * rnd(4, 12) * f + rnd(-3, 3), 0.45, 0.4, hdr(0xbfe8ff, 3), 0.3, 18);
+      }
       v.px = X; v.pz = Z;
       v.root.visible = true; v.root.position.set(X, 0, Z);
       v.pivot.rotation.y = Math.PI / 2 - v.face;

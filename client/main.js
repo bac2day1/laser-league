@@ -166,6 +166,7 @@ const FACT_ICON = {
   power: svg('<path d="M12 3l2.6 5.6 6.1.7-4.5 4.2 1.2 6L12 16.5 6.6 19.5l1.2-6L3.3 9.3l6.1-.7z"/>'),
   late: svg('<circle cx="12" cy="12" r="8.5"/><path d="M12 7v5l3 2"/>'),
   wrap: svg('<path d="M3 8h13M13 4l4 4-4 4M21 16H8M11 12l-4 4 4 4"/>'),
+  ice: svg('<path d="M12 3v18M4.5 7.5l15 9M19.5 7.5l-15 9M9 4l3 2 3-2M9 20l3-2 3 2"/>'),
   field: svg('<rect x="3" y="6" width="18" height="12" rx="2"/><path d="M12 6v12"/><circle cx="12" cy="12" r="2.4"/>'),
   goal: svg('<path d="M4 7h4v10H4M20 7h-4v10h4"/><circle cx="12" cy="12" r="2"/>'),
   bump: svg('<circle cx="8" cy="9" r="3.5"/><circle cx="16.5" cy="15" r="3.5"/><path d="M11 12h2"/>'),
@@ -647,6 +648,7 @@ function arenaFacts(m) {
   if (yel) rows.push(['yellow', pl(yel, 'yellow beam'), 'Burns both teams']);
   if (late) rows.push(['late', pl(late, 'late-starting laser'), 'Escalates as the round goes on']);
   if (m.wrap) rows.push(['wrap', 'Wall wrap', 'Leave one edge, arrive on the other']);
+  if (m.slip) rows.push(['ice', 'Ice floor', 'You slide: brake early and plan turns']);
   rows.push(['node', pl(m.pads.length, 'node spot'), 'Capture them to claim lasers']);
   rows.push(['block', m.walls.length ? pl(m.walls.length, 'solid block') : 'No obstacles', m.walls.length ? 'Cannot be crossed' : 'Open floor']);
   rows.push(['power', pl(m.pickups.length, 'power-up spot'), 'Power-ups appear here']);

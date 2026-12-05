@@ -61,12 +61,12 @@ details ul{margin:4px 0 0;padding-left:16px}
 </style></head><body><main>
 <header>
 <div><h1>Laser League: Council Report, Loop 1b</h1><div class="sub">4 models, 2 rounds, cross-judged, checked against code + measured. Light/dark.</div></div>
-<div class="chips"><a class="btn pri" href="venues.html">Open live venue test</a><button class="th" id="th">Light / Dark</button></div>
+<div class="chips"><button class="th" id="th">Light / Dark</button></div>
 </header>
 
 <h2>Locked from your answers</h2>
 <div class="g" style="--m:200px">
-<div class="card"><b>Every map = its own world</b><div class="cap">shape, floor material, palette, lights, props. Not just colour.</div></div>
+<div class="card"><b>Keep the existing venues</b><div class="cap">they are fine. Variety = new layouts and effects.</div></div>
 <div class="card"><b>Fun beats everything</b><div class="cap">radical changes are on the table.</div></div>
 <div class="card"><b>Disc Arena = flagship</b><div class="cap">plus many more modes over a few days.</div></div>
 <div class="card"><b>Visuals first, words last</b><div class="cap">this page is the new format.</div></div>
@@ -89,16 +89,15 @@ details ul{margin:4px 0 0;padding-left:16px}
 <h2>Mode lab: four models, judged (build order)</h2>
 <div class="g" id="modes" style="--m:200px"></div>
 
-<h2>Venue art: real PBR textures vs procedural (same scene, same lights logic)</h2>
-<div class="card"><img src="img/pbr_compare.png" alt="" style="width:100%;height:auto;display:block;border-radius:8px">
-<div class="cap" style="margin-top:6px">Top row: procedural (rejected). Bottom row: real CC0 scanned PBR sets (ambientCG) with environment lighting. <b>Hardwood</b> is a real step up. <b>Turf</b> is much better, with mowing stripes added. <b>Ice</b> is the wrong asset (it reads as a frozen pond), which is exactly why asset choice is a sourcing task, not a settings tweak.</div></div>
-<div class="g" style="--m:200px;margin-top:10px" id="artplan"></div>
-<div class="cap" style="margin-top:6px">Sources checked by the research agent: Poly Haven, ambientCG, Kenney, Quaternius (CC0); Synty (paid, web use allowed by its licence); Fab/Megascans and the Unity store are risky for browser delivery. AI tools (Meshy, Tripo) need a paid plan for commercial rights. Not legal advice.</div>
-
-<h2>Venues: 8 playable worlds (live 3D, same gameplay layout)</h2>
-<div class="v8" id="venues"></div>
-<div class="cap" style="margin-top:6px">Each changes pitch outline (rect, stadium, hex, octagon), team palette, light mood and props. These use procedural floors, which are rejected as final art: the next section shows the real-texture upgrade for three of them.</div>
-
+<h2>New layouts in the real game (existing look, new floor plans)</h2>
+<div class="card"><img src="img/maps_new.png" alt="" style="width:100%;height:auto;display:block;border-radius:8px">
+<div class="chips" style="margin-top:8px"><span class="chip"><b>Ice Rink</b>: everything slides</span><span class="chip"><b>Bunker</b>: walled lanes + turrets</span><span class="chip"><b>Lattice</b>: pillars + figure-eight beams</span></div>
+<div class="cap" style="margin-top:6px">Captured from the live game through the real menu, with the current venue (stands, crowd, scoreboard banner now says ICE TIME / HOLD THE LANE / FIND COVER). Bots played 6+ full matches on each: all finish, rounds last 48 to 60 s, about 13 deaths per round, team results within noise.</div></div>
+<div class="g" style="--m:260px;margin-top:10px">
+<div class="card"><b>Ice effect: measured slide</b><svg id="icesvg" viewBox="0 0 320 120" style="width:100%;height:auto;display:block;margin-top:6px"></svg><div class="cap">Release the key at full speed: normal floor stops you in 0.08 s, ice keeps you gliding about 0.6 s. Frost sprays behind fast skaters, skate scratches are painted on the floor, and the setup screen shows an Ice floor fact.</div></div>
+<div class="card"><b>Ice Rink in play</b><img src="img/rink_spray.png" alt="" style="width:100%;height:auto;display:block;margin-top:6px;border-radius:8px"><div class="cap">Skate scratches on the floor, frost trail behind the magenta skater at right.</div></div>
+</div>
+<div class="cap" style="margin-top:6px">Rejected and removed: the 8 stand-in "venue worlds" and the PBR texture test. The existing look stays. Adding more layouts is now cheap: a layout is a short data block plus an optional effect (like ice).</div>
 <h2>Seen in the live game (real captures)</h2>
 <div class="g" style="--m:150px">
 <div><div class="shot"><img src="img/laser.png" alt=""><span class="pin" style="left:50%;top:80%">1</span><span class="pin" style="left:44%;top:43%">2</span><span class="pin" style="left:90%;top:20%">3</span></div><div class="cap"><b>Laser:</b> 1 void + crowd = over half the screen. 2 tiny players, labels collide. 3 text feed over action.</div></div>
@@ -137,17 +136,15 @@ details ul{margin:4px 0 0;padding-left:16px}
 <div class="card"><b>Corrections I made</b><ul style="margin:6px 0 0;padding-left:16px"><li>Camera shake is not doubled (separate modes)</li><li>Snapshots are 60/s, not 30</li><li>Keep the 1.2x saturation (offsets tone-map)</li><li>Limiter already exists</li><li>Sleep+spin fails on Windows</li><li>Art test lighting made fair</li><li>Lethal beams were already thicker and hotter (I added the pattern cue)</li><li>Laser bots already had reaction gaps, lapses and noise</li><li>The "pink wedge" in Disc is the stun telegraph, not a bug</li><li>The 3-point line and a clear disc already exist</li></ul></div>
 <div class="card"><b>Cut or later</b><ul style="margin:6px 0 0;padding-left:16px"><li>WebGPU, rollback, delta snapshots</li><li>HRTF audio, SSR, TAA</li><li>Ranked ladder, killcam</li><li>Public-internet security (needed before any public link)</li></ul></div>
 </div>
-<div class="cap" style="margin-top:14px">Files: report.html, venues.html (live), img/. Next up for your go: build the Day 1 lane in the game, behind switches, with before/after captures.</div>
+<div class="cap" style="margin-top:14px">Files: report.html, venues.html (live), img/. Next: more layouts with effects, then the Disc spin-offs.</div>
 </main>
 <script>
 const $=s=>document.querySelector(s),h=(t,a,c)=>{const e=document.createElement(t);Object.assign(e,a||{});(c||[]).forEach(x=>e.append(x));return e};
-const VEN=[['neon','Neon Core','rect / tech panels'],['velo','Velodrome','stadium / concrete'],['day','Daylight Studio','rect / light panels'],['wood','Hardwood Court','rect / planks'],['ice','Frozen Rink','stadium / ice'],['turf','Turf Pitch','rect / mown grass'],['hex','Hex Foundry','hexagon / hex tiles'],['ruins','Desert Ruins','octagon / sandstone']];
-VEN.forEach(([k,n,s])=>$('#venues').append(h('a',{className:'vn',href:'venues.html?v='+k,innerHTML:`<img src="img/v_${k}.png" alt=""><span><b>${n}</b><i>${s}</i></span>`})));
 const bar=(id,rows,max,mark)=>rows.forEach(([n,v,c,t])=>$(id).append(h('div',{className:'br',innerHTML:`<span>${n}</span><div class="t"><i style="width:${Math.min(100,v/max*100)}%;background:${c}"></i>${mark?`<u class="mark" style="left:${mark/max*100}%"></u>`:''}</div><b>${t||v}</b>`})));
 bar('#b-frame',[['median',14.8,'var(--good)'],['p95',31.7,'var(--warn)'],['worst',68.4,'var(--bad)']],70,16.7);
 bar('#b-loop',[['spin',0.08,'var(--good)','0.08 (100% CPU)'],['hybrid',12.75,'var(--bad)','12.8 (3% CPU)'],['atomics',14.16,'var(--bad)','14.2 (1% CPU)'],['timer',15.49,'var(--bad)','15.5 (1% CPU)']],16);
-const LANES=[['Done (committed)',['Spring camera, rumble, F3 readout, time-based smoothing, dash buffer','Beam chevrons, name-tag de-collision, text from sim numbers','Bots: human decision timing','Disc League: 6:00 + 16 s possession clock + golden goal']],
-['Next (needs your go)',['Bots: delayed perception of opponents + 5 tiers','Disc spin-offs: Moving Crown, Keeper Duel, Bank Shot','King\'s Pad (laser objective, S) and Icebreaker ice mutator (S)','First venue at real art quality (hardwood), then ice/turf with better assets']],
+const LANES=[['Done (committed)',['Spring camera, rumble, F3 readout, time-based smoothing, dash buffer','Beam chevrons, name-tag de-collision, text from sim numbers','Bots: human decision timing','Disc League: 6:00 + 16 s possession clock + golden goal','3 new layouts + ice floor effect']],
+['Next (needs your go)',['Bots: delayed perception of opponents + 5 tiers','Disc spin-offs: Moving Crown, Keeper Duel, Bank Shot','King\'s Pad (laser objective, S) and Icebreaker ice mutator (S)','More layouts with effects: collapsing floor tiles, beat-synced surges, dust-storm blackouts']],
 ['Later',['Bench relay, party playlist, auto-balance, TV director cam, QR join','Foundry Collapse, Beatdrop Blitz, Sandstorm Blackout (M)','Asset compression (Opus, brotli, KTX2) and 10-player soak on your laptops','Bracket night (cut first)']]];
 LANES.forEach(([t,items])=>$('#lanes').append(h('div',{className:'card lane',innerHTML:`<h3>${t}</h3>`+items.map(i=>`<div class="tile">${i}</div>`).join('')})));
 const SP=[
@@ -155,7 +152,7 @@ const SP=[
 ['Performance gate','Budget readout, auto-calibrate, no MSAA with post, drop backdrop blur','S-M','kmkm',['Keep mid-match fallback','Gate on event spikes, not average fps']],
 ['Threat readability','Lethal beams by pattern; ground-arc tags; shapes for colour-blind','M','kkkk',['Greyscale test: lethal vs safe','Test at TV distance']],
 ['Game feel','Spring camera, render-only hit-stop (max 45 ms), rumble, dash buffer','M','kmkk',['Hit-stop never in the sim','One event table: sound + rumble + visual']],
-['Venue system','Per-map shape, floor material, palette, lights, props (8 shown)','M-L','mmkc',['Theme = data, so more maps are cheap','Day theme needs a dark-core beam shader']],
+['New layouts + effects','Ice Rink, Bunker, Lattice built; layout = data block + optional effect','S each','kkkk',['Bot harness: all maps finish, balance within noise','Ice slide measured']],
 ['Host + load diet','Opus audio, brotli, hashed cache; host loop tests','S-M','mmkk',['41.7 MB to far less','Soak test: host AND remote smooth']],
 ['Bots v1','Delayed perception, 3 tiers, seeded randomness','M','kkmm',['Laser bots roll beams exactly (bots.js:4)','Disc bots have no reaction delay']],
 ['Disc flagship','Clear disc, rule trial, 3-pt line, goal receipt, curve throw','M','kkkm',['Harness: no-shot possessions, comeback rate','8/10 viewers explain a 3-pointer']],
@@ -170,6 +167,8 @@ const camChart=()=>{ const svg=$('#camsvg'); if(!svg) return; const W=320,H=120,
  const X=i=>(i/(N-1))*W, Y=y=>cy-y*sc;
  const path=(a)=>a.map((y,i)=>(i?'L':'M')+X(i).toFixed(1)+' '+Y(y).toFixed(1)).join(' ');
  svg.innerHTML=`<line x1="0" x2="${W}" y1="${cy}" y2="${cy}" stroke="var(--line)"/><path d="${path(old)}" fill="none" stroke="var(--mut)" stroke-width="1" opacity=".6"/><path d="${path(sp)}" fill="none" stroke="${col}" stroke-width="2.2"/><text x="4" y="12" fill="var(--mut)" font-size="9">camera offset (units) over 1.5 s</text><text x="${W-4}" y="${H-4}" fill="var(--mut)" font-size="9" text-anchor="end">hit</text>`; };
+const iceChart=()=>{ const svg=$('#icesvg'); if(!svg) return; const W=320,H=120,base=104,top=14,X=t=>t/0.8*W,Y=v=>base-v/340*(base-top); const f=(dec)=>{ const a=[]; let v=340; for(let i=0;i<=80;i++){ a.push(v); v=Math.max(0,v-dec/60*1000/10*0+dec/100); } return a; }; const ice=[],norm=[]; let vi=340,vn=340; for(let i=0;i<=80;i++){ ice.push(vi); norm.push(vn); vi=Math.max(0,vi-4200*0.14/100); vn=Math.max(0,vn-4200/100); } const path=a=>a.map((v,i)=>(i?'L':'M')+X(i*0.01).toFixed(1)+' '+Y(v).toFixed(1)).join(' '); svg.innerHTML=`<line x1='0' x2='${W}' y1='${base}' y2='${base}' stroke='var(--line)'/><path d='${path(norm)}' fill='none' stroke='var(--mut)' stroke-width='2'/><path d='${path(ice)}' fill='none' stroke='var(--acc)' stroke-width='2.4'/><text x='4' y='11' fill='var(--mut)' font-size='9'>speed after releasing the key (0.8 s): grey normal, blue ice</text>`; };
+iceChart();
 camChart();
 const botChart=()=>{ const svg=$('#botsvg'); if(!svg) return; const W=320,H=120,base=104,top=14;
  const T=[['Rookie',367,[0,0,0,181,409,656,671,623,455,351,232,161,106,43,36,30,17,13,8,8,0,0,0,0],'#ff9a3d'],['Regular',217,[0,10,395,1118,1164,722,351,141,63,21,11,4,0,0,0,0,0,0,0,0,0,0,0,0],'#c35cff'],['Pro',183,[0,15,667,1656,1137,412,91,18,3,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0],'var(--acc)'],['Legend',83,[2,2731,1246,21,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],'var(--good)']];
@@ -178,11 +177,9 @@ const botChart=()=>{ const svg=$('#botsvg'); if(!svg) return; const W=320,H=120,
  s+=`<text x="4" y="10" fill="var(--mut)" font-size="9">time between decisions (ms): curve = new, tick = old fixed beat</text>`+[0,300,600,900,1200].map(m=>`<text x="${X(m)}" y="${H-2}" fill="var(--mut)" font-size="8" text-anchor="${m?'middle':'start'}">${m}</text>`).join('');
  svg.innerHTML=s; $('#botcap').textContent='Same mean as before (Rookie 370 ms, Pro 187, Legend 84), now with human-like spread and a personal tempo per bot. Tiers still rank in order: Regular beats Rookie 107-1, Pro beats Regular 93-14, Legend beats Pro 62-43.'; };
 botChart();
-const MODES=[['Disc League','Astra','M','built','Timed 6:00, 16 s team clock, golden goal'],['Moving Crown','Astra','M','next','Possession hill rotates between 3 sites; 1 pt per second held'],['King\'s Pad','Opus','S','next','Laser objective: hold the centre pad while lasers fight you'],['Icebreaker','Neon','S','next','Low-friction skating; pairs with the Frozen Rink venue'],['Keeper Duel','Astra','S','next','Shootout of 5 attempts each, for rotating-off players'],['Bank Shot','Astra','M','later','Goals count only after a wall rebound'],['Party Playlist','Sonnet','S-M','later','Hands-free rotation of 60-90 s rounds'],['Bench Relay','Sonnet','M','later','10 friends, 8 play, winners stay (cap 2 wins)'],['Foundry Collapse','Neon','M','later','Hex tiles telegraph, crack and drop into lava'],['Beatdrop Blitz','Neon','M','later','Surges and reversals locked to the music beat'],['Juggernaut','Opus','M','cut','1 boosted player vs all: needs scaling by player count'],['Bracket Night','Sonnet','M-L','cut','Biggest build, first to cut']];
+const MODES=[['Disc League','Astra','M','built','Timed 6:00, 16 s team clock, golden goal'],['Moving Crown','Astra','M','next','Possession hill rotates between 3 sites; 1 pt per second held'],['King\'s Pad','Opus','S','next','Laser objective: hold the centre pad while lasers fight you'],['Icebreaker (Ice Rink)','Neon','S','built','Low-friction skating on a new rink layout'],['Keeper Duel','Astra','S','next','Shootout of 5 attempts each, for rotating-off players'],['Bank Shot','Astra','M','later','Goals count only after a wall rebound'],['Party Playlist','Sonnet','S-M','later','Hands-free rotation of 60-90 s rounds'],['Bench Relay','Sonnet','M','later','10 friends, 8 play, winners stay (cap 2 wins)'],['Foundry Collapse','Neon','M','later','Hex tiles telegraph, crack and drop into lava'],['Beatdrop Blitz','Neon','M','later','Surges and reversals locked to the music beat'],['Juggernaut','Opus','M','cut','1 boosted player vs all: needs scaling by player count'],['Bracket Night','Sonnet','M-L','cut','Biggest build, first to cut']];
 const ST={built:'var(--good)',next:'var(--acc)',later:'var(--warn)',cut:'var(--bad)'};
 MODES.forEach(([n,by,e,st,d])=>$('#modes').append(h('div',{className:'card tile',innerHTML:`<div class="top"><h3>${n}</h3></div><p>${d}</p><div class="chips"><span class="chip" style="border-color:${ST[st]};color:${ST[st]}">${st}</span><span class="chip">${e}</span><span class="chip">${by}</span></div>`})));
-const ART=[['Hardwood Court','ambientCG WoodFloor051 (CC0)','strong: ship-ready texture, needs real rails + lines'],['Turf Pitch','ambientCG Grass004 (CC0) + stripes','good, needs a neater lawn set'],['Frozen Rink','Ice003 rejected','pick Ice001/002/004 or author scratches'],['Hex Foundry','Poly Haven hex paving, ambientCG Tiles071','not yet tested'],['Desert Ruins','Poly Haven red_sandstone_pavement','not yet tested'],['Pipeline','gltf-transform + KTX2','budget: 15-25 MB, under 150 draws per venue']];
-ART.forEach(([n,s,v])=>$('#artplan').append(h('div',{className:'card tile',innerHTML:`<div class="top"><h3>${n}</h3></div><p>${s}</p><div class="chips"><span class="chip">${v}</span></div>`})));
 const lg=[['no clock',638.8,'var(--bad)','638 s possession'],['8 s clock',8,'var(--good)','8 s'],['12 s clock',12,'var(--good)','12 s'],['16 s clock (chosen)',16,'var(--good)','16 s']]; lg.forEach(([n,v,c,t])=>$('#b-league').append(h('div',{className:'br',innerHTML:`<span>${n}</span><div class="t"><i style="width:${Math.max(2,Math.min(100,v/640*100))}%;background:${c}"></i></div><b>${t}</b>`})));
 const r=document.documentElement,k='cr-theme';r.dataset.theme=localStorage.getItem(k)||'light';
 $('#th').onclick=()=>{r.dataset.theme=r.dataset.theme==='light'?'dark':'light';localStorage.setItem(k,r.dataset.theme)};

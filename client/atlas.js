@@ -96,6 +96,14 @@ export function floorMaps(map) {
   };
   for (let x = 0; x <= MW; x += PN) seam(x, 0, x, MH, 2, 0);
   for (let y = 0; y <= MH; y += PN) seam(0, y, MW, y, 0, 2);
+  if (map.slip) { // ice: frosted sheen and long skate scratches over the panels
+    g.fillStyle = radial(g, MW / 2, MH / 2, MH * 0.9, [[0, 'rgba(210,235,255,.22)'], [1, 'rgba(120,170,220,.06)']]); g.fillRect(0, 0, MW, MH);
+    for (let i = 0; i < 160; i++) {
+      const x = r() * MW, y = r() * MH, a = r() * 6.283, L = 90 + r() * 330, bend = (r() - 0.5) * 120;
+      g.strokeStyle = `rgba(225,242,255,${0.05 + r() * 0.16})`; g.lineWidth = 0.8 + r() * 1.6;
+      g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo(x + Math.cos(a) * L / 2 + bend, y + Math.sin(a) * L / 2 + bend, x + Math.cos(a) * L, y + Math.sin(a) * L); g.stroke();
+    }
+  }
   for (let x = 0; x < MW; x += PN) for (let y = 0; y < MH; y += PN) {
     const v = r();
     qg.fillStyle = v < 0.25 ? 'rgba(255,255,255,.18)' : v < 0.5 ? 'rgba(0,0,0,.22)' : 'rgba(0,0,0,0)'; qg.fillRect(x + 3, y + 3, PN - 6, PN - 6);
