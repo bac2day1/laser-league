@@ -2,13 +2,16 @@
 import { stepPlayer, newPlayerState, PHASE, TICK } from '../shared/sim.js';
 import { mapById } from '../shared/maps.js';
 import { discMove, separateFromOthers } from '../shared/disc.js';
+import { JET_CLASS_IDS } from '../shared/classes.js';
 
 const STEP = 1000 / TICK;
+const DASH_BUFFER_MS = 100;
 
 export class Input {
   constructor() {
     this.keys = new Set();
     this.disc = false; this.me = null; this.screenToField = null; this.lastAim = 0; this.mouse = { x: 0, y: 0, down: false, right: false, t: -1e9 };
+    this.dashHeld = false; this.dashBufUntil = 0;
     addEventListener('keydown', (e) => { if (e.target.tagName === 'INPUT') return; this.keys.add(e.code); if (e.code === 'Space' || e.code.startsWith('Arrow')) e.preventDefault(); });
     addEventListener('keyup', (e) => this.keys.delete(e.code));
     addEventListener('blur', () => { this.keys.clear(); this.mouse.down = false; this.mouse.right = false; });
@@ -53,6 +56,11 @@ export class Input {
     }
     const m = Math.hypot(x, y);
     if (m > 1) { x /= m; y /= m; }
+    // Dash buffer: a press that lands just before the cooldown ends still fires (the sim triggers on the held bit).
+    // Not for jetpack classes in Disc Arena, where the same button is a hold-to-hover control.
+    const nowT = performance.now(), jet = this.disc && JET_CLASS_IDS.has(this.me?.cls);
+    if (btn & 1) { if (!this.dashHeld) this.dashBufUntil = nowT + DASH_BUFFER_MS; this.dashHeld = true; } else this.dashHeld = false;
+    if (!jet && !(btn & 1) && nowT < this.dashBufUntil) btn |= 1;
     const aim = this.aimAngle(pad, x, y);
     return { ax: Math.round(x * 127), ay: Math.round(y * 127), btn, aim: Math.round((((aim % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2)) / (Math.PI * 2) * 256) & 255 };
   }
@@ -104,9 +112,11 @@ export class GameClient {
 
   update(now) {
     this.t.pump(now);
-    this.acc += Math.min(now - this.last, 100); this.last = now;
+    const dt = Math.min(now - this.last, 100); this.last = now;
+    this.acc += dt;
     while (this.acc >= STEP) { this.acc -= STEP; this.inputStep(); }
-    const d = Math.pow(0.82, 1);
+    // Prediction error fades by elapsed time, so 30, 60 and 144 fps screens correct at the same speed.
+    const d = Math.pow(0.82, dt / STEP);
     this.err.x *= d; this.err.y *= d;
   }
 

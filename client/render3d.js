@@ -32,7 +32,7 @@ import { classById } from '../shared/classes.js';
 const ease = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
 const lerpAngle = (a, b, f) => { const d = ((b - a + Math.PI * 3) % TAU) - Math.PI; return a + d * f; };
 const tex = (c, srgb = false) => { const t = new THREE.CanvasTexture(c); if (srgb) t.colorSpace = THREE.SRGBColorSpace; return t; };
-const _v2d = new THREE.Vector2(), _v = new THREE.Vector3(), _v2 = new THREE.Vector3(), _v3 = new THREE.Vector3(), _v1 = new THREE.Vector3(), _v4 = new THREE.Vector3();
+const _v2d = new THREE.Vector2(), _v = new THREE.Vector3(), _v2 = new THREE.Vector3(), _v3 = new THREE.Vector3(), _v1 = new THREE.Vector3(), _v4 = new THREE.Vector3(), _dir = new THREE.Vector3();
 const pickOf = (a) => a[(Math.random() * a.length) | 0];
 const smooth01 = (x) => { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x); };
 const POWER_COL = { 8: 0x7fd8ff, 9: 0xbfe8ff, 10: 0x66ff99, 11: 0xffe14a, 12: 0xff5a4a, 13: 0xd0b0ff, 14: 0x66ffe0 };
@@ -46,6 +46,8 @@ export class Renderer3D {
 
   async init(host) {
     this.host = host; this.t = 0; this.frameAvg = 16; this.slow = 0; this.frameNo = 0;
+    this.ft = new Float32Array(240); this.ftN = 0; // recent frame times (ms) for the p50/p95/worst readout
+    this.camSpring = { p: new THREE.Vector3(), v: new THREE.Vector3(), r: 0, vr: 0 }; this._shkSeen = 0; this._kick = null;
     this.pinned = false;
     this.ex = [0.3, 0.3, 0.3]; this.exBoost = 0; this.shake = 0; this.punch = 0; this.slowT = 0; this.intro = 1; this.closest = 999;
     this.onSfx = null; this.celebrate = -1; this.waveT = 0; this.blackout = 0; this.surgeWarn = 0; this.surgeFlash = 0; this.revAngle = 0; this.revFlip = 0; this.hackFlash = {};
@@ -53,6 +55,7 @@ export class Renderer3D {
     const gl = this.gl = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' }); // native MSAA covers the direct (q0) path; the composer targets are multisampled below
     gl.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
     gl.shadowMap.enabled = true; gl.shadowMap.type = THREE.PCFShadowMap;
+    gl.info.autoReset = false; // reset once per frame (see frame()), so draw-call and triangle counts cover every pass
     gl.toneMapping = THREE.ACESFilmicToneMapping; gl.toneMappingExposure = 1.1;
     host.appendChild(gl.domElement);
     gl.domElement.addEventListener('webglcontextlost', () => this.dbgNote('CONTEXT LOST'));
@@ -750,6 +753,7 @@ export class Renderer3D {
   }
 
   handle(e, cl) {
+    this._kick = { x: wx(e.x), z: wz(e.y), t: performance.now() }; // where the next camera kick comes from
     try { this.discView?.handle?.(e, cl); } catch (err) { if (!this._dvErr2) { this._dvErr2 = 1; console.warn('DiscView.handle failed', err); } }
     const meta = this.meta?.[e.a], x = wx(e.x), z = wz(e.y), v = this.pv?.[e.a];
     if (this.tripo) this.robotEvent(e, v);
@@ -854,10 +858,45 @@ export class Renderer3D {
 
   resetCrowdMood() { this.ex = [0.3, 0.3, 0.3]; this.celebrate = -1; this.waveT = 0; }
 
+  // Camera impact spring. Events still raise `this.shake` (many call sites); a rise is turned into a directional kick away from the event,
+  // so hits shove the view with mass and settle with one soft overshoot instead of random per-frame jitter.
+  shakeScale() { const s = this.settings; return s && s.shake === false ? 0 : s && s.reduced ? 0.35 : 1; }
+
+  camSpringStep(dt, scale) {
+    const cs = this.camSpring, cam = this.camera;
+    const rise = this.shake - this._shkSeen;
+    if (rise > 0.02 && scale > 0) {
+      const m = rise * scale, k = this._kick;
+      if (k && Number.isFinite(k.x + k.z) && performance.now() - k.t < 120) {
+        cam.getWorldDirection(_dir);
+        const tg = _dir.y < -0.01 ? -cam.position.y / _dir.y : 0;
+        let dx = cam.position.x + _dir.x * tg - k.x, dz = cam.position.z + _dir.z * tg - k.z; const L = Math.hypot(dx, dz) || 1; dx /= L; dz /= L;
+        cs.v.x += dx * m * 26; cs.v.z += dz * m * 26; cs.v.y -= m * 9; cs.vr += (dx >= 0 ? 1 : -1) * m * 0.12;
+      } else { cs.v.y -= m * 26; cs.vr += m * 0.05; } // global events (round start, surge): the whole view dips
+    }
+    this._kick = null;
+    // semi-implicit integration in two substeps; zeta ~0.5 (position) and ~0.45 (roll)
+    const h = Math.min(dt, 1 / 30) / 2;
+    for (let i = 0; i < 2; i++) {
+      cs.v.addScaledVector(cs.p, -170 * h).multiplyScalar(1 - 13 * h); cs.p.addScaledVector(cs.v, h);
+      cs.vr += -220 * cs.r * h; cs.vr *= 1 - 13.4 * h; cs.r += cs.vr * h;
+    }
+    if (!Number.isFinite(cs.p.x + cs.p.y + cs.p.z + cs.r)) { cs.p.set(0, 0, 0); cs.v.set(0, 0, 0); cs.r = cs.vr = 0; } // never let a bad event poison the camera
+    if (this.camTrace) this.camTrace.push([this.t, cs.p.x, cs.p.y, cs.p.z, cs.r]);
+  }
+
   // ---- per frame ----
+  // Frame-time percentiles over the last ~4 s plus last-frame draw cost. Averages hide the spikes players feel, so this reports the tail.
+  perf() {
+    const n = Math.min(this.ftN, 240); if (n < 10) return null;
+    const a = Array.from(this.ft.subarray(0, n)).sort((x, y) => x - y), r = this.gl.info.render;
+    return { p50: a[n >> 1], p95: a[Math.floor(n * 0.95)], worst: a[n - 1], hitches: a.filter((v) => v > 33.4).length, calls: r.calls, tris: r.triangles, rs: this.rs, q: this.quality };
+  }
+
   frame(cl, now, dt) {
     this.rawDt = dt; dt = Math.min(dt, 0.05);
     this.frameAvg = this.frameAvg * 0.95 + dt * 1000 * 0.05; this.frameNo++;
+    this.ft[this.ftN++ % 240] = this.rawDt * 1000; this.gl.info.reset();
     if (this._rs) this._doResize();
     // Auto: dynamic resolution first (render scale 0.5-1.0 in 0.1 steps, evaluated every 2 s with hysteresis), the quality tier only when the scale
     // is already at its floor (at most one tier change per 10-20 s; mid-round only when clearly below 50 fps). Every change happens inside the frame, so it can never flash.
@@ -1065,7 +1104,10 @@ export class Renderer3D {
     if (this.frameNo % 30 === 0) { this.venue.board.wrap = !!(fxb & (FX.WRAP ?? 8)); this.venue.board.lock = !!(fxb & (FX.LOCKDOWN ?? 16)); this.venue.setScore(sc, cl.round || snap?.round || 1, phase === PHASE.MATCH_END ? 'MATCH OVER' : mut ? mutatorById(mut).name.toUpperCase() : ''); }
 
     // camera: cinematic intro swoop, subtle follow, punch + shake
-    this.punch *= Math.pow(0.02, dt); this.shake *= Math.pow(0.004, dt);
+    const ssc = this.shakeScale(); // honours the Camera shake / Reduced effects settings
+    this.punch *= Math.pow(0.02, dt);
+    this.camSpringStep(dt, ssc);
+    this.shake *= Math.pow(0.004, dt); this._shkSeen = this.shake;
     const cam = this.camera, d = this.dist, tilt = this.tilt;
     if (this.isDisc && cl.latest) this.discCamera(cl, snap, dt);
     else {
@@ -1079,8 +1121,10 @@ export class Renderer3D {
       this.intro = Math.min(1, this.intro + dt / 2.8); const e = ease(this.intro);
       px += (-d * 0.5 - px) * (1 - e); py += (18 - py) * (1 - e); pz += (d * 0.42 - pz) * (1 - e);
     }
-    cam.position.set(px + rnd(-1, 1) * this.shake, py + rnd(-1, 1) * this.shake, pz + rnd(-1, 1) * this.shake);
+    const so = this.camSpring.p;
+    cam.position.set(px + so.x, py + so.y, pz + so.z);
     cam.lookAt(this.camTarget.x * 0.6, 0, this.camTarget.z * 0.6 + this.fz);
+    cam.rotateZ(this.camSpring.r);
     }
     cam.fov = 38 - this.punch * 3.5 + (mut === 3 ? 2 : 0); cam.updateProjectionMatrix();
 
@@ -1144,7 +1188,9 @@ export class Renderer3D {
         if (!moved) break;
       }
     }
-    cam.position.x += rnd(-1, 1) * this.shake; cam.position.y += rnd(-1, 1) * this.shake; cam.position.z += rnd(-1, 1) * this.shake;
+    const so = this.camSpring.p;
+    cam.position.x += so.x; cam.position.y += so.y; cam.position.z += so.z;
+    cam.rotateZ(this.camSpring.r);
   }
 
   // Floor-plane point under a normalized-device screen position (through the real camera); null if the ray misses the floor.

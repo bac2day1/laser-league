@@ -2,7 +2,7 @@
 import { W, H, HUB_R, TAU, mapById } from './maps.js';
 import { CLASSES, ABILITY } from './classes.js';
 import { modeByKey } from './modes.js';
-import { FX } from './mutators.js';
+import { FX, MUT } from './mutators.js';
 import { stepDisc, resetDiscRound, initDisc, DISC } from './disc.js';
 
 export const TICK = 60;
@@ -26,9 +26,9 @@ export const COUNT_TICKS = 3 * TICK;
 export const ROUND_END_TICKS = 3.5 * TICK;
 export const MATCH_END_TICKS = 10 * TICK;
 export const SHIELD_GRACE = 0.8;
-export const SURGE_PERIOD = 12; // seconds: 8 normal, 2 warning, 2 active
-export const REVERSE_EVERY = 8;
-export const RUSH = 1.25;
+export const SURGE_PERIOD = MUT.SURGE_PERIOD; // seconds: warning, then flare, then the cycle repeats
+export const REVERSE_EVERY = MUT.REVERSE_EVERY;
+export const RUSH = MUT.RUSH;
 
 export const PHASE = { LOBBY: 0, COUNT: 1, ROUND: 2, ROUND_END: 3, MATCH_END: 4 };
 export const EV = {
@@ -42,7 +42,7 @@ export const PICKUP = { SHIELD: 0, HASTE: 1, PRISM: 2, REVIVE_A: 3, REVIVE_B: 4,
   SLOW: 8, FREEZE: 9, DIVIDE: 10, STUN: 11, LOCK: 12, RESET: 13, GRACE: 14 };
 // Power-ups (collectable effects): shield, haste, prism(switch) and the kinds from 8 up. 3-7 are markers/beacons/strikes.
 export const isPower = (k) => k.kind < 3 || k.kind >= 8;
-export const SLOW_TICKS = 6 * TICK, FREEZE_TICKS = 4 * TICK, DIVIDE_TICKS = 9 * TICK, LOCK_TICKS = 9 * TICK, FUSE_TICKS = 10 * TICK;
+export const SLOW_TICKS = 6 * TICK, FREEZE_TICKS = 4 * TICK, DIVIDE_TICKS = 9 * TICK, LOCK_TICKS = 9 * TICK, FUSE_TICKS = MUT.FUSE_S * TICK;
 export const POWER_NAMES = { 0: 'Shield', 1: 'Haste', 2: 'Switch', 8: 'Slowdown', 9: 'Pause', 10: 'Divide', 11: 'Stun', 12: 'Lockdown', 13: 'Reset', 14: 'Grace' };
 export const STRIKE_R = 85, STRIKE_DELAY = 78; // Meteor Shower: a warning marker (pickup kind 7) detonates after STRIKE_DELAY ticks
 const isRevive = (k) => k.kind === 3 || k.kind === 4;
@@ -388,7 +388,7 @@ export class Game {
   updateMutator() {
     const m = this.mutator, rt = this.roundTicks, sec = rt / TICK;
     if (m === 1) {
-      const ph = sec % SURGE_PERIOD, warn = ph >= 8 && ph < 10, on = ph >= 10;
+      const ph = sec % SURGE_PERIOD, warn = ph >= MUT.SURGE_WARN_AT && ph < MUT.SURGE_ON_AT, on = ph >= MUT.SURGE_ON_AT;
       const pw = !!(this.mfx & FX.SURGE_WARN), po = !!(this.mfx & FX.SURGE_ON);
       this.mfx = (warn ? FX.SURGE_WARN : 0) | (on ? FX.SURGE_ON : 0);
       if (warn && !pw) this.emit(EV.SURGE, 1);
@@ -398,7 +398,7 @@ export class Game {
       this.mfx = Math.floor(sec / REVERSE_EVERY) % 2 === 1 ? FX.REVERSED : 0;
     } else if (m === 9 && rt % 6 === 0) {
       for (let i = 0; i < this.emColor.length; i++) if (this.emColor[i] < 2 && this.emTime[i] > 0 && rt - this.emTime[i] >= FUSE_TICKS) this.emColor[i] = 3;
-    } else if (m === 5 && rt === 20 * TICK) {
+    } else if (m === 5 && rt === MUT.SWAP_AT_S * TICK) {
       for (let e = 0; e < this.emColor.length; e++) if (this.emColor[e] < 2) this.emColor[e] ^= 1;
       this.emit(EV.PRISM, 255, 0, W / 2, H / 2);
     } else if (m === 7 && rt % 96 === 0 && this.pickups.filter((k) => k.kind === PICKUP.STRIKE).length < 3) {

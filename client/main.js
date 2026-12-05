@@ -13,6 +13,7 @@ import { MODES, modeByKey } from '../shared/modes.js';
 import { DISC } from '../shared/disc.js';
 import * as P3 from './preview3d.js';
 import { MatchStats, buildResults, buildRoundCard } from './results.js';
+import { Haptics } from './haptics.js';
 
 const CSS = { a: '#39e6ff', b: '#ff3df0', n: '#ffe14a' };
 const isDisc = (k) => !!modeByKey(k).disc;
@@ -56,11 +57,12 @@ const S = {
   sfx: num(saved.sfx, 0.8), music: num(saved.music, 0.5),
   quality: ['auto', 'high', 'medium', 'low'].includes(saved.quality) ? saved.quality : 'auto',
   stats: saved.stats !== false,
-  shake: saved.shake !== false, reduced: saved.reduced === true, muted: saved.muted === true,
+  shake: saved.shake !== false, reduced: saved.reduced === true, muted: saved.muted === true, rumble: saved.rumble !== false,
   crowd: num(saved.crowd, 0.7),
 };
 const minimapOn = () => { try { const v = localStorage.getItem('ll_minimap'); return v === null || (v !== '0' && v !== 'false'); } catch { return true; } };
 const persist = () => { try { localStorage.setItem('ll-settings', JSON.stringify(S)); } catch { /* storage unavailable */ } };
+const haptics = new Haptics(); haptics.enabled = S.rumble; haptics.scale = S.reduced ? 0.6 : 1;
 const fixMap = (cfg) => { const list = mapsFor(cfg.mode); if (!list.some((m) => m.id === cfg.mapId)) cfg.mapId = list[0].id; };
 fixMap(S.cfg); if (!isDisc(S.cfg.mode)) lastLaser = S.cfg.mode;
 const applyTheme = () => { document.body.classList.remove('dark', 'light'); document.body.classList.add(S.theme); };
@@ -1066,7 +1068,7 @@ function showSettings(from) {
     toggle('Show ping and FPS in match', S.stats, (v) => { S.stats = v; persist(); applyStats(); }, 'stats'));
 
   const row = (label, keys) => { const r = el('div', 'krow'); r.append(tx('span', '', label)); const k = el('span', 'keys'); k.innerHTML = keys.map((x) => `<kbd>${x}</kbd>`).join(''); r.append(k); return r; };
-  const controls = card('Controls', row('Move', ['W A S D', 'Arrows', 'Left stick']), row('Aim (disc)', ['Mouse', 'Right stick']), row('Throw (disc)', ['Left Mouse', 'K', 'RT']), row('Stun (disc)', ['Right Mouse', 'L', 'LT']), row('Dash / Jet', ['Space', 'Gamepad A']), row('Special', ['E', 'Shift', 'Gamepad X']), row('Menu', ['Esc']));
+  const controls = card('Controls', row('Move', ['W A S D', 'Arrows', 'Left stick']), row('Aim (disc)', ['Mouse', 'Right stick']), row('Throw (disc)', ['Left Mouse', 'K', 'RT']), row('Stun (disc)', ['Right Mouse', 'L', 'LT']), row('Dash / Jet', ['Space', 'Gamepad A']), row('Special', ['E', 'Shift', 'Gamepad X']), row('Menu', ['Esc']), toggle('Controller rumble', S.rumble, (v) => { S.rumble = v; haptics.enabled = v; persist(); if (v) haptics.play('catch'); }, 'rumble'));
   const note2 = tx('p', 'fnote', 'Disc: tap throw for a soft pass, hold for a hard shot. Spread out: long passes give a speed boost, and only one defender per team may stand in the goal crease at full speed. Ghost, Snipe and Thief hold Space to jet.'); controls.appendChild(note2);
     const credits = card('Credits', tx('p', 'muted', 'Crowd recordings: Gregor Quendel (gregorquendel.com), CC BY 4.0. Sound effects: Kenney and OpenGameArt contributors (CC0). Robot model: Quaternius (CC0). Full list in assets/audio/CREDITS.txt.'));
 
@@ -1448,7 +1450,7 @@ function leaveAll() {
 function hud(on) { $('hud').classList.toggle('hidden', !on); if (!on) { $('rcard').className = ''; audio.siren?.(false); audio.setTension?.(0); windWas = []; creaseWas = false; if (screen !== 'pause' && screen !== 'settings') setMusic('menu'); if (jetWas) { jetWas = false; audio.setJet?.(false, 0); } $('stunfx').classList.remove('on'); document.body.classList.remove('disc-play'); $('dischint').classList.remove('show'); } }
 const discNow = () => isDisc(matchMode);
 function applyStats() { $('hud').classList.toggle('nostats', !S.stats); }
-function applyFx() { if (renderer) renderer.settings = { shake: S.shake, reduced: S.reduced }; }
+function applyFx() { if (renderer) renderer.settings = { shake: S.shake, reduced: S.reduced }; haptics.scale = S.reduced ? 0.6 : 1; }
 
 function buildPips() {
   for (const id of ['pipsA', 'pipsB']) { const p = $(id); p.innerHTML = ''; for (let i = 0; i < client.winRounds; i++) p.appendChild(el('span', 'pip')); }
@@ -1555,6 +1557,13 @@ addEventListener('keydown', (e) => {
 addEventListener('keydown', (e) => {
   if (e.code !== 'KeyM' || e.repeat || !inMatch || e.target.tagName === 'INPUT') return;
   setMuted(!S.muted); toast(S.muted ? 'Sound muted. Press M to unmute.' : 'Sound on');
+});
+// F3: frame-budget readout (frame-time tail, hitches, draw calls, triangles). Also on with ?perf=1.
+let perfView = new URLSearchParams(location.search).get('perf') === '1';
+addEventListener('keydown', (e) => {
+  if (e.code !== 'F3' || e.repeat) return;
+  e.preventDefault(); perfView = !perfView; lastStatus = 0; if (!S.stats) { S.stats = true; applyStats(); }
+  toast(perfView ? 'Frame-budget readout on (F3)' : 'Frame-budget readout off');
 });
 document.addEventListener('visibilitychange', () => { if (document.hidden && isOffline()) openPause(); });
 $('menu').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b && !b.disabled) audio.init(); });
@@ -1712,12 +1721,31 @@ function showRoundCard(kind) {
   clearTimeout(rcTimer); rcTimer = setTimeout(() => { box.className = ''; }, 4600);
 }
 
+function rumbleFor(e) {
+  const me = client.you; if (me < 0) return;
+  const mineTeam = client.meta[me]?.team;
+  switch (e.type) {
+    case EV.KILL: if (e.a === me) haptics.play('kill'); break;
+    case EV.DASH: if (e.a === me) haptics.play('dash'); break;
+    case EV.SHIELD: if (e.a === me) haptics.play('shield'); break;
+    case EV.ABILITY: if (e.a === me) haptics.play('ability'); break;
+    case EV.STUN: if (e.a === me) haptics.play(e.b === 9 ? 'whiff' : 'stun'); break;
+    case EV.CATCH: if (e.a === me) haptics.play('catch'); break;
+    case EV.THROW: if (e.a === me) haptics.play('dash', 1.4); break;
+    case EV.STEAL: if (e.a === me) haptics.play('steal'); else if (e.b === me) haptics.play('stolen'); break;
+    case EV.GOAL: haptics.play(e.a === mineTeam ? 'roundWin' : 'goalAgainst'); break;
+    case EV.ROUND_END: if (e.a < 2 && !discNow()) haptics.play(e.a === mineTeam ? 'roundWin' : 'roundLose'); break;
+    default: break;
+  }
+}
+
 function handleEvents(now) {
   const batch = client.drainEvents();
   batchBlind = EV.STUN !== undefined && batch.some((x) => x.type === EV.STUN && x.b === 8);
   stats.onEvents(batch, client.latest);
   for (const e of batch) {
     renderer.handle(e, client);
+    rumbleFor(e);
     switch (e.type) {
       case EV.COUNT:
         banner(discNow() ? 'KICKOFF' : 'ROUND ' + e.a, '#9db0ff'); if (!discNow()) $('round').textContent = 'ROUND ' + e.a; countTick(0); audio.siren?.(false); warpUntil = 0;
@@ -1832,7 +1860,10 @@ function updateHud(now) {
   if (S.stats && now - lastStatus > 500) {
     lastStatus = now;
     const ping = transport instanceof WsTransport ? Math.round(transport.rtt) + ' ms ping' : 'Offline';
-    $('status').textContent = `${ping}   ${Math.round(1000 / Math.max(1, renderer.frameAvg))} fps   ${['Low', 'Medium', 'High'][renderer.quality] || ''}`;
+    const pf = perfView ? renderer.perf() : null;
+    $('status').textContent = pf
+      ? `${ping}   ${pf.p50.toFixed(1)} / ${pf.p95.toFixed(1)} / ${pf.worst.toFixed(0)} ms (p50/p95/worst)   ${pf.hitches} hitches   ${pf.calls} calls   ${(pf.tris / 1000).toFixed(0)}k tris   ${['Low', 'Medium', 'High'][pf.q] || ''} x${pf.rs.toFixed(1)}`
+      : `${ping}   ${Math.round(1000 / Math.max(1, renderer.frameAvg))} fps   ${['Low', 'Medium', 'High'][renderer.quality] || ''}`;
   }
 }
 
