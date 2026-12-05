@@ -79,7 +79,7 @@ export function toyFloorTexture(map, spec) {
 }
 
 // ---------------------------------------------------------------- the world
-export function buildWorld(map, key, props, parent) {
+export function buildWorld(map, key, props, parent, opts = {}) { // opts.laser: a Laser-mode field (rectangle, no goals): only the boundary wall and the setting
   const spec = WORLDS[key], rand = rng(hash(map.id)), cx = map.w / 2, cy = map.h / 2, lx = (x) => (x - cx) * K, lz = (y) => (y - cy) * K;
   const group = new THREE.Group(); group.name = 'world'; parent.add(group);
   const lists = new Map(), geos = [], pillars = []; let mat0 = null;
@@ -93,7 +93,7 @@ export function buildWorld(map, key, props, parent) {
   const fit = (name, dia) => dia / Math.max(P(name).size.x, P(name).size.z);
 
   // --- the solids of the map
-  const list = map.solids || [];
+  const list = opts.laser ? [[0, 0, map.w, 0], [map.w, 0, map.w, map.h], [map.w, map.h, 0, map.h], [0, map.h, 0, 0]].map(([x1, y1, x2, y2]) => ({ x1, y1, x2, y2, r: 14, kind: 'wall' })) : map.solids || [];
   list.forEach((s, i) => {
     const x1 = lx(s.x1), z1 = lz(s.y1), x2 = lx(s.x2), z2 = lz(s.y2), rw = s.r * K, dx = x2 - x1, dz = z2 - z1, L = Math.hypot(dx, dz), a = Math.atan2(dz, dx);
     if (s.kind === 'wall') { // thick blocks laid outside the outline, inner face on the line
@@ -124,7 +124,7 @@ export function buildWorld(map, key, props, parent) {
 
   // --- goals: team arch, padded cage, flags
   const goalLine = map.goalLine || 300, hwk = ((map.goalW || 320) / 2) * K, dk = (map.goalDepth || 130) * K;
-  for (const top of [true, false]) {
+  for (const top of opts.laser ? [] : [true, false]) {
     const t = top ? 1 : 0, zl = lz(top ? goalLine : map.h - goalLine), dz = top ? -1 : 1, zb = zl + dz * dk, back = GOAL.back[t], bs = 2.7, bl = P(back).size.x * bs, bd = P(back).size.z * bs;
     put(GOAL.arch[t], 0, 0, zl, 0, (2 * hwk + 2) / P(GOAL.arch[t]).size.x, 3.1, 2.6);
     const n = Math.ceil((2 * hwk + 2) / bl); for (let k = 0; k < n; k++) put(back, -hwk - 1 + (k + 0.5) * ((2 * hwk + 2) / n), 0, zb + dz * (bd / 2 - 0.2), 0, (2 * hwk + 2) / n / P(back).size.x, bs, bs);

@@ -12,7 +12,7 @@ export const MAPS = [
     id: 'core',
     name: 'Neon Core',
     blurb: 'One big reactor in the middle, two side spinners. Classic.',
-    theme: { floor: '#0b1226', accent: '#5ee7ff', accent2: '#ff4fd8' },
+    theme: { floor: '#0b1226', accent: '#5ee7ff', accent2: '#ff4fd8', world: 'city' },
     walls: [],
     emitters: [
       sp(800, 450, 4, 340, 0.9, 0, 1, 2),
@@ -39,7 +39,7 @@ export const MAPS = [
     id: 'cross',
     name: 'The Cross',
     blurb: 'Four corner spinners that fight over the middle pillars.',
-    theme: { floor: '#140b24', accent: '#b684ff', accent2: '#ffb347' },
+    theme: { floor: '#140b24', accent: '#b684ff', accent2: '#ffb347', world: 'space' },
     walls: [
       { t: 'c', x: 800, y: 450, r: 46 },
       { t: 'r', x: 560, y: 290, w: 40, h: 40 },
@@ -73,7 +73,7 @@ export const MAPS = [
     id: 'twin',
     name: 'Twin Reactors',
     blurb: 'Two slow, huge reactors. Time your runs through the gap.',
-    theme: { floor: '#0a1a18', accent: '#52ffa8', accent2: '#ff6b6b' },
+    theme: { floor: '#0a1a18', accent: '#52ffa8', accent2: '#ff6b6b', world: 'forest' },
     walls: [{ t: 'r', x: 790, y: 120, w: 20, h: 180 }, { t: 'r', x: 790, y: 600, w: 20, h: 180 }],
     emitters: [
       sp(520, 450, 3, 380, 0.7, 0, 1, 0),
@@ -100,7 +100,7 @@ export const MAPS = [
     id: 'sweep',
     name: 'Sweeper Grid',
     blurb: 'Laser walls sliding across the floor. Keep moving.',
-    theme: { floor: '#1a0f0a', accent: '#ffb347', accent2: '#4fd8ff' },
+    theme: { floor: '#1a0f0a', accent: '#ffb347', accent2: '#4fd8ff', world: 'castle' },
     walls: [{ t: 'c', x: 800, y: 450, r: 36 }],
     emitters: [
       sw(800, 450, 560, 0, Math.PI / 2, 300, 0.9, 0, 2),
@@ -138,7 +138,7 @@ MAPS.push(
     id: 'orbit',
     name: 'Orbital',
     blurb: 'Beams circle the reactor like satellites while a slow hub sweeps the middle.',
-    theme: { floor: '#0a1024', accent: '#4fa8ff', accent2: '#ffcf4f' },
+    theme: { floor: '#0a1024', accent: '#4fa8ff', accent2: '#ffcf4f', world: 'space' },
     walls: [],
     emitters: [
       sp(800, 450, 6, 210, 0.5, 0, 1, 2),
@@ -166,7 +166,7 @@ MAPS.push(
     id: 'pulse',
     name: 'Pulse Core',
     blurb: 'A laser ring swells from the center. Slip through its gaps while corner spinners herd you.',
-    theme: { floor: '#1a0a14', accent: '#ff5a8a', accent2: '#5affd0' },
+    theme: { floor: '#1a0a14', accent: '#ff5a8a', accent2: '#5affd0', world: 'city' },
     walls: [{ t: 'c', x: 800, y: 450, r: 30 }],
     emitters: [
       ring(800, 450, 70, 560, 7, 0, 2),
@@ -195,7 +195,7 @@ MAPS.push(
     id: 'gauntlet',
     name: 'Gauntlet',
     blurb: 'Three lanes of sliding laser walls. Cross the barriers through the gaps.',
-    theme: { floor: '#0d1a0c', accent: '#a6ff4f', accent2: '#ff4f9b' },
+    theme: { floor: '#0d1a0c', accent: '#a6ff4f', accent2: '#ff4f9b', world: 'forest' },
     walls: [
       { t: 'r', x: 800, y: 300, w: 520, h: 24 },
       { t: 'r', x: 800, y: 600, w: 520, h: 24 },
@@ -231,7 +231,7 @@ MAPS.push(
     name: 'Wraparound',
     blurb: 'Leave one edge and arrive on the other. Use the portals to dodge, ambush and steal nodes.',
     wrap: true,
-    theme: { floor: '#0b1a14', accent: '#7dff9a', accent2: '#ff9a4f' },
+    theme: { floor: '#0b1a14', accent: '#7dff9a', accent2: '#ff9a4f', world: 'space' },
     walls: [],
     emitters: [
       sp(800, 450, 4, 330, 0.7, 0, 1, 2),
@@ -259,7 +259,7 @@ MAPS.push(
     id: 'ricochet',
     name: 'Ricochet',
     blurb: 'Two beams swoop in figure-eights across the whole floor while side spinners pin you in.',
-    theme: { floor: '#140a22', accent: '#d27aff', accent2: '#ffd24f' },
+    theme: { floor: '#140a22', accent: '#d27aff', accent2: '#ffd24f', world: 'castle' },
     walls: [],
     emitters: [
       lissa(800, 450, 430, 170, 0.7, 0, 0, 1.4, 150, 2),
@@ -288,7 +288,7 @@ MAPS.push(
     id: 'warzone',
     name: 'Warzone',
     blurb: 'Corner turrets telegraph and fire in bursts, and more join in as the round goes on.',
-    theme: { floor: '#1a1408', accent: '#ff9a3d', accent2: '#4fe0ff' },
+    theme: { floor: '#1a1408', accent: '#ff9a3d', accent2: '#4fe0ff', world: 'castle' },
     walls: [{ t: 'r', x: 800, y: 450, w: 70, h: 70 }],
     emitters: [
       sp(800, 450, 3, 300, 0.8, 0, 1, 2),
@@ -327,7 +327,7 @@ MAPS.push(
     id: 'rink',
     name: 'Ice Rink',
     blurb: 'Everything slides. Plan your turns early: you glide into corners and cannot stop on a dime.',
-    theme: { floor: '#0a1a2e', accent: '#7fd8ff', accent2: '#ff8a5a' },
+    theme: { floor: '#0a1a2e', accent: '#7fd8ff', accent2: '#ff8a5a', world: 'castle' },
     slip: { accel: 0.3, decel: 0.14 },
     walls: [{ t: 'c', x: 800, y: 450, r: 62 }, { t: 'r', x: 560, y: 230, w: 120, h: 24 }, { t: 'r', x: 1040, y: 670, w: 120, h: 24 }, { t: 'r', x: 560, y: 670, w: 120, h: 24 }, { t: 'r', x: 1040, y: 230, w: 120, h: 24 }],
     emitters: [
@@ -348,7 +348,7 @@ MAPS.push(
     id: 'bunker',
     name: 'Bunker',
     blurb: 'Walled lanes with one narrow gap in the middle. Side sweepers guard your chambers, turrets cover the ends.',
-    theme: { floor: '#12161c', accent: '#9aa8c0', accent2: '#ffb020' },
+    theme: { floor: '#12161c', accent: '#9aa8c0', accent2: '#ffb020', world: 'city' },
     walls: [
       { t: 'r', x: 600, y: 300, w: 340, h: 24 }, { t: 'r', x: 1000, y: 300, w: 340, h: 24 },
       { t: 'r', x: 600, y: 600, w: 340, h: 24 }, { t: 'r', x: 1000, y: 600, w: 340, h: 24 },
@@ -373,7 +373,7 @@ MAPS.push(
     id: 'lattice',
     name: 'Lattice',
     blurb: 'Pillars to hide behind, figure-eight beams on each side and a satellite beam circling the middle.',
-    theme: { floor: '#0f1020', accent: '#7a8cff', accent2: '#ffd24a' },
+    theme: { floor: '#0f1020', accent: '#7a8cff', accent2: '#ffd24a', world: 'space' },
     walls: [
       { t: 'c', x: 800, y: 450, r: 40 }, { t: 'c', x: 560, y: 300, r: 30 }, { t: 'c', x: 1040, y: 300, r: 30 },
       { t: 'c', x: 560, y: 600, r: 30 }, { t: 'c', x: 1040, y: 600, r: 30 },

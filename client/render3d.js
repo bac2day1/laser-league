@@ -17,6 +17,7 @@ import * as venueLayout from './venue3d.js';
 import { loadKayKit, createHero } from './kaykit3d.js';
 import { heroOfSkin, kitOfSkin } from '../shared/looks.js';
 import { WORLDS } from './worlds.js';
+import { loadWorld, buildWorld } from './world3d.js';
 
 // vertical sky gradient (screen-space background) with optional stars
 function skyGradient(e) {
@@ -275,7 +276,7 @@ export class Renderer3D {
   applyWorld(key) {
     const W = key ? WORLDS[key] : null; this.wspec = W; const on = !!W, e = W?.env;
     this.venue.group.visible = !on; this.crowd.group.visible = !on; if (this.amb) this.amb.group.visible = !on;
-    if (this.arena?.floor) this.arena.floor.visible = !on;
+    if (this.arena?.floor) this.arena.floor.visible = !on || !this.isDisc; // Laser fields keep their floor (beams need it)
     for (const s of this.spots || []) { s.l.visible = !on; s.g.visible = !on; s.cone.visible = !on && this.quality >= 1; }
     for (const p of this.pools || []) p.visible = !on;
     if (this.vigEl) this.vigEl.style.opacity = on ? 0.35 : 1;
@@ -435,6 +436,11 @@ export class Renderer3D {
     this.pv = meta.map((m) => this.makePlayer(m, you));
     this.venue.noJumbo = map.kind === 'disc'; this.venue.setTheme(map); this.crowd.setTheme(map);
     try { this.discView?.setMap?.(map); } catch (err) { console.warn('DiscView.setMap failed', err); }
+    this.laserWorld?.dispose(); this.laserWorld = null;
+    if (!this.isDisc && WORLDS[map.theme?.world]) { // Laser modes get the same KayKit setting (floating island, rings of props) around the field
+      const key = map.theme.world; this.applyWorld(key);
+      loadWorld(key).then((props) => { if (this.map === map && !this.laserWorld) this.laserWorld = buildWorld({ ...map, w: map.w || 1600, h: map.h || 900 }, key, props, this.scene, { laser: true }); }).catch((e) => console.warn('world failed', e));
+    } else if (!this.isDisc) this.applyWorld(null);
     this.hemiBase = map.theme;
     this.camTarget = new THREE.Vector3();
     this.prevEm = null;
@@ -1019,6 +1025,7 @@ export class Renderer3D {
       s.fx.can.lookAt(s.l.target.position); s.fx.can.updateMatrixWorld(true);
       const c = Math.sin(t * 0.25 + s.ph) > 0 ? this.map.theme.accent : this.map.theme.accent2; s.l.color.set(c); s.cone.material.uniforms.uColor.value.set(c); s.fx.lensMat.color.set(c).multiplyScalar(4 * dim + 0.3);
     }
+    this.laserWorld?.drift(t);
     this.venue.update(t, dt, { siren: sirenOn, camY: this.camera.position.y });
     if (this.frameNo % 30 === 0) { this.venue.board.wrap = !!(fxb & (FX.WRAP ?? 8)); this.venue.board.lock = !!(fxb & (FX.LOCKDOWN ?? 16)); this.venue.setScore(sc, cl.round || snap?.round || 1, phase === PHASE.MATCH_END ? 'MATCH OVER' : mut ? mutatorById(mut).name.toUpperCase() : ''); }
 
