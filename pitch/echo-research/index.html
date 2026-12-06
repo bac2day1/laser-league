@@ -233,7 +233,7 @@ WALLS.forEach((b, i) => (b.key = 'wall' + i)); GATES.forEach((b, i) => (b.key = 
 const LANES = [[-1, 10.2, 21.8], [1, 10.2, 21.8]].map(([s, a, b]) => [s * b, s * a]).map(([y0, y1]) => [Math.min(y0, y1), Math.max(y0, y1)]);
 const TUBE_X = [-2.66, -0.01, 2.63];
 
-const SP = { thrust: 20, cap: 7.5, capHold: 6.0, boost: 11.5, boostT: 0.28, boostCd: 1.1, drag: 1.3, brake: 6, pr: 0.7, dr: 0.4 };
+const SP = { thrust: 20, accel: 55, coast: 30, cap: 7.5, capHold: 6.0, boost: 11.5, boostT: 0.28, boostCd: 1.1, drag: 1.3, brake: 6, pr: 0.7, dr: 0.4 };
 const CFG = { // every tunable the Monte Carlo lab flips
   stun: 0.8, // helpless time: long enough to loosen a nearby player and make space
   counterStun: 1.0, // the attacker's stun when you block in time
@@ -384,8 +384,14 @@ function movePlayer(p, dt) {
   const live = p.stun <= 0 && G.mode === 'play' && p.blockT <= 0, cap = disc.holder === p ? SP.capHold : SP.cap;
   if (p.blockT > 0) { const f = Math.exp(-2 * dt); p.vx *= f; p.vy *= f; }
   if (live) {
-    const nvx = p.vx + p.inx * SP.thrust * dt, nvy = p.vy + p.iny * SP.thrust * dt, ns = Math.hypot(nvx, nvy), os = Math.hypot(p.vx, p.vy);
-    if (ns > cap && ns > os) { const k = Math.max(os, cap) / ns; p.vx = nvx * k; p.vy = nvy * k; } else { p.vx = nvx; p.vy = nvy; }
+    const os = Math.hypot(p.vx, p.vy);
+    if (os <= cap + 0.3) { // direct steering: velocity chases the stick, so starts, turns and stops are crisp (no sliding on ice)
+      const tx = p.inx * cap, ty = p.iny * cap, dx = tx - p.vx, dy = ty - p.vy, d = Math.hypot(dx, dy), step = (p.inx || p.iny ? SP.accel : SP.coast) * dt;
+      if (d <= step) { p.vx = tx; p.vy = ty; } else { p.vx += dx / d * step; p.vy += dy / d * step; }
+    } else { // above cruise speed (boost, big hits): old momentum rules, steering allowed but never faster
+      const nvx = p.vx + p.inx * SP.thrust * dt, nvy = p.vy + p.iny * SP.thrust * dt, ns = Math.hypot(nvx, nvy);
+      if (ns > os) { const k = os / ns; p.vx = nvx * k; p.vy = nvy * k; } else { p.vx = nvx; p.vy = nvy; }
+    }
     if (p.brake) { const f = Math.exp(-SP.brake * dt); p.vx *= f; p.vy *= f; }
   }
   const sp = Math.hypot(p.vx, p.vy);
@@ -823,12 +829,15 @@ $('#restart').onclick = () => { newGame(); };
 $('#lay').onclick = (e) => { layIdx = (layIdx + 1) % LAYOUTS.length; BLK = LAYOUTS[layIdx][2]; e.target.textContent = layLabel(); e.target.className = layIdx ? '' : 'on'; newGame(); };
 $('#theme').onclick = (e) => { const d = isDark(); document.documentElement.dataset.theme = d ? 'light' : 'dark'; e.target.textContent = d ? 'Dark page' : 'Light page'; drawExplorer(); };
 addEventListener('resize', () => { resize(); drawExplorer(); });
-{ // sound toggle on the game stage (first click also unlocks the browser's audio)
+{ // sound toggle on the game stage; any first click, tap or key press also unlocks the browser's audio and starts the music
   const sb = document.createElement('button'); sb.className = 'snd';
-  const sync = () => { sb.textContent = audio && audio.ready && !audio.muted ? 'Sound on' : 'Sound off'; };
-  sb.onclick = () => { wakeAudio(); audio.setMuted(!audio.muted); sync(); cv.focus(); };
+  const sync = () => { sb.textContent = !audio || !audio.running ? (audio && audio.muted ? 'Sound off' : 'Tap to start sound') : audio.muted ? 'Sound off' : 'Sound on'; };
+  let wasLive = false; // true if sound was already playing before this gesture, so the button only mutes when it was clearly asked to
+  sb.onclick = () => { if (wasLive) { audio.setMuted(!audio.muted); } else if (audio && audio.muted) audio.setMuted(false); sync(); cv.focus(); };
   cv.parentElement.appendChild(sb);
-  let sbMuteWatch = setInterval(sync, 700); void sbMuteWatch;
+  const first = () => { wasLive = !!(audio && audio.running); wakeAudio(); sync(); };
+  for (const ev of ['pointerdown', 'keydown']) addEventListener(ev, first, { capture: true });
+  let sbMuteWatch = setInterval(sync, 500); void sbMuteWatch;
   sync();
 }
 
