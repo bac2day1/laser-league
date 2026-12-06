@@ -13,7 +13,7 @@ const CA = 0x19e3ff, CB = 0xff8a1f, VIO = 0x8f7bff;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const lerp = (a, b, k) => a + (b - a) * k;
 const ROSTER = { A: ['protagonist-a', 'ranger', 'rogue', 'helper-a'], B: ['protagonist-b', 'mage', 'engineer', 'helper-b'] };
-const HERO_H = 2.1, WALL_H = 3.4, BLOCK_H = 3.4, ROOF_H = 3.3;
+const HERO_H = 2.1, WALL_H = 3.4, BLOCK_H = 1.7, ROOF_H = 3.3;
 
 export function start(sim, host) {
   const { OUT, WALLS, GATES, BARR, TW, LANES, GY, BUBBLE, BUBBLE_Y } = sim;
@@ -31,7 +31,7 @@ export function start(sim, host) {
   const camera = new THREE.PerspectiveCamera(40, 1, 0.5, 900);
   const composer = new EffectComposer(renderer);
   composer.addPass(new RenderPass(scene, camera));
-  const bloom = new UnrealBloomPass(new THREE.Vector2(512, 512), 0.4, 0.55, 0.92);
+  const bloom = new UnrealBloomPass(new THREE.Vector2(512, 512), 0.4, 0.38, 1.0);
   composer.addPass(bloom); composer.addPass(new OutputPass());
 
   const basic = (c, k = 1.6, extra = {}) => new THREE.MeshBasicMaterial({ color: new THREE.Color(c).multiplyScalar(k), toneMapped: false, ...extra });
@@ -47,8 +47,10 @@ export function start(sim, host) {
   }));
   scene.add(sky);
   const MOODS = {
-    light: { top: 0x93b0ee, mid: 0xcfd9f6, hor: 0xfbf1f6, fog: 0xe4eaf7, fogD: 0.0042, hemi: 1.0, key: 2.6, bloom: 0.38, expo: 0.95,     floor: 0xf2f6ff, ground: 0xdde4f4, sky: 0xeaf1ff, gnd: 0x98a3bd, dk: 0, fop: 0.42 },
-        dark: { top: 0x04081a, mid: 0x14224a, hor: 0x35477e, fog: 0x121a38, fogD: 0.0052, hemi: 0.5, key: 1.1, bloom: 0.62, expo: 1.0, floor: 0x8b96b4, ground: 0x0a1228, sky: 0x8aa8e8, gnd: 0x2a3250, dk: 1, fop: 0.52 },
+    // day neon: saturated cobalt sky, hot horizon, deep plaza so the neon pops
+    light: { top: 0x2547c4, mid: 0x5d86e8, hor: 0xffb5dc, fog: 0x7f9fe6, fogD: 0.0042, hemi: 0.8, key: 2.3, bloom: 0.62, expo: 0.9, floor: 0xcfdcf7, ground: 0x24408f, sky: 0xbcd0ff, gnd: 0x3a4a8a, dk: 0.55, fop: 0.5 },
+    // night neon: near-black blue, everything that glows glows hard
+    dark: { top: 0x02040e, mid: 0x0d1840, hor: 0x2a1f6a, fog: 0x0a1230, fogD: 0.0052, hemi: 0.42, key: 0.95, bloom: 0.68, expo: 1.0, floor: 0x7d89ad, ground: 0x050a1c, sky: 0x7f9ee6, gnd: 0x1e2644, dk: 1, fop: 0.56 },
   };
       const mood = { top: new THREE.Color(), mid: new THREE.Color(), hor: new THREE.Color(), fog: new THREE.Color(), floor: new THREE.Color(), ground: new THREE.Color(), sky: new THREE.Color(), gnd: new THREE.Color(), fogD: 0, hemi: 0, key: 0, bloom: 0, expo: 0, dk: 0, fop: 0 };
   const tmpC = new THREE.Color();
@@ -80,6 +82,7 @@ export function start(sim, host) {
     uniforms: groundU,
     vertexShader: 'varying vec3 vW; void main(){ vec4 w = modelMatrix * vec4(position,1.0); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }',
     fragmentShader: `varying vec3 vW; uniform vec3 uBase, uFog, uCA, uCB, uWaveC; uniform float uFogD, uDk, uT, uWave;
+      float sq(float x){ return x * x; }
       float sdBox(vec2 p, vec2 b){ vec2 d = abs(p) - b; return length(max(d, 0.0)) + min(max(d.x, d.y), 0.0); }
       void main(){
         vec2 p = vW.xz;
@@ -95,7 +98,7 @@ export function start(sim, host) {
         col += team * exp(-max(d, 0.0) * 0.1) * (0.18 + uDk * 0.35);
         float lines = clamp(grid * 0.3 * fade + ring * pulse * fade * 1.1, 0.0, 1.0);
         col = mix(col, team * (0.85 + uDk * 1.5), lines);
-        float w = exp(-pow((d - uWave * 60.0) / 3.5, 2.0)) * (1.0 - clamp(uWave, 0.0, 1.0)) * step(uWave, 1.0);
+        float w = exp(-sq((d - uWave * 60.0) / 3.5)) * (1.0 - clamp(uWave, 0.0, 1.0)) * step(uWave, 1.0);
         col += uWaveC * w * (1.2 + uDk);
         float dist = length(vW - cameraPosition); col = mix(col, uFog, 1.0 - exp(-uFogD * uFogD * dist * dist));
         gl_FragColor = vec4(col, 1.0);
@@ -243,7 +246,7 @@ export function start(sim, host) {
     for (const b of list) {
       const hex = b.team === 'o' ? CB : b.team === 'b' ? CA : VIO;
       const body = new THREE.Mesh(slab(b.poly, 1, BLOCK_H, 0.1), stone); body.position.y = 0.1; body.castShadow = body.receiveShadow = true; blockGroup.add(body);
-      const belt = new THREE.Mesh(slab(b.poly, 1.012, 0.16), basic(hex, 1.7)); belt.position.y = 1.5; blockGroup.add(belt);
+      const belt = new THREE.Mesh(slab(b.poly, 1.012, 0.14), basic(hex, 2.0)); belt.position.y = BLOCK_H * 0.5; blockGroup.add(belt);
       const cap = new THREE.Mesh(slab(b.poly, 0.78, 0.05), basic(hex, 1.25)); cap.position.y = BLOCK_H + 0.2; blockGroup.add(cap);
       const halo = new THREE.Mesh(flat(b.poly, 1.28), addMat(hex, 0.16, 1.0)); halo.position.y = 0.03; blockGroup.add(halo);
     }
@@ -262,35 +265,117 @@ export function start(sim, host) {
   }
 
   // ------------------------------------------------------------ force fields (shimmering hex-grid panels)
-  const fieldU = { uT: { value: 0 } };
-  const fieldMat = (hex) => new THREE.ShaderMaterial({
-    transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, fog: false, uniforms: { ...fieldU, uC: { value: new THREE.Color(hex) } },
+  const NIMP = 6, imps = Array.from({ length: NIMP }, () => new THREE.Vector4(0, 0, 0, -100)), impS = new Array(NIMP).fill(0), pres = Array.from({ length: 9 }, () => new THREE.Vector4(0, 0, 0, 0));
+  const fieldU = { uT: { value: 0 }, uImp: { value: imps }, uImpS: { value: impS }, uPres: { value: pres } };
+  let impI = 0;
+  const addImpact = (x, y, z, s) => { imps[impI].set(x, y, z, fieldU.uT.value); impS[impI] = s; impI = (impI + 1) % NIMP; };
+  // shared GLSL: hex cells, contact glow around the disc and players, and expanding ripples where something touched the field
+  const FIELD_GLSL = `
+    uniform float uT; uniform vec4 uImp[${NIMP}]; uniform float uImpS[${NIMP}]; uniform vec4 uPres[9];
+    float sq(float x){ return x * x; }
+    float hash21(vec2 p){ p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
+    vec4 hexGrid(vec2 p){ const vec2 s = vec2(1.7320508, 1.0); vec4 hC = floor(vec4(p, p - vec2(1.0, 0.5)) / s.xyxy) + 0.5; vec4 h = vec4(p - hC.xy * s, p - (hC.zw + 0.5) * s); return dot(h.xy, h.xy) < dot(h.zw, h.zw) ? vec4(h.xy, hC.xy) : vec4(h.zw, hC.zw + 0.5); }
+    float hexEdge(vec2 p){ p = abs(p); return max(dot(p, normalize(vec2(1.0, 1.7320508))), p.x); }
+    vec2 touch(vec3 w){
+      float glow = 0.0, ring = 0.0;
+      for (int i = 0; i < 9; i++) { vec3 d = w - uPres[i].xyz; glow += uPres[i].w * exp(-dot(d, d) * 0.28); }
+      for (int i = 0; i < ${NIMP}; i++) { float age = uT - uImp[i].w; if (age > 0.0 && age < 1.8) { float d = length(w - uImp[i].xyz); ring += uImpS[i] * (exp(-sq((d - age * 15.0) / 0.9)) * exp(-age * 2.0) + exp(-d * d * 0.12) * exp(-age * 7.0) * 1.6); } }
+      return vec2(glow, ring);
+    }`;
+  const fieldMat = (hex, along, h) => new THREE.ShaderMaterial({
+    transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, fog: false, uniforms: { ...fieldU, uC: { value: new THREE.Color(hex) }, uAlong: { value: new THREE.Vector2(...along) }, uH: { value: h } },
     vertexShader: 'varying vec3 vW; void main(){ vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }',
-    fragmentShader: `varying vec3 vW; uniform vec3 uC; uniform float uT;
+    fragmentShader: `varying vec3 vW; uniform vec3 uC; uniform vec2 uAlong; uniform float uH; ${FIELD_GLSL}
       void main(){
-        float u = vW.x + vW.z, v = vW.y;
-        vec2 g = abs(fract(vec2(u * 1.1, v * 1.1)) - 0.5) / max(fwidth(vec2(u * 1.1, v * 1.1)), 0.0001);
-        float grid = 1.0 - clamp(min(g.x, g.y) * 0.5, 0.0, 1.0);
-        float edge = smoothstep(0.0, 0.5, v) * (1.0 - smoothstep(2.4, 3.4, v));
-        float a = (0.07 + grid * 0.28 + (1.0 - smoothstep(0.0, 0.18, abs(fract(v * 0.3 - uT * 0.45) - 0.5))) * 0.12) * edge + (1.0 - smoothstep(0.0, 0.25, v)) * 0.5;
-        gl_FragColor = vec4(uC * 1.5 * a, 1.0);
+        vec2 p = vec2(dot(vW.xz, uAlong), vW.y) * 1.25;
+        vec4 hx = hexGrid(p); float e = hexEdge(hx.xy), fw = fwidth(e) * 1.4;
+        float line = smoothstep(0.43 - fw, 0.5, e);
+        float tw = 0.5 + 0.5 * sin(uT * 1.6 + hash21(hx.zw) * 6.283);
+        float cell = (1.0 - smoothstep(0.0, 0.5, e)) * pow(tw, 5.0) * 0.45;
+        float rail = smoothstep(uH - 0.22, uH - 0.08, vW.y) + (1.0 - smoothstep(0.05, 0.2, vW.y));
+        float sweep = exp(-sq(fract(dot(vW.xz, uAlong) * 0.045 - uT * 0.16) - 0.5) * 90.0);
+        vec2 tc = touch(vW);
+        float a = 0.13 + line * 0.5 + cell + rail * 1.1 + sweep * 0.22 + tc.x * (0.5 + line * 1.4) + tc.y * (0.8 + line * 2.0);
+        vec3 col = uC * a * 1.7 + vec3(1.0) * (tc.y * 0.35 + tc.x * 0.12 + rail * 0.1);
+        gl_FragColor = vec4(col, 1.0);
+      }`,
+  });
+  // the floor footprint makes a field readable from straight above: border light, chevrons flowing along it, same touch glow
+  const fieldFloorMat = (hex, rect, long) => new THREE.ShaderMaterial({
+    transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, fog: false, uniforms: { ...fieldU, uC: { value: new THREE.Color(hex) }, uRect: { value: new THREE.Vector4(...rect) }, uLong: { value: new THREE.Vector2(...long) } },
+    vertexShader: 'varying vec3 vW; void main(){ vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }',
+    fragmentShader: `varying vec3 vW; uniform vec3 uC; uniform vec4 uRect; uniform vec2 uLong; ${FIELD_GLSL}
+      void main(){
+        vec2 q = abs(vW.xz - uRect.xy) - uRect.zw; float dEdge = max(q.x, q.y);
+        float border = exp(-sq(dEdge + 0.12) * 90.0);
+        float fillA = 1.0 - smoothstep(-0.9, 0.0, dEdge);
+        float al = dot(vW.xz - uRect.xy, uLong), ac = dot(vW.xz - uRect.xy, vec2(-uLong.y, uLong.x));
+        float chev = smoothstep(0.35, 0.5, abs(fract((al + abs(ac) * 0.7) * 0.28 - uT * 0.35) - 0.5) * 2.0);
+        vec4 hx = hexGrid(vW.xz * 1.25); float e = hexEdge(hx.xy);
+        float hexL = smoothstep(0.43, 0.5, e) * fillA;
+        vec2 tc = touch(vec3(vW.x, 1.2, vW.z));
+        float a = border * 1.3 + fillA * (0.08 + chev * 0.12) + hexL * 0.2 + tc.x * 0.5 * fillA + tc.y * 0.7;
+        gl_FragColor = vec4(uC * a * 1.6, 1.0);
       }`,
   });
   const fields = [];
   for (const f of [...BARR, ...GATES]) {
-    const hex = !f.t ? VIO : f.t === 'o' ? CB : CA, [x0, y0, x1, y1] = f.bb, h = f.bb[3] - f.bb[1] > f.bb[2] - f.bb[0] ? 3.4 : 3.4;
-    const m = new THREE.Mesh(new THREE.BoxGeometry(Math.max(0.1, x1 - x0), h, Math.max(0.1, y1 - y0)), fieldMat(hex)); m.position.set((x0 + x1) / 2, h / 2, (y0 + y1) / 2); scene.add(m); fields.push(m);
+    const hex = !f.t ? VIO : f.t === 'o' ? CB : CA, [x0, y0, x1, y1] = f.bb, h = 3.4, wx = x1 - x0, wz = y1 - y0, alongX = wx >= wz;
+    const m = new THREE.Mesh(new THREE.BoxGeometry(Math.max(0.1, wx), h, Math.max(0.1, wz)), fieldMat(hex, alongX ? [1, 0] : [0, 1], h)); m.position.set((x0 + x1) / 2, h / 2, (y0 + y1) / 2); scene.add(m);
+    const fw = Math.max(wx, 1.8), fd = Math.max(wz, 1.8), fl = new THREE.Mesh(new THREE.PlaneGeometry(fw + 1.6, fd + 1.6).rotateX(-Math.PI / 2), fieldFloorMat(hex, [(x0 + x1) / 2, (y0 + y1) / 2, fw / 2, fd / 2], alongX ? [1, 0] : [0, 1])); fl.position.set((x0 + x1) / 2, 0.05, (y0 + y1) / 2); scene.add(fl);
+    fields.push({ bb: [x0, y0, x1, y1], discIn: false, pIn: new Map() });
   }
 
   // ------------------------------------------------------------ goals: posts, crossbar, net, mouth glow, scoring beam
   const gridTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'); g.strokeStyle = '#fff'; g.lineWidth = 3; g.strokeRect(0, 0, 64, 64); const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(5, 3); return t; })();
-  const beams = [];
+  const beams = [], membranes = [], pulses = [];
+  const goalMem = (hex, GW) => new THREE.ShaderMaterial({
+    transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, fog: false, uniforms: { ...fieldU, uC: { value: new THREE.Color(hex) }, uFlash: { value: 0 }, uW: { value: GW } },
+    vertexShader: 'varying vec2 vUv; varying vec3 vW; void main(){ vUv = uv; vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }',
+    fragmentShader: `varying vec2 vUv; varying vec3 vW; uniform vec3 uC; uniform float uFlash, uW; ${FIELD_GLSL}
+      void main(){
+        float ex = min(vUv.x, 1.0 - vUv.x) * uW * 2.0, ey = min(vUv.y, 1.0 - vUv.y) * 2.8;
+        float edge = exp(-min(ex, ey) * 4.5);
+        float flow = 0.5 + 0.5 * sin(vUv.y * 24.0 - uT * 4.0 + sin(vUv.x * 9.0 + uT) * 1.6);
+        vec4 hx = hexGrid(vec2(vUv.x * uW * 2.0, vUv.y * 2.8) * 1.5); float line = smoothstep(0.44, 0.5, hexEdge(hx.xy));
+        vec2 tc = touch(vW);
+        float a = 0.12 + 0.1 * flow + edge * 0.8 + line * 0.16 + tc.x * 0.9 + tc.y * 1.6 + uFlash * (0.7 + edge);
+        gl_FragColor = vec4(uC * a * 0.95 + vec3(1.0) * (tc.y * 0.3 + uFlash * 0.5), 1.0);
+      }`,
+  });
+  // chevrons on the floor that flow toward the goal line from BOTH sides: this is the "open both ways" cue
+  const laneMat = (hex, gy, GW) => new THREE.ShaderMaterial({
+    transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, fog: false, uniforms: { ...fieldU, uC: { value: new THREE.Color(hex) }, uGy: { value: gy }, uW: { value: GW } },
+    vertexShader: 'varying vec3 vW; void main(){ vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }',
+    fragmentShader: `varying vec3 vW; uniform vec3 uC; uniform float uGy, uW; ${FIELD_GLSL}
+      void main(){
+        float d = abs(vW.z - uGy), x = vW.x;
+        float inX = 1.0 - smoothstep(uW - 0.5, uW + 0.3, abs(x));
+        float ph = fract((d - abs(x) * 0.5) * 0.5 + uT * 0.75);
+        float band = smoothstep(0.0, 0.1, ph) * (1.0 - smoothstep(0.1, 0.26, ph));
+        float fade = (1.0 - smoothstep(0.0, 5.0, d)) * smoothstep(0.3, 1.0, d);
+        float lineG = exp(-sq(d / 0.3));
+        vec2 tc = touch(vec3(vW.x, 1.0, vW.z));
+        float a = (band * fade * 0.85 + lineG * 1.0) * inX + tc.y * 0.5 * inX;
+        gl_FragColor = vec4(uC * a * 1.0, 1.0);
+      }`,
+  });
   for (const s of [-1, 1]) {
-    const hex = s < 0 ? CB : CA, gy = s * GY, GW = sim.GW, post = basic(hex, 1.5);
-    for (const x of [-GW, GW]) { const p = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.2, 2.8, 14), post); p.position.set(x, 1.4, gy); scene.add(p); const ball = new THREE.Mesh(new THREE.SphereGeometry(0.3, 16, 12), basic(0xffffff, 1.5)); ball.position.set(x, 2.85, gy); scene.add(ball); }
-    const bar = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.14, GW * 2, 12), post); bar.rotation.z = Math.PI / 2; bar.position.set(0, 2.8, gy); scene.add(bar);
-    const mouth = new THREE.Mesh(new THREE.PlaneGeometry(GW * 2, 2.8), addMat(hex, 0.16, 1.0)); mouth.position.set(0, 1.4, gy); scene.add(mouth);
-    const nm = new THREE.MeshBasicMaterial({ map: gridTex, color: new THREE.Color(hex).multiplyScalar(1.1), transparent: true, opacity: 0.55, depthWrite: false, side: THREE.DoubleSide, toneMapped: false });
+    const hex = s < 0 ? CB : CA, gy = s * GY, GW = sim.GW, post = basic(hex, 1.2), pyl = new RoundedBoxGeometry(0.38, 3.05, 0.38, 2, 0.12);
+    for (const x of [-GW, GW]) {
+      const p = new THREE.Mesh(pyl, post); p.position.set(x, 1.52, gy); scene.add(p);
+      const foot = new THREE.Mesh(new RoundedBoxGeometry(1.0, 0.22, 1.0, 2, 0.08), new THREE.MeshStandardMaterial({ color: 0xe9eef9, roughness: 0.4 })); foot.position.set(x, 0.11, gy); foot.castShadow = true; scene.add(foot);
+      const ball = new THREE.Mesh(new THREE.SphereGeometry(0.34, 18, 14), basic(0xffffff, 1.2)); ball.position.set(x, 3.2, gy); scene.add(ball);
+    }
+    const bar = new THREE.Mesh(new RoundedBoxGeometry(GW * 2 + 0.38, 0.38, 0.38, 2, 0.12), post); bar.position.set(0, 3.0, gy); scene.add(bar);
+    const mouth = new THREE.Mesh(new THREE.PlaneGeometry(GW * 2, 2.8), goalMem(hex, GW)); mouth.position.set(0, 1.4, gy); scene.add(mouth); membranes.push(mouth);
+    const lane = new THREE.Mesh(new THREE.PlaneGeometry(GW * 2 + 2, 10.4).rotateX(-Math.PI / 2), laneMat(hex, gy, GW)); lane.position.set(0, 0.055, gy); scene.add(lane);
+    for (const dir of [-1, 1]) for (const off of [0, 0.5]) { // portal rings converge on the goal from front and back
+      const g = new THREE.Group(), m = addMat(hex, 0, 1.2); g.userData = { dir, off, gy, m };
+      for (const [w, h, x, y] of [[GW * 2 + 0.5, 0.1, 0, 3.0], [GW * 2 + 0.5, 0.1, 0, 0.12], [0.1, 3.0, -GW - 0.2, 1.55], [0.1, 3.0, GW + 0.2, 1.55]]) { const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, 0.1), m); b.position.set(x, y, 0); g.add(b); }
+      scene.add(g); pulses.push(g);
+    }
+    const nm = new THREE.MeshBasicMaterial({ map: gridTex, color: new THREE.Color(hex).multiplyScalar(0.9), transparent: true, opacity: 0.4, depthWrite: false, side: THREE.DoubleSide, toneMapped: false });
     const net = new THREE.Mesh(new THREE.BoxGeometry(GW * 2, 2.8, 2.2), nm); net.position.set(0, 1.4, gy + s * 1.1); scene.add(net);
     const beam = new THREE.Mesh(new THREE.CylinderGeometry(GW * 0.95, GW * 1.15, 34, 28, 1, true), addMat(hex, 0, 1.6)); beam.position.set(0, 17, gy); beam.visible = false; scene.add(beam); beams.push(beam);
     // end-zone arch standing behind the goal
@@ -345,6 +430,7 @@ export function start(sim, host) {
   const camS = { x: 0, z: 22, d: 34, tD: 34 }, ray = new THREE.Raycaster(), plane = new THREE.Plane(new THREE.Vector3(0, 1, 0), -0.5), pt = new THREE.Vector3(), ndc = new THREE.Vector2();
   // The follow camera never shows more than about two thirds of the arena. ?cam=wide is a debug-only whole-arena view.
   let view = new URLSearchParams(location.search).get('cam') === 'wide' ? 1 : 0;
+  const DBG_AT = ((a) => (a.length === 3 && a.every(Number.isFinite) ? a : null))((new URLSearchParams(location.search).get('at') || '').split(',').map(Number)); // debug: ?at=x,z,distance pins the camera
   const ZOOMS = [26, 34, 42];
   addEventListener('keydown', (e) => { if (e.key.toLowerCase() === 'v' && document.activeElement === document.getElementById('game')) camS.tD = ZOOMS.find((z) => z > camS.tD + 1) || ZOOMS[0]; });
   addEventListener('wheel', (e) => { if (document.body.classList.contains('v3d')) { camS.tD = clamp(camS.tD * (1 + Math.sign(e.deltaY) * 0.08), 18, 42); } }, { passive: true });
@@ -353,7 +439,7 @@ export function start(sim, host) {
 
   // ------------------------------------------------------------ per frame
   const stats = { ms: 0, avg: 0 };
-  let scoreSum = 0, flashT = 0, flashSide = 0, lastT = 0, waveT = 9;
+  let scoreSum = 0, flashT = 0, flashSide = 0, lastT = 0, waveT = 9, lastDiscY = 0;
   const trailV = new THREE.Vector3();
   const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
   function render(t, dark) {
@@ -362,10 +448,32 @@ export function start(sim, host) {
     if (sim.BLK !== blockList) buildBlocks(sim.BLK);
     stepMood(dark, inited ? 1 - Math.exp(-dt * 3) : 1); inited = true;
     fieldU.uT.value = t;
+    { // field contact: the disc and players light the panels they touch, and every new touch sends a ripple across the field
+      const dsc = sim.disc; let pi = 0;
+      pres[pi++].set(dsc.x, 1.0, dsc.y, 1.0);
+      for (const p of sim.P) if (pi < 9) pres[pi++].set(p.x, 1.1, p.y, p.stun > 0 ? 0.2 : 0.55);
+      while (pi < 9) pres[pi++].w = 0;
+      const dsp = Math.hypot(dsc.vx, dsc.vy);
+      for (const f of fields) {
+        const [x0, y0, x1, y1] = f.bb, e = dsc.r + 0.25, dIn = dsc.x > x0 - e && dsc.x < x1 + e && dsc.y > y0 - e && dsc.y < y1 + e;
+        if (dIn && !f.discIn && dsp > 1) addImpact(dsc.x, 1.0, dsc.y, clamp(0.7 + dsp / 40, 0.7, 1.5));
+        f.discIn = dIn;
+        for (const p of sim.P) {
+          const r = p.r * 0.5, pin = p.x > x0 - r && p.x < x1 + r && p.y > y0 - r && p.y < y1 + r;
+          if (pin && !f.pIn.get(p)) addImpact(p.x, 1.1, p.y, 0.55);
+          f.pIn.set(p, pin);
+        }
+      }
+      for (const s of [-1, 1]) { const gy = s * GY; if ((lastDiscY - gy) * (dsc.y - gy) < 0 && Math.abs(dsc.x) < sim.GW) addImpact(dsc.x, 1.4, gy, 1.6); }
+      lastDiscY = dsc.y;
+      const near = Math.min(Math.abs(dsc.y - GY), Math.abs(dsc.y + GY));
+      const prox = clamp(1 - near / 18, 0, 1);
+      for (const g of pulses) { const { dir, off, gy, m } = g.userData, ph = (t * 0.45 + off) % 1; g.position.z = gy + dir * (0.3 + (1 - ph) * 6.5); m.opacity = Math.sin(ph * Math.PI) * (0.16 + prox * 0.4); }
+    }
     const { disc, G } = sim, hu = sim.P[0];
 
     // camera
-    const wide = view === 1, tx = wide ? 0 : clamp(hu.x * 0.9 + hu.vx * 0.2, -9, 9), tz = wide ? 0 : clamp(hu.y - 4 + hu.vy * 0.25, -29, 33), dist = wide ? 98 : camS.d, tilt = wide ? 1.2 : 0.8;
+    const wide = view === 1, tx = DBG_AT ? DBG_AT[0] : wide ? 0 : clamp(hu.x * 0.9 + hu.vx * 0.2, -9, 9), tz = DBG_AT ? DBG_AT[1] : wide ? 0 : clamp(hu.y - 4 + hu.vy * 0.25, -29, 33), dist = DBG_AT ? DBG_AT[2] : wide ? 98 : camS.d, tilt = wide ? 1.2 : 0.8;
     const k = 1 - Math.exp(-dt * (wide ? 3 : 5)); camS.x += (tx - camS.x) * k; camS.z += (tz - camS.z) * k; camS.d += (camS.tD - camS.d) * (1 - Math.exp(-dt * 6));
     camera.fov = wide ? 38 : 40; camera.updateProjectionMatrix();
     camera.position.set(camS.x, Math.sin(tilt) * dist, wide ? camS.z + Math.cos(tilt) * dist : Math.min(60, camS.z + Math.cos(tilt) * dist)); camera.lookAt(camS.x, 0, camS.z);
@@ -415,6 +523,7 @@ export function start(sim, host) {
     const sum = G.score.A + G.score.B; if (sum !== scoreSum) { if (sum > scoreSum && G.mode === 'goal') { flashT = 1.6; waveT = 0; flashSide = G.msg.startsWith('CYAN') ? 0 : 1; groundU.uWaveC.value.setHex(flashSide === 0 ? CA : CB); } scoreSum = sum; }
     beams.forEach((b, i) => { const on = flashT > 0 && i === flashSide; b.visible = on; if (on) { b.material.opacity = Math.min(0.8, flashT * 0.7); b.scale.set(1 + (1.6 - flashT) * 0.3, 1, 1 + (1.6 - flashT) * 0.3); } });
     flashT = Math.max(0, flashT - dt);
+    membranes.forEach((m, i) => { m.material.uniforms.uFlash.value = i === flashSide ? Math.max(0, flashT) / 1.6 : 0; });
     groundU.uT.value = t;
     waveT += dt; groundU.uWave.value = waveT < 1.5 ? waveT / 1.5 : 2;
     crowdUpdate(t, flashSide, flashT > 0 ? Math.min(1, flashT * 1.2) : 0);
@@ -423,5 +532,5 @@ export function start(sim, host) {
     composer.render();
     stats.ms = performance.now() - t0; stats.avg = lerp(stats.avg, stats.ms, 0.05);
   }
-  return { render, resize, pick, stats, get view() { return view; }, set view(v) { view = v; }, renderer, scene, camera, get heroes() { return heroes; } };
+  return { render, resize, pick, stats, fields, get view() { return view; }, set view(v) { view = v; }, renderer, scene, camera, get heroes() { return heroes; } };
 }

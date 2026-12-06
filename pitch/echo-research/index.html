@@ -832,7 +832,9 @@ function frame(now) {
 }
 requestAnimationFrame(frame);
 if (new URLSearchParams(location.search).get('view') === '3d') {
-  document.body.classList.add('v3d'); document.documentElement.style.overflow = 'hidden'; if (/[?&]dark/.test(location.search)) document.documentElement.dataset.theme = 'dark'; resize();
+  document.body.classList.add('v3d'); document.documentElement.style.overflow = 'hidden'; if (!/[?&]light/.test(location.search)) document.documentElement.dataset.theme = 'dark';
+  document.querySelectorAll('.wrap > *').forEach((e) => { if (!e.contains(cv)) e.style.display = 'none'; }); // the 3D view is full-screen; the article behind it is not needed
+  resize();
   import('./arena3d.js').then((m) => {
     V3 = m.start({ OUT, WALLS, GATES, BARR, TW, LANES, GY, BUBBLE, BUBBLE_Y, get GW() { return GW; }, get P() { return P; }, get disc() { return disc; }, get G() { return G; }, get BLK() { return BLK; } }, cv.parentElement);
     window.__v3 = V3; resize(); cv.focus();
