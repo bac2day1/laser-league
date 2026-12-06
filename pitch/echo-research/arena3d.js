@@ -426,6 +426,48 @@ export function start(sim, host) {
   discTilt.scale.setScalar(0.9);
   const scoreRing = new THREE.Mesh(new THREE.TorusGeometry(1, 0.035, 8, 64).rotateX(Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, depthWrite: false, toneMapped: false, opacity: 0 })); scoreRing.visible = false; scene.add(scoreRing); // freeze-frame shockwave where the disc scored
   let spinY = 0, handBlend = 0; const handV = new THREE.Vector3();
+  // ---- goal party: when the disc scores it becomes a dance-club laser rig. Thin light beams shoot out of it across the arena and bounce off the walls and blocks, flipping colour on the beat
+  let partyT = 0, partyFresh = false; const partyDur = 3.2, PB = 8, MAXB = 4, MAXSEG = PB * MAXB;
+  const rayWalls = []; // every wall edge a beam can bounce off, rebuilt when a party starts
+  const buildRayWalls = () => {
+    rayWalls.length = 0;
+    const add = (poly) => { for (let i = 0; i < poly.length; i++) { const a = poly[i], b = poly[(i + 1) % poly.length]; rayWalls.push([a[0], a[1], b[0], b[1]]); } };
+    add(OUT); WALLS.forEach((w) => add(w.poly)); sim.BLK.forEach((b) => add(b.poly));
+  };
+  const castRay = (ox, oy, dx, dy) => { // nearest wall edge along the ray: distance plus the edge's unit normal
+    let best = 1e9, nx = 0, ny = 0;
+    for (const [ax, ay, bx, by] of rayWalls) {
+      const ex = bx - ax, ey = by - ay, den = dx * ey - dy * ex; if (Math.abs(den) < 1e-9) continue;
+      const t = ((ax - ox) * ey - (ay - oy) * ex) / den, u = ((ax - ox) * dy - (ay - oy) * dx) / den;
+      if (t > 0.02 && t < best && u >= 0 && u <= 1) { best = t; const l = Math.hypot(ex, ey) || 1; nx = -ey / l; ny = ex / l; }
+    }
+    return [best, nx, ny];
+  };
+  const rb = { aP: new Float32Array(MAXSEG * 12), aQ: new Float32Array(MAXSEG * 12), aC: new Float32Array(MAXSEG * 12), aBB: new Float32Array(MAXSEG * 8), aE: new Float32Array(MAXSEG * 4), aS: new Float32Array(MAXSEG * 4) };
+  const rbIdx = new Uint16Array(MAXSEG * 6), rbGeo = new THREE.BufferGeometry();
+  for (let s = 0; s < MAXSEG; s++) {
+    for (let v = 0; v < 4; v++) { rb.aE[s * 4 + v] = v >> 1; rb.aS[s * 4 + v] = v & 1 ? 1 : -1; }
+    rbIdx.set([s * 4, s * 4 + 1, s * 4 + 2, s * 4 + 1, s * 4 + 3, s * 4 + 2], s * 6);
+  }
+  rbGeo.setIndex(new THREE.BufferAttribute(rbIdx, 1));
+  for (const [k, n] of [['aP', 3], ['aQ', 3], ['aC', 3], ['aBB', 2], ['aE', 1], ['aS', 1]]) rbGeo.setAttribute(k, new THREE.BufferAttribute(rb[k], n));
+  rbGeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(MAXSEG * 12), 3));
+  const rayMat = new THREE.ShaderMaterial({
+    transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, fog: false, uniforms: { uAsp: { value: 1 }, uW: { value: 0.0085 } },
+    vertexShader: `attribute vec3 aP; attribute vec3 aQ; attribute vec3 aC; attribute vec2 aBB; attribute float aE; attribute float aS; uniform float uAsp; uniform float uW;
+      varying float vS; varying vec3 vC; varying float vB;
+      void main(){
+        vec4 cp = projectionMatrix * viewMatrix * vec4(aP, 1.0), cq = projectionMatrix * viewMatrix * vec4(aQ, 1.0);
+        vec2 d = (cq.xy / max(cq.w, 0.01) - cp.xy / max(cp.w, 0.01)) * vec2(uAsp, 1.0); float l = length(d); d = l > 1e-5 ? d / l : vec2(1.0, 0.0);
+        vec2 n = vec2(-d.y, d.x), off = (n * aS + d * (aE * 2.0 - 1.0) * 0.6) * uW / vec2(uAsp, 1.0);
+        vec4 c = aE > 0.5 ? cq : cp; c.xy += off * c.w; vS = aS; vC = aC; vB = mix(aBB.x, aBB.y, aE); gl_Position = c;
+      }`,
+    fragmentShader: 'varying float vS; varying vec3 vC; varying float vB; void main(){ float core = exp(-vS * vS * 9.0), halo = exp(-vS * vS * 2.0) * 0.4; gl_FragColor = vec4((vC * (core * 1.5 + halo) + vec3(core * 0.3)) * vB, 1.0); }',
+  });
+  const rayMesh = new THREE.Mesh(rbGeo, rayMat); rayMesh.frustumCulled = false; rayMesh.visible = false; scene.add(rayMesh);
+  const hitGlows = Array.from({ length: MAXSEG }, () => { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: 0xffffff, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, opacity: 0 })); s.visible = false; scene.add(s); return s; });
+  const haze = new THREE.Mesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: glowTex, color: 0xffffff, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, opacity: 0, toneMapped: false })); haze.visible = false; haze.position.y = 0.12; scene.add(haze);
+  const pTmp = new THREE.Color();
   const discHalo = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: 0xffffff, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, opacity: 0.22 })); discHalo.scale.setScalar(1.4); discG.add(discHalo);
   const discShadow = new THREE.Mesh(new THREE.CircleGeometry(0.5, 24), new THREE.MeshBasicMaterial({ color: 0x1d2433, transparent: true, opacity: 0.3, depthWrite: false })); discShadow.rotation.x = -Math.PI / 2; discShadow.position.y = 0.03; scene.add(discShadow);
   const TRAIL = 18, trailPos = new Float32Array(TRAIL * 2 * 3), trailCol = new Float32Array(TRAIL * 2 * 3), trailGeo = new THREE.BufferGeometry();
@@ -582,6 +624,37 @@ export function start(sim, host) {
     discTilt.rotation.y = held ? t * 2.5 : 0;
     const lt = disc.lastTeam; discRingMat.color.setHex(lt === 'A' ? CA : lt === 'B' ? CB : 0xb9c4da).multiplyScalar(1.6);
     discHalo.material.color.setHex(lt === 'A' ? CA : lt === 'B' ? CB : 0xdfe6f5);
+    { // the party: laser beams spin out of the disc and bounce around the arena; colours flip and the light kicks on a ~128 bpm beat
+      const other = lt === 'A' ? CB : CA, team = lt === 'A' ? CA : lt === 'B' ? CB : 0xffffff, pal = [team, 0xffffff, 0xff3df2, VIO, 0xffd84a, other];
+      const on = !!disc.frozen && partyT > 0, age = DBG_CHEER ? t % partyDur : partyDur - partyT, env = on ? Math.min(1, partyT / 0.5) * Math.min(1, age / 0.12) : 0;
+      if (on && !DBG_CHEER) partyT = Math.max(0, partyT - dt); // &cheer holds the party for screenshots
+      const beat = age * 2.13, bi = Math.floor(beat), kick = Math.pow(1 - (beat - bi), 3); // kick: a flash at the start of every beat
+      rayMesh.visible = haze.visible = env > 0.01;
+      if (rayMesh.visible) {
+        if (!rayWalls.length || partyFresh) { buildRayWalls(); partyFresh = false; }
+        rayMat.uniforms.uAsp.value = camera.aspect;
+        let seg = 0, gi = 0;
+        for (let k = 0; k < PB; k++) {
+          const ring = k & 1, n = k >> 1, a = (n / (PB / 2)) * 6.2832 + age * (ring ? -1.1 : 0.8) + (ring ? 0.3 : 0) + Math.sin(age * 1.7 + k) * 0.25;
+          let ox = disc.x, oy = disc.y, dx = Math.cos(a), dy = Math.sin(a), y = 0.7 + ring * 0.9 + 0.25 * Math.sin(age * 3 + k), pw = 1;
+          pTmp.setHex(pal[(n + ring * 2 + bi) % pal.length]);
+          for (let b = 0; b < MAXB; b++) {
+            const [d, nx, ny] = castRay(ox, oy, dx, dy), len = Math.min(d, 55), ex = ox + dx * len, ey = oy + dy * len, p = seg * 12, q = seg * 8, i0 = pw * env * (0.8 + 0.9 * kick), i1 = i0 * (d < 55 ? 0.8 : 0.1) / (1 + len * 0.02);
+            for (let v = 0; v < 4; v++) { rb.aP.set([ox, y, oy], p + v * 3); rb.aQ.set([ex, y, ey], p + v * 3); rb.aC.set([pTmp.r, pTmp.g, pTmp.b], p + v * 3); rb.aBB.set([i0, i1], q + v * 2); }
+            seg++;
+            if (d < 55) { const g = hitGlows[gi++]; g.visible = true; g.position.set(ex, y, ey); g.scale.setScalar(1.2 + 1.8 * kick); g.material.color.copy(pTmp); g.material.opacity = Math.min(1, i1 * 0.9); }
+            if (d >= 55) break;
+            const dn = dx * nx + dy * ny; dx -= 2 * dn * nx; dy -= 2 * dn * ny; ox = ex + dx * 0.03; oy = ey + dy * 0.03; pw *= 0.8;
+          }
+        }
+        for (let s = seg; s < MAXSEG; s++) { const p = s * 12; rb.aBB.fill(0, s * 8, s * 8 + 8); rb.aP.fill(0, p, p + 12); rb.aQ.fill(0, p, p + 12); }
+        for (let g = gi; g < MAXSEG; g++) hitGlows[g].visible = false;
+        for (const k of ['aP', 'aQ', 'aC', 'aBB']) rbGeo.attributes[k].needsUpdate = true;
+        pTmp.setHex(pal[(bi + 1) % pal.length]); haze.position.x = disc.x; haze.position.z = disc.y; haze.scale.setScalar(16 + 4 * kick); haze.material.color.copy(pTmp); haze.material.opacity = 0.4 * env * (0.6 + 0.4 * kick);
+      } else hitGlows.forEach((g) => { g.visible = false; });
+      if (on) { discHalo.scale.setScalar(1.6 + 2.2 * kick * env); pTmp.setHex(pal[(bi + 1) % pal.length]); discHalo.material.color.copy(pTmp); }
+      else if (!disc.frozen) discHalo.scale.setScalar(1.4);
+    }
     discShadow.position.set(discG.position.x, 0.03, discG.position.z); discShadow.scale.setScalar(1 - (discG.position.y - 0.9) * 0.2);
     { const age = 1.6 - flashT, on = !!disc.frozen && flashT > 0; scoreRing.visible = on; if (on) { scoreRing.position.set(disc.x, 0.08, disc.y); scoreRing.scale.setScalar(0.5 + age * 5); scoreRing.material.opacity = Math.max(0, 1 - age / 1.1); scoreRing.material.color.setHex(lt === 'A' ? CA : lt === 'B' ? CB : 0xffffff); } discHalo.material.opacity = disc.frozen ? 0.5 : 0.22; }
     const tr = disc.trail, spd = Math.hypot(disc.vx, disc.vy), show = !held && spd > 5 && tr.length > 2;
@@ -610,7 +683,7 @@ export function start(sim, host) {
     }
 
     // goal flash
-    const sum = G.score.A + G.score.B; if (sum !== scoreSum) { if (sum > scoreSum && G.mode === 'goal') { flashT = 1.6; cheerT = 4; waveT = 0; flashSide = G.msg.startsWith('CYAN') ? 0 : 1; groundU.uWaveC.value.setHex(flashSide === 0 ? CA : CB); crowd.burst(flashSide); } scoreSum = sum; }
+    const sum = G.score.A + G.score.B; if (sum !== scoreSum) { if (sum > scoreSum && G.mode === 'goal') { flashT = 1.6; partyT = partyDur; partyFresh = true; cheerT = 4; waveT = 0; flashSide = G.msg.startsWith('CYAN') ? 0 : 1; groundU.uWaveC.value.setHex(flashSide === 0 ? CA : CB); crowd.burst(flashSide); } scoreSum = sum; }
     beams.forEach((b, i) => { const on = flashT > 0 && i === flashSide; b.visible = on; if (on) { b.material.opacity = Math.min(0.8, flashT * 0.7); b.scale.set(1 + (1.6 - flashT) * 0.3, 1, 1 + (1.6 - flashT) * 0.3); } });
     flashT = Math.max(0, flashT - dt); cheerT = Math.max(0, cheerT - dt); if (DBG_CHEER) { cheerT = 4; flashSide = 0; }
     membranes.forEach((m, i) => { m.material.uniforms.uFlash.value = i === flashSide ? Math.max(0, flashT) / 1.6 : 0; });
