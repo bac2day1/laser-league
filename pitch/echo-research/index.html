@@ -447,7 +447,9 @@ function scoreGoal(side, cx = 0) { // side +1: disc went through the bottom goal
 function moveDisc(dt) {
   if (disc.frozen) return;
   if (disc.holder) {
-    const p = disc.holder; disc.x = p.x + p.aimx * (p.r + disc.r - 0.05); disc.y = p.y + p.aimy * (p.r + disc.r - 0.05); disc.vx = p.vx; disc.vy = p.vy; disc.fromX = p.x; disc.fromY = p.y;
+    const p = disc.holder, py0 = disc.y, px0 = disc.x; disc.x = p.x + p.aimx * (p.r + disc.r - 0.05); disc.y = p.y + p.aimy * (p.r + disc.r - 0.05); disc.vx = p.vx; disc.vy = p.vy; disc.fromX = p.x; disc.fromY = p.y;
+        // carrying the disc through either goal is a score too, your own goal included
+        if (G.mode === 'play') for (const s of [-1, 1]) { const gy = s * GY; if ((py0 - gy) * (disc.y - gy) < 0 && py0 !== disc.y) { const t = (gy - py0) / (disc.y - py0), x = px0 + (disc.x - px0) * t; if (Math.abs(x) < GW - 0.1) { disc.lastTeam = p.team; disc.fromX = x; disc.fromY = gy; scoreGoal(s, x); return; } } }
     // force fields let the player glide through but deflect a carried disc out of their hands
     if (G.mode === 'play' && fieldHit(disc)) {
       const h = fieldHit(disc); bounce(disc, h, CFG.wallRest);
@@ -742,7 +744,7 @@ function holderAI(p, dt, atkY, dirY) {
     return;
   }
   p.charging = false; p.charge = 0;
-  if (goalie) { steer(p, 0, ownY - dirY * 9, 6); aimAt(p, 0, atkY); if (p.holdT > 2.5) shoot(p, (Math.random() - 0.5) * 20, atkY, 0.7); return; }
+  if (goalie) { steer(p, 0, ownY + dirY * 9, 6); aimAt(p, 0, atkY); if (p.holdT > 2.5) shoot(p, (Math.random() - 0.5) * 20, atkY, 0.7); return; }
   aimAt(p, 0, atkY); drive(p, foes, atkY, dirY);
 }
 
