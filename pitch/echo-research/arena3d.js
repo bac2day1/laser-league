@@ -529,7 +529,7 @@ export function start(sim, host) {
       // heroes look where they aim (so they can run one way and face another); a dive points them along the leap
       const air = p.boostT > 0, slide = p.recT > 0, dive = air || slide;
       const fx = dive ? p.dvx : p.aimx, fz = dive ? p.dvy : p.aimy;
-      if (p.stun <= 0 && fx * fx + fz * fz > 0.01) H.face += wrap(Math.atan2(fx, fz) - H.face) * (1 - Math.exp(-dt * (dive ? 30 : 22)));
+      if (p.stun <= 0 && fx * fx + fz * fz > 0.01) H.face += wrap(Math.atan2(fx, fz) - H.face) * (1 - Math.exp(-dt * (dive ? 30 : p.human ? 22 : 13)));
       // the dive: launch flat, skid along the floor, then push back up
       const rt = slide ? p.recT / CFG.diveRec : 0, pitchT = air ? 1.3 : slide ? 1.5 * smooth(0, 0.45, rt) : 0;
       H.pitch += (pitchT - H.pitch) * (1 - Math.exp(-dt * (air ? 26 : 14)));
