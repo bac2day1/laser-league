@@ -8,10 +8,12 @@ import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPa
 import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { createHero, TEAM_STYLE } from '../../client/kaykit3d.js';
+import { createCrowd } from './crowd3d.js';
 
 const CA = 0x19e3ff, CB = 0xff8a1f, VIO = 0x8f7bff;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const lerp = (a, b, k) => a + (b - a) * k;
+const smooth = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
 const ROSTER = { A: ['protagonist-a', 'ranger', 'rogue', 'helper-a'], B: ['protagonist-b', 'mage', 'engineer', 'helper-b'] };
 const HERO_H = 2.1, WALL_H = 3.4, BLOCK_H = 1.7, ROOF_H = 3.3;
 
@@ -108,37 +110,7 @@ export function start(sim, host) {
 
   // stands: chunky tiered terraces down both long sides, packed with a cheering crowd
   const envGroup = new THREE.Group(); scene.add(envGroup); // hidden while the floor mirror renders, so the crowd isn't drawn twice
-  const crowdUpdate = (() => {
-    const TIERS = 5, TD = 2.2, TH = 1.0, SX0 = 19.5, SL = 64, GAP = 1.8;
-    const tierMat = new THREE.MeshStandardMaterial({ color: 0xe9eef9, roughness: 0.5 });
-    const strips = [], seats = [];
-    for (const s of [-1, 1]) for (let i = 0; i < TIERS; i++) {
-      const len = SL - i * 4, h = TH * (i + 1), x = s * (SX0 + TD * i + TD / 2);
-      const m = new THREE.Mesh(new RoundedBoxGeometry(TD, h, len, 2, 0.16), tierMat); m.position.set(x, h / 2, 0); m.receiveShadow = true; envGroup.add(m);
-      for (const [z0, z1, hex] of [[-len / 2, -len / 6, CB], [-len / 6, len / 6, 0xffffff], [len / 6, len / 2, CA]]) strips.push({ x: s * (SX0 + TD * i + 0.1), y: h + 0.03, z: (z0 + z1) / 2, l: (z1 - z0) - 0.2, hex });
-      for (let z = -len / 2 + 1.2; z <= len / 2 - 1.2; z += GAP) seats.push({ x: s * (SX0 + TD * i + TD * 0.66), y: h, z: z + (i % 2) * GAP * 0.5, side: s });
-    }
-    const sm = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshBasicMaterial({ toneMapped: false }), strips.length), dm = new THREE.Matrix4(), c = new THREE.Color();
-    strips.forEach((s, i) => { dm.makeScale(0.16, 0.12, s.l).setPosition(s.x, s.y, s.z); sm.setMatrixAt(i, dm);     sm.setColorAt(i, c.setHex(s.hex).multiplyScalar(1.7)); }); envGroup.add(sm);
-        const bodies = new THREE.InstancedMesh(new THREE.CapsuleGeometry(0.34, 0.5, 2, 7), new THREE.MeshBasicMaterial(), seats.length);
-        const heads = new THREE.InstancedMesh(new THREE.SphereGeometry(0.34, 8, 6), new THREE.MeshBasicMaterial(), seats.length);
-    const skins = [0xf2c9a5, 0xd9a273, 0x9c6b45, 0xf7dcc2, 0x6e4a2f], mid = [0xffffff, VIO];
-    let seed = 11; const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
-    seats.forEach((s, i) => {
-      s.ph = rnd() * 6.28; s.sp = 1.6 + rnd() * 1.6; s.team = s.z > 6 ? 0 : s.z < -6 ? 1 : -1;
-      const hex = s.team === 0 ? CA : s.team === 1 ? CB : mid[i % 2];
-      bodies.setColorAt(i, c.setHex(hex).multiplyScalar(0.7 + rnd() * 0.5)); heads.setColorAt(i, c.setHex(skins[(rnd() * skins.length) | 0]));
-    });
-    envGroup.add(bodies, heads);
-    return (t, cheerSide, cheer) => {
-      seats.forEach((s, i) => {
-        const base = Math.max(0, Math.sin(t * s.sp + s.ph)) * 0.05, jump = cheer > 0 ? Math.abs(Math.sin(t * 8 + s.ph)) * cheer * (s.team === cheerSide ? 0.9 : 0.25) : 0, y = s.y + 0.55 + base + jump;
-        dm.makeTranslation(s.x, y, s.z); bodies.setMatrixAt(i, dm);
-        dm.makeTranslation(s.x, y + 0.78, s.z); heads.setMatrixAt(i, dm);
-      });
-      bodies.instanceMatrix.needsUpdate = true; heads.instanceMatrix.needsUpdate = true;
-    };
-  })();
+  const crowd = createCrowd(envGroup, { CA, CB, VIO });
 
   // light pylons and floating identity discs around the plaza
   const discs = [];
@@ -430,7 +402,8 @@ export function start(sim, host) {
   const camS = { x: 0, z: 22, d: 34, tD: 34 }, ray = new THREE.Raycaster(), plane = new THREE.Plane(new THREE.Vector3(0, 1, 0), -0.5), pt = new THREE.Vector3(), ndc = new THREE.Vector2();
   // The follow camera never shows more than about two thirds of the arena. ?cam=wide is a debug-only whole-arena view.
   let view = new URLSearchParams(location.search).get('cam') === 'wide' ? 1 : 0;
-  const DBG_AT = ((a) => (a.length === 3 && a.every(Number.isFinite) ? a : null))((new URLSearchParams(location.search).get('at') || '').split(',').map(Number)); // debug: ?at=x,z,distance pins the camera
+  const DBG_CHEER = /[?&]cheer\b/.test(location.search); // debug: keep the crowd cheering for screenshots
+  const DBG_AT = ((a) => (a.length >= 3 && a.every(Number.isFinite) ? a : null))((new URLSearchParams(location.search).get('at') || '').split(',').map(Number)); // debug: ?at=x,z,distance[,tilt] pins the camera
   const ZOOMS = [26, 34, 42];
   addEventListener('keydown', (e) => { if (e.key.toLowerCase() === 'v' && document.activeElement === document.getElementById('game')) camS.tD = ZOOMS.find((z) => z > camS.tD + 1) || ZOOMS[0]; });
   addEventListener('wheel', (e) => { if (document.body.classList.contains('v3d')) { camS.tD = clamp(camS.tD * (1 + Math.sign(e.deltaY) * 0.08), 18, 42); } }, { passive: true });
@@ -439,7 +412,7 @@ export function start(sim, host) {
 
   // ------------------------------------------------------------ per frame
   const stats = { ms: 0, avg: 0 };
-  let scoreSum = 0, flashT = 0, flashSide = 0, lastT = 0, waveT = 9, lastDiscY = 0;
+  let scoreSum = 0, flashT = 0, cheerT = 0, excite = 0.12, flashSide = 0, lastT = 0, waveT = 9, lastDiscY = 0;
   const trailV = new THREE.Vector3();
   const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
   function render(t, dark) {
@@ -473,10 +446,11 @@ export function start(sim, host) {
     const { disc, G } = sim, hu = sim.P[0];
 
     // camera
-    const wide = view === 1, tx = DBG_AT ? DBG_AT[0] : wide ? 0 : clamp(hu.x * 0.9 + hu.vx * 0.2, -9, 9), tz = DBG_AT ? DBG_AT[1] : wide ? 0 : clamp(hu.y - 4 + hu.vy * 0.25, -29, 33), dist = DBG_AT ? DBG_AT[2] : wide ? 98 : camS.d, tilt = wide ? 1.2 : 0.8;
+    const wide = view === 1, tx = DBG_AT ? DBG_AT[0] : wide ? 0 : clamp(hu.x * 0.9 + hu.vx * 0.2, -9, 9), tz = DBG_AT ? DBG_AT[1] : wide ? 0 : clamp(hu.y - 4 + hu.vy * 0.25, -29, 33), dist = DBG_AT ? DBG_AT[2] : wide ? 98 : camS.d, tilt = DBG_AT && DBG_AT[3] ? DBG_AT[3] : wide ? 1.2 : 0.8;
     const k = 1 - Math.exp(-dt * (wide ? 3 : 5)); camS.x += (tx - camS.x) * k; camS.z += (tz - camS.z) * k; camS.d += (camS.tD - camS.d) * (1 - Math.exp(-dt * 6));
     camera.fov = wide ? 38 : 40; camera.updateProjectionMatrix();
-    camera.position.set(camS.x, Math.sin(tilt) * dist, wide ? camS.z + Math.cos(tilt) * dist : Math.min(60, camS.z + Math.cos(tilt) * dist)); camera.lookAt(camS.x, 0, camS.z);
+    const dyaw = DBG_AT && DBG_AT[4] ? DBG_AT[4] : 0, dy0 = DBG_AT && DBG_AT[5] ? DBG_AT[5] : 0;
+    camera.position.set(camS.x + Math.sin(dyaw) * Math.cos(tilt) * dist, Math.sin(tilt) * dist + dy0, wide || dyaw ? camS.z + Math.cos(dyaw) * Math.cos(tilt) * dist : Math.min(60, camS.z + Math.cos(tilt) * dist)); camera.lookAt(camS.x, dy0, camS.z);
     key.position.set(camS.x - 14, 44, camS.z + 20); key.target.position.set(camS.x, 0, camS.z);
 
     // heroes
@@ -520,17 +494,20 @@ export function start(sim, host) {
     }
 
     // goal flash
-    const sum = G.score.A + G.score.B; if (sum !== scoreSum) { if (sum > scoreSum && G.mode === 'goal') { flashT = 1.6; waveT = 0; flashSide = G.msg.startsWith('CYAN') ? 0 : 1; groundU.uWaveC.value.setHex(flashSide === 0 ? CA : CB); } scoreSum = sum; }
+    const sum = G.score.A + G.score.B; if (sum !== scoreSum) { if (sum > scoreSum && G.mode === 'goal') { flashT = 1.6; cheerT = 4; waveT = 0; flashSide = G.msg.startsWith('CYAN') ? 0 : 1; groundU.uWaveC.value.setHex(flashSide === 0 ? CA : CB); crowd.burst(flashSide); } scoreSum = sum; }
     beams.forEach((b, i) => { const on = flashT > 0 && i === flashSide; b.visible = on; if (on) { b.material.opacity = Math.min(0.8, flashT * 0.7); b.scale.set(1 + (1.6 - flashT) * 0.3, 1, 1 + (1.6 - flashT) * 0.3); } });
-    flashT = Math.max(0, flashT - dt);
+    flashT = Math.max(0, flashT - dt); cheerT = Math.max(0, cheerT - dt); if (DBG_CHEER) { cheerT = 4; flashSide = 0; }
     membranes.forEach((m, i) => { m.material.uniforms.uFlash.value = i === flashSide ? Math.max(0, flashT) / 1.6 : 0; });
     groundU.uT.value = t;
     waveT += dt; groundU.uWave.value = waveT < 1.5 ? waveT / 1.5 : 2;
-    crowdUpdate(t, flashSide, flashT > 0 ? Math.min(1, flashT * 1.2) : 0);
+    // the crowd gets louder the closer the disc is to a goal and the faster it flies
+    const exTarget = clamp(0.12 + smooth(24, 35, Math.abs(disc.y)) * 0.55 + clamp(Math.hypot(disc.vx, disc.vy) / 28, 0, 1) * 0.3, 0, 1);
+    excite = lerp(excite, exTarget, 1 - Math.exp(-dt * 2.5));
+    crowd.update(t, dt, { cheerSide: flashSide, cheer: Math.min(1, cheerT * 0.9), excite, dim: lerp(1, 0.55, mood.dk) });
     for (const d of discs) { d.rotation.y += dt * d.userData.sp; d.rotation.z = Math.sin(t * 0.4 + d.userData.ph) * 0.35; d.rotation.x = 0.5 + Math.cos(t * 0.3 + d.userData.ph) * 0.2; }
 
     composer.render();
     stats.ms = performance.now() - t0; stats.avg = lerp(stats.avg, stats.ms, 0.05);
   }
-  return { render, resize, pick, stats, fields, get view() { return view; }, set view(v) { view = v; }, renderer, scene, camera, get heroes() { return heroes; } };
+  return { render, resize, pick, stats, fields, crowd, cheer: (side) => { cheerT = 4; flashSide = side; crowd.burst(side); }, get view() { return view; }, set view(v) { view = v; }, renderer, scene, camera, get heroes() { return heroes; } };
 }
