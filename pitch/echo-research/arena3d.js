@@ -6,6 +6,7 @@ import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer
 import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
+import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { createHero, TEAM_STYLE } from '../../client/kaykit3d.js';
 
 const CA = 0x19e3ff, CB = 0xff8a1f, VIO = 0x8f7bff;
@@ -46,20 +47,21 @@ export function start(sim, host) {
   }));
   scene.add(sky);
   const MOODS = {
-    light: { top: 0x93b0ee, mid: 0xcfd9f6, hor: 0xfbf1f6, fog: 0xe4eaf7, fogD: 0.0042, hemi: 1.0, key: 2.6, bloom: 0.38, expo: 0.95, floor: 0xffffff, ground: 0xcfd8ea, sky: 0xeaf1ff, gnd: 0x98a3bd },
-    dark: { top: 0x04081a, mid: 0x14224a, hor: 0x35477e, fog: 0x121a38, fogD: 0.0052, hemi: 0.5, key: 1.1, bloom: 0.62, expo: 1.0, floor: 0x8b96b4, ground: 0x1a2236, sky: 0x8aa8e8, gnd: 0x2a3250 },
+    light: { top: 0x93b0ee, mid: 0xcfd9f6, hor: 0xfbf1f6, fog: 0xe4eaf7, fogD: 0.0042, hemi: 1.0, key: 2.6, bloom: 0.38, expo: 0.95,     floor: 0xf2f6ff, ground: 0xdde4f4, sky: 0xeaf1ff, gnd: 0x98a3bd, dk: 0, fop: 0.42 },
+        dark: { top: 0x04081a, mid: 0x14224a, hor: 0x35477e, fog: 0x121a38, fogD: 0.0052, hemi: 0.5, key: 1.1, bloom: 0.62, expo: 1.0, floor: 0x8b96b4, ground: 0x0a1228, sky: 0x8aa8e8, gnd: 0x2a3250, dk: 1, fop: 0.52 },
   };
-  const mood = { top: new THREE.Color(), mid: new THREE.Color(), hor: new THREE.Color(), fog: new THREE.Color(), floor: new THREE.Color(), ground: new THREE.Color(), sky: new THREE.Color(), gnd: new THREE.Color(), fogD: 0, hemi: 0, key: 0, bloom: 0, expo: 0 };
+      const mood = { top: new THREE.Color(), mid: new THREE.Color(), hor: new THREE.Color(), fog: new THREE.Color(), floor: new THREE.Color(), ground: new THREE.Color(), sky: new THREE.Color(), gnd: new THREE.Color(), fogD: 0, hemi: 0, key: 0, bloom: 0, expo: 0, dk: 0, fop: 0 };
   const tmpC = new THREE.Color();
   let inited = false;
   const stepMood = (dark, k) => {
     const T = dark ? MOODS.dark : MOODS.light;
     for (const n of ['top', 'mid', 'hor', 'fog', 'floor', 'ground', 'sky', 'gnd']) mood[n].lerp(tmpC.set(T[n]), k);
-    for (const n of ['fogD', 'hemi', 'key', 'bloom', 'expo']) mood[n] = lerp(mood[n], T[n], k);
+    for (const n of ['fogD', 'hemi', 'key', 'bloom', 'expo', 'dk', 'fop']) mood[n] = lerp(mood[n], T[n], k);
+    groundU.uBase.value.copy(mood.ground); groundU.uFog.value.copy(mood.fog); groundU.uFogD.value = mood.fogD; groundU.uDk.value = mood.dk; floorMat.opacity = mood.fop;
     skyU.top.value.copy(mood.top); skyU.mid.value.copy(mood.mid); skyU.hor.value.copy(mood.hor);
     scene.fog.color.copy(mood.fog); scene.fog.density = mood.fogD;
     hemi.color.copy(mood.sky); hemi.groundColor.copy(mood.gnd); hemi.intensity = mood.hemi; key.intensity = mood.key;
-    bloom.strength = mood.bloom; renderer.toneMappingExposure = mood.expo; floorMat.color.copy(mood.floor); groundMat.color.copy(mood.ground);
+    bloom.strength = mood.bloom; renderer.toneMappingExposure = mood.expo; floorMat.color.copy(mood.floor);
   };
 
   // ------------------------------------------------------------ lights
@@ -68,18 +70,92 @@ export function start(sim, host) {
   key.shadow.mapSize.set(2048, 2048); key.shadow.bias = -0.0004; key.shadow.normalBias = 0.04;
   Object.assign(key.shadow.camera, { left: -36, right: 36, top: 36, bottom: -36, near: 5, far: 140 });
   scene.add(key, key.target);
-  const lA = new THREE.PointLight(CA, 10, 24, 1.6); lA.position.set(0, 5, GY - 3); scene.add(lA);
-  const lB = new THREE.PointLight(CB, 10, 24, 1.6); lB.position.set(0, 5, -GY + 3); scene.add(lB);
+  const lA = new THREE.PointLight(CA, 2, 20, 1.6); lA.position.set(0, 5, GY - 3); scene.add(lA);
+  const lB = new THREE.PointLight(CB, 2, 20, 1.6); lB.position.set(0, 5, -GY + 3); scene.add(lB);
 
   // ------------------------------------------------------------ ground outside the arena + skyline
-  const gTex = (() => {
-    const c = document.createElement('canvas'); c.width = c.height = 256; const g = c.getContext('2d');
-    g.fillStyle = '#fff'; g.fillRect(0, 0, 256, 256); g.strokeStyle = 'rgba(120,140,190,.35)'; g.lineWidth = 2; g.strokeRect(1, 1, 254, 254);
-    g.strokeStyle = 'rgba(120,140,190,.14)'; g.lineWidth = 1; for (let i = 64; i < 256; i += 64) { g.beginPath(); g.moveTo(i, 0); g.lineTo(i, 256); g.moveTo(0, i); g.lineTo(256, i); g.stroke(); }
-    const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(40, 40); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t;
+  // Tron light-grid plaza: grid lines plus rings that echo the arena outline, pulsing outward; a goal sends a team-coloured shockwave across it
+  const groundU = { uBase: { value: new THREE.Color() }, uFog: { value: new THREE.Color() }, uCA: { value: new THREE.Color(CA) }, uCB: { value: new THREE.Color(CB) }, uWaveC: { value: new THREE.Color() }, uFogD: { value: 0.004 }, uDk: { value: 0 }, uT: { value: 0 }, uWave: { value: 2 } };
+  const groundMat = new THREE.ShaderMaterial({
+    uniforms: groundU,
+    vertexShader: 'varying vec3 vW; void main(){ vec4 w = modelMatrix * vec4(position,1.0); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }',
+    fragmentShader: `varying vec3 vW; uniform vec3 uBase, uFog, uCA, uCB, uWaveC; uniform float uFogD, uDk, uT, uWave;
+      float sdBox(vec2 p, vec2 b){ vec2 d = abs(p) - b; return length(max(d, 0.0)) + min(max(d.x, d.y), 0.0); }
+      void main(){
+        vec2 p = vW.xz;
+        float d = sdBox(p, vec2(17.0, 44.0)) - 3.0;
+        vec3 team = mix(uCB, uCA, smoothstep(-0.5, 0.5, clamp(p.y / 50.0, -1.0, 1.0)));
+        vec2 gp = p / 5.0; vec2 gl = abs(fract(gp - 0.5) - 0.5) / max(fwidth(gp), vec2(1e-4));
+        float grid = 1.0 - clamp(min(gl.x, gl.y) / 1.5, 0.0, 1.0);
+        float rp = d / 6.0; float rl = abs(fract(rp - 0.5) - 0.5) / max(fwidth(rp), 1e-4);
+        float ring = (1.0 - clamp(rl / 2.2, 0.0, 1.0)) * step(0.0, d);
+        float fade = exp(-max(d, 0.0) * 0.011);
+        float pulse = 0.6 + 0.4 * sin(d * 0.22 - uT * 1.8);
+        vec3 col = uBase;
+        col += team * exp(-max(d, 0.0) * 0.1) * (0.18 + uDk * 0.35);
+        float lines = clamp(grid * 0.3 * fade + ring * pulse * fade * 1.1, 0.0, 1.0);
+        col = mix(col, team * (0.85 + uDk * 1.5), lines);
+        float w = exp(-pow((d - uWave * 60.0) / 3.5, 2.0)) * (1.0 - clamp(uWave, 0.0, 1.0)) * step(uWave, 1.0);
+        col += uWaveC * w * (1.2 + uDk);
+        float dist = length(vW - cameraPosition); col = mix(col, uFog, 1.0 - exp(-uFogD * uFogD * dist * dist));
+        gl_FragColor = vec4(col, 1.0);
+      }`,
+  });
+  const ground = new THREE.Mesh(new THREE.PlaneGeometry(700, 700), groundMat); ground.rotation.x = -Math.PI / 2; ground.position.y = -0.06; scene.add(ground);
+
+  // stands: chunky tiered terraces down both long sides, packed with a cheering crowd
+  const envGroup = new THREE.Group(); scene.add(envGroup); // hidden while the floor mirror renders, so the crowd isn't drawn twice
+  const crowdUpdate = (() => {
+    const TIERS = 5, TD = 2.2, TH = 1.0, SX0 = 19.5, SL = 64, GAP = 1.8;
+    const tierMat = new THREE.MeshStandardMaterial({ color: 0xe9eef9, roughness: 0.5 });
+    const strips = [], seats = [];
+    for (const s of [-1, 1]) for (let i = 0; i < TIERS; i++) {
+      const len = SL - i * 4, h = TH * (i + 1), x = s * (SX0 + TD * i + TD / 2);
+      const m = new THREE.Mesh(new RoundedBoxGeometry(TD, h, len, 2, 0.16), tierMat); m.position.set(x, h / 2, 0); m.receiveShadow = true; envGroup.add(m);
+      for (const [z0, z1, hex] of [[-len / 2, -len / 6, CB], [-len / 6, len / 6, 0xffffff], [len / 6, len / 2, CA]]) strips.push({ x: s * (SX0 + TD * i + 0.1), y: h + 0.03, z: (z0 + z1) / 2, l: (z1 - z0) - 0.2, hex });
+      for (let z = -len / 2 + 1.2; z <= len / 2 - 1.2; z += GAP) seats.push({ x: s * (SX0 + TD * i + TD * 0.66), y: h, z: z + (i % 2) * GAP * 0.5, side: s });
+    }
+    const sm = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshBasicMaterial({ toneMapped: false }), strips.length), dm = new THREE.Matrix4(), c = new THREE.Color();
+    strips.forEach((s, i) => { dm.makeScale(0.16, 0.12, s.l).setPosition(s.x, s.y, s.z); sm.setMatrixAt(i, dm);     sm.setColorAt(i, c.setHex(s.hex).multiplyScalar(1.7)); }); envGroup.add(sm);
+        const bodies = new THREE.InstancedMesh(new THREE.CapsuleGeometry(0.34, 0.5, 2, 7), new THREE.MeshBasicMaterial(), seats.length);
+        const heads = new THREE.InstancedMesh(new THREE.SphereGeometry(0.34, 8, 6), new THREE.MeshBasicMaterial(), seats.length);
+    const skins = [0xf2c9a5, 0xd9a273, 0x9c6b45, 0xf7dcc2, 0x6e4a2f], mid = [0xffffff, VIO];
+    let seed = 11; const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+    seats.forEach((s, i) => {
+      s.ph = rnd() * 6.28; s.sp = 1.6 + rnd() * 1.6; s.team = s.z > 6 ? 0 : s.z < -6 ? 1 : -1;
+      const hex = s.team === 0 ? CA : s.team === 1 ? CB : mid[i % 2];
+      bodies.setColorAt(i, c.setHex(hex).multiplyScalar(0.7 + rnd() * 0.5)); heads.setColorAt(i, c.setHex(skins[(rnd() * skins.length) | 0]));
+    });
+    envGroup.add(bodies, heads);
+    return (t, cheerSide, cheer) => {
+      seats.forEach((s, i) => {
+        const base = Math.max(0, Math.sin(t * s.sp + s.ph)) * 0.05, jump = cheer > 0 ? Math.abs(Math.sin(t * 8 + s.ph)) * cheer * (s.team === cheerSide ? 0.9 : 0.25) : 0, y = s.y + 0.55 + base + jump;
+        dm.makeTranslation(s.x, y, s.z); bodies.setMatrixAt(i, dm);
+        dm.makeTranslation(s.x, y + 0.78, s.z); heads.setMatrixAt(i, dm);
+      });
+      bodies.instanceMatrix.needsUpdate = true; heads.instanceMatrix.needsUpdate = true;
+    };
   })();
-  const groundMat = new THREE.MeshStandardMaterial({ map: gTex, color: 0xcfd8ea, roughness: 0.85 });
-  const ground = new THREE.Mesh(new THREE.PlaneGeometry(520, 520), groundMat); ground.rotation.x = -Math.PI / 2; ground.position.y = -0.06; scene.add(ground);
+
+  // light pylons and floating identity discs around the plaza
+  const discs = [];
+  { const pyl = new RoundedBoxGeometry(1.8, 1, 1.8, 2, 0.2), pm = new THREE.MeshStandardMaterial({ color: 0xe9eef9, roughness: 0.45 });
+    const beamMat = (hex) => new THREE.MeshBasicMaterial({ color: new THREE.Color(hex).multiplyScalar(1.3), toneMapped: false, transparent: true, opacity: 0.13, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false });
+    for (const s of [-1, 1]) for (const z of [-58, -36, -12, 12, 36, 58]) {
+      const hex = z < -6 ? CB : z > 6 ? CA : VIO, h = 11 + ((z * 7 + s * 3) % 5 + 5) % 5 * 1.6, x = s * 47;
+      const m = new THREE.Mesh(pyl, pm); m.scale.y = h; m.position.set(x, h / 2, z);       m.castShadow = true; envGroup.add(m);
+            const band = new THREE.Mesh(new RoundedBoxGeometry(1.95, 0.5, 1.95, 2, 0.12), basic(hex, 1.7)); band.position.set(x, h * 0.72, z); envGroup.add(band);
+            const cap = new THREE.Mesh(new RoundedBoxGeometry(2.2, 0.6, 2.2, 2, 0.2), basic(hex, 1.5)); cap.position.set(x, h + 0.3, z); envGroup.add(cap);
+            const beam = new THREE.Mesh(new THREE.CylinderGeometry(0.7, 1.4, 90, 12, 1, true), beamMat(hex)); beam.position.set(x, h + 45, z); envGroup.add(beam);
+    }
+    for (let i = 0; i < 6; i++) { // Tron identity discs drifting in the sky
+      const hex = [CA, CB, VIO][i % 3], r = 6 + (i % 3) * 2.5, g = new THREE.Group();
+      g.add(new THREE.Mesh(new THREE.CylinderGeometry(r, r, 0.7, 48), new THREE.MeshStandardMaterial({ color: 0x1b2440, roughness: 0.35, metalness: 0.4 })));
+      const rim = new THREE.Mesh(new THREE.TorusGeometry(r, 0.28, 8, 64), basic(hex, 1.8)); rim.rotation.x = Math.PI / 2; g.add(rim);
+      const inner = new THREE.Mesh(new THREE.TorusGeometry(r * 0.55, 0.14, 8, 48), basic(hex, 1.5)); inner.rotation.x = Math.PI / 2; inner.position.y = 0.36; g.add(inner);
+      g.position.set((i % 2 ? 1 : -1) * (78 + (i % 3) * 10), 22 + (i % 3) * 9, -70 + i * 28); g.userData = { ph: i * 1.3, sp: 0.25 + (i % 3) * 0.1 }; scene.add(g); discs.push(g);
+    }
+  }
 
   { // soft towers on the horizon; fog melts them into the sky
     const N = 70, box = new THREE.BoxGeometry(1, 1, 1), towers = new THREE.InstancedMesh(box, new THREE.MeshStandardMaterial({ color: 0xdde4f4, roughness: 0.7 }), N);
@@ -87,7 +163,7 @@ export function start(sim, host) {
     const m = new THREE.Matrix4(), q = new THREE.Quaternion(), s = new THREE.Vector3(), p = new THREE.Vector3(), col = new THREE.Color();
     let seed = 7; const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
     for (let i = 0; i < N; i++) {
-      const a = (i / N) * Math.PI * 2 + rnd() * 0.05, r = 115 + rnd() * 90, h = 14 + rnd() * rnd() * 90, w = 5 + rnd() * 9;
+      const a = (i / N) * Math.PI * 2 + rnd() * 0.05, r = 150 + rnd() * 90, h = 14 + rnd() * rnd() * 90, w = 5 + rnd() * 9;
       p.set(Math.cos(a) * r, h / 2 - 0.5, Math.sin(a) * r * 1.25); s.set(w, h, w); m.compose(p, q, s); towers.setMatrixAt(i, m);
       p.y = h * 0.55; s.set(w * 0.16, h * 0.92, w * 1.04); m.compose(p, q, s); strips.setMatrixAt(i, m);
       strips.setColorAt(i, col.setHex([CA, CB, VIO, 0xffffff][i % 4]).multiplyScalar(1.5));
@@ -120,7 +196,7 @@ export function start(sim, host) {
     const c = document.createElement('canvas'); c.width = FW; c.height = FH; const g = c.getContext('2d');
     g.fillStyle = '#f6f9fe'; g.fillRect(0, 0, FW, FH);
     for (const [from, to, col] of [[0, 28 * PPM, '255,138,31'], [FH, FH - 28 * PPM, '25,227,255']]) { // team colour bleeds in from each end
-      const gr = g.createLinearGradient(0, from, 0, to); gr.addColorStop(0, `rgba(${col},.15)`); gr.addColorStop(1, `rgba(${col},0)`); g.fillStyle = gr; g.fillRect(0, Math.min(from, to), FW, 28 * PPM);
+      const gr = g.createLinearGradient(0, from, 0, to); gr.addColorStop(0, `rgba(${col},.08)`); gr.addColorStop(1, `rgba(${col},0)`); g.fillStyle = gr; g.fillRect(0, Math.min(from, to), FW, 28 * PPM);
     }
     g.lineWidth = 1; for (let x = -16; x <= 16; x += 2) { g.strokeStyle = x % 8 ? 'rgba(120,140,190,.16)' : 'rgba(120,140,190,.32)'; g.beginPath(); g.moveTo(fx(x), 0); g.lineTo(fx(x), FH); g.stroke(); }
     for (let y = -40; y <= 40; y += 2) { g.strokeStyle = y % 8 ? 'rgba(120,140,190,.16)' : 'rgba(120,140,190,.32)'; g.beginPath(); g.moveTo(0, fy(y)); g.lineTo(FW, fy(y)); g.stroke(); }
@@ -128,7 +204,7 @@ export function start(sim, host) {
     g.fillStyle = 'rgba(90,120,190,.7)'; g.beginPath(); g.arc(fx(0), fy(0), 7, 0, 7); g.fill();
     for (const s of [-1, 1]) { // three-point bubbles
       const col = s < 0 ? '255,138,31' : '25,227,255', by = s * BUBBLE_Y;
-      g.fillStyle = `rgba(${col},.12)`; g.beginPath(); g.arc(fx(0), fy(by), BUBBLE * PPM, 0, 7); g.fill();
+      g.fillStyle = `rgba(${col},.05)`; g.beginPath(); g.arc(fx(0), fy(by), BUBBLE * PPM, 0, 7); g.fill();
       g.setLineDash([22, 16]); g.strokeStyle = `rgba(${col},.85)`; g.lineWidth = 5; g.beginPath(); g.arc(fx(0), fy(by), BUBBLE * PPM, 0, 7); g.stroke(); g.setLineDash([]);
       g.strokeStyle = `rgba(${col},1)`; g.lineWidth = 9; g.beginPath(); g.moveTo(fx(-sim.GW), fy(s * GY)); g.lineTo(fx(sim.GW), fy(s * GY)); g.stroke();
     }
@@ -149,7 +225,8 @@ export function start(sim, host) {
   { const p = floorGeo.attributes.position, uv = floorGeo.attributes.uv; for (let i = 0; i < p.count; i++) uv.setXY(i, (p.getX(i) + 17) / 34, (p.getZ(i) + 41.5) / 83); }
   const floorMat = new THREE.MeshStandardMaterial({ map: floorTex, color: 0xffffff, roughness: 0.55, metalness: 0, transparent: true, opacity: 0.86 });
   const floor = new THREE.Mesh(floorGeo, floorMat); floor.position.y = 0.01; floor.receiveShadow = true; scene.add(floor);
-  const mirror = new Reflector(new THREE.ShapeGeometry(shapeOf(outPts)), { textureWidth: 1024, textureHeight: 1024, color: 0xdfe8ff, clipBias: 0.003 }); mirror.rotation.x = -Math.PI / 2; mirror.position.y = 0.005; scene.add(mirror); // Reflector wants a plane facing +Z that the mesh then lays flat
+  const mirror = new Reflector(new THREE.ShapeGeometry(shapeOf(outPts)), { textureWidth: 1536, textureHeight: 1536, color: 0xffffff, clipBias: 0.003 }); mirror.rotation.x = -Math.PI / 2; mirror.position.y = 0.005; scene.add(mirror); // Reflector wants a plane facing +Z that the mesh then lays flat
+  { const draw = mirror.onBeforeRender; mirror.onBeforeRender = function (...a) { envGroup.visible = false; draw.apply(this, a); envGroup.visible = true; }; }
 
   // ------------------------------------------------------------ outer wall: solid skirt, glass, neon rail
   const skirtMat = new THREE.MeshStandardMaterial({ color: 0xf1f4fb, roughness: 0.4, side: THREE.DoubleSide });
@@ -252,7 +329,7 @@ export function start(sim, host) {
       const id = ROSTER[p.team][n[p.team]++ % 4], R = createHero({ hero: id, team: p.team === 'A' ? 0 : 1, scale: 1 }), g = new THREE.Group(); g.add(R.root); scene.add(g);
       const hex = teamHex(p.team), ring = new THREE.Mesh(ringGeo, addMat(hex, 0.85, 1.4)); ring.position.y = 0.05; g.add(ring);
       const shadow = new THREE.Mesh(new THREE.CircleGeometry(0.85, 24).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0x1d2433, transparent: true, opacity: 0.22, depthWrite: false })); shadow.position.y = 0.03; g.add(shadow);
-      const aura = new THREE.Mesh(new THREE.CircleGeometry(1.5, 32).rotateX(-Math.PI / 2), addMat(hex, 0.22, 1.0)); aura.position.y = 0.04; g.add(aura);
+      const aura = new THREE.Mesh(new THREE.CircleGeometry(1.5, 32).rotateX(-Math.PI / 2), addMat(hex, 0.12, 1.0)); aura.position.y = 0.04; g.add(aura);
       const bubble = new THREE.Mesh(new THREE.SphereGeometry(1, 28, 18), bubbleMat); bubble.visible = false; bubble.position.y = 1; g.add(bubble);
       const stars = new THREE.Group(); for (let i = 0; i < 3; i++) { const s = new THREE.Mesh(new THREE.IcosahedronGeometry(0.13, 0), basic(0xffd23f, 1.6)); stars.add(s); } stars.visible = false; g.add(stars);
       const boost = new THREE.Mesh(new THREE.PlaneGeometry(1.1, 3.2).rotateX(-Math.PI / 2).translate(0, 0, 1.9), addMat(hex, 0.45, 1.5)); boost.position.y = 0.6; boost.visible = false; g.add(boost);
@@ -265,16 +342,18 @@ export function start(sim, host) {
   const aim = new THREE.Mesh(new THREE.PlaneGeometry(0.14, 1).rotateX(-Math.PI / 2).translate(0, 0, -0.5), addMat(0xffffff, 0.5, 1.2)); aim.position.y = 0.08; aim.visible = false; scene.add(aim);
 
   // ------------------------------------------------------------ camera, pick, resize
-  const camS = { x: 0, z: 22, d: 30 }, ray = new THREE.Raycaster(), plane = new THREE.Plane(new THREE.Vector3(0, 1, 0), -0.5), pt = new THREE.Vector3(), ndc = new THREE.Vector2();
-  let view = new URLSearchParams(location.search).get('cam') === 'wide' ? 1 : 0; // 0 follow the player, 1 whole arena
-  addEventListener('keydown', (e) => { if (e.key.toLowerCase() === 'v' && document.activeElement === document.getElementById('game')) view = (view + 1) % 2; });
-  addEventListener('wheel', (e) => { if (document.body.classList.contains('v3d')) { camS.d = clamp(camS.d * (1 + Math.sign(e.deltaY) * 0.08), 16, 70); } }, { passive: true });
+  const camS = { x: 0, z: 22, d: 34, tD: 34 }, ray = new THREE.Raycaster(), plane = new THREE.Plane(new THREE.Vector3(0, 1, 0), -0.5), pt = new THREE.Vector3(), ndc = new THREE.Vector2();
+  // The follow camera never shows more than about two thirds of the arena. ?cam=wide is a debug-only whole-arena view.
+  let view = new URLSearchParams(location.search).get('cam') === 'wide' ? 1 : 0;
+  const ZOOMS = [26, 34, 42];
+  addEventListener('keydown', (e) => { if (e.key.toLowerCase() === 'v' && document.activeElement === document.getElementById('game')) camS.tD = ZOOMS.find((z) => z > camS.tD + 1) || ZOOMS[0]; });
+  addEventListener('wheel', (e) => { if (document.body.classList.contains('v3d')) { camS.tD = clamp(camS.tD * (1 + Math.sign(e.deltaY) * 0.08), 18, 42); } }, { passive: true });
   const pick = (cx, cy) => { const r = canvas.getBoundingClientRect(); ndc.set(((cx - r.left) / r.width) * 2 - 1, -(((cy - r.top) / r.height) * 2 - 1)); ray.setFromCamera(ndc, camera); return ray.ray.intersectPlane(plane, pt) ? [pt.x, pt.z] : null; };
   const resize = (w, h) => { renderer.setSize(w, h, false); composer.setSize(w, h); bloom.setSize(w, h); camera.aspect = w / h; camera.updateProjectionMatrix(); };
 
   // ------------------------------------------------------------ per frame
   const stats = { ms: 0, avg: 0 };
-  let scoreSum = 0, flashT = 0, flashSide = 0, lastT = 0;
+  let scoreSum = 0, flashT = 0, flashSide = 0, lastT = 0, waveT = 9;
   const trailV = new THREE.Vector3();
   const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
   function render(t, dark) {
@@ -286,10 +365,10 @@ export function start(sim, host) {
     const { disc, G } = sim, hu = sim.P[0];
 
     // camera
-    const wide = view === 1, tx = wide ? 0 : clamp(hu.x * 0.9 + hu.vx * 0.2, -9, 9), tz = wide ? 0 : clamp(hu.y - 4 + hu.vy * 0.25, -29, 33), dist = wide ? 98 : camS.d, tilt = wide ? 1.2 : 0.92;
-    const k = 1 - Math.exp(-dt * (wide ? 3 : 5)); camS.x += (tx - camS.x) * k; camS.z += (tz - camS.z) * k;
+    const wide = view === 1, tx = wide ? 0 : clamp(hu.x * 0.9 + hu.vx * 0.2, -9, 9), tz = wide ? 0 : clamp(hu.y - 4 + hu.vy * 0.25, -29, 33), dist = wide ? 98 : camS.d, tilt = wide ? 1.2 : 0.8;
+    const k = 1 - Math.exp(-dt * (wide ? 3 : 5)); camS.x += (tx - camS.x) * k; camS.z += (tz - camS.z) * k; camS.d += (camS.tD - camS.d) * (1 - Math.exp(-dt * 6));
     camera.fov = wide ? 38 : 40; camera.updateProjectionMatrix();
-    camera.position.set(camS.x, Math.sin(tilt) * dist, wide ? camS.z + Math.cos(tilt) * dist : Math.min(43, camS.z + Math.cos(tilt) * dist)); camera.lookAt(camS.x, 0, camS.z);
+    camera.position.set(camS.x, Math.sin(tilt) * dist, wide ? camS.z + Math.cos(tilt) * dist : Math.min(60, camS.z + Math.cos(tilt) * dist)); camera.lookAt(camS.x, 0, camS.z);
     key.position.set(camS.x - 14, 44, camS.z + 20); key.target.position.set(camS.x, 0, camS.z);
 
     // heroes
@@ -333,9 +412,13 @@ export function start(sim, host) {
     }
 
     // goal flash
-    const sum = G.score.A + G.score.B; if (sum !== scoreSum) { if (sum > scoreSum && G.mode === 'goal') { flashT = 1.6; flashSide = G.msg.startsWith('CYAN') ? 0 : 1; } scoreSum = sum; }
+    const sum = G.score.A + G.score.B; if (sum !== scoreSum) { if (sum > scoreSum && G.mode === 'goal') { flashT = 1.6; waveT = 0; flashSide = G.msg.startsWith('CYAN') ? 0 : 1; groundU.uWaveC.value.setHex(flashSide === 0 ? CA : CB); } scoreSum = sum; }
     beams.forEach((b, i) => { const on = flashT > 0 && i === flashSide; b.visible = on; if (on) { b.material.opacity = Math.min(0.8, flashT * 0.7); b.scale.set(1 + (1.6 - flashT) * 0.3, 1, 1 + (1.6 - flashT) * 0.3); } });
     flashT = Math.max(0, flashT - dt);
+    groundU.uT.value = t;
+    waveT += dt; groundU.uWave.value = waveT < 1.5 ? waveT / 1.5 : 2;
+    crowdUpdate(t, flashSide, flashT > 0 ? Math.min(1, flashT * 1.2) : 0);
+    for (const d of discs) { d.rotation.y += dt * d.userData.sp; d.rotation.z = Math.sin(t * 0.4 + d.userData.ph) * 0.35; d.rotation.x = 0.5 + Math.cos(t * 0.3 + d.userData.ph) * 0.2; }
 
     composer.render();
     stats.ms = performance.now() - t0; stats.avg = lerp(stats.avg, stats.ms, 0.05);
