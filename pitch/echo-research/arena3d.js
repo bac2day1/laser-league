@@ -307,7 +307,7 @@ export function start(sim, host) {
       }`,
   });
   { // pillars every ~7 m along the outline, each with a thin neon strip on its inner face
-    const P = [], C = [], I = [], sc = sideColor(2.4);
+    const P = [], C = [], I = [], sc = sideColor(1.5);
     const box = (cx, cy, cz, sx, sy, sz, ang, col, em) => {
       const ca = Math.cos(ang), sa = Math.sin(ang), b = P.length / 3;
       for (const [x, y, z] of [[-1, -1, -1], [1, -1, -1], [1, 1, -1], [-1, 1, -1], [-1, -1, 1], [1, -1, 1], [1, 1, 1], [-1, 1, 1]]) { const lx = x * sx / 2, lz = z * sz / 2; P.push(cx + lx * ca + lz * sa, cy + y * sy / 2, cz - lx * sa + lz * ca); C.push(col.r, col.g, col.b, em); }
@@ -322,7 +322,7 @@ export function start(sim, host) {
         if (placed.some(([px, pz]) => Math.hypot(px - x, pz - z) < 5)) continue; // short jogs in the outline don't get a crowd of pillars
         placed.push([x, z]);
         box(x, WALL_H / 2, z, 0.55, WALL_H, 0.55, -ang, white, 0);
-        box(x + nx * 0.29, WALL_H / 2 + 0.2, z + nz * 0.29, 0.1, WALL_H - 1.2, 0.06, -ang, col, 1);
+        box(x + nx * 0.29, WALL_H / 2 + 0.2, z + nz * 0.29, 0.07, WALL_H - 1.2, 0.05, -ang, col, 1);
       }
     }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('aC', new THREE.Float32BufferAttribute(C, 4)); g.setIndex(I);
