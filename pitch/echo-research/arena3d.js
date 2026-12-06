@@ -74,7 +74,7 @@ export function start(sim, host) {
     // day: bright glossy white arena under a clear sky; the saturated team light does the talking
     light: { top: 0x3f86e6, mid: 0x9cc6fa, hor: 0xf4f9ff, fog: 0xdce8f8, fogD: 0.0034, hemi: 0.95, key: 2.0, bloom: 0.18, expo: 0.95, floor: 0xf7fbff, ground: 0xc9d6ea, sky: 0xe6f0ff, gnd: 0x8c9cba, dk: 0.9, fop: 0.9, bk: 0 },
     // night neon (Tron Legacy): black glossy surfaces, thin crisp cyan line-work, a dark blue haze
-    dark: { top: 0x010208, mid: 0x050b22, hor: 0x0c1740, fog: 0x050a1e, fogD: 0.0058, hemi: 0.34, key: 0.8, bloom: 0.26, expo: 1.0, floor: 0x151c33, ground: 0x02040c, sky: 0x6f8fe0, gnd: 0x141a33, dk: 1, fop: 0.78, bk: 1 },
+    dark: { top: 0x010208, mid: 0x050b22, hor: 0x0c1740, fog: 0x050a1e, fogD: 0.0058, hemi: 0.34, key: 0.8, bloom: 0.26, expo: 1.0, floor: 0x151c33, ground: 0x02040c, sky: 0x6f8fe0, gnd: 0x141a33, dk: 1, fop: 0.88, bk: 1 },
   };
       const mood = { top: new THREE.Color(), mid: new THREE.Color(), hor: new THREE.Color(), fog: new THREE.Color(), floor: new THREE.Color(), ground: new THREE.Color(), sky: new THREE.Color(), gnd: new THREE.Color(), fogD: 0, hemi: 0, key: 0, bloom: 0, expo: 0, dk: 0, fop: 0, bk: 0 };
   const tmpC = new THREE.Color();
@@ -256,7 +256,7 @@ export function start(sim, host) {
   { const p = floorGeo.attributes.position, uv = floorGeo.attributes.uv; for (let i = 0; i < p.count; i++) uv.setXY(i, (p.getX(i) + HW + 1) / XW, (p.getZ(i) + 41.5) / 83); }
   const floorMat = new THREE.MeshStandardMaterial({ map: floorTex, color: 0xffffff, roughness: 0.4, metalness: 0, transparent: true, opacity: 0.8, emissive: 0xffffff, emissiveMap: glowTexF, emissiveIntensity: 0 });
   const floor = new THREE.Mesh(floorGeo, floorMat); floor.position.y = 0.01; floor.receiveShadow = true; scene.add(floor);
-  const mirror = new Reflector(new THREE.ShapeGeometry(shapeOf(outPts)), { textureWidth: 1536, textureHeight: 1536, color: 0xffffff, clipBias: 0.003 }); mirror.rotation.x = -Math.PI / 2; mirror.position.y = 0.005; scene.add(mirror); // Reflector wants a plane facing +Z that the mesh then lays flat
+  const mirror = new Reflector(new THREE.ShapeGeometry(shapeOf(outPts)), { textureWidth: 1536, textureHeight: 1536, color: 0xa8b0c4, clipBias: 0.003 }); mirror.rotation.x = -Math.PI / 2; mirror.position.y = 0.005; scene.add(mirror); // Reflector wants a plane facing +Z that the mesh then lays flat
   { const draw = mirror.onBeforeRender; mirror.onBeforeRender = function (...a) { envGroup.visible = false; draw.apply(this, a); envGroup.visible = true; }; }
 
   // ------------------------------------------------------------ outer wall: a tall glass enclosure (Tron arena): low solid skirt, clear glass, dark pillars with a line of team light, a top beam and a faint glass roof
@@ -385,28 +385,28 @@ export function start(sim, host) {
         vec2 q = vec2(dot(vW.xz, uAlong), vW.y) * 0.75;
         vec3 v = vec3(q.y, q.x * 0.866 + q.y * 0.5, -q.x * 0.866 + q.y * 0.5), dd = 0.5 - abs(fract(v) - 0.5), fv = fwidth(v) * 1.3 + 0.01;
         vec3 ln = 1.0 - smoothstep(vec3(0.0), fv, dd); float lat = max(ln.x, max(ln.y, ln.z));
-        vec2 e2 = uHalf - abs(vL); float edge = exp(-min(e2.x, e2.y) * 5.0);
+        vec2 e2 = vec2(uHalf.x - abs(vL.x), uHalf.y - vL.y); float edge = exp(-min(e2.x, e2.y) * 5.0);
         float sheen = exp(-sq((fract(q.x * 0.35 + q.y * 0.2 - uT * 0.07) - 0.5) * 5.0));
         vec2 tc = touch(vW);
         vec3 tint = mix(uC, vec3(0.78, 0.42, 1.0), 0.6);
-        float a = 0.045 + sheen * 0.05 + lat * 0.17 + edge * 0.2 + tc.x * (0.3 + lat * 0.5) + tc.y * (0.75 + lat * 0.6);
-        vec3 col = tint * (0.5 + lat * 0.7 + edge * 0.5) + vec3(1.0) * (tc.y * 0.5 + tc.x * 0.1);
+        float a = 0.1 + sheen * 0.09 + lat * 0.26 + edge * 0.3 + tc.x * (0.3 + lat * 0.5) + tc.y * (0.75 + lat * 0.6);
+        vec3 col = tint * (0.7 + lat * 0.9 + edge * 0.6) + vec3(1.0) * (tc.y * 0.5 + tc.x * 0.1);
         gl_FragColor = vec4(col, clamp(a, 0.0, 0.92));
       }`,
   });
-  const chamfer = (w, h, c) => { const x = w / 2, y = h / 2, s = new THREE.Shape(); s.moveTo(-x + c, -y); s.lineTo(x - c, -y); s.lineTo(x, -y + c); s.lineTo(x, y - c); s.lineTo(x - c, y); s.lineTo(-x + c, y); s.lineTo(-x, y - c); s.lineTo(-x, -y + c); s.closePath(); return s; };
-  const framePath = (w, h, c) => { const x = w / 2, y = h / 2, s = new THREE.Path(); s.moveTo(-x + c, -y); s.lineTo(-x, -y + c); s.lineTo(-x, y - c); s.lineTo(-x + c, y); s.lineTo(x - c, y); s.lineTo(x, y - c); s.lineTo(x, -y + c); s.lineTo(x - c, -y); s.closePath(); return s; };
+  // panes stand open at the bottom: the frame is an upside-down U and the glass runs straight into the floor (no bar on the ground)
+  const uRing = (ox, oy, oc, ix, iy, ic, yb) => { const s = new THREE.Shape(); s.moveTo(-ox, yb); s.lineTo(-ox, oy - oc); s.lineTo(-ox + oc, oy); s.lineTo(ox - oc, oy); s.lineTo(ox, oy - oc); s.lineTo(ox, yb); s.lineTo(ix, yb); s.lineTo(ix, iy - ic); s.lineTo(ix - ic, iy); s.lineTo(-ix + ic, iy); s.lineTo(-ix, iy - ic); s.lineTo(-ix, yb); s.closePath(); return s; };
+  const uGlass = (ix, iy, ic, yb) => { const s = new THREE.Shape(); s.moveTo(-ix, yb); s.lineTo(ix, yb); s.lineTo(ix, iy - ic); s.lineTo(ix - ic, iy); s.lineTo(-ix + ic, iy); s.lineTo(-ix, iy - ic); s.closePath(); return s; };
   const frameMetal = new THREE.MeshStandardMaterial({ color: 0x141824, roughness: 0.38, metalness: 0.7 });
   const fields = [];
   for (const f of [...BARR, ...GATES]) {
     const hex = !f.t ? VIO : f.t === 'o' ? CB : CA, [x0, y0, x1, y1] = f.bb, h = 3.4, wx = x1 - x0, wz = y1 - y0, alongX = wx >= wz;
     const W = Math.max(wx, wz) + 0.5, ft = 0.3, fc = 0.55, dep = Math.min(Math.min(wx, wz), 0.45), pane = new THREE.Group();
-    const outer = chamfer(W, h, fc); outer.holes.push(framePath(W - ft * 2, h - ft * 2, fc * 0.6));
-    const frame = new THREE.Mesh(new THREE.ExtrudeGeometry(outer, { depth: dep, bevelEnabled: true, bevelSize: 0.04, bevelThickness: 0.04, bevelSegments: 1 }).translate(0, 0, -dep / 2), frameMetal); pane.add(frame);
-    const lipS = chamfer(W - ft * 2 + 0.1, h - ft * 2 + 0.1, fc * 0.6 + 0.04); lipS.holes.push(framePath(W - ft * 2 - 0.02, h - ft * 2 - 0.02, fc * 0.6));
+    const ix = W / 2 - ft, iy = h / 2 - ft, ic = fc * 0.6, yb = -h / 2;
+    const frame = new THREE.Mesh(new THREE.ExtrudeGeometry(uRing(W / 2, h / 2, fc, ix, iy, ic, yb), { depth: dep, bevelEnabled: true, bevelSize: 0.04, bevelThickness: 0.04, bevelSegments: 1 }).translate(0, 0, -dep / 2), frameMetal); pane.add(frame);
+    const lipS = uRing(ix + 0.05, iy + 0.05, ic + 0.04, ix - 0.01, iy - 0.01, ic, yb);
     const lip = new THREE.Mesh(new THREE.ShapeGeometry(lipS), basic(hex, 1.5)); lip.position.z = dep / 2 + 0.06; const lip2 = lip.clone(); lip2.position.z = -dep / 2 - 0.06; pane.add(lip, lip2);
-    const hw = (W - ft * 2) / 2, hh = (h - ft * 2) / 2, glass = new THREE.Mesh(new THREE.ShapeGeometry(chamfer(W - ft * 2, h - ft * 2, fc * 0.6)), fieldMat(hex, alongX ? [1, 0] : [0, 1], [hw, hh])); pane.add(glass);
-    pane.position.set((x0 + x1) / 2, h / 2, (y0 + y1) / 2); pane.rotation.y = alongX ? 0 : Math.PI / 2; scene.add(pane);
+    const glass = new THREE.Mesh(new THREE.ShapeGeometry(uGlass(ix, iy, ic, yb)), fieldMat(hex, alongX ? [1, 0] : [0, 1], [ix, iy])); pane.add(glass);    pane.position.set((x0 + x1) / 2, h / 2, (y0 + y1) / 2); pane.rotation.y = alongX ? 0 : Math.PI / 2; scene.add(pane);
     fields.push({ bb: [x0, y0, x1, y1], discIn: false, pIn: new Map() });
   }
 
@@ -553,9 +553,10 @@ export function start(sim, host) {
     const im = m.map.image, S = im.width, T = S / 8, c = document.createElement('canvas'); c.width = c.height = S; const g = c.getContext('2d'); g.fillStyle = '#000'; g.fillRect(0, 0, S, S);
     for (const ti of R.hero.team) { const x = (ti % 8) * T, y = Math.floor(ti / 8) * T; g.drawImage(im, x, y, T, T, x, y, T, T); }
     const tex = new THREE.CanvasTexture(c); tex.flipY = false; tex.colorSpace = THREE.SRGBColorSpace; tex.generateMipmaps = false; tex.minFilter = THREE.LinearFilter;
-    m.emissiveMap = tex; m.emissive.set(0xffffff); m.emissiveIntensity = 0.55; m.envMap = heroEnv; m.envMapIntensity = 1.1; m.needsUpdate = true;
+    m.emissiveMap = tex; m.emissive.set(0xffffff); m.emissiveIntensity = 0.3; m.envMap = heroEnv; m.envMapIntensity = 0.5; m.needsUpdate = true;
   };
-  let heroes = [], lastP = null;
+  const DANCE_WIN = ['Cheering', 'Jump_Full_Short', 'Ranged_Magic_Raise', 'Skeletons_Taunt', 'Melee_2H_Attack_Spin', 'Ranged_Magic_Summon', 'Waving'], DANCE_LOSE = ['Waving', 'Skeletons_Taunt', 'Interact', 'Idle_B', 'Cheering'];
+  let heroes = [], lastP = null, danceT = 0;
   const syncHeroes = () => {
     for (const h of heroes) { h.R.dispose(); scene.remove(h.g); }
     heroes = []; lastP = sim.P; const n = { A: 0, B: 0 };
@@ -568,7 +569,7 @@ export function start(sim, host) {
       const stars = new THREE.Group(); for (let i = 0; i < 3; i++) { const s = new THREE.Mesh(new THREE.IcosahedronGeometry(0.13, 0), basic(0xffd23f, 1.6)); stars.add(s); } stars.visible = false; g.add(stars);
       let marker = null; if (p.human) { marker = new THREE.Mesh(markerGeo, basic(0xffffff, 1.5)); g.add(marker); }
       R.root.rotation.order = 'YXZ'; // yaw first, then the forward tip used by the dive
-      const H = { p, R, g, ring, shadow, aura, bubble, stars, marker, face: p.team === 'A' ? Math.PI : 0, pitch: 0, acc: 0, wasAir: false, arc: null, arcV: -1 };
+      const H = { p, R, g, ring, shadow, aura, bubble, stars, marker, seed: sim.P.indexOf(p) * 5 + 1, spin: 0, face: p.team === 'A' ? Math.PI : 0, pitch: 0, acc: 0, wasAir: false, arc: null, arcV: -1 };
       R.whenReady(() => { R.root.scale.setScalar(HERO_H / R.height); neonSkin(R); });
       heroes.push(H);
     }
@@ -589,6 +590,7 @@ export function start(sim, host) {
 
   // ------------------------------------------------------------ per frame
   const stats = { ms: 0, avg: 0 };
+  const hazeC = new THREE.Color(0xffffff), hazeD = new THREE.Color(0xffffff);
   let scoreSum = 0, flashT = 0, cheerT = 0, excite = 0.12, flashSide = 0, lastT = 0, waveT = 9, lastDiscY = 0;
   const trailV = new THREE.Vector3(), wakeV = new THREE.Vector3(), wakeOn = !/[?&]nowake/.test(location.search);
   const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
@@ -632,6 +634,7 @@ export function start(sim, host) {
 
     // heroes
     const win = G.mode === 'goal' ? (G.msg.startsWith('CYAN') ? 'A' : G.msg.startsWith('ORANGE') ? 'B' : null) : null;
+    danceT = win ? danceT + dt : 0;
     for (const H of heroes) {
       const { p, R } = H, sp = Math.hypot(p.vx, p.vy), g = H.g;
       g.position.set(p.x, 0, p.y);
@@ -643,15 +646,23 @@ export function start(sim, host) {
       const rt = slide ? p.recT / CFG.diveRec : 0, pitchT = air ? 1.3 : slide ? 1.5 * smooth(0, 0.45, rt) : 0;
       H.pitch += (pitchT - H.pitch) * (1 - Math.exp(-dt * (air ? 26 : 14)));
       const sPitch = Math.sin(H.pitch), arcY = air ? Math.sin(Math.PI * clamp(1 - p.boostT / SP.boostT, 0, 1)) * 0.45 : 0;
-      R.root.rotation.set(H.pitch, H.face, 0);
-      R.root.position.set(-Math.sin(H.face) * 1.0 * sPitch, arcY + 0.3 * sPitch, -Math.cos(H.face) * 1.0 * sPitch);
+      // goal party: nobody steers any more, everybody dances (a new routine every ~1.5 s, scorers bigger with hops and twirls)
+      let dance = null, danceRate = 1, hop = 0, lean = 0;
+      if (win) {
+        const mine = win === p.team, pool = mine ? DANCE_WIN : DANCE_LOSE, seg = Math.floor((danceT + H.seed * 0.23) / 1.5), env = Math.min(1, danceT / 0.3);
+        dance = pool[(H.seed + seg * (pool.length - 2)) % pool.length]; danceRate = 0.9 + (H.seed % 4) * 0.12;
+        const beat = (danceT * 2.13 + H.seed * 0.31) * Math.PI; hop = env * (mine ? 0.2 + 0.1 * Math.sin(seg + H.seed) : 0.06) * Math.abs(Math.sin(beat)); lean = env * Math.sin(beat * 0.5) * (mine ? 0.12 : 0.05);
+        if (mine && seg % 3 === 1) H.spin += dt * (5 + (H.seed % 3)); else H.spin += (Math.round(H.spin / 6.2832) * 6.2832 - H.spin) * (1 - Math.exp(-dt * 8)); // a twirl finishes on a whole turn
+      } else H.spin += (Math.round(H.spin / 6.2832) * 6.2832 - H.spin) * (1 - Math.exp(-dt * 8));
+      R.root.rotation.set(H.pitch, H.face + H.spin, lean);
+      R.root.position.set(-Math.sin(H.face) * 1.0 * sPitch, arcY + 0.3 * sPitch + hop, -Math.cos(H.face) * 1.0 * sPitch);
       H.shadow.scale.setScalar(1 + sPitch * 0.5);
       if (air && !H.wasAir) puffBurst(p.x, p.y, p.dvx, p.dvy, 7, 5, H.p.team);
       if (!air && H.wasAir) puffBurst(p.x, p.y, p.dvx, p.dvy, 12, 3.2, H.p.team);
       H.wasAir = air;
       if (slide && rt > 0.3) { H.acc += dt * 55; while (H.acc >= 1) { H.acc -= 1; puff(p.x - p.dvx * 0.6, p.y - p.dvy * 0.6, 0, 0, 0.5 + Math.random() * 0.5, 0.45, H.p.team); } } else H.acc = 0;
       const gait = sp > 0.15 ? clamp(0.9 + 0.27 * sp, 0.9, 3.2) : 0.9; // stride loops/s follow the real ground speed: a jog around 2/s, a full sprint around 3/s
-      R.update(dt, t, { vx: p.vx, vy: p.vy, face: H.face, speed01: clamp(sp / 6, 0, 1.55) * 0.74, cadence: gait, alive: true, jetting: dive && H.pitch > 0.5, stunned: p.stun > 0, holding: disc.holder === p, charge: p.charge || 0, celebrate: win === p.team, lose: !!win && win !== p.team });
+      R.update(dt, t, { vx: p.vx, vy: p.vy, face: H.face, speed01: clamp(sp / 6, 0, 1.55) * 0.74, cadence: gait, alive: true, jetting: dive && H.pitch > 0.5, stunned: p.stun > 0, holding: disc.holder === p, charge: p.charge || 0, celebrate: win === p.team, lose: !!win && win !== p.team, dance, danceRate });
       H.ring.material.opacity = p.stun > 0 ? 0.25 : 0.85; H.aura.visible = p.stun <= 0;
       H.stars.visible = p.stun > 0; if (p.stun > 0) H.stars.children.forEach((s, i) => { const a = t * 6 + i * 2.09; s.position.set(Math.cos(a) * 0.55, HERO_H + 0.25 + Math.sin(t * 9 + i) * 0.06, Math.sin(a) * 0.55); });
       H.bubble.visible = p.blockT > 0; if (p.blockT > 0) { H.bubble.scale.setScalar(p.r + 0.7); H.bubble.position.y = 1; }
@@ -686,7 +697,7 @@ export function start(sim, host) {
       const other = lt === 'A' ? CB : CA, team = lt === 'A' ? CA : lt === 'B' ? CB : 0xffffff, pal = [team, 0xffffff, 0xff3df2, VIO, 0xffd84a, other];
       const on = !!disc.frozen && partyT > 0, age = DBG_CHEER ? t % partyDur : partyDur - partyT, env = on ? Math.min(1, partyT / 0.5) * Math.min(1, age / 0.12) : 0;
       if (on && !DBG_CHEER) partyT = Math.max(0, partyT - dt); // &cheer holds the party for screenshots
-      const beat = age * 2.13, bi = Math.floor(beat), kick = Math.pow(1 - (beat - bi), 3); // kick: a flash at the start of every beat
+      const beat = age * 2.13, bi = Math.floor(beat), kick = Math.pow(1 - (beat - bi), 2) * Math.min(1, (beat - bi) * 12 + 0.35); // kick: a flash at the start of every beat
       rayMesh.visible = haze.visible = env > 0.01;
       if (rayMesh.visible) {
         if (!rayWalls.length || partyFresh) { buildRayWalls(); partyFresh = false; }
@@ -697,10 +708,10 @@ export function start(sim, host) {
           let ox = disc.x, oy = disc.y, dx = Math.cos(a), dy = Math.sin(a), y = 0.7 + ring * 0.9 + 0.25 * Math.sin(age * 3 + k), pw = 1;
           pTmp.setHex(pal[(n + ring * 2 + bi) % pal.length]);
           for (let b = 0; b < MAXB; b++) {
-            const [d, nx, ny] = castRay(ox, oy, dx, dy), len = Math.min(d, 55), ex = ox + dx * len, ey = oy + dy * len, p = seg * 12, q = seg * 8, i0 = pw * env * (0.8 + 0.9 * kick), i1 = i0 * (d < 55 ? 0.8 : 0.1) / (1 + len * 0.02);
+            const [d, nx, ny] = castRay(ox, oy, dx, dy), len = Math.min(d, 55), ex = ox + dx * len, ey = oy + dy * len, p = seg * 12, q = seg * 8, i0 = pw * env * (0.85 + 0.5 * kick), i1 = i0 * (d < 55 ? 0.8 : 0.1) / (1 + len * 0.02);
             for (let v = 0; v < 4; v++) { rb.aP.set([ox, y, oy], p + v * 3); rb.aQ.set([ex, y, ey], p + v * 3); rb.aC.set([pTmp.r, pTmp.g, pTmp.b], p + v * 3); rb.aBB.set([i0, i1], q + v * 2); }
             seg++;
-            if (d < 55) { const g = hitGlows[gi++]; g.visible = true; g.position.set(ex, y, ey); g.scale.setScalar(1.2 + 1.8 * kick); g.material.color.copy(pTmp); g.material.opacity = Math.min(1, i1 * 0.9); }
+            if (d < 55) { const g = hitGlows[gi++]; g.visible = true; g.position.set(ex, y, ey); g.scale.setScalar(1.3 + 1.0 * kick); g.material.color.copy(pTmp); g.material.opacity = Math.min(1, i1 * 0.9); }
             if (d >= 55) break;
             const dn = dx * nx + dy * ny; dx -= 2 * dn * nx; dy -= 2 * dn * ny; ox = ex + dx * 0.03; oy = ey + dy * 0.03; pw *= 0.8;
           }
@@ -708,9 +719,9 @@ export function start(sim, host) {
         for (let s = seg; s < MAXSEG; s++) { const p = s * 12; rb.aBB.fill(0, s * 8, s * 8 + 8); rb.aP.fill(0, p, p + 12); rb.aQ.fill(0, p, p + 12); }
         for (let g = gi; g < MAXSEG; g++) hitGlows[g].visible = false;
         for (const k of ['aP', 'aQ', 'aC', 'aBB']) rbGeo.attributes[k].needsUpdate = true;
-        pTmp.setHex(pal[(bi + 1) % pal.length]); haze.position.x = disc.x; haze.position.z = disc.y; haze.scale.setScalar(16 + 4 * kick); haze.material.color.copy(pTmp); haze.material.opacity = 0.4 * env * (0.6 + 0.4 * kick);
+        pTmp.setHex(pal[(bi + 1) % pal.length]); hazeC.lerp(pTmp, 1 - Math.exp(-dt * 4)); haze.position.x = disc.x; haze.position.z = disc.y; haze.scale.setScalar(16 + 1.5 * kick); haze.material.color.copy(hazeC); haze.material.opacity = 0.2 * env;
       } else hitGlows.forEach((g) => { g.visible = false; });
-      if (on) { discHalo.scale.setScalar(1.6 + 2.2 * kick * env); pTmp.setHex(pal[(bi + 1) % pal.length]); discHalo.material.color.copy(pTmp); }
+      if (on) { discHalo.scale.setScalar(1.6 + 1.2 * kick * env); pTmp.setHex(pal[(bi + 1) % pal.length]); hazeD.lerp(pTmp, 1 - Math.exp(-dt * 6)); discHalo.material.color.copy(hazeD); }
       else if (!disc.frozen) discHalo.scale.setScalar(1.4);
     }
     discShadow.position.set(discG.position.x, 0.03, discG.position.z); discShadow.scale.setScalar(1 - (discG.position.y - 0.9) * 0.2);

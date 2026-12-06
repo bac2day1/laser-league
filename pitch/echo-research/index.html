@@ -44,7 +44,6 @@ kbd { background: var(--bg); border: 2px solid var(--line); border-bottom-width:
 body.v3d { overflow: hidden; }
 body.v3d .stage { position: fixed; inset: 0; z-index: 20; background: var(--bg); }
 body.v3d .stage canvas.gl3d { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; border-radius: 0; }
-body.v3d .theme3d { position: absolute; right: 14px; bottom: 14px; z-index: 5; font: 600 14px Fredoka, system-ui, sans-serif; padding: 8px 18px; border-radius: 999px; border: 2px solid var(--line); background: var(--card); color: var(--ink); cursor: pointer; box-shadow: 0 3px 0 var(--line); }
 .snd { position: absolute; right: 14px; bottom: 14px; z-index: 5; font: 600 14px Fredoka, system-ui, sans-serif; padding: 8px 18px; border-radius: 999px; border: 2px solid var(--line); background: var(--card); color: var(--ink); cursor: pointer; box-shadow: 0 3px 0 var(--line); }
 body.v3d .snd { right: 150px; }
 body.v3d #game { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; border-radius: 0; background: transparent; }
@@ -248,16 +247,16 @@ const CFG = { // every tunable the Monte Carlo lab flips
   wallRest: 0.38, // every wall, block and field bounce keeps 38% of the disc's speed
   tunnels: true, gates: true, lanes: true,
   boostCd: 2.2, // seconds before you can boost (and so ram) again
-  ramWait: 3, // bots: average pause between lunges at the carrier
+  ramWait: 1.3, // bots: average pause between lunges at the carrier (a lunge also needs the dive to be ready)
   grabImm: 1.5, // a fresh catch is protected for a moment, so a pass always gets its first look
   dodge: true, // ball carriers can sidestep a rush with a boost
   passLane: 1.4, passOpen: 2.5, // bots: how clear a teammate must be before the carrier throws to them
   threatR: 9, // bots: how far away they notice a rushing boost
   teamSize: 4, // players per team, goalie included
   passK: 1.6, passMin: 20, passMax: 44, // bots: pass speed is distance × passK, clamped
-  tossMax: 9, // bots: passes shorter than this are a gentle toss
+  tossMax: 4.5, // bots: only passes shorter than this are a gentle toss (a slow disc is easy to miss and easy to steal)
   skillUp: 0, // lab only: 0 = average bots, 0.5 = sharp, quick-reacting bots
-  aggrScale: 1.3, // bots: scales how often a lunge is actually taken (1 = every ready presser lunges)
+  aggrScale: 2, // bots: scales how often a lunge is actually taken (1 = every ready presser lunges)
   chaseBoost: 0.25, // bots: chance a loose-disc chaser spends its boost on the chase
   windup: 0.3, // bots: visible plant-and-stare before a rush, so the target can block or sidestep
   standoff: 2.8, // bots: a presser marks the carrier from this far away until a lunge is available
@@ -386,7 +385,7 @@ function controls(p, dt) {
   if (p.windT > 0) { // bot rush wind-up: plant, stare at the target, then launch; cancelled if the target gets protected
     const v = p.windV; p.windT -= dt; p.vx *= Math.exp(-5 * dt); p.vy *= Math.exp(-5 * dt); p.inx = p.iny = 0;
     if (!v || v.stun > 0 || v.blockT > 0 || v.imm > 0 || p.blockT > 0) p.windT = 0;
-    else { aimAt(p, v.x + v.vx * 0.2, v.y + v.vy * 0.2); if (p.windT <= 0) p.boostReq = true; }
+    else { const [lx, ly] = lungePoint(p, v); aimAt(p, lx, ly); if (p.windT <= 0) p.boostReq = true; }
   }
   if (p.blockReq) { doBlock(p); p.blockReq = false; }
   if (p.boostReq) { doBoost(p); p.boostReq = false; }
@@ -400,6 +399,7 @@ function movePlayer(p, dt) {
   const live = p.stun <= 0 && G.mode === 'play' && p.blockT <= 0 && p.boostT <= 0 && p.recT <= 0, cap = disc.holder === p ? SP.capHold : SP.cap;
   if (p.blockT > 0) { const f = Math.exp(-2 * dt); p.vx *= f; p.vy *= f; }
   if (p.recT > 0) { const f = Math.exp(-SP.slide * dt); p.vx *= f; p.vy *= f; } // skidding along the floor after the leap
+  if (G.mode === 'goal' && p.stun <= 0) { const f = Math.exp(-9 * dt); p.vx *= f; p.vy *= f; p.boostT = Math.min(p.boostT, 0.01); } // after a goal everyone plants their feet (and dances), no sliding
   if (live) {
     const os = Math.hypot(p.vx, p.vy);
     if (os <= cap + 0.3) { // direct steering: velocity chases the stick, so starts, turns and stops are crisp (no sliding on ice)
@@ -505,9 +505,14 @@ function steer(p, tx, ty, maxV = 9, k = 2.4) {
 }
 function aimAt(p, tx, ty) { const [x, y] = norm(tx - p.x, ty - p.y); p.aimx = x; p.aimy = y; }
 // nobody rams a raised shield or a freshly woken player; each bot also waits between attempts and only goes for some of them
+// where a lunge should land: the carrier's path a moment ahead, off by a miss that gets smaller with skill, so a lunge is a guess a sharp carrier can beat
+function lungePoint(p, v) {
+  const d = Math.hypot(v.x - p.x, v.y - p.y), t = Math.max(0.12, Math.min(0.38, d / SP.dive)), [ux, uy] = norm(v.x - p.x, v.y - p.y), off = p.lungeOff || 0;
+  return [v.x + v.vx * t * 0.9 - uy * off, v.y + v.vy * t * 0.9 + ux * off];
+}
 function ramTarget(p, v) {
-  const d = Math.hypot(v.x - p.x, v.y - p.y); aimAt(p, v.x + v.vx * 0.15, v.y + v.vy * 0.15);
-  if (d < 5.5 && p.boostCd <= 0 && p.ramWait <= 0 && p.windT <= 0 && v.blockT <= 0 && v.imm <= 0) { if (p.ramGo) { if (CFG.windup > 0) { p.windT = CFG.windup; p.windV = v; if (ST) ST.lunges++; } else p.boostReq = true; } p.ramWait = CFG.ramWait * (0.7 + Math.random() * 0.6); p.ramGo = Math.random() < p.aggr * CFG.aggrScale; }
+  const d = Math.hypot(v.x - p.x, v.y - p.y); if (p.windT <= 0) { const [lx, ly] = lungePoint(p, v); aimAt(p, lx, ly); }
+  if (d < 5.5 && p.boostCd <= 0 && p.ramWait <= 0 && p.windT <= 0 && v.blockT <= 0 && v.imm <= 0) { if (p.ramGo) { p.lungeOff = (Math.random() - 0.5) * 2 * (0.35 + (1 - p.skill) * 1.5); if (CFG.windup > 0) { p.windT = CFG.windup; p.windV = v; if (ST) ST.lunges++; } else p.boostReq = true; } p.ramWait = CFG.ramWait * (0.7 + Math.random() * 0.6); p.ramGo = Math.random() < p.aggr * CFG.aggrScale; }
 }
 function shoot(p, gx, gy, minCharge, noise = p.noise, kind = 'shot') { // hold the throw until charged, then release
   p.charging = true; aimLead(p, gx + noise, gy, throwSpeed(Math.max(p.charge, minCharge)));
@@ -553,7 +558,8 @@ function ai(p, dt) {
     if (p === hunter || !rank.length) {
       p.act = 'press';
       const [ux, uy] = CFG.standGoal ? norm(0 - holder.x, ownY - holder.y) : norm(p.x - holder.x, p.y - holder.y);
-      steer(p, hx + ux * CFG.standoff, hy + uy * CFG.standoff, 9); aimAt(p, holder.x, holder.y);
+      const sw = Math.sin(G.clock * 2.1 + p.slot * 1.7) * 0.75, cs = Math.cos(sw), sn = Math.sin(sw), wx = ux * cs - uy * sn, wy = ux * sn + uy * cs; // circles the carrier instead of standing in front of him
+      steer(p, hx + wx * CFG.standoff, hy + wy * CFG.standoff, 9); aimAt(p, holder.x, holder.y);
       if (p.windT > 0) steer(p, hx, hy, 10);
       ramTarget(p, holder);
     }
@@ -656,6 +662,16 @@ function evade(p, foes, dt) {
   }
   steer(p, p.x, p.y, 6);
 }
+// where the receiver will be when the disc gets there (not where he is now): follow his velocity, but he stops at the spot he is running to
+function interceptPt(p, m, sp) {
+  let t = Math.hypot(m.x - p.x, m.y - p.y) / sp, x = m.x, y = m.y;
+  for (let k = 0; k < 3; k++) {
+    x = m.x + m.vx * t; y = m.y + m.vy * t;
+    if (m.spot) { const dx = m.spot[0] - m.x, dy = m.spot[1] - m.y; if ((m.vx * dx + m.vy * dy) > 0 && Math.hypot(m.vx, m.vy) * t > Math.hypot(dx, dy)) { x = m.spot[0]; y = m.spot[1]; } }
+    t = Math.hypot(x - p.x, y - p.y) / sp;
+  }
+  return inPoly(x, y, OUT) ? [x, y] : [m.x + m.vx * t * 0.5, m.y + m.vy * t * 0.5];
+}
 function bestMate(p, foes, dirY) {
   let best = null;
   for (const m of P) {
@@ -726,7 +742,7 @@ function holderAI(p, dt, atkY, dirY) {
   const fh = fieldHit({ x: p.x + p.vx * 0.45 + p.aimx * 1.1, y: p.y + p.vy * 0.45 + p.aimy * 1.1, r: disc.r + 0.5 });
   if (fh) {
     steer(p, p.x + fh[0] * 4, p.y + fh[1] * 4, 6);
-    if (p.pass && p.holdT > 0.3) { const { m, d } = p.pass; aimAt(p, m.x + m.vx * 0.3, m.y + m.vy * 0.3); if (d < CFG.tossMax) p.throwReq = true; }
+    if (p.pass && p.holdT > 0.3) { const { m, d } = p.pass, [ix, iy] = interceptPt(p, m, TOSS); aimAt(p, ix, iy); if (d < CFG.tossMax) p.throwReq = true; }
     else { aimAt(p, 0, atkY); p.charging = false; p.charge = 0; }
     return;
   }
@@ -738,7 +754,7 @@ function holderAI(p, dt, atkY, dirY) {
   if (p.pass && (pressed || (danger && !canDodge) || (goalie && p.holdT > 0.5) || (p.pass.score > 12 && p.holdT > p.passDelay))) {
     const { m, d, bank } = p.pass, toss = d < CFG.tossMax && !bank, sp = toss ? TOSS : Math.max(CFG.passMin, Math.min(CFG.passMax, d * CFG.passK * (bank ? 1.25 : 1))), tt = d / sp, need = toss ? 0 : Math.pow((sp - 14) / 38, 1 / 1.2);
     evade(p, foes, dt);
-    if (bank) aimLead(p, bank.bx, bank.by, sp); else aimLead(p, m.x + m.vx * tt * 0.6, m.y + m.vy * tt * 0.6, sp);
+    if (bank) aimLead(p, bank.bx, bank.by, sp); else { const [ix, iy] = interceptPt(p, m, sp); aimLead(p, ix, iy, sp); }
     if (need === 0) p.throwReq = true; else { p.charging = true; if (p.charge >= need) p.throwReq = true; }
     if (p.throwReq) p.kind = bank ? 'passBank' : 'pass';
     return;
@@ -920,16 +936,12 @@ function frame(now) {
 }
 requestAnimationFrame(frame);
 if (new URLSearchParams(location.search).get('view') === '3d') {
-  document.body.classList.add('v3d'); document.documentElement.style.overflow = 'hidden'; if (!/[?&]light/.test(location.search)) document.documentElement.dataset.theme = 'dark';
+  document.body.classList.add('v3d'); document.documentElement.style.overflow = 'hidden'; document.documentElement.dataset.theme = 'dark'; // the game is dark only
   document.querySelectorAll('.wrap > *').forEach((e) => { if (!e.contains(cv)) e.style.display = 'none'; }); // the 3D view is full-screen; the article behind it is not needed
   resize();
   import('./arena3d.js').then((m) => {
     V3 = m.start({ SP, CFG, XS, HW, OUT, WALLS, GATES, BARR, TW, LANES, GY, BUBBLE, BUBBLE_Y, get GW() { return GW; }, get P() { return P; }, get disc() { return disc; }, get G() { return G; }, get BLK() { return BLK; } }, cv.parentElement);
     window.__v3 = V3; resize(); cv.focus();
-    const tb = document.createElement('button'); tb.className = 'theme3d';
-    const syncTb = () => { tb.textContent = isDark() ? 'Light mode' : 'Dark mode'; };
-    tb.onclick = () => { document.documentElement.dataset.theme = isDark() ? 'light' : 'dark'; syncTb(); cv.focus(); };
-    syncTb(); cv.parentElement.appendChild(tb);
   }).catch((e) => console.error('3D view failed', e));
 }
 // ---------------------------------------------------------------- Monte Carlo lab (headless; driven by tests, not the UI)

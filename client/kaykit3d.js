@@ -68,7 +68,7 @@ export function palette(id, team, kit = 0) {
 // ---------------------------------------------------------------- animation
 const UPPER = /^(spine|chest|head|upperarm|lowerarm|wrist|hand)/;
 const LOCO = ['Idle_A', 'Walking_A', 'Running_A', 'Walking_Backwards', 'Running_Strafe_Left', 'Running_Strafe_Right'];
-const FULL = ['Death_A', 'Death_B', 'Lie_Idle', 'Lie_StandUp', 'Hit_B', 'Dodge_Forward', 'Dodge_Backward', 'Dodge_Left', 'Dodge_Right', 'Jump_Idle', 'Cheering', 'Waving', 'Idle_B'];
+const FULL = ['Death_A', 'Death_B', 'Lie_Idle', 'Lie_StandUp', 'Hit_B', 'Dodge_Forward', 'Dodge_Backward', 'Dodge_Left', 'Dodge_Right', 'Jump_Idle', 'Cheering', 'Waving', 'Idle_B', 'Skeletons_Taunt', 'Jump_Full_Short', 'Melee_2H_Attack_Spin', 'Ranged_Magic_Summon', 'Ranged_Magic_Raise', 'Interact', 'Running_B'];
 const sm = (cur, tgt, k, dt) => cur + (tgt - cur) * Math.min(1, k * dt);
 const smoothstep = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 const clamp = (x, a, b) => (x < a ? a : x > b ? b : x);
@@ -114,7 +114,7 @@ function createAnimator(rig, clips) {
     else if (S.wasKnocked) { S.wasKnocked = false; S.knockT = 0; S.standUp = 1.0; }
     else S.knockT = 0;
     if (alive && !want && S.standUp > 0) { want = 'Lie_StandUp'; rate = 2.3; loop = false; S.standUp -= dt; }
-    if (alive && !want && i.stunned) { want = 'Hit_B'; rate = 0.55; }
+    if (alive && !want && i.dance && clips.has(i.dance)) { want = i.dance; rate = i.danceRate || 1; } // victory dances: any full-body clip, looped\r\n    if (alive && !want && i.stunned) { want = 'Hit_B'; rate = 0.55; }
     if (alive && !want && i.dashing) { want = Math.abs(lat) > Math.abs(fwd) ? (lat > 0 ? 'Dodge_Left' : 'Dodge_Right') : fwd < -0.3 ? 'Dodge_Backward' : 'Dodge_Forward'; rate = 1.6; loop = false; }
     if (alive && !want && i.jetting) want = 'Jump_Idle';
     if (alive && !want && i.celebrate) want = 'Cheering';
