@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Overnight report: Disc Arena</title>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root { --bg: #eef2fb; --card: #fff; --ink: #1b2340; --mute: #5b6690; --line: #d5dcf0; --a: #12b8e6; --b: #ff8a1f; --v: #8b6cff; }
+[data-theme=dark] { --bg: #070b1c; --card: #101834; --ink: #e8eeff; --mute: #8e9bcc; --line: #243059; }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 400 17px/1.45 Fredoka, system-ui, sans-serif; }
+.wrap { max-width: 1100px; margin: 0 auto; padding: 28px 20px 60px; }
+header { display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap; }
+h1 { margin: 0; font-size: 34px; }
+.sub { color: var(--mute); margin: 4px 0 0; }
+button, .btn { font: 600 15px Fredoka, sans-serif; padding: 9px 20px; border-radius: 999px; border: 2px solid var(--line); background: var(--card); color: var(--ink); cursor: pointer; box-shadow: 0 3px 0 var(--line); text-decoration: none; display: inline-block; }
+button:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--line); }
+.grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(310px, 1fr)); gap: 16px; margin-top: 22px; }
+.card { background: var(--card); border: 2px solid var(--line); border-radius: 22px; padding: 18px 20px; box-shadow: 0 4px 0 var(--line); }
+.card h2 { margin: 0 0 8px; font-size: 21px; }
+.tag { font-size: 12px; font-weight: 700; padding: 2px 10px; border-radius: 999px; color: #fff; vertical-align: middle; }
+.t-new { background: var(--a); } .t-up { background: var(--v); } .t-chk { background: #2ea44f; }
+ul { margin: 6px 0 0; padding-left: 20px; } li { margin: 4px 0; }
+.try { margin-top: 22px; display: flex; gap: 12px; flex-wrap: wrap; }
+.bar { height: 14px; border-radius: 9px; background: var(--line); overflow: hidden; margin: 6px 0; }
+.bar i { display: block; height: 100%; border-radius: 9px; transition: width .25s; }
+.layers { display: grid; gap: 4px; }
+.layers label { display: grid; grid-template-columns: 70px 1fr; align-items: center; color: var(--mute); font-size: 14px; }
+input[type=range] { width: 100%; accent-color: var(--a); }
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <div><h1>Good morning! Overnight report</h1><p class="sub">Disc Arena in 3D: look, crowd, goals, force fields, sound</p></div>
+  <button id="th">Dark mode</button>
+</header>
+
+<div class="try">
+  <a class="btn" href="index.html?view=3d" style="background:var(--a);color:#fff;border-color:var(--a)">Play in 3D (dark, neon)</a>
+  <a class="btn" href="index.html?view=3d&light">Play in 3D (light)</a>
+  <a class="btn" href="index.html?view=3d&cam=wide">Whole arena view</a>
+</div>
+
+<div class="grid">
+  <div class="card"><h2>Look <span class="tag t-up">UPGRADED</span></h2><ul>
+    <li>Night mode is now the default: near-black blue, hard neon glow</li>
+    <li>Plaza outside the arena dimmed so only the light lines glow</li>
+    <li>Map columns are half height, so nothing hides behind them</li>
+    <li>Light mode is still there (button bottom-right)</li></ul></div>
+
+  <div class="card"><h2>Goals <span class="tag t-up">UPGRADED</span></h2><ul>
+    <li>Chunky glowing frame with a shimmering net</li>
+    <li>Arrow lanes on the floor flow in from both sides, so it is obvious it scores both ways</li>
+    <li>Rings pulse inward, and a flash plus impact ripple on every goal</li></ul></div>
+
+  <div class="card"><h2>Force fields <span class="tag t-up">UPGRADED</span></h2><ul>
+    <li>Honeycomb energy wall, with a glowing footprint on the floor</li>
+    <li>Ripples where the disc hits, and a glow when a player passes through</li></ul></div>
+
+  <div class="card"><h2>Crowd <span class="tag t-new">NEW</span></h2><ul>
+    <li>About 480 animated fans with hair, caps and glow sticks</li>
+    <li>They cheer harder as the disc nears a goal</li>
+    <li>Stadium wave, waving team flags, and confetti on every goal</li></ul></div>
+
+  <div class="card"><h2>Sound and music <span class="tag t-new">NEW</span></h2><ul>
+    <li>Made from scratch, no 8-bit beeps: throws whoosh, hits thump, parries ring, force fields zap</li>
+    <li>Goal = deep boom, brass fanfare and a crowd roar</li>
+    <li>Music builds in layers as the fight heats up: pads, bass, drums, arp, then a heroic lead</li>
+    <li>Sound is panned left/right by where things happen</li>
+    <li>Click once in the game to start it. "Sound on/off" button bottom-right</li>
+    <li><b>I cannot hear it.</b> I checked levels (no clipping) but need your ears</li></ul></div>
+
+  <div class="card"><h2>Checks <span class="tag t-chk">PASSED</span></h2><ul>
+    <li>Smooth: about 8 to 11 ms per frame</li>
+    <li>No errors in 2D, 3D, dark or light</li>
+    <li>Lab tests still silent and unchanged</li></ul></div>
+</div>
+
+<div class="card" style="margin-top:16px">
+  <h2>Music preview: how the layers stack</h2>
+  <p class="sub" style="margin-top:0">Slide to see what plays as the action heats up (same thresholds as the game).</p>
+  <input id="int" type="range" min="0" max="100" value="25">
+  <div class="layers" id="ly"></div>
+</div>
+
+<div class="card" style="margin-top:16px">
+  <h2>Questions for you</h2>
+  <ul>
+    <li>Does the music feel epic or too busy? Too loud against the sound effects?</li>
+    <li>Is the crowd energy where you want it, or should it be wilder?</li>
+    <li>Which should be next: stacking and slinging, roles as classes, or avatar customization?</li>
+  </ul>
+</div>
+</div>
+<script>
+const th = document.getElementById('th');
+th.onclick = () => { const d = document.documentElement.dataset.theme === 'dark'; document.documentElement.dataset.theme = d ? 'light' : 'dark'; th.textContent = d ? 'Dark mode' : 'Light mode'; };
+const smooth = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+const LY = [['Pads', .0, .01, '#8b6cff'], ['Bass', .18, .34, '#12b8e6'], ['Kick', .3, .46, '#ff8a1f'], ['Hats', .38, .55, '#f5c542'], ['Arp', .42, .6, '#2ea44f'], ['Snare', .48, .64, '#ff5d8f'], ['Lead', .72, .86, '#ff3d3d']];
+const ly = document.getElementById('ly'), rg = document.getElementById('int');
+ly.innerHTML = LY.map(([n, , , c]) => `<label>${n}<div class="bar"><i style="background:${c};width:0"></i></div></label>`).join('');
+const upd = () => { const I = rg.value / 100; ly.querySelectorAll('i').forEach((el, k) => { el.style.width = (LY[k][0] === 'Pads' ? 40 + I * 60 : smooth(LY[k][1], LY[k][2], I) * 100) + '%'; }); };
+rg.oninput = upd; upd();
+</script>
+</body>
+</html>
