@@ -532,7 +532,7 @@ export function start(sim, host) {
 
     // disc
     // disc: gripped in the holder's hand while held, then eases out of the hand when thrown
-    const held = !!disc.holder, dy = held ? 1.15 : 0.95 + Math.sin(t * 5) * 0.04;
+    const held = !!disc.holder, dy = held ? 1.15 : 0.95;
     let dtx = disc.x, dty = dy, dtz = disc.y, tiltT = 0;
     const HH = held ? heroes.find((h) => h.p === disc.holder) : null, hand = HH && HH.R.hands.r;
     if (hand) {
@@ -544,7 +544,7 @@ export function start(sim, host) {
     handBlend = lerp(handBlend, hand ? 1 : 0, 1 - Math.exp(-dt * (hand ? 30 : 9)));
     discG.position.set(lerp(disc.x, dtx, handBlend), lerp(discG.position.y || dty, dty, 1 - Math.exp(-dt * (hand ? 40 : 14))), lerp(disc.y, dtz, handBlend));
     discG.rotation.y = held ? (HH ? HH.face : 0) : t * 9;
-    discTilt.rotation.z = lerp(discTilt.rotation.z, tiltT, 1 - Math.exp(-dt * 14));
+    discTilt.rotation.z = held ? lerp(discTilt.rotation.z, tiltT, 1 - Math.exp(-dt * 14)) : 0;
     discTilt.rotation.y = held ? t * 2.5 : 0;
     const lt = disc.lastTeam; discRingMat.color.setHex(lt === 'A' ? CA : lt === 'B' ? CB : 0xb9c4da).multiplyScalar(1.6);
     discHalo.material.color.setHex(lt === 'A' ? CA : lt === 'B' ? CB : 0xdfe6f5);

@@ -522,8 +522,9 @@ function ai(p, dt) {
     else if (CFG.contest && second === p) { p.act = 'contest'; steer(p, disc.x + disc.vx * 0.3, disc.y + disc.vy * 0.3 + dirY * 2, 9.5); aimAt(p, disc.x, disc.y); }
     else { p.act = 'hang'; steer(p, disc.x * 0.5, disc.y + (ownY - disc.y) * CFG.hang, 8); aimAt(p, disc.x, disc.y); }
   } else if (holder.team !== p.team) {
-    const presser = mates.reduce((a, q) => (Math.hypot(q.x - holder.x, q.y - holder.y) < Math.hypot(a.x - holder.x, a.y - holder.y) ? q : a), mates[0]);
-    if (presser === p) {
+    // everyone converges on the carrier: the nearest presses, the next pinches from the far side, the third cuts the best pass
+    const rank = mates.slice().sort((a, b) => Math.hypot(a.x - holder.x, a.y - holder.y) - Math.hypot(b.x - holder.x, b.y - holder.y)), me = rank.indexOf(p), presser = rank[0];
+    if (me === 0 || !rank.length) {
       p.act = 'press';
       // hold off at a standoff from wherever we arrive; only a lunge (after its wind-up) makes contact
       const [ux, uy] = CFG.standGoal ? norm(0 - holder.x, ownY - holder.y) : norm(p.x - holder.x, p.y - holder.y);
@@ -531,11 +532,18 @@ function ai(p, dt) {
       if (p.windT > 0) steer(p, holder.x + holder.vx * 0.3, holder.y + holder.vy * 0.3, 10);
       ramTarget(p, holder);
     }
-    else { // shadow the most dangerous attacker, staying between them and our goal
+    else if (me === 1 || rank.length < 3) {
+      p.act = 'pinch';
+      const [ux, uy] = norm(holder.x - presser.x, holder.y - presser.y); // opposite side of the carrier from the presser
+      steer(p, holder.x + holder.vx * 0.3 + ux * CFG.standoff, holder.y + holder.vy * 0.3 + uy * CFG.standoff, 9); aimAt(p, holder.x, holder.y);
+      if (p.windT > 0) steer(p, holder.x + holder.vx * 0.3, holder.y + holder.vy * 0.3, 10);
+      ramTarget(p, holder);
+    }
+    else { // cut the lane to the carrier's best pass option
       p.act = 'shadow';
       const foes = P.filter((q) => q.team !== p.team && q !== holder && q.role !== 'goalie');
-      const f = foes.reduce((a, q) => (!a || Math.hypot(q.x - p.x, q.y - p.y) < Math.hypot(a.x - p.x, a.y - p.y) ? q : a), null);
-      if (f) { const [ux, uy] = norm(0 - f.x, ownY - f.y); steer(p, f.x + ux * 2.6, f.y + uy * 2.6, 8); } else steer(p, 0, ownY + dirY * 14, 8);
+      const f = foes.reduce((a, q) => (!a || Math.hypot(q.x - holder.x, q.y - holder.y) < Math.hypot(a.x - holder.x, a.y - holder.y) ? q : a), null);
+      if (f) steer(p, holder.x + (f.x - holder.x) * 0.6, holder.y + (f.y - holder.y) * 0.6, 9); else steer(p, 0, ownY + dirY * 14, 8);
       aimAt(p, holder.x, holder.y);
     }
   } else { p.act = 'support'; const s = openSpot(p, holder, atkY, dirY); steer(p, s[0], s[1], 8); aimAt(p, holder.x, holder.y); }
