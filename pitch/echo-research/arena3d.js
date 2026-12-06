@@ -267,8 +267,8 @@ export function start(sim, host) {
         float rail = smoothstep(uH - 0.22, uH - 0.08, vW.y) + (1.0 - smoothstep(0.05, 0.2, vW.y));
         float sweep = exp(-sq(fract(dot(vW.xz, uAlong) * 0.045 - uT * 0.16) - 0.5) * 90.0);
         vec2 tc = touch(vW);
-        float a = 0.13 + line * 0.5 + cell + rail * 1.1 + sweep * 0.22 + tc.x * (0.5 + line * 1.4) + tc.y * (0.8 + line * 2.0);
-        vec3 col = uC * a * 1.7 + vec3(1.0) * (tc.y * 0.35 + tc.x * 0.12 + rail * 0.1);
+        float a = 0.09 + line * 0.42 + cell + rail * 0.9 + sweep * 0.18 + tc.x * (0.28 + line * 1.0) + tc.y * (0.8 + line * 2.0);
+        vec3 col = uC * a * 1.25 + vec3(1.0) * (tc.y * 0.35 + tc.x * 0.06 + rail * 0.08);
         gl_FragColor = vec4(col, 1.0);
       }`,
   });
