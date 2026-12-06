@@ -541,7 +541,8 @@ export function start(sim, host) {
       if (!air && H.wasAir) puffBurst(p.x, p.y, p.dvx, p.dvy, 12, 3.2, H.p.team);
       H.wasAir = air;
       if (slide && rt > 0.3) { H.acc += dt * 55; while (H.acc >= 1) { H.acc -= 1; puff(p.x - p.dvx * 0.6, p.y - p.dvy * 0.6, 0, 0, 0.5 + Math.random() * 0.5, 0.45, H.p.team); } } else H.acc = 0;
-      R.update(dt, t, { vx: p.vx, vy: p.vy, face: H.face, speed01: clamp(sp / 7.5, 0, 1.3) * 0.74, alive: true, jetting: dive && H.pitch > 0.5, stunned: p.stun > 0, holding: disc.holder === p, charge: p.charge || 0, celebrate: win === p.team, lose: !!win && win !== p.team });
+      const gait = sp > 0.15 ? clamp(0.9 + 0.27 * sp, 0.9, 3.2) : 0.9; // stride loops/s follow the real ground speed: a jog around 2/s, a full sprint around 3/s
+      R.update(dt, t, { vx: p.vx, vy: p.vy, face: H.face, speed01: clamp(sp / 6, 0, 1.55) * 0.74, cadence: gait, alive: true, jetting: dive && H.pitch > 0.5, stunned: p.stun > 0, holding: disc.holder === p, charge: p.charge || 0, celebrate: win === p.team, lose: !!win && win !== p.team });
       H.ring.material.opacity = p.stun > 0 ? 0.25 : 0.85; H.aura.visible = p.stun <= 0;
       H.stars.visible = p.stun > 0; if (p.stun > 0) H.stars.children.forEach((s, i) => { const a = t * 6 + i * 2.09; s.position.set(Math.cos(a) * 0.55, HERO_H + 0.25 + Math.sin(t * 9 + i) * 0.06, Math.sin(a) * 0.55); });
       H.bubble.visible = p.blockT > 0; if (p.blockT > 0) { H.bubble.scale.setScalar(p.r + 0.7); H.bubble.position.y = 1; }

@@ -129,7 +129,7 @@ function createAnimator(rig, clips) {
     }
     // ---- locomotion blend space over the remaining weight
     const moveK = smoothstep(0.04, 0.22, sp), runK = smoothstep(0.3, 0.6, sp), L = base;
-    S.phase = (S.phase + dt * clamp(sp / 0.74, 0.35, 1.7) * (sp > 0.04 ? 1 : 0.6)) % 1;
+    S.phase = (S.phase + dt * (i.cadence != null ? i.cadence : clamp(sp / 0.74, 0.35, 1.7) * (sp > 0.04 ? 1 : 0.6))) % 1; // i.cadence: stride loops per second, for games whose top speed outruns the clips
     const dir = { f: Math.max(0, fwd), b: Math.max(0, -fwd), l: Math.max(0, lat), r: Math.max(0, -lat) }, ds = dir.f + dir.b + dir.l + dir.r || 1;
     const idleName = i.stance === 'menu' ? 'Idle_A' : 'Idle_A';
     const tgt = { [idleName]: 1 - moveK, Walking_A: moveK * (1 - runK) * dir.f / ds, Running_A: moveK * runK * dir.f / ds, Walking_Backwards: moveK * dir.b / ds, Running_Strafe_Left: moveK * dir.l / ds, Running_Strafe_Right: moveK * dir.r / ds };
