@@ -310,24 +310,27 @@ export function start(sim, host) {
       for (int i = 0; i < ${NIMP}; i++) { float age = uT - uImp[i].w; if (age > 0.0 && age < 1.8) { float d = length(w - uImp[i].xyz); ring += uImpS[i] * (exp(-sq((d - age * 15.0) / 0.9)) * exp(-age * 2.0) + exp(-d * d * 0.12) * exp(-age * 7.0) * 1.6); } }
       return vec2(glow, ring);
     }`;
-  const fieldMat = (hex, along, h) => new THREE.ShaderMaterial({
-    transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.FrontSide, fog: false, uniforms: { ...fieldU, uC: { value: new THREE.Color(hex) }, uAlong: { value: new THREE.Vector2(...along) }, uH: { value: h } },
-    vertexShader: 'varying vec3 vW; void main(){ vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }',
-    fragmentShader: `varying vec3 vW; uniform vec3 uC; uniform vec2 uAlong; uniform float uH; ${FIELD_GLSL}
+  // a force field is a pane of clear violet glass in a chunky dark frame (like Echo VR): you see straight through it, with a faint triangle lattice, a slow sheen and a lit edge
+  const fieldMat = (hex, along, half) => new THREE.ShaderMaterial({
+    transparent: true, depthWrite: false, side: THREE.DoubleSide, fog: false, uniforms: { ...fieldU, uC: { value: new THREE.Color(hex) }, uAlong: { value: new THREE.Vector2(...along) }, uHalf: { value: new THREE.Vector2(...half) } },
+    vertexShader: 'varying vec3 vW; varying vec2 vL; void main(){ vL = position.xy; vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }',
+    fragmentShader: `varying vec3 vW; varying vec2 vL; uniform vec3 uC; uniform vec2 uAlong, uHalf; ${FIELD_GLSL}
       void main(){
-        vec2 p = vec2(dot(vW.xz, uAlong), vW.y) * 1.25;
-        vec4 hx = hexGrid(p); float e = hexEdge(hx.xy), fw = fwidth(e) * 1.4;
-        float line = smoothstep(0.43 - fw, 0.5, e);
-        float rail = smoothstep(uH - 0.22, uH - 0.08, vW.y) + (1.0 - smoothstep(0.05, 0.2, vW.y));
+        vec2 q = vec2(dot(vW.xz, uAlong), vW.y) * 0.75;
+        vec3 v = vec3(q.y, q.x * 0.866 + q.y * 0.5, -q.x * 0.866 + q.y * 0.5), dd = 0.5 - abs(fract(v) - 0.5), fv = fwidth(v) * 1.3 + 0.01;
+        vec3 ln = 1.0 - smoothstep(vec3(0.0), fv, dd); float lat = max(ln.x, max(ln.y, ln.z));
+        vec2 e2 = uHalf - abs(vL); float edge = exp(-min(e2.x, e2.y) * 5.0);
+        float sheen = exp(-sq((fract(q.x * 0.35 + q.y * 0.2 - uT * 0.07) - 0.5) * 5.0));
         vec2 tc = touch(vW);
-        // a force field is a pale, glassy hex sheet: thin cells, a slow upward scan band, no bright fill
-        float scan = exp(-sq((fract(vW.y * 0.22 - uT * 0.18 + dot(vW.xz, uAlong) * 0.05) - 0.5) * 6.0));
-        float a = 0.03 + line * 0.34 + scan * 0.12 + rail * 0.55 + tc.x * (0.28 + line * 1.0) + tc.y * (0.8 + line * 2.0);
-        vec3 tint = mix(uC, vec3(0.85, 0.95, 1.0), 0.45);
-        vec3 col = tint * a * 0.9 + vec3(1.0) * (tc.y * 0.35 + tc.x * 0.06 + rail * 0.05);
-        gl_FragColor = vec4(col, 1.0);
+        vec3 tint = mix(uC, vec3(0.78, 0.42, 1.0), 0.6);
+        float a = 0.045 + sheen * 0.05 + lat * 0.17 + edge * 0.2 + tc.x * (0.3 + lat * 0.5) + tc.y * (0.75 + lat * 0.6);
+        vec3 col = tint * (0.5 + lat * 0.7 + edge * 0.5) + vec3(1.0) * (tc.y * 0.5 + tc.x * 0.1);
+        gl_FragColor = vec4(col, clamp(a, 0.0, 0.92));
       }`,
   });
+  const chamfer = (w, h, c) => { const x = w / 2, y = h / 2, s = new THREE.Shape(); s.moveTo(-x + c, -y); s.lineTo(x - c, -y); s.lineTo(x, -y + c); s.lineTo(x, y - c); s.lineTo(x - c, y); s.lineTo(-x + c, y); s.lineTo(-x, y - c); s.lineTo(-x, -y + c); s.closePath(); return s; };
+  const framePath = (w, h, c) => { const x = w / 2, y = h / 2, s = new THREE.Path(); s.moveTo(-x + c, -y); s.lineTo(-x, -y + c); s.lineTo(-x, y - c); s.lineTo(-x + c, y); s.lineTo(x - c, y); s.lineTo(x, y - c); s.lineTo(x, -y + c); s.lineTo(x - c, -y); s.closePath(); return s; };
+  const frameMetal = new THREE.MeshStandardMaterial({ color: 0x141824, roughness: 0.38, metalness: 0.7 });
   // the floor footprint makes a field readable from straight above: border light, chevrons flowing along it, same touch glow
   const fieldFloorMat = (hex, rect, long) => new THREE.ShaderMaterial({
     transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, fog: false, uniforms: { ...fieldU, uC: { value: new THREE.Color(hex) }, uRect: { value: new THREE.Vector4(...rect) }, uLong: { value: new THREE.Vector2(...long) } },
@@ -342,14 +345,20 @@ export function start(sim, host) {
         vec4 hx = hexGrid(vW.xz * 1.25); float e = hexEdge(hx.xy);
         float hexL = smoothstep(0.43, 0.5, e) * fillA;
         vec2 tc = touch(vec3(vW.x, 1.2, vW.z));
-        float a = border * 0.9 + fillA * 0.05 + hexL * 0.16 + tc.x * 0.5 * fillA + tc.y * 0.7;
+        float a = border * 0.9 + fillA * 0.02 + hexL * 0.08 + tc.x * 0.5 * fillA + tc.y * 0.7;
         gl_FragColor = vec4(uC * a * 1.3, 1.0);
       }`,
   });
   const fields = [];
   for (const f of [...BARR, ...GATES]) {
     const hex = !f.t ? VIO : f.t === 'o' ? CB : CA, [x0, y0, x1, y1] = f.bb, h = 3.4, wx = x1 - x0, wz = y1 - y0, alongX = wx >= wz;
-    const m = new THREE.Mesh(new THREE.BoxGeometry(Math.max(0.1, wx), h, Math.max(0.1, wz)), fieldMat(hex, alongX ? [1, 0] : [0, 1], h)); m.position.set((x0 + x1) / 2, h / 2, (y0 + y1) / 2); scene.add(m);
+    const W = Math.max(wx, wz) + 0.5, ft = 0.3, fc = 0.55, dep = Math.min(Math.min(wx, wz), 0.45), pane = new THREE.Group();
+    const outer = chamfer(W, h, fc); outer.holes.push(framePath(W - ft * 2, h - ft * 2, fc * 0.6));
+    const frame = new THREE.Mesh(new THREE.ExtrudeGeometry(outer, { depth: dep, bevelEnabled: true, bevelSize: 0.04, bevelThickness: 0.04, bevelSegments: 1 }).translate(0, 0, -dep / 2), frameMetal); pane.add(frame);
+    const lipS = chamfer(W - ft * 2 + 0.1, h - ft * 2 + 0.1, fc * 0.6 + 0.04); lipS.holes.push(framePath(W - ft * 2 - 0.02, h - ft * 2 - 0.02, fc * 0.6));
+    const lip = new THREE.Mesh(new THREE.ShapeGeometry(lipS), basic(hex, 1.5)); lip.position.z = dep / 2 + 0.06; const lip2 = lip.clone(); lip2.position.z = -dep / 2 - 0.06; pane.add(lip, lip2);
+    const hw = (W - ft * 2) / 2, hh = (h - ft * 2) / 2, glass = new THREE.Mesh(new THREE.ShapeGeometry(chamfer(W - ft * 2, h - ft * 2, fc * 0.6)), fieldMat(hex, alongX ? [1, 0] : [0, 1], [hw, hh])); pane.add(glass);
+    pane.position.set((x0 + x1) / 2, h / 2, (y0 + y1) / 2); pane.rotation.y = alongX ? 0 : Math.PI / 2; scene.add(pane);
     const fw = Math.max(wx, 1.8), fd = Math.max(wz, 1.8), fl = new THREE.Mesh(new THREE.PlaneGeometry(fw + 1.6, fd + 1.6).rotateX(-Math.PI / 2), fieldFloorMat(hex, [(x0 + x1) / 2, (y0 + y1) / 2, fw / 2, fd / 2], alongX ? [1, 0] : [0, 1])); fl.position.set((x0 + x1) / 2, 0.05, (y0 + y1) / 2); scene.add(fl);
     fields.push({ bb: [x0, y0, x1, y1], discIn: false, pIn: new Map() });
   }
