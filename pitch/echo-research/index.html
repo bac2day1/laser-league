@@ -437,14 +437,15 @@ function collidePlayers() {
   }
 }
 
-function scoreGoal(side) { // side +1: disc went through the bottom goal (orange scores); -1: top goal (cyan scores)
+function scoreGoal(side, cx = 0) { // side +1: disc went through the bottom goal (orange scores); -1: top goal (cyan scores); cx: where on the line it crossed
   const team = side < 0 ? 'A' : 'B', gy = side * BUBBLE_Y, own = !!disc.lastTeam && disc.lastTeam !== team, far = !own && Math.hypot(disc.fromX, disc.fromY - gy) > BUBBLE, pts = far ? 3 : 2; // the goal counts from either side, and an own goal still scores for the other team
   G.score[team] += pts; G.mode = 'goal'; G.t = 2.2; G.msg = `${team === 'A' ? 'CYAN' : 'ORANGE'} +${pts}${far ? ' LONG SHOT' : own ? ' OWN GOAL' : ''}`; G.msgT = 2.2; G.next = side; sfx('goal', 0, side * GY, pts);
   if (ST) { ST.goals++; ST.goalPts += pts; ST.goalsBy[team]++; if (far) ST.longGoals++; if (disc.bank > 0) ST.bankGoals++; ST.goalTimes.push(ST.playT); }
-  disc.holder = null; disc.vx *= 0.1; disc.vy *= 0.1;
+  disc.holder = null; disc.vx = disc.vy = 0; disc.x = cx; disc.y = side * GY; disc.frozen = true; // the disc stops dead on the line where it scored and stays put until the next round
 }
 
 function moveDisc(dt) {
+  if (disc.frozen) return;
   if (disc.holder) {
     const p = disc.holder; disc.x = p.x + p.aimx * (p.r + disc.r - 0.05); disc.y = p.y + p.aimy * (p.r + disc.r - 0.05); disc.vx = p.vx; disc.vy = p.vy; disc.fromX = p.x; disc.fromY = p.y;
     // force fields let the player glide through but deflect a carried disc out of their hands
@@ -461,7 +462,7 @@ function moveDisc(dt) {
     const f = Math.exp(-0.03 * dt); disc.vx *= f; disc.vy *= f;
     const sp = Math.hypot(disc.vx, disc.vy); if (sp > 60) { disc.vx *= 60 / sp; disc.vy *= 60 / sp; }
     const py = disc.y; disc.x += disc.vx * dt; disc.y += disc.vy * dt;
-    if (G.mode === 'play') for (const s of [-1, 1]) { const gy = s * GY; if ((py - gy) * (disc.y - gy) < 0 && py !== disc.y) { const t = (gy - py) / (disc.y - py), x = disc.x - disc.vx * dt * (1 - t); if (Math.abs(x) < GW - 0.1) { scoreGoal(s); return; } } }
+    if (G.mode === 'play') for (const s of [-1, 1]) { const gy = s * GY; if ((py - gy) * (disc.y - gy) < 0 && py !== disc.y) { const t = (gy - py) / (disc.y - py), x = disc.x - disc.vx * dt * (1 - t); if (Math.abs(x) < GW - 0.1) { scoreGoal(s, x); return; } } }
     const hit = collideStatic(disc, CFG.wallRest, true);     if (hit > 4) sfx('wall', disc.x, disc.y, hit);
   }
   if (G.mode === 'play' && !disc.holder) {
@@ -747,7 +748,7 @@ function holderAI(p, dt, atkY, dirY) {
 
 // ---------------------------------------------------------------- flow
 function resetRound(side) {
-  resetPlayers(); disc.holder = null; disc.vx = disc.vy = 0; disc.trail.length = 0;
+  resetPlayers(); disc.holder = null; disc.frozen = false; disc.vx = disc.vy = 0; disc.trail.length = 0;
   disc.x = side == null ? 0 : (Math.random() - 0.5) * 6; disc.y = side == null ? 0 : side * 16; disc.lastTeam = null; disc.thrower = null;
   G.mode = 'count'; G.t = 1.4; G.msg = 'READY'; G.msgT = 1.4;
 }
@@ -759,7 +760,7 @@ function stepSim(dt) {
   for (const p of P) controls(p, dt);
   for (let i = 0; i < n; i++) { for (const p of P) movePlayer(p, h); collidePlayers(); moveDisc(h); }
   if (ST && G.mode === 'play') collect(dt);
-  disc.trail.push([disc.x, disc.y]); if (disc.trail.length > 16) disc.trail.shift();
+  if (!disc.frozen) { disc.trail.push([disc.x, disc.y]); if (disc.trail.length > 16) disc.trail.shift(); }
 }
 
 // ---------------------------------------------------------------- render

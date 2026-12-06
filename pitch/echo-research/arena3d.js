@@ -311,7 +311,7 @@ export function start(sim, host) {
       return vec2(glow, ring);
     }`;
   const fieldMat = (hex, along, h) => new THREE.ShaderMaterial({
-    transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, fog: false, uniforms: { ...fieldU, uC: { value: new THREE.Color(hex) }, uAlong: { value: new THREE.Vector2(...along) }, uH: { value: h } },
+    transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.FrontSide, fog: false, uniforms: { ...fieldU, uC: { value: new THREE.Color(hex) }, uAlong: { value: new THREE.Vector2(...along) }, uH: { value: h } },
     vertexShader: 'varying vec3 vW; void main(){ vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }',
     fragmentShader: `varying vec3 vW; uniform vec3 uC; uniform vec2 uAlong; uniform float uH; ${FIELD_GLSL}
       void main(){
@@ -320,8 +320,11 @@ export function start(sim, host) {
         float line = smoothstep(0.43 - fw, 0.5, e);
         float rail = smoothstep(uH - 0.22, uH - 0.08, vW.y) + (1.0 - smoothstep(0.05, 0.2, vW.y));
         vec2 tc = touch(vW);
-        float a = 0.05 + line * 0.5 + rail * 0.8 + tc.x * (0.28 + line * 1.0) + tc.y * (0.8 + line * 2.0);
-        vec3 col = uC * a * 1.05 + vec3(1.0) * (tc.y * 0.35 + tc.x * 0.06 + rail * 0.05);
+        // a force field is a pale, glassy hex sheet: thin cells, a slow upward scan band, no bright fill
+        float scan = exp(-sq((fract(vW.y * 0.22 - uT * 0.18 + dot(vW.xz, uAlong) * 0.05) - 0.5) * 6.0));
+        float a = 0.03 + line * 0.34 + scan * 0.12 + rail * 0.55 + tc.x * (0.28 + line * 1.0) + tc.y * (0.8 + line * 2.0);
+        vec3 tint = mix(uC, vec3(0.85, 0.95, 1.0), 0.45);
+        vec3 col = tint * a * 0.9 + vec3(1.0) * (tc.y * 0.35 + tc.x * 0.06 + rail * 0.05);
         gl_FragColor = vec4(col, 1.0);
       }`,
   });
@@ -355,17 +358,22 @@ export function start(sim, host) {
   const gridTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'); g.strokeStyle = '#fff'; g.lineWidth = 3; g.strokeRect(0, 0, 64, 64); const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(5, 3); return t; })();
   const beams = [], membranes = [], pulses = [];
   const goalMem = (hex, GW) => new THREE.ShaderMaterial({
-    transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, fog: false, uniforms: { ...fieldU, uC: { value: new THREE.Color(hex) }, uFlash: { value: 0 }, uW: { value: GW } },
+    // a goal is a dark open doorway: a deep void that darkens what is behind it, team light only on the rim and spiralling inward
+    transparent: true, depthWrite: false, side: THREE.DoubleSide, fog: false, uniforms: { ...fieldU, uC: { value: new THREE.Color(hex) }, uFlash: { value: 0 }, uW: { value: GW } },
     vertexShader: 'varying vec2 vUv; varying vec3 vW; void main(){ vUv = uv; vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }',
     fragmentShader: `varying vec2 vUv; varying vec3 vW; uniform vec3 uC; uniform float uFlash, uW; ${FIELD_GLSL}
       void main(){
+        vec2 q = (vUv - 0.5) * vec2(uW * 2.0, 2.8);
         float ex = min(vUv.x, 1.0 - vUv.x) * uW * 2.0, ey = min(vUv.y, 1.0 - vUv.y) * 2.8;
-        float edge = exp(-min(ex, ey) * 4.5);
-        float flow = 0.5;
-        vec4 hx = hexGrid(vec2(vUv.x * uW * 2.0, vUv.y * 2.8) * 1.5); float line = smoothstep(0.44, 0.5, hexEdge(hx.xy));
+        float rim = exp(-min(ex, ey) * 6.0);
+        float r = length(q * vec2(0.62, 1.0)), ang = atan(q.y, q.x);
+        float swirl = 0.5 + 0.5 * sin(r * 5.0 - uT * 2.6 + ang * 2.0);
+        float depth = smoothstep(0.0, 2.6, r);
+        float core = (1.0 - depth) * (0.25 + 0.75 * swirl) * 0.35;
         vec2 tc = touch(vW);
-        float a = 0.08 + edge * 0.7 + line * 0.2 + tc.x * 0.9 + tc.y * 1.6 + uFlash * (0.7 + edge);
-        gl_FragColor = vec4(uC * a * 0.95 + vec3(1.0) * (tc.y * 0.3 + uFlash * 0.5), 1.0);
+        vec3 glow = uC * (rim * 1.1 + core + tc.x * 0.5 + tc.y * 1.2 + uFlash * (0.8 + rim)) + vec3(1.0) * (tc.y * 0.25 + uFlash * 0.5);
+        float a = clamp(0.55 + rim * 0.2 + uFlash * 0.3, 0.0, 0.9);
+        gl_FragColor = vec4(mix(vec3(0.0, 0.01, 0.03), vec3(0.0), 0.5) + glow, a);
       }`,
   });
   // chevrons on the floor that flow toward the goal line from BOTH sides: this is the "open both ways" cue
@@ -416,7 +424,8 @@ export function start(sim, host) {
   const discHub = new THREE.Mesh(new THREE.CylinderGeometry(0.085, 0.085, 0.085, 18), basic(0xffffff, 1.4)); discTilt.add(discHub);
   for (let i = 0; i < 12; i++) { const a = (i / 12) * Math.PI * 2, tk = new THREE.Mesh(new THREE.BoxGeometry(0.022, 0.012, i % 3 ? 0.05 : 0.09), discRingMat); tk.position.set(Math.cos(a) * 0.33, 0.038, Math.sin(a) * 0.33); tk.rotation.y = -a + Math.PI / 2; discTilt.add(tk); }
   discTilt.scale.setScalar(0.9);
-  const handV = new THREE.Vector3(); let handBlend = 0;
+  const scoreRing = new THREE.Mesh(new THREE.TorusGeometry(1, 0.035, 8, 64).rotateX(Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, depthWrite: false, toneMapped: false, opacity: 0 })); scoreRing.visible = false; scene.add(scoreRing); // freeze-frame shockwave where the disc scored
+  let spinY = 0, handBlend = 0; const handV = new THREE.Vector3();
   const discHalo = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: 0xffffff, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, opacity: 0.22 })); discHalo.scale.setScalar(1.4); discG.add(discHalo);
   const discShadow = new THREE.Mesh(new THREE.CircleGeometry(0.5, 24), new THREE.MeshBasicMaterial({ color: 0x1d2433, transparent: true, opacity: 0.3, depthWrite: false })); discShadow.rotation.x = -Math.PI / 2; discShadow.position.y = 0.03; scene.add(discShadow);
   const TRAIL = 18, trailPos = new Float32Array(TRAIL * 2 * 3), trailCol = new Float32Array(TRAIL * 2 * 3), trailGeo = new THREE.BufferGeometry();
@@ -568,12 +577,13 @@ export function start(sim, host) {
     }
     handBlend = lerp(handBlend, hand ? 1 : 0, 1 - Math.exp(-dt * (hand ? 30 : 9)));
     discG.position.set(lerp(disc.x, dtx, handBlend), lerp(discG.position.y || dty, dty, 1 - Math.exp(-dt * (hand ? 40 : 14))), lerp(disc.y, dtz, handBlend));
-    discG.rotation.y = held ? (HH ? HH.face : 0) : t * 9;
+    discG.rotation.y = held ? (HH ? HH.face : 0) : disc.frozen ? spinY : (spinY = t * 9);
     { const wb = held ? 1 + (HH ? HH.p.charge || 0 : 0) * 1.6 : 0; discTilt.rotation.z = held ? lerp(discTilt.rotation.z, tiltT + Math.cos(t * 5.3) * 0.08 * wb, 1 - Math.exp(-dt * 14)) : 0; discTilt.rotation.x = held ? Math.sin(t * 7.1) * 0.1 * wb : 0; } // a held disc rocks in the hand; a loose one stays flat and steady
     discTilt.rotation.y = held ? t * 2.5 : 0;
     const lt = disc.lastTeam; discRingMat.color.setHex(lt === 'A' ? CA : lt === 'B' ? CB : 0xb9c4da).multiplyScalar(1.6);
     discHalo.material.color.setHex(lt === 'A' ? CA : lt === 'B' ? CB : 0xdfe6f5);
     discShadow.position.set(discG.position.x, 0.03, discG.position.z); discShadow.scale.setScalar(1 - (discG.position.y - 0.9) * 0.2);
+    { const age = 1.6 - flashT, on = !!disc.frozen && flashT > 0; scoreRing.visible = on; if (on) { scoreRing.position.set(disc.x, 0.08, disc.y); scoreRing.scale.setScalar(0.5 + age * 5); scoreRing.material.opacity = Math.max(0, 1 - age / 1.1); scoreRing.material.color.setHex(lt === 'A' ? CA : lt === 'B' ? CB : 0xffffff); } discHalo.material.opacity = disc.frozen ? 0.5 : 0.22; }
     const tr = disc.trail, spd = Math.hypot(disc.vx, disc.vy), show = !held && spd > 5 && tr.length > 2;
     trail.visible = show;
     if (show) {
