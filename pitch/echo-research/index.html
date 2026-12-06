@@ -216,7 +216,7 @@ const LAYOUTS = [['slice', 'mid-plane slice', SLICE], ['named', 'named blocks', 
 let layIdx = 0, BLK = SLICE;
 const layLabel = () => `Layout: ${LAYOUTS[layIdx][1]} (${LAYOUTS[layIdx][2].length} blocks)`;
 // Mid-wing tunnels (real footprint |across| 8.61 to 15.33, |along| under 4.95): inner wall with a force-field window, open at both ends
-const TW = { in: 8.4 * XS, thick: 0.5, out: 15.33 * XS, half: 4.95, win: 1.7 };
+const TW = { in: 8.4 * XS, thick: 0.5, out: 15.33 * XS, half: 4.95, win: 3.2 };
 const rect = (x0, y0, x1, y1) => { const poly = [[x0, y0], [x1, y0], [x1, y1], [x0, y1]]; return { poly, bb: [x0, y0, x1, y1] }; };
 const WALLS = [], GATES = [];
 for (const s of [-1, 1]) {
@@ -226,7 +226,7 @@ for (const s of [-1, 1]) {
   { const [x0, x1] = xs(c, d); WALLS.push(rect(x0, -TW.half, x1, TW.half)); }
   { const [x0, x1] = xs(a, b); GATES.push(rect(x0, -TW.win, x1, TW.win)); }
 }
-const BARR = A.barriers.map((b) => { const p = Tb(b.top), bb = bbox(p); return { poly: [[bb[0], bb[1]], [bb[2], bb[1]], [bb[2], bb[3]], [bb[0], bb[3]]], t: b.t, bb }; });
+const BARR = A.barriers.map((b) => { const p = Tb(b.top), bb0 = bbox(p), bb = [-4.6, bb0[1], 4.6, bb0[3]]; return { poly: [[bb[0], bb[1]], [bb[2], bb[1]], [bb[2], bb[3]], [bb[0], bb[3]]], t: b.t, bb }; }); // the goal field is wider than the goal (half-width 2.75) so nothing slips around its sides
 let GW = 2.75; // goal half-width: real Echo is 1.65. Widened because one defender body covers most of a real-size goal in 2D; bots still score ~1.3/min
 const POSTS = [[-GW, -GY], [GW, -GY], [-GW, GY], [GW, GY]];
 const setGoalW = (w) => { GW = w; POSTS[0][0] = -w; POSTS[1][0] = w; POSTS[2][0] = -w; POSTS[3][0] = w; };

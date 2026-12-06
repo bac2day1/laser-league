@@ -8,6 +8,7 @@ import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPa
 import { ShaderPass } from 'three/examples/jsm/postprocessing/ShaderPass.js';
 import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
+import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { createHero, TEAM_STYLE } from '../../client/kaykit3d.js';
 import { createCrowd } from './crowd3d.js';
 
@@ -16,7 +17,7 @@ const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const lerp = (a, b, k) => a + (b - a) * k;
 const smooth = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
 const ROSTER = { A: ['protagonist-a', 'ranger', 'rogue', 'helper-a'], B: ['protagonist-b', 'mage', 'engineer', 'helper-b'] };
-const HERO_H = 2.1, WALL_H = 3.4, BLOCK_H = 1.7, ROOF_H = 3.3;
+const HERO_H = 2.1, WALL_H = 9, BLOCK_H = 1.7, ROOF_H = 3.3;
 
 export function start(sim, host) {
   const { OUT, WALLS, GATES, BARR, TW, LANES, GY, BUBBLE, BUBBLE_Y, SP, CFG, XS, HW } = sim;
@@ -258,11 +259,76 @@ export function start(sim, host) {
   const mirror = new Reflector(new THREE.ShapeGeometry(shapeOf(outPts)), { textureWidth: 1536, textureHeight: 1536, color: 0xffffff, clipBias: 0.003 }); mirror.rotation.x = -Math.PI / 2; mirror.position.y = 0.005; scene.add(mirror); // Reflector wants a plane facing +Z that the mesh then lays flat
   { const draw = mirror.onBeforeRender; mirror.onBeforeRender = function (...a) { envGroup.visible = false; draw.apply(this, a); envGroup.visible = true; }; }
 
-  // ------------------------------------------------------------ outer wall: solid skirt, glass, neon rail
+  // ------------------------------------------------------------ outer wall: a tall glass enclosure (Tron arena): low solid skirt, clear glass, dark pillars with a line of team light, a top beam and a faint glass roof
+  // everything tall fades away near the camera so the near wall never blocks the view
   const skirtMat = solid(0xf1f4fb, 0x080c1a, { roughness: 0.3, side: THREE.DoubleSide });
-  const glassMat = tint(0xcfe4ff, 1, 0.45, { transparent: true, opacity: 0.16, side: THREE.DoubleSide, depthWrite: false });
+  const beamMat = solid(0xdfe6f5, 0x0a0f1e, { roughness: 0.35, side: THREE.DoubleSide });
   const railMat = new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false, side: THREE.DoubleSide });
-  scene.add(new THREE.Mesh(ribbon(outPts, 0, 1.0), skirtMat), new THREE.Mesh(ribbon(outPts, 1.0, WALL_H), glassMat), new THREE.Mesh(ribbon(outPts, 0.95, 1.12, sideColor(1.8)), railMat), new THREE.Mesh(ribbon(outPts, WALL_H - 0.12, WALL_H, sideColor(1.5)), railMat));
+  const NEAR_GLSL = 'float nearFade(vec3 w, float a, float b){ return smoothstep(a, b, distance(w, cameraPosition)); }';
+  const wallU = { uT: groundU.uT, uDk: groundU.uDk, uH: { value: WALL_H } };
+  const glassWallMat = new THREE.ShaderMaterial({
+    transparent: true, depthWrite: false, side: THREE.DoubleSide, fog: false, uniforms: wallU,
+    vertexShader: 'varying vec3 vW; void main(){ vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }',
+    fragmentShader: `varying vec3 vW; uniform float uT, uDk, uH; ${NEAR_GLSL}
+      float sq(float x){ return x * x; }
+      void main(){
+        float s = (vW.x + vW.z) * 0.5;
+        float band = exp(-sq((fract(s * 0.06 + vW.y * 0.015 - uT * 0.012) - 0.5) * 6.0));
+        float top = smoothstep(uH - 3.0, uH, vW.y), low = 1.0 - smoothstep(1.0, 3.2, vW.y);
+        vec3 col = mix(vec3(0.62, 0.82, 1.0), vec3(0.8, 0.62, 1.0), top);
+        float a = (0.035 + band * 0.07 + top * 0.07 + low * 0.05) * nearFade(vW, 9.0, 24.0) * (1.0 - uDk * 0.25);
+        gl_FragColor = vec4(col, a);
+      }`,
+  });
+  const roofMat2 = new THREE.ShaderMaterial({
+    transparent: true, depthWrite: false, side: THREE.DoubleSide, fog: false, uniforms: wallU,
+    vertexShader: 'varying vec3 vW; void main(){ vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }',
+    fragmentShader: `varying vec3 vW; uniform float uT, uDk; ${NEAR_GLSL}
+      void main(){
+        vec2 q = vW.xz * 0.16;
+        vec3 v = vec3(q.y, q.x * 0.866 + q.y * 0.5, -q.x * 0.866 + q.y * 0.5), dd = 0.5 - abs(fract(v) - 0.5), fv = fwidth(v) * 1.2 + 0.004;
+        vec3 ln = 1.0 - smoothstep(vec3(0.0), fv, dd); float lat = max(ln.x, max(ln.y, ln.z));
+        float a = (0.006 + lat * 0.035) * nearFade(vW, 10.0, 26.0);
+        gl_FragColor = vec4(mix(vec3(0.6, 0.8, 1.0), vec3(0.8, 0.6, 1.0), 0.5), a);
+      }`,
+  });
+  const roof2 = new THREE.Mesh(flat(outPts), roofMat2); roof2.position.y = WALL_H; roof2.renderOrder = 2; scene.add(roof2);
+  const pillarMat = new THREE.ShaderMaterial({
+    transparent: true, depthWrite: true, side: THREE.DoubleSide, fog: false, uniforms: wallU,
+    vertexShader: 'attribute vec4 aC; varying vec3 vW; varying vec4 vC; void main(){ vC = aC; vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }',
+    fragmentShader: `varying vec3 vW; varying vec4 vC; uniform float uDk; ${NEAR_GLSL}
+      void main(){
+        vec3 n = normalize(cross(dFdx(vW), dFdy(vW))); float lit = 0.5 + 0.5 * abs(n.y) * 0.6 + 0.35 * abs(n.x);
+        vec3 body = mix(vec3(0.82, 0.86, 0.94), vec3(0.035, 0.05, 0.1), uDk) * lit;
+        vec3 col = mix(body, vC.rgb, vC.a);
+        float a = nearFade(vW, 11.0, 24.0);
+        if (a < 0.02) discard;
+        gl_FragColor = vec4(col, a);
+      }`,
+  });
+  { // pillars every ~7 m along the outline, each with a thin neon strip on its inner face
+    const P = [], C = [], I = [], sc = sideColor(2.4);
+    const box = (cx, cy, cz, sx, sy, sz, ang, col, em) => {
+      const ca = Math.cos(ang), sa = Math.sin(ang), b = P.length / 3;
+      for (const [x, y, z] of [[-1, -1, -1], [1, -1, -1], [1, 1, -1], [-1, 1, -1], [-1, -1, 1], [1, -1, 1], [1, 1, 1], [-1, 1, 1]]) { const lx = x * sx / 2, lz = z * sz / 2; P.push(cx + lx * ca + lz * sa, cy + y * sy / 2, cz - lx * sa + lz * ca); C.push(col.r, col.g, col.b, em); }
+      for (const f of [[0, 1, 2, 3], [5, 4, 7, 6], [4, 0, 3, 7], [1, 5, 6, 2], [3, 2, 6, 7], [4, 5, 1, 0]]) I.push(b + f[0], b + f[1], b + f[2], b + f[0], b + f[2], b + f[3]);
+    };
+    const nOut = outPts.length, placed = [];
+    for (let i = 0; i < nOut; i++) {
+      const [ax, ay] = outPts[i], [bx, by] = outPts[(i + 1) % nOut], len = Math.hypot(bx - ax, by - ay), n = Math.max(1, Math.round(len / 7)), ex = (bx - ax) / len, ey = (by - ay) / len, ang = Math.atan2(ey, ex);
+      let nx = -ey, nz = ex; if (nx * -ax + nz * -ay < 0) { nx = -nx; nz = -nz; } // face the arena centre
+      for (let k = 0; k < n; k++) {
+        const x = ax + ex * len * k / n, z = ay + ey * len * k / n, col = sc(x, z), white = new THREE.Color(0xffffff);
+        if (placed.some(([px, pz]) => Math.hypot(px - x, pz - z) < 5)) continue; // short jogs in the outline don't get a crowd of pillars
+        placed.push([x, z]);
+        box(x, WALL_H / 2, z, 0.55, WALL_H, 0.55, -ang, white, 0);
+        box(x + nx * 0.29, WALL_H / 2 + 0.2, z + nz * 0.29, 0.1, WALL_H - 1.2, 0.06, -ang, col, 1);
+      }
+    }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('aC', new THREE.Float32BufferAttribute(C, 4)); g.setIndex(I);
+    const pm = new THREE.Mesh(g, pillarMat); pm.renderOrder = 1; scene.add(pm);
+  }
+  scene.add(new THREE.Mesh(ribbon(outPts, 0, 1.0), skirtMat), new THREE.Mesh(ribbon(outPts, 1.0, WALL_H), glassWallMat), new THREE.Mesh(ribbon(outPts, 0.95, 1.12, sideColor(1.8)), railMat), new THREE.Mesh(ribbon(outPts, WALL_H - 0.14, WALL_H, sideColor(1.5)), railMat), new THREE.Mesh(ribbon(outPts, WALL_H - 0.75, WALL_H - 0.14), beamMat));
 
   // ------------------------------------------------------------ blocks (monoliths with a belt of team light)
   const blockGroup = new THREE.Group(); scene.add(blockGroup);
@@ -331,24 +397,6 @@ export function start(sim, host) {
   const chamfer = (w, h, c) => { const x = w / 2, y = h / 2, s = new THREE.Shape(); s.moveTo(-x + c, -y); s.lineTo(x - c, -y); s.lineTo(x, -y + c); s.lineTo(x, y - c); s.lineTo(x - c, y); s.lineTo(-x + c, y); s.lineTo(-x, y - c); s.lineTo(-x, -y + c); s.closePath(); return s; };
   const framePath = (w, h, c) => { const x = w / 2, y = h / 2, s = new THREE.Path(); s.moveTo(-x + c, -y); s.lineTo(-x, -y + c); s.lineTo(-x, y - c); s.lineTo(-x + c, y); s.lineTo(x - c, y); s.lineTo(x, y - c); s.lineTo(x, -y + c); s.lineTo(x - c, -y); s.closePath(); return s; };
   const frameMetal = new THREE.MeshStandardMaterial({ color: 0x141824, roughness: 0.38, metalness: 0.7 });
-  // the floor footprint makes a field readable from straight above: border light, chevrons flowing along it, same touch glow
-  const fieldFloorMat = (hex, rect, long) => new THREE.ShaderMaterial({
-    transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, fog: false, uniforms: { ...fieldU, uC: { value: new THREE.Color(hex) }, uRect: { value: new THREE.Vector4(...rect) }, uLong: { value: new THREE.Vector2(...long) } },
-    vertexShader: 'varying vec3 vW; void main(){ vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }',
-    fragmentShader: `varying vec3 vW; uniform vec3 uC; uniform vec4 uRect; uniform vec2 uLong; ${FIELD_GLSL}
-      void main(){
-        vec2 q = abs(vW.xz - uRect.xy) - uRect.zw; float dEdge = max(q.x, q.y);
-        float border = exp(-sq(dEdge + 0.12) * 90.0);
-        float fillA = 1.0 - smoothstep(-0.9, 0.0, dEdge);
-        float al = dot(vW.xz - uRect.xy, uLong), ac = dot(vW.xz - uRect.xy, vec2(-uLong.y, uLong.x));
-        float chev = smoothstep(0.35, 0.5, abs(fract((al + abs(ac) * 0.7) * 0.28 - uT * 0.35) - 0.5) * 2.0);
-        vec4 hx = hexGrid(vW.xz * 1.25); float e = hexEdge(hx.xy);
-        float hexL = smoothstep(0.43, 0.5, e) * fillA;
-        vec2 tc = touch(vec3(vW.x, 1.2, vW.z));
-        float a = border * 0.9 + fillA * 0.02 + hexL * 0.08 + tc.x * 0.5 * fillA + tc.y * 0.7;
-        gl_FragColor = vec4(uC * a * 1.3, 1.0);
-      }`,
-  });
   const fields = [];
   for (const f of [...BARR, ...GATES]) {
     const hex = !f.t ? VIO : f.t === 'o' ? CB : CA, [x0, y0, x1, y1] = f.bb, h = 3.4, wx = x1 - x0, wz = y1 - y0, alongX = wx >= wz;
@@ -359,7 +407,6 @@ export function start(sim, host) {
     const lip = new THREE.Mesh(new THREE.ShapeGeometry(lipS), basic(hex, 1.5)); lip.position.z = dep / 2 + 0.06; const lip2 = lip.clone(); lip2.position.z = -dep / 2 - 0.06; pane.add(lip, lip2);
     const hw = (W - ft * 2) / 2, hh = (h - ft * 2) / 2, glass = new THREE.Mesh(new THREE.ShapeGeometry(chamfer(W - ft * 2, h - ft * 2, fc * 0.6)), fieldMat(hex, alongX ? [1, 0] : [0, 1], [hw, hh])); pane.add(glass);
     pane.position.set((x0 + x1) / 2, h / 2, (y0 + y1) / 2); pane.rotation.y = alongX ? 0 : Math.PI / 2; scene.add(pane);
-    const fw = Math.max(wx, 1.8), fd = Math.max(wz, 1.8), fl = new THREE.Mesh(new THREE.PlaneGeometry(fw + 1.6, fd + 1.6).rotateX(-Math.PI / 2), fieldFloorMat(hex, [(x0 + x1) / 2, (y0 + y1) / 2, fw / 2, fd / 2], alongX ? [1, 0] : [0, 1])); fl.position.set((x0 + x1) / 2, 0.05, (y0 + y1) / 2); scene.add(fl);
     fields.push({ bb: [x0, y0, x1, y1], discIn: false, pIn: new Map() });
   }
 
@@ -499,12 +546,14 @@ export function start(sim, host) {
   const ringGeo = new THREE.RingGeometry(0.8, 0.95, 40).rotateX(-Math.PI / 2);
   const markerGeo = new THREE.ConeGeometry(0.28, 0.5, 4).rotateX(Math.PI);
   const bubbleMat = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.FrontSide, uniforms: { uC: { value: new THREE.Color(VIO) } }, vertexShader: 'varying vec3 vN; varying vec3 vV; void main(){ vec4 mv = modelViewMatrix * vec4(position,1.0); vN = normalize(normalMatrix * normal); vV = normalize(-mv.xyz); gl_Position = projectionMatrix * mv; }', fragmentShader: 'varying vec3 vN; varying vec3 vV; uniform vec3 uC; void main(){ float f = pow(1.0 - abs(dot(vN, vV)), 2.2); gl_FragColor = vec4(uC * (0.25 + f * 1.8), 1.0); }' });
+  // heroes get bounced studio light (a soft room environment on their own materials only), so faces and undersides never go black
+  const heroEnv = (() => { const pm = new THREE.PMREMGenerator(renderer), tx = pm.fromScene(new RoomEnvironment(), 0.04).texture; pm.dispose(); return tx; })();
   const neonSkin = (R) => { // costume-colour tiles also feed the emissive channel, so the team glow comes from the character itself
     const m = R.mesh?.material; if (!m?.map?.image) return;
     const im = m.map.image, S = im.width, T = S / 8, c = document.createElement('canvas'); c.width = c.height = S; const g = c.getContext('2d'); g.fillStyle = '#000'; g.fillRect(0, 0, S, S);
     for (const ti of R.hero.team) { const x = (ti % 8) * T, y = Math.floor(ti / 8) * T; g.drawImage(im, x, y, T, T, x, y, T, T); }
     const tex = new THREE.CanvasTexture(c); tex.flipY = false; tex.colorSpace = THREE.SRGBColorSpace; tex.generateMipmaps = false; tex.minFilter = THREE.LinearFilter;
-    m.emissiveMap = tex; m.emissive.set(0xffffff); m.emissiveIntensity = 0.55; m.needsUpdate = true;
+    m.emissiveMap = tex; m.emissive.set(0xffffff); m.emissiveIntensity = 0.55; m.envMap = heroEnv; m.envMapIntensity = 1.1; m.needsUpdate = true;
   };
   let heroes = [], lastP = null;
   const syncHeroes = () => {
