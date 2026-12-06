@@ -1,0 +1,58 @@
+{
+  "meta": {
+    "setup": "Tuned 4v4 game, 5.5 m goal, no blocks in front of the goal field",
+    "games": 24,
+    "seconds": 90,
+    "caveat": "Bots stand in for people. They never use blocks as cover or look for trick shots, so this test understates what blocks add for a human. The 'rules' and 'groups' tables below were measured with the earlier bots (before smart shots and the new goalie), so compare rows to each other, not to the newest numbers. Rows with a ± gap that is bigger than the change are noise. Your hands-on feel beats these numbers."
+  },
+  "verdicts": [
+    { "v": "KEEP", "title": "The 20-block middle layout", "why": "The two bigger layouts jam up: about half of their games have no goal and 20-30% of players sit stuck. The 20-block version keeps 87% of spots in sight of the goal and still gives real cover." },
+    { "v": "CUT", "title": "'Named blocks' and 'Full Echo' layouts", "why": "Only 14-18% of spots can see the goal, bots get wedged, and goals drop to about half. Too much stuff for a flat map. They stay in the toggle for comparison only." },
+    { "v": "KEEP", "title": "Centre blocks (the diamonds near the middle line)", "why": "Removing them pushed stuns up from about 7 to 9 a minute. They break up scrums in the middle, so they are doing real work." },
+    { "v": "KEEP", "title": "Block and counter-stun", "why": "Without it goals fell by a quarter, players stood still 3.5% of the time instead of 1.8%, and 1 in 8 games had no goal. Stuns stayed the same, so it is pure upside." },
+    { "v": "KEEP", "title": "Side tunnels with a force-field window", "why": "Switching them off or opening the window changed almost nothing in flow, so they are free variety: a flank lane the disc uses about 3% of the time. Keeping the force-field window matches Echo and your goal-style see-through idea." },
+    { "v": "NOTE", "title": "Dip ramps (our speed lanes)", "why": "No measurable effect either way (a few more goals without them, within noise). Keep them for feel and trick-shot flavour, or cut them if they ever look cluttered. Your call by feel." },
+    { "v": "TUNE", "title": "Wall bounce keeps 60% of speed", "why": "30% made the game sluggish (a fifth of games with no goal). 100% gave the most goals but more stuns. 60% is a safe middle; 70% is worth trying by hand." },
+    { "v": "KEEP", "title": "Stun length 0.8 s", "why": "0.5 s means more stuns and fewer goals. 1.2 s has more no-goal games. 0.8 s is the sweet spot for 'loosens the nearby player, nothing more'." },
+    { "v": "KEEP", "title": "Rush wind-up (0.35 s tell)", "why": "Before a bot rushes, it plants, glows a yellow ring and stares at its target. The target can block or sidestep. Stuns fell from about 8.3 to 5.3 a minute, possessions ended by a stun fell from about a quarter to about 6%, and passes per possession rose from 1.9 to 2.3. Longer tells (0.5 to 0.7 s) barely help more. The final setting is 0.3 s; you may want it shorter by feel. 16 games each." },
+    { "v": "KEEP", "title": "Defenders fight, not shove", "why": "You saw defenders pushing the carrier around without result. Now the nearest defender holds off about 3 m, then lunges (0.3 s tell) every few seconds, so contact with the carrier fell from about 30% to about 10% of the time and lunges happen about 5.6 a minute. Most lunges are blocked or sidestepped on purpose: only about 0.4 a minute reach a steal. Marking on the goal side instead blocked shots and brought the shoving back, so it stays off. 24 games." },
+    { "v": "KEEP", "title": "Nobody adrift: two players contest a loose disc", "why": "You saw bots drifting with no target. Measured: a quarter of all field time was 'hanging back' about 17 m from a loose disc, because only one player per team went for it. Now the two nearest players on each team contest it and the rest hold much closer. Hanging back fell from 24% to 12% of the time, goals rose from about 0.8 to about 1 a minute, and games with no goal fell from about 33% to 13%. 24 games." },
+    { "v": "KEEP", "title": "Smart shots, bank shots and moving while charging", "why": "You saw bots shoot into the force field, stand still while charging, and ignore stuns. Bots now see the goal force fields, pick a gap to shoot through or bank off a wall or block, sidestep while charging (standing still only about 15% of the time), and release early or pass when a defender is winding up a rush. Shots wasted on the force field fell to zero and possessions lost to the force field fell from about 3.3 to about 0.4 per game. 16 games." },
+    { "v": "KEEP", "title": "Force field deflects a carried disc", "why": "A player carrying the disc now glides through the goal force field but the disc is knocked back out, like a shot. Bots look ahead and steer away or pass instead." },
+    { "v": "KEEP", "title": "Goalie reads shots", "why": "The goalie works out where an incoming disc will cross the goal, moves there and boosts if needed, and stays home instead of chasing carriers far from goal. It saves about 87% of clean lone shots and misjudges a little each time, so a good shot can still score. 344 scripted shots." },
+    { "v": "NOTE", "title": "Basketball feel: there", "why": "With the new bots (16 games): stuns about 2 to 3 a minute (target 6 or fewer), possessions end in a stun only about 3-4% of the time, passes per possession 3.0 to 3.5, completion about 81%, goals about 1.4 to 1.6 a minute, and no game ended without a goal. Possessions run about 5.5 s (target 8 s) because the ball moves fast. Bots are not people, so your hands-on feel is the real judge, and you said it plays well." },
+    { "v": "NOTE", "title": "Hiding behind blocks works", "why": "When two players can't see each other, 97% of the time there is a route around the block that is no more than 35% longer. That is the 'navigate around objects' feel you asked for. About 3% of spots sit in pockets bots can't path to, which I will check." }
+  ],
+  "rules": [
+    { "n": "baseline", "note": "The current tuned game", "goals": [1.222,0.137], "stuns": [7.443,0.452], "stripped": [0.373,0.024], "possLen": [6.47,0.438], "ppp": [1.947,0.118], "stalemate": [0.083,0.058], "idle": [1.836,0.387] },
+    { "n": "No side tunnels", "note": "Free variety only", "goals": [1.305,0.136], "stuns": [7.832,0.429], "stripped": [0.407,0.028], "possLen": [5.982,0.33], "ppp": [2.211,0.151], "stalemate": [0.083,0.058], "idle": [1.405,0.096] },
+    { "n": "Tunnel window open (disc passes)", "note": "No real change", "goals": [1.25,0.152], "stuns": [7.138,0.392], "stripped": [0.332,0.019], "possLen": [5.723,0.26], "ppp": [2.004,0.119], "stalemate": [0.083,0.058], "idle": [2.047,0.55] },
+    { "n": "No dip ramps", "note": "No measurable effect", "goals": [1.416,0.129], "stuns": [7.193,0.316], "stripped": [0.378,0.018], "possLen": [6.911,0.431], "ppp": [2.214,0.175], "stalemate": [0.042,0.042], "idle": [2.23,0.247] },
+    { "n": "No block / counter-stun", "note": "Fewer goals, more standing still", "goals": [0.944,0.113], "stuns": [7.415,0.357], "stripped": [0.35,0.023], "possLen": [6.292,0.254], "ppp": [2.115,0.121], "stalemate": [0.125,0.069], "idle": [3.482,2.009] },
+    { "n": "Bounces keep 30% speed", "note": "Too sluggish", "goals": [0.833,0.122], "stuns": [7.443,0.439], "stripped": [0.37,0.021], "possLen": [5.811,0.214], "ppp": [1.916,0.092], "stalemate": [0.208,0.085], "idle": [1.597,0.137] },
+    { "n": "Bounces keep 100% speed", "note": "Most goals, more stuns", "goals": [1.805,0.142], "stuns": [8.332,0.381], "stripped": [0.351,0.021], "possLen": [6.641,0.399], "ppp": [2.399,0.158], "stalemate": [0,0], "idle": [1.325,0.057] },
+    { "n": "Stun 0.5 s", "note": "More stuns, fewer goals", "goals": [1,0.113], "stuns": [7.86,0.403], "stripped": [0.349,0.017], "possLen": [5.873,0.215], "ppp": [1.934,0.132], "stalemate": [0.083,0.058], "idle": [1.427,0.076] },
+    { "n": "Stun 1.2 s", "note": "More no-goal games", "goals": [1.139,0.158], "stuns": [7.443,0.288], "stripped": [0.394,0.022], "possLen": [6.354,0.425], "ppp": [2.063,0.149], "stalemate": [0.167,0.078], "idle": [2.162,0.777] },
+    { "n": "Layout: no blocks at all", "note": "Bots do fine in an open box, but no cover or trick shots", "goals": [1.5,0.157], "stuns": [7.026,0.37], "stripped": [0.363,0.028], "possLen": [6.19,0.316], "ppp": [2.556,0.144], "stalemate": [0.042,0.042], "idle": [0.515,0.144] },
+    { "n": "Layout: named blocks", "note": "Jams up", "goals": [0.639,0.153], "stuns": [6.304,0.419], "stripped": [0.437,0.025], "possLen": [6.92,0.393], "ppp": [2.629,0.173], "stalemate": [0.5,0.104], "idle": [21.038,1.482] },
+    { "n": "Layout: full Echo", "note": "Jams up badly", "goals": [0.555,0.125], "stuns": [5.777,0.407], "stripped": [0.445,0.022], "possLen": [5.894,0.351], "ppp": [1.576,0.136], "stalemate": [0.458,0.104], "idle": [32.084,3.742] }
+  ],
+  "baseGroups": { "n": "12-game", "goals": [1,0.153], "stuns": [6.832,0.45], "stripped": [0.338,0.026], "possLen": [5.873,0.398], "ppp": [2.129,0.256], "stalemate": [0.083,0.083], "idle": [1.439,0.114] },
+  "groups": [
+    { "n": "far-corner blocks", "count": 4, "note": "No real change", "goals": [1.166,0.234], "stuns": [7.332,0.586], "stripped": [0.374,0.053], "possLen": [5.909,0.428], "ppp": [1.949,0.227], "stalemate": [0.167,0.112], "idle": [1.795,0.382] },
+    { "n": "Pac-Man pair", "count": 4, "note": "No real change", "goals": [1.055,0.192], "stuns": [7.832,0.569], "stripped": [0.42,0.041], "possLen": [6.408,0.546], "ppp": [2.031,0.189], "stalemate": [0.083,0.083], "idle": [1.375,0.126] },
+    { "n": "back Bow-Tie", "count": 2, "note": "No real change", "goals": [0.944,0.173], "stuns": [7.221,0.695], "stripped": [0.348,0.034], "possLen": [5.913,0.413], "ppp": [2.609,0.275], "stalemate": [0.083,0.083], "idle": [1.622,0.392] },
+    { "n": "front Bow-Tie", "count": 2, "note": "Shorter possessions", "goals": [1.222,0.23], "stuns": [7.887,0.198], "stripped": [0.336,0.024], "possLen": [5.209,0.242], "ppp": [1.785,0.109], "stalemate": [0.167,0.112], "idle": [1.304,0.097] },
+    { "n": "Station pair", "count": 2, "note": "No real change", "goals": [1.333,0.164], "stuns": [6.554,0.448], "stripped": [0.327,0.024], "possLen": [6.025,0.424], "ppp": [1.997,0.192], "stalemate": [0,0], "idle": [1.778,0.283] },
+    { "n": "mid-side blocks", "count": 2, "note": "No real change", "goals": [1,0.239], "stuns": [8.221,0.552], "stripped": [0.398,0.045], "possLen": [6.236,0.376], "ppp": [2.149,0.127], "stalemate": [0.167,0.112], "idle": [2.147,0.721] },
+    { "n": "centre Double Diamonds", "count": 2, "note": "Stuns jump: keep", "goals": [1.666,0.253], "stuns": [9.554,0.61], "stripped": [0.332,0.03], "possLen": [5.147,0.489], "ppp": [1.834,0.102], "stalemate": [0,0], "idle": [1.095,0.115] },
+    { "n": "midline diamonds", "count": 2, "note": "Stuns up: keep", "goals": [1.5,0.308], "stuns": [8.276,0.571], "stripped": [0.354,0.018], "possLen": [5.403,0.414], "ppp": [1.867,0.188], "stalemate": [0.25,0.131], "idle": [1.136,0.118] }
+  ],
+  "los": [
+    { "n": "20-block middle layout (ours)", "los": 0.606, "goalSight": 0.87 },
+    { "n": "Same, without tunnel walls", "los": 0.622, "goalSight": 0.856 },
+    { "n": "No blocks", "los": 0.937, "goalSight": 1 },
+    { "n": "Named blocks", "los": 0.451, "goalSight": 0.18 },
+    { "n": "Full Echo", "los": 0.251, "goalSight": 0.145 }
+  ]
+}

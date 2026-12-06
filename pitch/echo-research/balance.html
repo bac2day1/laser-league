@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Disc Arena: what stays, what goes</title>
+<style>
+@font-face { font-family: 'Fredoka'; src: url('/assets/fonts/fredoka.woff2') format('woff2'); font-weight: 300 700; }
+:root { --bg: #eef2f8; --card: #fff; --line: #d3dae8; --ink: #1d2433; --mute: #6b7691; --a: #12b8e6; --b: #ff8a1f; --ok: #2fb344; --warn: #e8590c; --bad: #e03131; --shadow: rgba(30, 40, 70, .14); }
+[data-theme='dark'] { --bg: #0b0f16; --card: #141a25; --line: #2b3548; --ink: #eaf2ff; --mute: #8996ae; --shadow: rgba(0, 0, 0, .5); }
+* { box-sizing: border-box; }
+html, body { margin: 0; background: var(--bg); color: var(--ink); font-family: 'Fredoka', system-ui, sans-serif; overflow-x: hidden; }
+.wrap { max-width: 1120px; margin: 0 auto; padding: 18px 16px 60px; }
+header { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+h1 { margin: 0; font-size: 28px; } h2 { margin: 28px 0 10px; font-size: 21px; } h3 { margin: 0 0 6px; font-size: 16px; }
+.sub { color: var(--mute); margin: 4px 0 0; }
+button { font: inherit; font-weight: 600; font-size: 14px; color: var(--ink); background: var(--card); border: 2px solid var(--line); border-bottom-width: 4px; border-radius: 12px; padding: 6px 12px 4px; cursor: pointer; }
+button:active { transform: translateY(2px); border-bottom-width: 2px; }
+.card { background: var(--card); border: 2px solid var(--line); border-radius: 16px; padding: 14px 16px; box-shadow: 0 4px 0 var(--line), 0 10px 24px var(--shadow); }
+.grid { display: grid; gap: 14px; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); }
+ul { margin: 0; padding-left: 18px; line-height: 1.45; font-size: 15px; } li { margin: 2px 0; }
+.pill { display: inline-block; font-size: 11px; font-weight: 700; letter-spacing: .6px; padding: 2px 9px; border-radius: 9px; margin-right: 6px; vertical-align: 1px; }
+.KEEP { background: #2fb34428; color: var(--ok); } .TUNE { background: #12b8e628; color: var(--a); } .CUT { background: #e0313128; color: var(--bad); } .NOTE { background: #e8590c28; color: var(--warn); }
+.v h3 { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; } .v p { margin: 4px 0 0; font-size: 14.5px; line-height: 1.45; }
+.targets { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0 0; }
+.t { background: var(--bg); border: 2px solid var(--line); border-radius: 12px; padding: 5px 10px; font-size: 13px; color: var(--mute); } .t b { color: var(--ink); }
+.var { margin: 0 0 12px; } .var > .head { display: flex; justify-content: space-between; gap: 8px; align-items: baseline; flex-wrap: wrap; margin-bottom: 6px; }
+.var .name { font-weight: 700; font-size: 15.5px; } .var .sum { color: var(--mute); font-size: 13px; }
+.cells { display: grid; grid-template-columns: repeat(auto-fit, minmax(118px, 1fr)); gap: 6px; }
+.cell { background: var(--bg); border: 2px solid var(--line); border-radius: 12px; padding: 5px 9px; } .cell .k { font-size: 11.5px; color: var(--mute); }
+.cell .n { font-size: 17px; font-weight: 700; } .cell .d { font-size: 12px; font-weight: 600; }
+.good { color: var(--ok); } .badc { color: var(--bad); } .flat { color: var(--mute); }
+.bar { height: 6px; border-radius: 4px; background: var(--line); margin-top: 3px; position: relative; overflow: hidden; } .bar i { position: absolute; left: 0; top: 0; bottom: 0; background: var(--a); border-radius: 4px; }
+.note { color: var(--mute); font-size: 13.5px; line-height: 1.5; }
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <div><h1>Disc Arena: what stays, what goes</h1><p class="sub" id="sub">Loading the test results...</p></div>
+  <button id="theme">Dark page</button>
+</header>
+
+<h2>Verdicts</h2>
+<div class="grid" id="verdicts"></div>
+
+<h2>What "good flow" means here</h2>
+<div class="card">
+  <div class="note">Goal: a mildly organized team keeps the disc moving with an occasional steal, like basketball. Green numbers moved toward that, red moved away. Bots are only a stand-in for people, so treat small differences as noise.</div>
+  <div class="targets" id="targets"></div>
+</div>
+
+<h2>Rules and layouts (each one switched off or changed against the tuned game)</h2>
+<div class="card" id="rules"></div>
+
+<h2>Single block groups removed (mirror pairs go together)</h2>
+<div class="card" id="groups"></div>
+
+<h2>Sight lines (how often two spots can see each other)</h2>
+<div class="card" id="los"></div>
+
+<p class="note" id="foot"></p>
+</div>
+<script>
+const $ = (s) => document.querySelector(s);
+const root = document.documentElement, saved = localStorage.getItem('ll-theme');
+if (saved) root.dataset.theme = saved; else if (matchMedia('(prefers-color-scheme: dark)').matches) root.dataset.theme = 'dark';
+const syncBtn = () => ($('#theme').textContent = root.dataset.theme === 'dark' ? 'Light page' : 'Dark page');
+$('#theme').onclick = () => { root.dataset.theme = root.dataset.theme === 'dark' ? 'light' : 'dark'; localStorage.setItem('ll-theme', root.dataset.theme); syncBtn(); }; syncBtn();
+
+// [key, label, unit, lower-is-better?, digits, [goodMin, goodMax]]
+const COLS = [
+  ['goals', 'Goals / min', '', 0, 2, [0.8, 2]],
+  ['stuns', 'Stuns / min', '', 1, 1, [0, 6]],
+  ['stripped', 'Possessions ended by a stun', '%', 1, 0, [0, 20], 100],
+  ['possLen', 'Possession length', 's', 0, 1, [8, 99]],
+  ['ppp', 'Passes per possession', '', 0, 1, [2, 99]],
+  ['stalemate', 'Games with no goal', '%', 1, 0, [0, 10], 100],
+  ['idle', 'Players standing still', '%', 1, 0, [0, 8]],
+];
+const fmt = (v, c) => (v * (c[6] || 1)).toFixed(c[4]) + c[2];
+const inBand = (v, c) => v * (c[6] || 1) >= c[5][0] && v * (c[6] || 1) <= c[5][1];
+function cells(row, base) {
+  return `<div class="cells">${COLS.map((c) => {
+    const v = row[c[0]][0], b = base ? base[c[0]][0] : null, se = Math.max(row[c[0]][1], base ? base[c[0]][1] : 0);
+    let d = '', cls = 'flat';
+    if (b !== null) { const diff = v - b; if (Math.abs(diff) > se * 2 && Math.abs(diff) > 1e-9) { const better = c[3] ? diff < 0 : diff > 0; cls = better ? 'good' : 'badc'; d = (diff > 0 ? '▲ ' : '▼ ') + Math.abs(diff * (c[6] || 1)).toFixed(c[4]) + c[2]; } else d = 'same'; }
+    return `<div class="cell"><div class="k">${c[1]}</div><div class="n" style="${inBand(v, c) ? 'color:var(--ok)' : ''}">${fmt(v, c)}</div>${b !== null ? `<div class="d ${cls}">${d}</div>` : '<div class="d flat">&nbsp;</div>'}</div>`;
+  }).join('')}</div>`;
+}
+fetch('mc.json?' + Date.now()).then((r) => r.json()).then((d) => {
+  $('#sub').textContent = `${d.meta.setup}. ${d.meta.games} bot games per row, ${d.meta.seconds} s each.`;
+  $('#verdicts').innerHTML = d.verdicts.map((v) => `<div class="card v"><h3><span class="pill ${v.v}">${v.v}</span>${v.title}</h3><p>${v.why}</p></div>`).join('');
+  $('#targets').innerHTML = COLS.map((c) => `<div class="t">${c[1]}: <b>${c[5][0] === 0 ? 'under ' + c[5][1] : c[5][1] === 99 ? c[5][0] + '+' : c[5][0] + ' to ' + c[5][1]}${c[2]}</b></div>`).join('');
+  const base = d.rules[0];
+  $('#rules').innerHTML = d.rules.map((r, i) => `<div class="var"><div class="head"><span class="name">${r.n}${i === 0 ? ' (the reference)' : ''}</span><span class="sum">${r.note || ''}</span></div>${cells(r, i ? base : null)}</div>`).join('');
+  $('#groups').innerHTML = `<div class="note" style="margin-bottom:8px">Compared with a ${d.baseGroups.n} reference run. Fewer games per row, so only big changes mean anything.</div>` + d.groups.map((r) => `<div class="var"><div class="head"><span class="name">Remove ${r.n} (${r.count} blocks)</span><span class="sum">${r.note || ''}</span></div>${cells(r, d.baseGroups)}</div>`).join('');
+  $('#los').innerHTML = d.los.map((l) => `<div class="var"><div class="head"><span class="name">${l.n}</span><span class="sum">${(l.los * 100).toFixed(0)}% of spot pairs can see each other · ${(l.goalSight * 100).toFixed(0)}% of spots see the goal</span></div><div class="bar"><i style="width:${l.los * 100}%"></i></div></div>`).join('');
+  $('#foot').textContent = d.meta.caveat;
+});
+</script>
+</body>
+</html>

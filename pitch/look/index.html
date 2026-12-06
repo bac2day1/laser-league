@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<title>Look Pitch: Twilight Arena</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+@font-face { font-family: 'Fredoka'; src: url('/assets/fonts/fredoka.woff2') format('woff2'); font-weight: 300 700; }
+:root { --bg: #0b0f16; --card: rgba(17, 22, 32, .88); --line: #2b3548; --ink: #eaf2ff; --mute: #8996ae; --blue: #19c9f0; --blue-d: #0c8fae; --green: #5be34a; --green-d: #2f9e26; --pink: #ff8a1f; --pink-d: #b85d0a; --shadow: rgba(0, 0, 0, .5); --on: #04141c; }
+[data-theme='light'] { --bg: #eef2f8; --card: rgba(255, 255, 255, .92); --line: #d3dae8; --ink: #1d2433; --mute: #6b7691; --blue: #1cb0f6; --blue-d: #1496d1; --green: #58cc02; --green-d: #46a302; --pink: #ff7a1a; --pink-d: #cc5f0a; --shadow: rgba(30, 40, 70, .18); --on: #fff; }
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; background: var(--bg); color: var(--ink); font-family: 'Fredoka', system-ui, sans-serif; overflow: hidden; user-select: none; }
+canvas#gl { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+.chip { position: fixed; background: var(--card); border: 2px solid var(--line); border-radius: 18px; box-shadow: 0 4px 0 var(--line), 0 10px 28px var(--shadow); backdrop-filter: blur(10px); }
+#title { top: 16px; left: 16px; padding: 10px 16px; display: flex; align-items: center; gap: 12px; }
+#title b { font-size: 20px; letter-spacing: .3px; }
+#title small { color: var(--mute); font-weight: 500; }
+.dot { width: 14px; height: 14px; border-radius: 50%; background: linear-gradient(135deg, #19e3ff, #ff3df0); box-shadow: 0 0 12px #8a5cff; }
+#top-r { top: 16px; right: 16px; display: flex; gap: 8px; padding: 8px; }
+#notes { top: 78px; left: 16px; width: 330px; padding: 14px 16px 12px; max-height: calc(100% - 250px); overflow: auto; }
+#notes h3 { margin: 0 0 6px; font-size: 15px; letter-spacing: .6px; text-transform: uppercase; color: var(--mute); }
+#notes ul { margin: 0 0 10px; padding-left: 18px; font-size: 15px; line-height: 1.35; }
+#notes li { margin: 3px 0; }
+#notes .ask { background: color-mix(in srgb, var(--blue) 14%, transparent); border: 2px dashed var(--blue); border-radius: 12px; padding: 8px 12px; font-size: 14px; }
+#dock { left: 50%; bottom: 16px; transform: translateX(-50%); padding: 10px 14px; display: flex; gap: 14px; align-items: flex-end; flex-wrap: wrap; justify-content: center; max-width: calc(100% - 24px); }
+.grp { display: flex; flex-direction: column; gap: 5px; align-items: center; }
+.grp > span { font-size: 11px; font-weight: 600; letter-spacing: .8px; text-transform: uppercase; color: var(--mute); }
+.seg { display: flex; gap: 6px; }
+button { font: inherit; font-weight: 600; font-size: 15px; color: var(--ink); background: var(--card); border: 2px solid var(--line); border-bottom-width: 5px; border-radius: 14px; padding: 7px 13px 5px; cursor: pointer; transition: transform .06s, border-bottom-width .06s; }
+button:hover { background: color-mix(in srgb, var(--blue) 8%, var(--card)); }
+button:active { transform: translateY(3px); border-bottom-width: 2px; }
+button.on { background: var(--blue); border-color: var(--blue-d); color: var(--on); }
+button.on.pink { background: var(--pink); border-color: var(--pink-d); }
+button.on.green { background: var(--green); border-color: var(--green-d); }
+.sw { display: inline-block; width: 12px; height: 12px; border-radius: 50%; margin-right: 6px; vertical-align: -1px; }
+select { font: inherit; font-weight: 600; font-size: 15px; color: var(--ink); background: var(--card); border: 2px solid var(--line); border-bottom-width: 5px; border-radius: 14px; padding: 6px 10px 4px; cursor: pointer; }
+kbd { background: var(--bg); border: 2px solid var(--line); border-bottom-width: 3px; border-radius: 6px; padding: 0 6px; font: inherit; font-weight: 600; }
+input[type=range] { width: 110px; accent-color: var(--blue); }
+#hint { bottom: 118px; left: 50%; transform: translateX(-50%); padding: 6px 14px; font-size: 14px; font-weight: 500; white-space: nowrap; }
+#hint kbd { background: var(--bg); border: 2px solid var(--line); border-bottom-width: 3px; border-radius: 6px; padding: 0 6px; font: inherit; font-weight: 600; }
+#perf { bottom: 16px; right: 16px; padding: 6px 12px; font-size: 13px; color: var(--mute); font-weight: 500; }
+#load { position: fixed; inset: 0; display: grid; place-items: center; background: var(--bg); font-size: 22px; font-weight: 600; z-index: 9; transition: opacity .5s; }
+#hud { position: fixed; inset: 0; pointer-events: none; z-index: 4; }
+#score { position: fixed; top: 16px; left: 50%; transform: translateX(-50%); display: flex; align-items: stretch; gap: 0; background: var(--card); backdrop-filter: blur(10px); border: 2px solid var(--line); border-radius: 22px; box-shadow: 0 5px 0 var(--line), 0 12px 30px var(--shadow); overflow: hidden; }
+#score .team { min-width: 150px; padding: 6px 16px 8px; display: flex; flex-direction: column; align-items: center; gap: 4px; }
+#score .team b { font-size: 44px; line-height: 1; }
+#score .team.a { background: color-mix(in srgb, var(--ta) 20%, var(--card)); } #score .team.a b { color: color-mix(in srgb, var(--ta) 85%, #fff); }
+#score .team.b { background: color-mix(in srgb, var(--tb) 20%, var(--card)); } #score .team.b b { color: color-mix(in srgb, var(--tb) 85%, #fff); }
+#score .mid { padding: 8px 18px; display: flex; flex-direction: column; align-items: center; justify-content: center; min-width: 210px; }
+#sc-round { font-weight: 700; font-size: 17px; letter-spacing: .6px; }
+#sc-clock { font-weight: 500; font-size: 13px; color: var(--mute); }
+#sc-clock.hot { color: #ff4a3a; font-weight: 700; animation: blink .7s infinite alternate; }
+@keyframes blink { to { opacity: .45; } }
+.pips { display: flex; gap: 6px; }
+.pips i { width: 16px; height: 16px; border-radius: 50%; border: 3px solid var(--ink); background: var(--c); transition: transform .15s, opacity .15s; }
+.team.a .pips i { --c: var(--ta); } .team.b .pips i { --c: var(--tb); }
+.pips i.dead { background: transparent; opacity: .35; transform: scale(.7); }
+#banner { position: fixed; top: 24%; left: 50%; transform: translate(-50%, -20px) scale(.8); opacity: 0; text-align: center; transition: transform .25s cubic-bezier(.3, 1.6, .5, 1), opacity .2s; --bn: #fff; }
+#banner.on { opacity: 1; transform: translate(-50%, 0) scale(1); }
+#bn-main { font-size: 76px; font-weight: 700; line-height: 1; color: #fff; -webkit-text-stroke: 8px #0b0f16; paint-order: stroke fill; text-shadow: 0 8px 0 #0b0f16, 0 0 30px var(--bn); }
+#bn-sub { margin-top: 12px; display: inline-block; font-size: 20px; font-weight: 600; background: var(--card); border: 2px solid var(--bn); border-radius: 14px; padding: 4px 16px; }
+#bn-sub:empty { display: none; }
+#abil { position: fixed; left: 16px; bottom: 16px; width: 300px; padding: 12px 14px; --cls: #fff; border-left: 8px solid var(--cls); }
+#abil .row { display: flex; align-items: baseline; justify-content: space-between; }
+#ab-cls { font-size: 22px; font-weight: 700; color: var(--ink); }
+#abil small { color: var(--mute); font-weight: 500; }
+#ab-name { font-size: 13px; color: var(--mute); margin: 2px 0 8px; line-height: 1.25; }
+.bar { height: 14px; border-radius: 9px; background: var(--line); overflow: hidden; margin-top: 6px; position: relative; }
+.bar i { display: block; height: 100%; width: 0; background: var(--mute); border-radius: 9px; }
+.bar i.ready { background: var(--green); box-shadow: 0 0 10px var(--green); }
+.bar.ab i.ready { background: var(--cls); }
+.bar em { position: absolute; left: 8px; top: -1px; font-style: normal; font-size: 11px; font-weight: 700; color: #fff; letter-spacing: .6px; mix-blend-mode: difference; }
+@media (max-width: 900px) { #notes { display: none; } #hint { display: none; } #abil { display: none; } }
+</style>
+</head>
+<body>
+<canvas id="gl"></canvas>
+<div id="load">Powering up the arena…</div>
+
+<div class="chip" id="title"><span class="dot"></span><b>Twilight Arena</b><small>Look pitch · v1</small></div>
+<div class="chip" id="top-r"><button id="b-notes" class="on">Notes</button><button id="b-dock" class="on">Controls</button><button id="b-theme">Light page</button></div>
+
+<div class="chip" id="notes">
+  <h3>Laser arena: playable 4v4</h3>
+  <ul>
+    <li>You play on the <b>left</b> team, with 3 teammates. The other 4 are bots, tiered <b>Rookie → Legend</b></li>
+    <li>Step on <b>nodes</b> to turn lasers your colour</li>
+    <li>Touch an <b>enemy or red laser</b> and you are out. Teammates can <b>revive</b> you once</li>
+    <li>Wipe the other team to take the round. First to 3</li>
+    <li>Pick a <b>class</b> and <b>map</b> in Controls: each class changes how you play</li>
+  </ul>
+  <h3>Also in the pitch</h3>
+  <ul>
+    <li>Moods, team colours, cameras (Hero cam is a close-up)</li>
+    <li>Disc arena (top/bottom) is still a visual toy until its pitch</li>
+  </ul>
+  <div class="ask">Tell me: does the match read clearly? Can you see which lasers are deadly? Does it feel fair and fun?</div>
+</div>
+
+<div class="chip" id="hint"></div>
+
+<div id="hud" style="display:none">
+  <div id="score">
+    <div class="team a"><b id="sc-a">0</b><div class="pips" id="pips-a"></div></div>
+    <div class="mid"><span id="sc-round">ROUND 1</span><span id="sc-clock"></span></div>
+    <div class="team b"><b id="sc-b">0</b><div class="pips" id="pips-b"></div></div>
+  </div>
+  <div id="banner"><div id="bn-main"></div><div id="bn-sub"></div></div>
+  <div class="chip" id="abil">
+    <div class="row"><span id="ab-cls"></span><small><kbd>E</kbd> ability · <kbd>Space</kbd> dash</small></div>
+    <div id="ab-name"></div>
+    <div class="bar ab"><i id="ab-bar"></i><em>ABILITY</em></div>
+    <div class="bar"><i id="ab-dash"></i><em>DASH</em></div>
+  </div>
+</div>
+
+<div class="chip" id="dock">
+  <div class="grp"><span>Arena</span><div class="seg" id="g-mode"></div></div>
+  <div class="grp lz"><span>Bots</span><div class="seg" id="g-tier"></div></div>
+  <div class="grp lz"><span>Your class</span><div class="seg" id="g-cls"></div></div>
+  <div class="grp lz"><span>Map</span><div class="seg" id="g-map"></div></div>
+  <div class="grp"><span>Mood</span><div class="seg" id="g-mood"></div></div>
+  <div class="grp"><span>Team colours</span><div class="seg" id="g-pal"></div></div>
+  <div class="grp"><span>Camera</span><div class="seg" id="g-cam"></div></div>
+  <div class="grp"><span>Tilt</span><input id="tilt" type="range" min="14" max="70" value="44"></div>
+  <div class="grp"><span>Extras</span><div class="seg" id="g-fx"></div></div>
+</div>
+<div class="chip" id="perf">…</div>
+
+<script type="importmap">
+{ "imports": { "three": "/node_modules/three/build/three.module.js", "three/examples/jsm/": "/node_modules/three/examples/jsm/" } }
+</script>
+<script type="module" src="./look.js"></script>
+</body>
+</html>
