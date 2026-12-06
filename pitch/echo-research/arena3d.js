@@ -97,9 +97,9 @@ export function start(sim, host) {
         float fade = exp(-max(d, 0.0) * 0.011);
         float pulse = 0.6 + 0.4 * sin(d * 0.22 - uT * 1.8);
         vec3 col = uBase;
-        col += team * exp(-max(d, 0.0) * 0.1) * (0.18 + uDk * 0.35);
+        col += team * exp(-max(d, 0.0) * 0.12) * (0.03 + uDk * 0.02);
         float lines = clamp(grid * 0.3 * fade + ring * pulse * fade * 1.1, 0.0, 1.0);
-        col = mix(col, team * (0.85 + uDk * 1.5), lines);
+        col = mix(col, team * (0.8 + uDk * 0.55), lines);
         float w = exp(-sq((d - uWave * 60.0) / 3.5)) * (1.0 - clamp(uWave, 0.0, 1.0)) * step(uWave, 1.0);
         col += uWaveC * w * (1.2 + uDk);
         float dist = length(vW - cameraPosition); col = mix(col, uFog, 1.0 - exp(-uFogD * uFogD * dist * dist));
