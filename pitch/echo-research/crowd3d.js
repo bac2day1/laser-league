@@ -2,7 +2,7 @@
 // tiny glowing points (lights, glow sticks, camera flashes). No cartoon fans. Excitement comes from the game; nothing here reads the sim.
 import * as THREE from 'three';
 
-const TIERS = 6, TD = 2.4, TH = 1.25, SX0 = 23, SL = 70, ZE0 = 49, ET = 5, GOLD = 0xffd23f;
+const TIERS = 6, TD = 2.4, TH = 1.25, SX_BASE = 23, SL = 70, ZE0 = 49, ET = 5, GOLD = 0xffd23f;
 
 const put = (m, i, x, y, z, qx, qy, qz, qw, sx, sy, sz) => {
   const e = m.instanceMatrix.array, o = i * 16;
@@ -13,7 +13,8 @@ const put = (m, i, x, y, z, qx, qy, qz, qw, sx, sy, sz) => {
   e[o + 12] = x; e[o + 13] = y; e[o + 14] = z; e[o + 15] = 1;
 };
 
-export function createCrowd(parent, { CA, CB, VIO }) {
+export function createCrowd(parent, { CA, CB, VIO }, shift = 0) { // shift = how much wider the pitch is than the original, so the stands follow the walls
+  const SX0 = SX_BASE + shift;
   let seed = 11; const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
   const col = new THREE.Color();
   const inst = (geo, mat, n) => { const m = new THREE.InstancedMesh(geo, mat, n); m.frustumCulled = false; parent.add(m); return m; };
@@ -34,7 +35,7 @@ export function createCrowd(parent, { CA, CB, VIO }) {
     for (let z = -len / 2 + 0.7; z <= len / 2 - 0.7; z += 0.78) for (let r = 0; r < 3; r++) if (rnd() < 0.8) place(x0 + s * (0.4 + r * 0.75 + rnd() * 0.3), h + 0.55 + rnd() * 0.35, z + (rnd() - 0.5) * 0.4, 0, 0, s, false);
   }
   for (const e of [-1, 1]) for (let i = 0; i < ET; i++) {
-    const w = 42 - i * 3, h = 0.9 * (i + 1), z0 = e * (ZE0 + TD * i);
+    const w = 42 + shift * 2 - i * 3, h = 0.9 * (i + 1), z0 = e * (ZE0 + TD * i);
     stand(0, e * (ZE0 + TD * i + TD / 2), w, TD, h);
     for (const [x0, x1, hex] of [[-w / 2, -w / 6, CB], [-w / 6, w / 6, VIO], [w / 6, w / 2, CA]]) lines.push({ x: (x0 + x1) / 2, y: h + 0.02, z: z0 + 0.02 * e, sx: (x1 - x0) - 0.4, sz: 0.07, hex });
     for (let x = -w / 2 + 0.7; x <= w / 2 - 0.7; x += 0.78) for (let r = 0; r < 3; r++) if (rnd() < 0.8) place(x + (rnd() - 0.5) * 0.4, h + 0.55 + rnd() * 0.35, z0 + e * (0.4 + r * 0.75 + rnd() * 0.3), 0, 0, e, true);
