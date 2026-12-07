@@ -704,13 +704,17 @@ export function start(sim, host) {
   // ------------------------------------------------------------ per frame
   const stats = { ms: 0, avg: 0 };
   const hazeC = new THREE.Color(0xffffff), hazeD = new THREE.Color(0xffffff);
-  let scoreSum = 0, flashT = 0, cheerT = 0, excite = 0.12, flashSide = 0, lastT = 0, waveT = 9, lastDiscY = 0;
+  let warmed = false, scoreSum = 0, flashT = 0, cheerT = 0, excite = 0.12, flashSide = 0, lastT = 0, waveT = 9, lastDiscY = 0;
   const trailV = new THREE.Vector3(), wakeV = new THREE.Vector3(), wakeOn = !/[?&]nowake/.test(location.search);
   const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
   function render(t, dark) {
     const t0 = performance.now(), dt = clamp(t - lastT, 0, 0.05); lastT = t; renderer.info.reset();
     if (sim.P !== lastP) syncHeroes();
     if (sim.BLK !== blockList) buildBlocks(sim.BLK);
+    if (!warmed) { // build every shader once, up front: stun stars, crowns, dust, the score ring and the heat-haze pass all stay hidden until the first dive, steal or goal, and compiling them mid-play freezes or flickers the picture
+      warmed = true; const hid = []; scene.traverse((o) => { if (!o.visible) { hid.push(o); o.visible = true; } });
+      wakePass.enabled = true; try { composer.render(0.016); } catch (e) { console.warn('warm-up', e); } wakePass.enabled = false; hid.forEach((o) => { o.visible = false; });
+    }
     stepMood(dark, inited ? 1 - Math.exp(-dt * 3) : 1); inited = true;
     fieldU.uT.value = t;
     { // field contact: the disc and players light the panels they touch, and every new touch sends a ripple across the field
@@ -740,7 +744,7 @@ export function start(sim, host) {
     // camera
     // every screen frames the same 27 m of arena height, so bigger or sharper screens simply show heroes larger (only a very narrow window widens the view to keep the sides in sight)
     const vis = Math.max(27, 26 / camera.aspect), camDist = vis / (2 * Math.tan(THREE.MathUtils.degToRad(20))) * (camS.d / 34), lead = clamp(vis / 24.8, 0.6, 1.4);
-    const wide = view === 1, tx = DBG_AT ? DBG_AT[0] : wide ? 0 : clamp(hu.x * 0.9 + hu.vx * 0.2, -9 - SHIFT * 0.8, 9 + SHIFT * 0.8), tz = DBG_AT ? DBG_AT[1] : wide ? 0 : clamp(hu.y - 4 * lead + hu.vy * 0.25 * lead, -29, 33), dist = DBG_AT ? DBG_AT[2] : wide ? 98 : camDist, tilt = DBG_AT && DBG_AT[3] ? DBG_AT[3] : wide ? 1.2 : 0.8;
+    const wide = view === 1, tx = DBG_AT ? DBG_AT[0] : wide ? 0 : clamp(hu.x * 0.9 + clamp(hu.vx, -7, 7) * 0.2, -9 - SHIFT * 0.8, 9 + SHIFT * 0.8), tz = DBG_AT ? DBG_AT[1] : wide ? 0 : clamp(hu.y - 4 * lead + clamp(hu.vy, -7, 7) * 0.25 * lead, -29, 33), dist = DBG_AT ? DBG_AT[2] : wide ? 98 : camDist, tilt = DBG_AT && DBG_AT[3] ? DBG_AT[3] : wide ? 1.2 : 0.8;
     const k = 1 - Math.exp(-dt * (wide ? 3 : 5)); camS.x += (tx - camS.x) * k; camS.z += (tz - camS.z) * k; camS.d += (camS.tD - camS.d) * (1 - Math.exp(-dt * 6));
     camera.fov = wide ? 38 : 40; camera.updateProjectionMatrix();
     const dyaw = DBG_AT && DBG_AT[4] ? DBG_AT[4] : 0, dy0 = DBG_AT && DBG_AT[5] ? DBG_AT[5] : 0;
