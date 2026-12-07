@@ -1,6 +1,6 @@
 // The front end: home, match setup, hero locker, how to play and the end-of-match screen. It sits on top of the live 3D arena, which keeps playing behind the home screen.
 import { HEROES } from '../../shared/kkroster.js';
-import { createStage, createHover, createPeek, portrait } from './heroview.js';
+import { createStage, createCharmScene, createHover, createPeek, portrait } from './heroview.js';
 import { TRAILS, STUNS, trailOk, stunOk } from './cosmetics.js';
 
 const KEY = 'll-fe1';
@@ -109,6 +109,7 @@ export function mountFrontEnd(flow, host) {
   root.innerHTML = `
     <div class="fe-bar t"></div><div class="fe-bar b"></div><div class="fe-vig"></div><div class="fe-scrim"></div>
     <canvas class="fe-hero"></canvas>
+    <div class="fe-prev"><canvas></canvas><div class="tag"><b>PREVIEW</b><i></i></div></div>
     <div class="fe-live" hidden><i></i><span>LIVE</span><b class="la">0</b><em>–</em><b class="lb">0</b></div>
     <div class="fe-cap" hidden><b></b><small></small></div>
 
@@ -183,7 +184,7 @@ export function mountFrontEnd(flow, host) {
     </section>`;
   host.appendChild(root);
   const $ = (s, el = root) => el.querySelector(s), $$ = (s, el = root) => [...el.querySelectorAll(s)];
-  const stage = createStage($('.fe-hero')), peek = createPeek($('.peek canvas'));
+  const stage = createStage($('.fe-hero')), charm = window.__charm = createCharmScene($('.fe-prev canvas')), peek = createPeek($('.peek canvas'));
   const hover = createHover();
   const L = { A: $('.fe-live .la'), B: $('.fe-live .lb') };
   const capEl = $('.fe-cap');
@@ -201,11 +202,11 @@ export function mountFrontEnd(flow, host) {
     screen = s; root.dataset.s = s; document.body.classList.toggle('fe-on', s !== 'play');
     $$('.scr').forEach((e) => e.classList.toggle('on', e.dataset.n === s));
     const heroOn = s === 'setup' || s === 'locker'; if (heroOn) { stage.start(); stage.show(S.hero, kitOf(S.hero)); } else stage.stop();
-    if (s !== 'locker') hover.detach();
+    if (s !== 'locker') { hover.detach(); charm.stop(); }
     if (s === 'home') { peek.start(); peek.show(S.hero, kitOf(S.hero)); } else peek.stop();
     $('.fe-live').hidden = s !== 'home'; if (s !== 'home') $('.fe-cap').hidden = true;
     if (s === 'final') fillFinal();
-    if (s === 'locker') { layoutGrid(); skinChips(); cosRows(); setTimeout(() => { if (screen === 'locker') stage.playTrail(S.trail); }, 900); }
+    if (s === 'locker') { layoutGrid(); skinChips(); cosRows(); }
     requestAnimationFrame(() => { const f = $('.scr.on .b.big') || $('.scr.on button'); if (s !== 'play' && f) f.focus({ preventScroll: true }); });
   };
   flow.back = () => { if (screen === 'setup' || screen === 'how') { show('home'); return true; } if (screen === 'locker') { show(lockerFrom); return true; } return false; };
@@ -217,7 +218,12 @@ export function mountFrontEnd(flow, host) {
     row.innerHTML = Array.from({ length: n }, (_, k) => `<button data-kit="${k}"><img class="chip sk" alt=""><span>${skinLabel(h, k)}</span></button>`).join('');
     $$('button', row).forEach((b) => { const k = Number(b.dataset.kit); b.classList.toggle('on', k === kitOf(h.id)); portrait(h.id, k, true).then((u) => { if (u && row.dataset.for === h.id && k === Number(b.dataset.kit)) $('.chip', b).src = u; }); });
   };
-  const COS = { trail: { title: 'DIVE TRAIL', list: TRAILS, play: (id) => stage.playTrail(id) }, stunfx: { title: 'STUN FX', list: STUNS, play: (id) => stage.playStun(id) } };
+  const COS = { trail: { title: 'DIVE TRAIL', list: TRAILS }, stunfx: { title: 'STUN FX', list: STUNS } };
+  // picking a charm fades the big hero into a mini game: your hero dives in the picked trail, rams a rival, and the rival is left dizzy with the picked stun objects; both play out in full before the big hero fades back
+  const previewCharm = () => {
+    const i = POOL.findIndex((h) => h.id === S.hero), rival = POOL[(i + 5) % POOL.length].id, tr = TRAILS.find((x) => x.id === S.trail) || TRAILS[0], sf = STUNS.find((x) => x.id === S.stunfx) || STUNS[0];
+    charm.play({ hero: S.hero, kit: kitOf(S.hero), rival, trail: S.trail, stunfx: S.stunfx, onStart() { root.classList.add('pv'); $('.fe-prev .tag i').textContent = `${tr.name} trail · ${sf.name} stun`; }, onEnd() { root.classList.remove('pv'); } });
+  };
   // two compact rows of round swatches under the skins: how your dive trails behind you, and what circles the heads of the people you stun
   const cosRows = () => {
     for (const row of $$('.cos')) {
@@ -263,9 +269,9 @@ export function mountFrontEnd(flow, host) {
   root.addEventListener('click', (e) => {
     const t = e.target.closest('button'); if (!t || !root.contains(t)) return; wake();
     if (t.dataset.go) { blip(); if (t.dataset.go === 'locker') lockerFrom = screen; if (t.dataset.go === 'home' && !flow.MENU) flow.goHome(); show(t.dataset.go); return; }
-    if (t.classList.contains('tile')) { S.hero = t.dataset.id; save(); refresh(); skinChips(); blip(0.35); stage.show(S.hero, kitOf(S.hero)); return; }
-    if (t.dataset.cos) { const row = t.closest('.cos'), k = row.dataset.k; S[k] = t.dataset.cos; save(); cosRows(); blip(0.35); COS[k].play(S[k]); return; }
-    if (t.dataset.kit) { const k = Number(t.dataset.kit); if (k) S.kits[S.hero] = k; else delete S.kits[S.hero]; save(); refresh(); fillTiles(); blip(0.35); stage.show(S.hero, k); return; }
+    if (t.classList.contains('tile')) { S.hero = t.dataset.id; save(); refresh(); skinChips(); blip(0.35); charm.stop(); stage.show(S.hero, kitOf(S.hero)); return; }
+    if (t.dataset.cos) { const row = t.closest('.cos'), k = row.dataset.k; S[k] = t.dataset.cos; save(); cosRows(); blip(0.35); previewCharm(); return; }
+    if (t.dataset.kit) { const k = Number(t.dataset.kit); if (k) S.kits[S.hero] = k; else delete S.kits[S.hero]; save(); refresh(); fillTiles(); blip(0.35); charm.stop(); stage.show(S.hero, k); return; }
     const sg = t.closest('.seg');
     if (sg) { const k = sg.dataset.k; S[k] = k === 'map' ? t.dataset.v : Number(t.dataset.v); save(); refresh(); blip(0.35); return; }
     const a = t.dataset.act; blip();

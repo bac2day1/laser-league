@@ -32,7 +32,7 @@ const COL = {
 const pick = (l) => l[(Math.random() * l.length) | 0];
 
 // how many particles per second a trail throws while a hero is diving
-const RATE = { ember: 120, frost: 110, volt: 130, rainbow: 150, confetti: 90, sparkle: 110, bloom: 70, void: 90 };
+const RATE = { ember: 120, frost: 110, volt: 130, rainbow: 150, confetti: 90, sparkle: 110, bloom: 70, void: 90, team: 100, hit: 1 }; // team and hit are only used by the locker preview (the arena has its own team puffs)
 
 export function createFX(scene, floorY = 0.04, gain = 1) {
   const gt = glowTex(), st = glintTex();
@@ -135,6 +135,15 @@ export function createFX(scene, floorY = 0.04, gain = 1) {
       case 'void':
         glow(bx, by, bz, (-dx * 0.4 + j()) * spd, rnd(0.2, 1) * spd, (-dz * 0.4 + j()) * spd, rnd(0.7, 1.1), rnd(1.2, 1.7), rnd(0.7, 1.1), COL.void0, COL.void1, 0.2, 0.6);
         if (Math.random() < 0.3) glow(bx + j(), by + rnd(0.5), bz + j(), 0, rnd(0.4, 1.2), 0, rnd(0.25, 0.5), 0, rnd(0.5, 0.9), COL.voidS, COL.void0, 0, 0, true);
+        break;
+      case 'team': {
+        const k = c.col || COL.ice0;
+        glow(bx, by * 0.7, bz, (-dx * 0.5 + j()) * spd, rnd(0.2, 1) * spd, (-dz * 0.5 + j()) * spd, rnd(0.5, 0.9), 0.1, rnd(0.4, 0.7), k, [k[0] * 0.2, k[1] * 0.2, k[2] * 0.2]);
+        break;
+      }
+      case 'hit':
+        glow(bx, by + 0.3, bz, (dx + j() * 2) * spd * 2.4, rnd(0.5, 3) * spd, (dz + j() * 2) * spd * 2.4, rnd(0.45, 0.9), 0, rnd(0.3, 0.55), Math.random() < 0.5 ? COL.white : COL.spark, COL.gold1, 0, 1.5, true);
+        if (Math.random() < 0.5) solid('shard', bx, by + 0.3, bz, (dx * 3 + rnd(-3, 3)) * spd, rnd(2, 5) * spd, (dz * 3 + rnd(-3, 3)) * spd, rnd(0.1, 0.2), rnd(0.5, 0.9), COL.spark, 14, 24, 0.4);
         break;
       default:
     }

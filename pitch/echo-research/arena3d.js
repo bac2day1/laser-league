@@ -868,13 +868,12 @@ export function start(sim, host) {
       if (air && !H.wasAir) { if (tr) FX.burst(tr, p.x, p.y, 16, 2.2); else puffBurst(p.x, p.y, p.dvx, p.dvy, 7, 5, H.p.team); }
       if (!air && H.wasAir) { if (tr) FX.burst(tr, p.x, p.y, 22, 1.6); else puffBurst(p.x, p.y, p.dvx, p.dvy, 12, 3.2, H.p.team); }
       H.wasAir = air;
-      if (tr) { // a styled dive trail: thrown behind the whole leap and skid, and a lighter wisp behind a hard sprint
+      if (tr) { // a styled dive trail: thrown behind the whole leap and skid, and only then (running keeps the team-coloured ribbon)
         if (dive) FX.trail(tr, H.fxc, p.x, p.y, p.dvx / dl, p.dvy / dl, air ? 1 : 0.35 + 0.65 * rt, dt);
-        else if (sp > 4.5 && !win) FX.trail(tr, H.fxc, p.x, p.y, p.vx / sp, p.vy / sp, 0.18, dt);
         else FX.trailEnd(H.fxc);
       }
       if (!tr && slide && rt > 0.3) { H.acc += dt * 55; while (H.acc >= 1) { H.acc -= 1; puff(p.x - p.dvx * 0.6, p.y - p.dvy * 0.6, 0, 0, 0.5 + Math.random() * 0.5, 0.45, H.p.team); } } else H.acc = 0;
-      if (!tr && sp > 4.5 && !win) { H.aAcc = (H.aAcc || 0) + dt * (sp > 6 ? 16 : 9); while (H.aAcc >= 1) { H.aAcc -= 1; puff(p.x - p.dvx * 0.35, p.y - p.dvy * 0.35, -p.vx * 0.1, -p.vy * 0.1, 0.35 + Math.random() * 0.4, 0.6, p.team); } } // a soft ribbon of team-coloured light kicked up behind anyone sprinting, so cyan and orange read at a glance
+      if (sp > 4.5 && !win) { H.aAcc = (H.aAcc || 0) + dt * (sp > 6 ? 16 : 9); while (H.aAcc >= 1) { H.aAcc -= 1; puff(p.x - p.dvx * 0.35, p.y - p.dvy * 0.35, -p.vx * 0.1, -p.vy * 0.1, 0.35 + Math.random() * 0.4, 0.6, p.team); } } // a soft ribbon of team-coloured light kicked up behind anyone sprinting, so cyan and orange read at a glance
       const rk = clamp((clamp(sp / 6, 0, 1.55) * 0.74 - 0.3) / 0.3, 0, 1), stride = 1.15 + 0.95 * rk * rk * (3 - 2 * rk), gait = sp > 0.15 ? clamp(sp / stride, 0.5, 3.2) : 0.9; // stride loops/s = ground speed / distance one loop covers (about 1.15 walking, 2.1 sprinting), so planted feet don't skate
       R.update(dt * (sim.TS || 1), t, { vx: p.vx, vy: p.vy, face: H.face, speed01: clamp(sp / 6, 0, 1.55) * 0.74, cadence: gait, alive: true, jetting: dive && H.pitch > 0.5, stunned: p.stun > 0, holding: disc.holder === p, charge: p.charge || 0, celebrate: win === p.team, lose: !!win && win !== p.team, dance, danceRate });
       if (p.tpFx) { puffBurst(p.tpFx[0], p.tpFx[1], 0, 0, 14, 4, p.team); puffBurst(p.x, p.y, 0, 0, 14, 4, p.team); p.tpFx = null; } // a reset jump: a puff where they were, and they pop in at their start spot

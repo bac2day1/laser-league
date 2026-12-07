@@ -1,17 +1,91 @@
-// Tiny static server for the visual pitches: node pitch/serve.mjs  ->  http://localhost:5177/pitch/look/
+// The game server: serves the pitches and the game, and relays online matches.
+//   node pitch/serve.mjs            ->  http://localhost:5177/pitch/echo-research/index.html?view=3d
+// Friends on the same Wi-Fi/LAN open  http://<this computer's address>:5177/pitch/echo-research/index.html?view=3d  (the lobby screen shows the exact address).
+// Over the internet: forward port 5177 on the router, or run a tunnel (e.g. `cloudflared tunnel --url http://localhost:5177`), or run this file on any Node host.
+// The server is a dumb relay: the host's browser runs the match, this only passes messages between the host and the players in a room.
 import http from 'node:http';
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { WebSocketServer } from 'ws';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const types = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.glb': 'model/gltf-binary', '.png': 'image/png', '.jpg': 'image/jpeg', '.webp': 'image/webp', '.woff2': 'font/woff2', '.svg': 'image/svg+xml' };
+const PORT = Number(process.env.PORT) || 5177;
+const types = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.glb': 'model/gltf-binary', '.png': 'image/png', '.jpg': 'image/jpeg', '.webp': 'image/webp', '.woff2': 'font/woff2', '.svg': 'image/svg+xml', '.mp3': 'audio/mpeg', '.ogg': 'audio/ogg', '.wav': 'audio/wav' };
+// only the game's own folders are public, so exposing this to a network never exposes source control, notes or the rest of the repo
+const open = (p) => /^\/(pitch|assets|client|shared)\//.test(p) || p.startsWith('/node_modules/three/');
 
-http.createServer((req, res) => {
-  let p = decodeURIComponent(new URL(req.url, 'http://x').pathname).replace(/^\/pitch\/[^/]+\/(assets\/)/, '/$1'); // pitch pages reuse the repo-level assets folder
+const lanIps = () => Object.values(os.networkInterfaces()).flat().filter((i) => i && i.family === 'IPv4' && !i.internal).map((i) => i.address);
+const json = (res, o) => { res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store', 'Access-Control-Allow-Origin': '*' }); res.end(JSON.stringify(o)); };
+
+// ---------------------------------------------------------------- rooms
+const rooms = new Map(); // code -> { code, name, host, peers: Map(id -> ws), max, listed, nid }
+const MAX_ROOMS = 40, MAX_PEERS = 7; // a host plus seven makes eight people
+const LETTERS = 'ABCDEFGHJKLMNPQRSTUVWXYZ';
+const newCode = () => { for (let i = 0; i < 200; i++) { const c = Array.from({ length: 4 }, () => LETTERS[(Math.random() * LETTERS.length) | 0]).join(''); if (!rooms.has(c)) return c; } return null; };
+const clean = (s, n) => String(s ?? '').replace(/[^\w .\-!?]/g, '').slice(0, n);
+const send = (ws, o) => { if (ws.readyState === 1) ws.send(JSON.stringify(o)); };
+const publicRooms = () => [...rooms.values()].filter((r) => r.listed).map((r) => ({ code: r.code, name: r.name, players: r.peers.size + 1, max: r.max }));
+
+function leave(ws) {
+  const r = ws.room; if (!r) return; ws.room = null;
+  if (r.host === ws) { for (const p of r.peers.values()) { send(p, { t: 'closed' }); p.room = null; } rooms.delete(r.code); }
+  else if (r.peers.delete(ws.pid)) send(r.host, { t: 'gone', id: ws.pid });
+}
+
+const server = http.createServer((req, res) => {
+  const url = new URL(req.url, 'http://x');
+  if (url.pathname === '/api/lan') return json(res, { ips: lanIps(), port: PORT });
+  if (url.pathname === '/api/rooms') return json(res, publicRooms());
+  let p; try { p = decodeURIComponent(url.pathname); } catch { res.writeHead(400).end('bad request'); return; }
+  p = p.replace(/^\/pitch\/[^/]+\/(assets\/)/, '/$1'); // pitch pages reuse the repo-level assets folder
   if (p.endsWith('/')) p += 'index.html';
   const file = path.join(root, p);
-  if (!file.startsWith(root) || !fs.existsSync(file) || fs.statSync(file).isDirectory()) { res.writeHead(404).end('not found'); return; }
+  if (p.includes('\0') || !open(p) || !file.startsWith(root + path.sep) || path.basename(file).startsWith('.') || !fs.existsSync(file) || fs.statSync(file).isDirectory()) { res.writeHead(404).end('not found'); return; }
   res.writeHead(200, { 'Content-Type': types[path.extname(file)] || 'application/octet-stream', 'Cache-Control': 'no-store' });
   fs.createReadStream(file).pipe(res);
-}).listen(5177, () => console.log('pitch server on http://localhost:5177/pitch/look/'));
+});
+
+const wss = new WebSocketServer({ server, path: '/ws', maxPayload: 64 * 1024 });
+wss.on('connection', (ws) => {
+  ws.room = null; ws.pid = 0; ws.alive = true; ws.win = Date.now(); ws.cnt = 0;
+  ws.on('pong', () => { ws.alive = true; });
+  ws.on('message', (buf) => {
+    const now = Date.now(); if (now - ws.win > 1000) { ws.win = now; ws.cnt = 0; } if (++ws.cnt > 240) return; // a runaway client is ignored, not relayed
+    let m; try { m = JSON.parse(buf.toString()); } catch { return; }
+    if (!m || typeof m.t !== 'string') return;
+    const r = ws.room;
+    switch (m.t) {
+      case 'ping': send(ws, { t: 'pong', n: m.n }); break;
+      case 'host': {
+        if (r) break; if (rooms.size >= MAX_ROOMS) { send(ws, { t: 'err', msg: 'The server is full right now. Try again in a minute.' }); break; }
+        const code = newCode(); if (!code) { send(ws, { t: 'err', msg: 'Could not make a room.' }); break; }
+        const room = { code, name: clean(m.name, 20) || 'Game', host: ws, peers: new Map(), max: Math.min(8, Math.max(2, Number(m.max) || 8)), listed: !!m.listed, nid: 1 };
+        rooms.set(code, room); ws.room = room; ws.pid = 0; send(ws, { t: 'hosted', code, lan: lanIps(), port: PORT }); break;
+      }
+      case 'join': {
+        if (r) break; const room = rooms.get(clean(m.code, 4).toUpperCase());
+        if (!room) { send(ws, { t: 'err', msg: 'No game with that code. Check the letters and try again.' }); break; }
+        if (room.peers.size + 1 >= Math.min(MAX_PEERS + 1, room.max)) { send(ws, { t: 'err', msg: 'That game is full.' }); break; }
+        ws.pid = room.nid++; ws.room = room; room.peers.set(ws.pid, ws);
+        send(ws, { t: 'joined', id: ws.pid, code: room.code, name: room.name }); send(room.host, { t: 'peer', id: ws.pid }); break;
+      }
+      case 'listed': if (r && r.host === ws) r.listed = !!m.v; break;
+      case 'up': if (r && r.host !== ws) send(r.host, { t: 'from', id: ws.pid, d: m.d }); break; // player -> host
+      case 'to': if (r && r.host === ws) { const p = r.peers.get(m.id); if (p) send(p, { t: 'msg', d: m.d }); } break; // host -> one player
+      case 'all': if (r && r.host === ws) for (const p of r.peers.values()) send(p, { t: 'msg', d: m.d }); break; // host -> everyone
+      case 'kick': if (r && r.host === ws) { const p = r.peers.get(m.id); if (p) { send(p, { t: 'closed', why: 'kicked' }); leave(p); } } break;
+      case 'leave': leave(ws); break;
+      default:
+    }
+  });
+  ws.on('close', () => leave(ws));
+  ws.on('error', () => leave(ws));
+});
+setInterval(() => { for (const ws of wss.clients) { if (!ws.alive) { ws.terminate(); continue; } ws.alive = false; try { ws.ping(); } catch { /* the close handler tidies up */ } } }, 15000).unref();
+
+server.listen(PORT, '0.0.0.0', () => {
+  console.log(`Laser League server on http://localhost:${PORT}/pitch/echo-research/index.html?view=3d`);
+  for (const ip of lanIps()) console.log(`  friends on your network: http://${ip}:${PORT}/pitch/echo-research/index.html?view=3d`);
+});

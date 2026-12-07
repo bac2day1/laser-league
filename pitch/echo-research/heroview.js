@@ -3,6 +3,10 @@ import * as THREE from 'three';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { createHero } from '../../client/kaykit3d.js';
 import { createFX, makeStun } from './fx.js';
+import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
+import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
+import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 
 const H = 2.1, CYAN = 0x19e3ff, ORANGE = 0xff8a1f;
 const env = new Map();
@@ -49,13 +53,7 @@ export function createStage(canvas) {
   const mk = (a, b, col, op) => { const m = new THREE.Mesh(new THREE.RingGeometry(a, b, 96).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: op, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false })); m.position.y = 0.02; scene.add(m); return m; };
   const ringA = mk(1.05, 1.13, CYAN, 0.95), ringB = mk(1.2, 1.24, CYAN, 0.5), ringC = mk(1.36, 1.4, 0x9a7bff, 0.3);
   const pad = new THREE.Mesh(new THREE.CircleGeometry(1.1, 64).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: CYAN, transparent: true, opacity: 0.14, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false })); pad.position.y = 0.015; scene.add(pad);
-  let R = null, token = 0, yaw = 0, vyaw = 0, drag = null, cheerT = 0, cheerD = null, t = 0, run = false, raf = 0, last = 0, idleT = 0, kind = null, demo = null, stun = null;
-  const FX = createFX(scene, 0.04, 0.42), fxc = {}; // no bloom on this stage, so the effect colours are toned down or they'd all blow out to white
-  const smooth = (a, b, x) => { const k = Math.min(1, Math.max(0, (x - a) / (b - a))); return k * k * (3 - 2 * k); };
-  const reset = () => { if (R) { R.root.rotation.set(0, 0, 0); R.root.position.copy(R.base); } fxc.lx = null; };
-  // a locker preview: the hero dives across the stage in the picked trail (the same code the arena uses), then pops up; or gets stunned with the picked objects circling its head
-  const playTrail = (id) => { if (!R) return; reset(); yaw = 0; vyaw = 0; idleT = 0; demo = { k: 'trail', id, t: 0, air: false }; if (stun) stun.group.visible = false; };
-  const playStun = (id) => { if (!R) return; reset(); yaw = 0; vyaw = 0; idleT = 0; if (stun) { scene.remove(stun.group); stun.dispose(); } stun = makeStun(id, H - 0.3); scene.add(stun.group); demo = { k: 'stun', t: 0 }; };
+  let R = null, token = 0, yaw = 0, vyaw = 0, drag = null, cheerT = 0, cheerD = null, t = 0, run = false, raf = 0, last = 0, idleT = 0, kind = null;
   // the hero (2.1 tall plus its podium) fills about nine tenths of the canvas height, and never more than the width allows
   const size = () => {
     const w = canvas.clientWidth || 1, h = canvas.clientHeight || 1; r.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix();
@@ -81,7 +79,7 @@ export function createStage(canvas) {
     if (my !== token) { N.dispose(); return; }
     neon(N, r); pose(N); fit(N);
     if (R) { spinG.remove(R.root); R.dispose(); }
-    R = N; spinG.add(R.root); kind = id + kit; yaw = 0; vyaw = 0; idleT = 0; R.pop = 0; R.baseS = R.root.scale.y; R.base = R.root.position.clone(); R.root.rotation.order = 'YXZ'; demo = null; // a new hero always starts facing front
+    R = N; spinG.add(R.root); kind = id + kit; yaw = 0; vyaw = 0; idleT = 0; R.pop = 0; R.baseS = R.root.scale.y; R.base = R.root.position.clone(); // a new hero always starts facing front
   }
   const down = (e) => { drag = { x: e.clientX, moved: 0 }; idleT = 0; canvas.setPointerCapture(e.pointerId); };
   const move = (e) => { if (!drag) return; const dx = e.clientX - drag.x; drag.x = e.clientX; drag.moved += Math.abs(dx); yaw += dx * 0.012; vyaw = dx * 0.012 * 60; };
@@ -90,35 +88,141 @@ export function createStage(canvas) {
   function tick(now) {
     raf = requestAnimationFrame(tick); const dt = Math.min(0.05, (now - last) / 1000 || 0.016); last = now; t += dt;
     if (!drag) { idleT += dt; yaw += vyaw * dt; vyaw *= Math.pow(0.04, dt); if (Math.abs(vyaw) < 0.2 && idleT > 2.2) yaw += dt * 0.4; } else idleT = 0;
-    spinG.rotation.y = demo?.k === 'trail' ? 0 : yaw;
+    spinG.rotation.y = yaw;
     if (R?.ready) {
       cheerT = Math.max(0, cheerT - dt);
-      let st = { stance: 'menu', alive: true, celebrate: cheerT > 0, dance: cheerT > 0 ? cheerD : null };
-      if (demo?.k === 'trail') {
-        const T = (demo.t += dt), air = T > 0.15 && T < 0.85, low = T > 0.15 && T < 1.25, e = (a, b) => Math.min(1, Math.max(0, (T - a) / (b - a)));
-        const x = T < 0.15 ? -0.55 : T < 0.85 ? -0.55 + 0.85 * (1 - Math.pow(1 - e(0.15, 0.85), 2)) : T < 1.35 ? 0.3 + 0.15 * e(0.85, 1.35) : 0.45 * (1 - smooth(1.35, 2.1, T));
-        demo.pitch = (demo.pitch || 0) + ((low ? 1.3 : 0) - (demo.pitch || 0)) * (1 - Math.exp(-dt * (air ? 26 : 14))); demo.face = (demo.face || 0) + ((T < 1.3 ? Math.PI / 2 : 0) - (demo.face || 0)) * (1 - Math.exp(-dt * 14));
-        const sp = Math.sin(demo.pitch), arc = air ? Math.sin(Math.PI * e(0.15, 0.85)) * 0.45 : 0;
-        R.root.rotation.set(demo.pitch, demo.face, 0); R.root.position.set(R.base.x + x - Math.sin(demo.face) * sp, R.base.y + 0.3 * sp + arc, R.base.z);
-        if (air && !demo.air) FX.burst(demo.id, x, 0, 16, 2.2); if (!air && demo.air) FX.burst(demo.id, x, 0, 22, 1.6); demo.air = air;
-        if (low) FX.trail(demo.id, fxc, x, 0, 1, 0, air ? 1 : 0.5, dt); else FX.trailEnd(fxc);
-        st = { stance: 'menu', alive: true, face: demo.face, jetting: demo.pitch > 0.5 };
-        if (T > 2.4) { demo = null; R.root.rotation.set(0, 0, 0); R.root.position.copy(R.base); }
-      } else if (demo?.k === 'stun') {
-        demo.t += dt; st = { stance: 'menu', alive: true, stunned: true }; stun.update(demo.t); stun.group.visible = true;
-        if (demo.t > 2.6) { demo = null; stun.group.visible = false; }
-      }
+      const st = { stance: 'menu', alive: true, celebrate: cheerT > 0, dance: cheerT > 0 ? cheerD : null };
       R.update(dt, t, st);
       R.pop = Math.min(1, (R.pop || 0) + dt * 3.2); const k = R.pop, sq = 1 + Math.sin(k * Math.PI * 2.2) * (1 - k) * 0.1; R.root.scale.y = R.baseS * sq;
     }
     const b = 0.5 + 0.5 * Math.sin(t * 2.2); ringA.material.opacity = 0.7 + b * 0.3; ringB.scale.setScalar(1 + b * 0.05); ringB.material.opacity = 0.35 + b * 0.2; ringC.rotation.y = t * 0.2; pad.material.opacity = 0.1 + b * 0.08;
-    FX.step(dt); r.render(scene, cam);
+    r.render(scene, cam);
   }
   return {
-    show, get kind() { return kind; }, size, playTrail, playStun,
+    show, get kind() { return kind; }, size,
     start() { if (run) return; run = true; last = performance.now(); size(); raf = requestAnimationFrame(tick); },
     stop() { run = false; cancelAnimationFrame(raf); },
     cheer(dance = null) { cheerD = dance; cheerT = dance ? 2.6 : 1.9; },
+  };
+}
+
+// ---------------------------------------------------------------- the charm preview: a tiny arena where your hero dives in the picked trail, rams a rival, and the rival is left dizzy with the picked stun objects
+const BASE = 0x0a1030;
+function hexTile(r) {
+  const w = 208, h = 360, s = w / Math.sqrt(3), c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d');
+  g.fillStyle = '#080e2a'; g.fillRect(0, 0, w, h); g.lineJoin = 'round';
+  const hexes = (lw, col) => { g.lineWidth = lw; g.strokeStyle = col; for (let j = -1; j <= 3; j++) for (let i = -1; i <= 2; i++) { const cx = i * w + (j & 1 ? w / 2 : 0), cy = j * 1.5 * s; g.beginPath(); for (let k = 0; k < 6; k++) { const a = Math.PI / 6 + k * Math.PI / 3; g.lineTo(cx + Math.cos(a) * s, cy + Math.sin(a) * s); } g.closePath(); g.stroke(); } };
+  hexes(9, 'rgba(60,120,255,.14)'); hexes(2.6, 'rgba(90,190,255,.8)');
+  const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = r.capabilities.getMaxAnisotropy(); return t;
+}
+const radial = (rgb, a) => { const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'), q = g.createRadialGradient(32, 32, 0, 32, 32, 32); q.addColorStop(0, `rgba(${rgb},${a})`); q.addColorStop(1, `rgba(${rgb},0)`); g.fillStyle = q; g.fillRect(0, 0, 64, 64); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; };
+
+export function createCharmScene(canvas) {
+  const r = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+  r.setPixelRatio(Math.min(devicePixelRatio || 1, 1.5)); r.outputColorSpace = THREE.SRGBColorSpace; r.toneMapping = THREE.NeutralToneMapping;
+  const scene = rig(r), cam = new THREE.PerspectiveCamera(30, 1, 0.1, 120);
+  scene.background = new THREE.Color(BASE); scene.fog = new THREE.Fog(BASE, 12, 38);
+  const composer = new EffectComposer(r); composer.addPass(new RenderPass(scene, cam));
+  const bloom = new UnrealBloomPass(new THREE.Vector2(512, 512), 0.34, 0.4, 0.95); composer.addPass(bloom); composer.addPass(new OutputPass());
+
+  // the court: a hex-grid floor, a team-coloured half each, the halfway line, a glass back wall and neon columns behind it
+  const tile = hexTile(r); tile.repeat.set(56 / 1.2, 56 / 2.08);
+  const floor = new THREE.Mesh(new THREE.PlaneGeometry(56, 56).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: tile, toneMapped: false })); scene.add(floor);
+  const add = (geo, col, op, x, y, z) => { const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: op, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false, side: THREE.DoubleSide })); m.position.set(x, y, z); scene.add(m); return m; };
+  const flat = (w, d) => new THREE.PlaneGeometry(w, d).rotateX(-Math.PI / 2);
+  add(flat(28, 12), CYAN, 0.1, -14, 0.01, 0); add(flat(28, 12), ORANGE, 0.09, 14, 0.01, 0);
+  add(flat(0.1, 12), 0xffffff, 0.3, 0, 0.02, 0); add(new THREE.RingGeometry(2.25, 2.33, 96).rotateX(-Math.PI / 2), 0xffffff, 0.35, 0, 0.02, 0);
+  add(flat(60, 0.14), CYAN, 0.9, 0, 0.02, -3.1); add(flat(60, 0.14), CYAN, 0.35, 0, 0.02, 3.6);
+  add(new THREE.PlaneGeometry(60, 1.5), 0x2a6bff, 0.05, 0, 0.75, -3.1);
+  const edge = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(1, 1, 1)), new THREE.LineBasicMaterial({ color: new THREE.Color(0x36c6ff).multiplyScalar(2.2), toneMapped: false }));
+  for (let i = -5; i <= 5; i++) {
+    const hgt = 3.4 + ((i * 7) & 3) * 1.1, col = i % 2 ? CYAN : 0x9a7bff, g = new THREE.Group(); g.position.set(i * 3.2, hgt / 2, -5.4 - (i & 1) * 1.6); g.scale.set(1.5, hgt, 1.5);
+    g.add(new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshBasicMaterial({ color: 0x060a22 })), edge.clone()); g.children[1].material = new THREE.LineBasicMaterial({ color: new THREE.Color(col).multiplyScalar(2.2), toneMapped: false }); scene.add(g);
+  }
+  const shadowTex = radial('0,0,0', 0.55), mkShadow = () => { const m = new THREE.Mesh(flat(1.7, 1.7), new THREE.MeshBasicMaterial({ map: shadowTex, transparent: true, depthWrite: false, toneMapped: false })); m.position.y = 0.03; scene.add(m); return m; };
+  const shP = mkShadow(), shV = mkShadow(), flash = add(new THREE.PlaneGeometry(1, 1), 0xffffff, 0, 0, 1.1, 0.4);
+  flash.material.map = radial('255,255,255', 1); flash.material.needsUpdate = true; flash.visible = false;
+
+  const FX = createFX(scene, 0.03, 0.5), fxP = {};
+  const S = { p: { key: '', R: null }, v: { key: '', R: null } };
+  let token = 0, run = false, raf = 0, last = 0, job = null, stun = null, stunId = '', endTimer = 0, size0 = [0, 0];
+  const smooth = (a, b, x) => { const k = Math.min(1, Math.max(0, (x - a) / (b - a))); return k * k * (3 - 2 * k); };
+  const ease = (a, b, x) => Math.min(1, Math.max(0, (x - a) / (b - a)));
+
+  const size = () => {
+    const w = canvas.clientWidth || 1, h = canvas.clientHeight || 1; if (w === size0[0] && h === size0[1]) return; size0 = [w, h];
+    r.setSize(w, h, false); composer.setPixelRatio(r.getPixelRatio()); composer.setSize(w, h); bloom.resolution.set(w, h); cam.aspect = w / h;
+    const tn = Math.tan(THREE.MathUtils.degToRad(cam.fov / 2)); job && (job.d = Math.max(3.0 / (tn * cam.aspect), 2.6 / tn)); cam.updateProjectionMatrix();
+  };
+  new ResizeObserver(size).observe(canvas); size();
+
+  async function get(slot, id, kit, team, my) {
+    const s = S[slot], key = id + ':' + kit; if (s.key === key && s.R) return s.R;
+    const N = createHero({ hero: id, team, kit, scale: 1 }); await ready(N);
+    if (my !== token) { N.dispose(); return null; }
+    neon(N, r); pose(N); fit(N); N.root.rotation.order = 'YXZ'; N.base = N.root.position.clone();
+    if (s.R) { scene.remove(s.R.root); s.R.dispose(); } s.R = N; s.key = key; scene.add(N.root); return N;
+  }
+
+  // the story, in seconds: 0.6 the dive starts, 1.2 the hit, then the rival is knocked back and dazed until 4.2, and everything has settled by 5
+  const T_DIVE = 0.6, T_HIT = 1.2, T_STUN_END = 4.2, T_END = 5.0;
+  function pose2(J, dt) {
+    const { P, V, o } = J, T = J.T, e = (a, b) => ease(a, b, T);
+    // the player
+    const air = T > T_DIVE && T < T_HIT, low = T > T_DIVE && T < 1.9, ed = e(T_DIVE, T_HIT);
+    const px = T < T_DIVE ? -2.3 : T < T_HIT ? -2.3 + 2.1 * (1 - Math.pow(1 - ed, 1.7)) : -0.2 + 0.4 * (1 - Math.pow(1 - e(T_HIT, 1.9), 2));
+    J.pitch += ((low ? 1.3 : 0) - J.pitch) * (1 - Math.exp(-dt * (air ? 26 : 12))); J.face += ((T < 2.4 ? Math.PI / 2 : 0.35) - J.face) * (1 - Math.exp(-dt * 10));
+    const sp = Math.sin(J.pitch), arc = air ? Math.sin(Math.PI * ed) * 0.35 : 0;
+    P.root.rotation.set(J.pitch, J.face, 0); P.root.position.set(P.base.x + px - Math.sin(J.face) * sp, P.base.y + 0.3 * sp + arc, 0);
+    if (air && !J.air) FX.burst(o.trail, px, 0, 16, 2.2); J.air = air;
+    if (low) FX.trail(o.trail, fxP, px, 0, 1, 0, air ? 1 : 0.5, dt); else FX.trailEnd(fxP);
+    P.update(dt, J.t, { stance: 'menu', alive: true, face: J.face, jetting: J.pitch > 0.5, celebrate: T > 2.5 && T < 3.7 });
+    shP.position.x = px; shP.scale.setScalar(1 + sp * 0.5);
+    // the rival
+    const u = e(T_HIT, T_HIT + 0.95), hit = T >= T_HIT, vx = hit ? 0.55 + 1.55 * (1 - Math.pow(1 - u, 2.2)) : 0.55, vy = hit ? Math.sin(Math.PI * Math.min(1, u * 1.15)) * 0.55 : 0;
+    V.root.rotation.set(hit ? -1.15 * (1 - smooth(0.5, 1, u)) : 0, -Math.PI / 2 + (hit ? Math.sin(u * Math.PI) * 0.5 : 0), 0); V.root.position.set(V.base.x + vx, V.base.y + vy, 0);
+    V.update(dt, J.t, { stance: 'menu', alive: true, face: -Math.PI / 2, stunned: hit && T < T_STUN_END });
+    shV.position.x = vx; shV.scale.setScalar(1 - vy * 0.5);
+    if (hit && !J.hit) { J.hit = true; J.shake = 1; FX.burst('hit', 0.2, 0, 34, 1.7); FX.burst(o.trail, 0.2, 0, 22, 2); flash.visible = true; flash.position.set(0.2, 1.1, 0.4); }
+    // the dazed marker follows the rival's head and shrinks away as the daze ends
+    const on = hit && T < T_STUN_END + 0.3; stun.group.visible = on;
+    if (on) { stun.update(T - T_HIT); stun.group.position.set(vx, vy * 0.9, 0); stun.group.scale.setScalar(1 - smooth(T_STUN_END - 0.1, T_STUN_END + 0.3, T)); }
+    if (flash.visible) { const f = (T - T_HIT) / 0.22; flash.material.opacity = Math.max(0, 1 - f); flash.scale.setScalar(1.2 + f * 3.2); if (f > 1) flash.visible = false; }
+    // the camera drifts in a touch, thumps on the hit, and the picture slows for a beat at the moment of impact
+    J.shake = Math.max(0, J.shake - dt * 4.5); const sh = J.shake * J.shake * 0.11, push = smooth(0, 1.4, T) * 0.7;
+    cam.position.set(0.35 + (Math.random() - 0.5) * sh, 1.55 + (Math.random() - 0.5) * sh, J.d - push); cam.lookAt(0.4, 1.05, 0);
+  }
+  function tick(now) {
+    raf = requestAnimationFrame(tick); const raw = Math.min(0.05, (now - last) / 1000 || 0.016); last = now;
+    if (job && job.hold) { /* frozen on a chosen moment (used to inspect single frames) */ }
+    else if (job && !job.done) {
+      const slow = job.T > T_HIT - 0.06 && job.T < T_HIT + 0.3 ? 0.35 : 1, dt = raw * slow; job.T += dt; job.t += dt;
+      pose2(job, dt); FX.step(dt);
+      if (job.T >= T_END) { job.done = true; job.o.onEnd?.(); endTimer = setTimeout(() => { if (job && job.done) halt(); }, 600); }
+    } else if (job) { FX.step(raw); }
+    composer.render();
+  }
+  function halt() { run = false; cancelAnimationFrame(raf); FX.clear(); }
+
+  async function play(o) {
+    const my = ++token; clearTimeout(endTimer); if (job) { job.o.onEnd?.(); job = null; }
+    const [P, V] = await Promise.all([get('p', o.hero, o.kit, 0, my), get('v', o.rival, 0, 1, my)]);
+    if (my !== token || !P || !V) return;
+    if (!stun || stunId !== o.stunfx) { if (stun) { scene.remove(stun.group); stun.dispose(); } stun = makeStun(o.stunfx, H - 0.3); stunId = o.stunfx; scene.add(stun.group); }
+    size0 = [0, 0]; fxP.lx = null; fxP.col = [0.5, 1.7, 2.2]; FX.clear();
+    const tn = Math.tan(THREE.MathUtils.degToRad(cam.fov / 2));
+    job = { P, V, o, T: 0, t: 0, d: 0, pitch: 0, face: Math.PI / 2, air: false, hit: false, shake: 0, done: false };
+    size(); job.d = Math.max(3.0 / (tn * cam.aspect), 2.6 / tn);
+    // one warm-up frame with every effect on screen, so the first real dive never stutters on a shader compile
+    FX.burst(o.trail, 0, 0, 6, 1); job.T = T_HIT + 0.1; pose2(job, 0.016); composer.render();
+    FX.clear(); Object.assign(job, { T: 0, t: 0, hit: false, air: false, shake: 0, pitch: 0, face: Math.PI / 2 }); flash.visible = false; stun.group.visible = false; fxP.lx = null;
+    o.onStart?.(); if (!run) { run = true; last = performance.now(); raf = requestAnimationFrame(tick); }
+  }
+  return {
+    play, size,
+    stop() { token++; clearTimeout(endTimer); if (job) { job.o.onEnd?.(); job = null; } halt(); },
+    get busy() { return !!job && !job.done; },
+    seek(T) { if (!job) return; job.hold = true; while (job.T < T) { job.T += 1 / 60; job.t += 1 / 60; pose2(job, 1 / 60); FX.step(1 / 60); } },
   };
 }
 
