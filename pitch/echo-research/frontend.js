@@ -4,7 +4,7 @@ import { createStage, createHover, createPeek, portrait } from './heroview.js';
 
 const KEY = 'll-fe1';
 const POOL = [...HEROES].sort((a, b) => a.name.localeCompare(b.name, 'en', { numeric: true }));
-const DEF = { hero: 'protagonist-a', kits: {}, skill: 0, target: 10 };
+const DEF = { hero: 'protagonist-a', kits: {}, skill: 0, target: 10, map: 'classic' };
 const LEVELS = [
   { id: -0.35, name: 'ROOKIE', tip: 'Relaxed bots. Learn the moves.' },
   { id: 0, name: 'PRO', tip: 'A fair fight.' },
@@ -37,7 +37,7 @@ function wordmark() {
   return `<svg class="wm" viewBox="-6 -6 620 82" aria-label="Laser League"><g class="w1">${a}</g><g class="w2">${b}</g><rect class="bar" x="0" y="66" width="608" height="3"/></svg>`;
 }
 
-const load = () => { try { const s = { ...DEF, ...JSON.parse(localStorage.getItem(KEY) || '{}') }; if (!POOL.some((h) => h.id === s.hero)) s.hero = DEF.hero; if (!LEVELS.some((l) => l.id === s.skill)) s.skill = 0; if (!TARGETS.includes(s.target)) s.target = 10; const kits = {}; for (const h of POOL) { const k = Number(s.kits?.[h.id]); if (k > 0 && k < (h.skins || 1)) kits[h.id] = k; } s.kits = kits; delete s.kit; return s; } catch { return { ...DEF }; } };
+const load = (maps = []) => { try { const s = { ...DEF, ...JSON.parse(localStorage.getItem(KEY) || '{}') }; if (!POOL.some((h) => h.id === s.hero)) s.hero = DEF.hero; if (!LEVELS.some((l) => l.id === s.skill)) s.skill = 0; if (!TARGETS.includes(s.target)) s.target = 10; if (!maps.some((m) => m.id === s.map)) s.map = 'classic'; const kits = {}; for (const h of POOL) { const k = Number(s.kits?.[h.id]); if (k > 0 && k < (h.skins || 1)) kits[h.id] = k; } s.kits = kits; delete s.kit; return s; } catch { return { ...DEF }; } };
 const hero = (id) => HEROES.find((h) => h.id === id);
 const skinLabel = (h, k) => h.skinNames?.[k] || (k ? 'ALT ' + k : 'ORIGINAL');
 
@@ -97,7 +97,7 @@ function mountTrainPanel(flow, host, blip) {
 }
 export function mountFrontEnd(flow, host) {
   if (!document.querySelector('link[data-fe]')) { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = new URL('./frontend.css', import.meta.url).href; l.dataset.fe = '1'; document.head.appendChild(l); }
-  let S = load();
+  let S = load(flow.maps);
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch { /* storage may be blocked */ } };
   const blip = (v = 0.5) => { try { const a = flow.audio; const p = window.__game?.P[0]; if (a?.ready && p) a.play('grab', p.x, p.y, v); } catch { /* audio is optional */ } };
 
@@ -128,6 +128,9 @@ export function mountFrontEnd(flow, host) {
         <div class="lab">DIFFICULTY</div>
         <div class="seg" data-k="skill">${LEVELS.map((l) => `<button data-v="${l.id}">${l.name}</button>`).join('')}</div>
         <div class="tip sk"></div>
+        <div class="lab">COURT</div>
+        <div class="seg" data-k="map">${flow.maps.map((m) => `<button data-v="${m.id}">${m.name}</button>`).join('')}</div>
+        <div class="tip mp"></div>
         <div class="lab">MATCH LENGTH</div>
         <div class="seg" data-k="target">${TARGETS.map((n) => `<button data-v="${n}">FIRST TO ${n}</button>`).join('')}</div>
         <div class="tip">Goals score 2. Long shots from beyond the dotted line score 3.</div>
@@ -214,6 +217,7 @@ export function mountFrontEnd(flow, host) {
     $$('.seg').forEach((sg) => { const k = sg.dataset.k; $$('button', sg).forEach((b) => b.classList.toggle('on', String(S[k]) === b.dataset.v)); });
     $$('.skins button').forEach((b) => b.classList.toggle('on', Number(b.dataset.kit) === kitOf(S.hero)));
     $('.tip.sk').textContent = LEVELS.find((l) => l.id === S.skill).tip;
+    $('.tip.mp').textContent = flow.maps.find((m) => m.id === S.map).tip;
     for (const im of $$('.chip:not(.sk)')) portrait(S.hero, kitOf(S.hero), true).then((u) => { if (u) im.src = u; });
     $$('.grid .tile').forEach((t) => t.classList.toggle('on', t.dataset.id === S.hero));
   };
@@ -250,12 +254,12 @@ export function mountFrontEnd(flow, host) {
     if (t.classList.contains('tile')) { S.hero = t.dataset.id; save(); refresh(); skinChips(); blip(0.35); stage.show(S.hero, kitOf(S.hero)); return; }
     if (t.dataset.kit) { const k = Number(t.dataset.kit); if (k) S.kits[S.hero] = k; else delete S.kits[S.hero]; save(); refresh(); fillTiles(); blip(0.35); stage.show(S.hero, k); return; }
     const sg = t.closest('.seg');
-    if (sg) { const k = sg.dataset.k; S[k] = Number(t.dataset.v); save(); refresh(); blip(0.35); return; }
+    if (sg) { const k = sg.dataset.k; S[k] = k === 'map' ? t.dataset.v : Number(t.dataset.v); save(); refresh(); blip(0.35); return; }
     const a = t.dataset.act; blip();
     if (a === 'settings') flow.openSettings?.();
     else if (a === 'done') show(lockerFrom);
     else if (a === 'train') { flow.startTraining({ hero: S.hero, kit: kitOf(S.hero) }); show('play'); }
-    else if (a === 'kick' || a === 'again') { flow.startMatch({ hero: S.hero, kit: kitOf(S.hero), target: S.target, skill: S.skill }); show('play'); }
+    else if (a === 'kick' || a === 'again') { flow.startMatch({ hero: S.hero, kit: kitOf(S.hero), target: S.target, skill: S.skill, map: S.map }); show('play'); }
   });
   const wake = () => { try { flow.wake?.(); } catch { /* audio is optional */ } };
 
