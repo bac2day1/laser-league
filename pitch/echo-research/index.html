@@ -850,7 +850,7 @@ function interceptPt(p, m, sp) {
   return inPoly(x, y, OUT) ? [x, y] : [m.x + m.vx * t * 0.5, m.y + m.vy * t * 0.5];
 }
 function bestMate(p, foes, dirY) {
-  let best = null;
+  let best = null, cur = null; // the current target is kept unless another is clearly better, so the aim and the charge don't flip every re-plan
   for (const m of P) {
     if (m === p || m.team !== p.team || m.stun > 0) continue;
     const d = Math.hypot(m.x - p.x, m.y - p.y); if (d < 3 || d > 36) continue;
@@ -864,9 +864,11 @@ function bestMate(p, foes, dirY) {
     }
     if (lane < CFG.passLane || open < CFG.passOpen) { if (ST) ST.rej.cov++; continue; }
     const score = fwd * 0.5 + Math.min(open, 9) + Math.min(lane, 5) * 1.2 - (m.role === 'goalie' ? 5 : 0) - (bank ? 3 : 0);
-    if (!best || score > best.score) best = { m, d: bank ? bank.len : d, score, bank };
+    const c = { m, d: bank ? bank.len : d, score, bank };
+    if (p.pass && p.pass.m === m) cur = c;
+    if (!best || score > best.score) best = c;
   }
-  return best;
+  return cur && best && cur.score + (p.role === 'goalie' ? 5 : 2.5) >= best.score ? cur : best;
 }
 function openSpot(p, anchor, atkY, dirY) {
   p.spotT -= 1 / 60; if (p.spot && p.spotT > 0) return p.spot;
@@ -909,7 +911,7 @@ function holderAI(p, dt, atkY, dirY) {
   const ownY = -atkY, foes = P.filter((q) => q.team !== p.team && q.stun <= 0);
   if (!p.shootSet) { p.shootSet = true; p.holdT = 0; p.planT = 0; p.pass = null; p.shot = null; p.shootDelay = 0.3 + Math.random() * 0.7; p.noise = (Math.random() - 0.5) * 1.8; p.chargeGoal = 0.45 + Math.random() * 0.5; p.holdMax = 3 + Math.random() * 3; p.passDelay = 0.9 + Math.random() * 0.9; p.driveT = 0; p.drive = null; }
   const dGoal = Math.hypot(p.x, p.y - atkY), goalie = p.role === 'goalie';
-  p.holdT += dt; p.planT -= dt; if (p.planT <= 0) { p.planT = 0.2; p.pass = bestMate(p, foes, dirY); p.shot = goalie || dGoal > 30 ? null : findShot(p, atkY, foes); }
+  p.holdT += dt; p.planT -= dt; if (p.planT <= 0) { p.planT = 0.2; const np = bestMate(p, foes, dirY); if (np) { p.pass = np; p.passMiss = 0; } else if (goalie && p.pass && (p.passMiss = (p.passMiss || 0) + 0.2) < 0.8) { /* a goalie rides out a brief lane flicker instead of snapping his aim back and forth */ } else p.pass = null; p.shot = goalie || dGoal > 30 ? null : findShot(p, atkY, foes); }
   let near = 99; for (const q of foes) near = Math.min(near, Math.hypot(q.x - p.x, q.y - p.y));
   const shotOpen = !!p.shot && (p.shot.bank ? p.shot.len < 30 : dGoal < 22);
   const danger = foes.some((q) => (q.windT > 0 && q.windV === p) || (q.boostCd <= 0 && q.ramWait <= 0 && Math.hypot(q.x - p.x, q.y - p.y) < CFG.dangerR));
@@ -930,7 +932,7 @@ function holderAI(p, dt, atkY, dirY) {
   }
   if (p.pass && (pressed || (danger && !canDodge) || (goalie && p.holdT > 0.5) || (p.pass.score > 12 && p.holdT > p.passDelay))) {
     const { m, d, bank } = p.pass, toss = d < CFG.tossMax && !bank, sp = toss ? TOSS : Math.max(CFG.passMin, Math.min(CFG.passMax, d * CFG.passK * (bank ? 1.25 : 1))), tt = d / sp, need = toss ? 0 : Math.pow((sp - 14) / 38, 1 / 1.2);
-    evade(p, foes, dt);
+    if (!(goalie && atHome(p))) evade(p, foes, dt); // a goalie in his own area can't be rammed, so he stands and waits for the outlet
     if (bank) aimLead(p, bank.bx, bank.by, sp); else { const [ix, iy] = interceptPt(p, m, sp); aimLead(p, ix, iy, sp); }
     if (need === 0) p.throwReq = true; else { p.charging = true; if (p.charge >= need) p.throwReq = true; }
     if (p.throwReq) p.kind = bank ? 'passBank' : 'pass';
