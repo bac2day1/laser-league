@@ -172,6 +172,8 @@ export function mountFrontEnd(flow, host) {
         <div class="res"></div>
         <div class="sc"><b class="fa">0</b><i>–</i><b class="fb">0</b></div>
         <div class="who"><span class="c">CYAN</span><span class="o">ORANGE</span></div>
+        <div class="stats"></div>
+        <div class="cfgline"></div>
         <div class="acts"><button class="b big" data-act="again"><span>REMATCH</span></button><button class="b" data-go="home"><span>HOME</span></button></div>
       </div>
     </section>`;
@@ -276,6 +278,10 @@ export function mountFrontEnd(flow, host) {
     const sc = flow.G.score, win = sc.A > sc.B;
     $('.res').textContent = win ? 'VICTORY' : 'DEFEAT'; $('.res').className = 'res ' + (win ? 'w' : 'l');
     $('.fa').textContent = sc.A; $('.fb').textContent = sc.B;
+    const mt = flow.MT;
+    $('.stats').innerHTML = [['PASSES', 'pass'], ['STEALS', 'steal'], ['LONG SHOTS', 'long']].map(([n, k]) => `<div><b class="c">${mt[k].A}</b><span>${n}</span><b class="o">${mt[k].B}</b></div>`).join('');
+    const lv = LEVELS.find((l) => l.id === flow.CFG.skillUp) || LEVELS[1], mp = flow.maps.find((m) => m.id === flow.MAP);
+    $('.cfgline').textContent = `${lv.name} · ${mp ? mp.name : 'CLASSIC'} · FIRST TO ${flow.CFG.target}`;
   }
 
   // ---------------------------------------------------------------- keep in step with the game

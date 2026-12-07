@@ -163,7 +163,7 @@
 .how li { padding-left: 1.5em; position: relative; } .how li::before { content: ''; position: absolute; left: .3em; top: .5em; width: .55em; height: .55em; border-radius: 50%; background: var(--acc); box-shadow: 0 0 .6em var(--acc); }
 
 /* end of match */
-.final .fin { position: absolute; left: 50%; top: 36%; translate: -50% -50%; text-align: center; width: 60em; }
+.final .fin { position: absolute; left: 50%; top: 44%; translate: -50% -50%; text-align: center; width: 60em; }
 .res { font-size: 10em; font-weight: 700; line-height: .95; letter-spacing: .08em; background-clip: text; -webkit-background-clip: text; color: transparent; background-size: 250% 100%; animation: shine 4s linear infinite; }
 @keyframes shine { from { background-position: 130% 0; } to { background-position: -130% 0; } }
 .res.w { background-image: linear-gradient(100deg, #19e3ff 0 38%, #fff 48%, #19e3ff 58% 100%); filter: drop-shadow(0 0 .4em #19e3ffaa); }
@@ -171,6 +171,11 @@
 .sc { display: flex; justify-content: center; align-items: baseline; gap: .5em; font-size: 4.6em; font-weight: 700; margin-top: .1em; }
 .sc b:first-child { color: var(--acc); text-shadow: 0 0 .4em #19e3ff77; } .sc b:last-child { color: var(--org); text-shadow: 0 0 .4em #ff8a1f77; } .sc i { color: var(--mut); font-style: normal; }
 .who { display: flex; justify-content: center; gap: 6em; letter-spacing: .3em; font-weight: 700; font-size: 1.05em; color: var(--mut); } .who .c { color: var(--acc); } .who .o { color: var(--org); }
-.final .acts { justify-content: center; margin-top: 1.6em; }
+.stats { display: grid; gap: .5em; width: 26em; margin: 1.1em auto 0; }
+.stats div { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 1em; padding: .35em 1em; border-radius: 99em; background: #0b1630aa; border: 1px solid #ffffff14; backdrop-filter: blur(6px); }
+.stats b { font-size: 1.5em; } .stats b.c { text-align: right; color: var(--acc); } .stats b.o { text-align: left; color: var(--org); }
+.stats span { letter-spacing: .25em; font-size: .8em; font-weight: 700; color: var(--mut); }
+.cfgline { margin-top: 1.1em; opacity: .85; letter-spacing: .3em; font-size: .85em; font-weight: 700; color: var(--mut); }
+.final .acts { justify-content: center; margin-top: 1.2em; }
 
 @media (prefers-reduced-motion: reduce) { .fe * { animation: none !important; transition: none !important; } }
