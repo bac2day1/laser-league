@@ -12,7 +12,9 @@ import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment
 import { createHero, TEAM_STYLE } from '../../client/kaykit3d.js';
 import { createCrowd } from './crowd3d.js';
 
-const CA = 0x19e3ff, CB = 0xff8a1f, VIO = 0x8f7bff;
+/* the three team colours are balanced to the same perceived brightness so cyan can't out-glow orange or violet */
+const eqHex = (h, T = 0.36) => { const c = new THREE.Color(h); c.multiplyScalar(Math.min(1.3, T / (0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b))); return c.getHex(); };
+const CA = eqHex(0x19e3ff), CB = eqHex(0xff8a1f), VIO = eqHex(0x8f7bff);
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const lerp = (a, b, k) => a + (b - a) * k;
 const smooth = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
@@ -101,7 +103,7 @@ export function start(sim, host) {
     s.add(new THREE.Mesh(new THREE.BoxGeometry(70, 36, 70), new THREE.MeshBasicMaterial({ color: 0x16254f, side: THREE.BackSide })));
     const bar = (c, k, w, h, d, x, y, z) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), new THREE.MeshBasicMaterial({ color: new THREE.Color(c).multiplyScalar(k) })); m.position.set(x, y, z); s.add(m); };
     for (let i = -2; i <= 2; i++) bar(i % 2 ? 0x8f7bff : 0x59e6ff, 7, 1.4, 0.4, 56, i * 12, 17, 0);
-    bar(0xff8a1f, 6, 0.5, 6, 56, -34, 5, 0); bar(0x19e3ff, 6, 0.5, 6, 56, 34, 5, 0);
+    bar(CB, 6, 0.5, 6, 56, -34, 5, 0); bar(CA, 6, 0.5, 6, 56, 34, 5, 0);
     bar(0xffffff, 5, 56, 1.2, 0.5, 0, 2, -34); bar(0x8f7bff, 6, 56, 2.5, 0.5, 0, 9, 34); bar(0x59e6ff, 4, 56, 0.6, 0.5, 0, 13, -34);
     const tx = pm.fromScene(s, 0.03).texture; pm.dispose(); return tx;
   })();
