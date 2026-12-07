@@ -639,8 +639,8 @@ export function start(sim, host) {
   // (the goal shockwave is the screen-space shockPass further up)
   let spinY = 0, handBlend = 0, pSpin = 0, pSpinX = 0, pSpinZ = 0; const qWild = new THREE.Quaternion(), qFlat = new THREE.Quaternion(); const pEul = new THREE.Euler(), vDir = new THREE.Vector3(); const handV = new THREE.Vector3();
   // ---- goal party: when the disc scores it becomes a dance-club laser rig. Thin light beams shoot out of it across the arena and bounce off the walls and blocks, flipping colour on the beat
-  let partyT = 0, partyFresh = false, dropPend = false; const BORD = [0, 6, 3, 9], BAT = [0, 0.35, 1.1, 1.8]; // which rim beams exist, and when each one switches on after the drop
-  const partyDur = 5, DROP = 1.6, BOOM_AT = 1.3, PB = 4, MAXB = 5, MAXSEG = PB * MAXB, BEAM_LEN = 190;
+  let partyT = 0, partyTot = 5, partyFresh = false, dropPend = false; const BORD = [0, 6, 3, 9], BAT = [0, 0.35, 1.1, 1.8]; // which rim beams exist, and when each one switches on after the drop
+  const partyDur = 5, REPORT_LEN = 6, DROP = 1.6, BOOM_AT = 1.3, PB = 4, MAXB = 5, MAXSEG = PB * MAXB, BEAM_LEN = 190; // REPORT_LEN matches the sim's recap card time: the show runs under the card
   const rayWalls = []; // every vertical surface a beam can bounce off, with how tall it really is and how much light it throws back
   const buildRayWalls = () => {
     rayWalls.length = 0;
@@ -845,8 +845,9 @@ export function start(sim, host) {
     key.position.set(-14, 44, 20); key.target.position.set(0, 0, 0); // fixed light: a light that slides with the camera makes every shadow edge crawl
 
     // heroes
-    // the score show runs on one clock: pAge counts seconds since the disc stopped (0 impact, 1.25 drop). pOut fades everything back to calm over the last 1.4 s
-    const pOn = !!disc.frozen && partyT > 0, pAge = DBG_CHEER ? t % partyDur : partyDur - partyT, pOut = pOn ? smooth(0, 1.4, partyT) : 0, pCharge = pOn ? smooth(0.25, DROP, pAge) : 0;
+    // the score show runs on one clock: pAge counts seconds since the disc stopped (0 impact, 1.25 drop). It keeps going under the recap card and pOut eases everything back to calm over the last second
+    if (G.mode === 'report') partyT = Math.min(partyT, G.t); else if (G.mode !== 'goal') partyT = Math.min(partyT, 1); // the card's own timer ends the show; leaving early (skip, final screen) just fades it
+    const pOn = !!disc.frozen && partyT > 0, pAge = DBG_CHEER ? t % partyDur : partyTot - partyT, pOut = pOn ? smooth(0, 1, partyT) : 0, pCharge = pOn ? smooth(0.25, DROP, pAge) : 0;
     const win = (G.mode === 'goal' && pOn && pAge >= DROP - 0.05) || G.mode === 'report' || G.mode === 'final' ? (G.msg.startsWith('CYAN') ? 'A' : G.msg.startsWith('ORANGE') ? 'B' : null) : null, watch = G.mode === 'goal' && !win; // before the drop everybody turns to watch the disc
     danceT = win ? danceT + dt : 0;
     for (const H of heroes) {
@@ -995,7 +996,7 @@ export function start(sim, host) {
     }
 
     // goal flash
-    const sum = G.score.A + G.score.B; if (sum !== scoreSum) { if (sum > scoreSum && G.mode === 'goal') { flashT = 1.6; partyT = partyDur; partyFresh = true; dropPend = true; boomT = -BOOM_AT; flashSide = G.msg.startsWith('CYAN') ? 0 : 1; } scoreSum = sum; }
+    const sum = G.score.A + G.score.B; if (sum !== scoreSum) { if (sum > scoreSum && G.mode === 'goal') { flashT = 1.6; partyTot = partyDur + (G.rep ? REPORT_LEN : 0); partyT = partyTot; partyFresh = true; dropPend = true; boomT = -BOOM_AT; flashSide = G.msg.startsWith('CYAN') ? 0 : 1; } scoreSum = sum; }
     beams.forEach((b, i) => { const on = false; b.visible = on; if (on) { b.material.opacity = Math.min(0.8, flashT * 0.7); b.scale.set(1 + (1.6 - flashT) * 0.3, 1, 1 + (1.6 - flashT) * 0.3); } });
     flashT = Math.max(0, flashT - dt); cheerT = Math.max(0, cheerT - dt); if (DBG_CHEER) { cheerT = 4; flashSide = 0; }
     membranes.forEach((m, i) => { m.material.uniforms.uFlash.value = i === flashSide ? 0.5 * Math.max(0, flashT) / 1.6 : 0; });
