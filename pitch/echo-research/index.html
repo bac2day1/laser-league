@@ -383,6 +383,7 @@ function newGame() {
   }
   disc = { x: 0, y: 0, vx: 0, vy: 0, r: SP.dr, holder: null, lastTeam: null, thrower: null, throwT: 9, fromX: 0, fromY: 0, trail: [], bank: 0 };
   G = { mode: 'count', t: 1.6, score: { A: 0, B: 0 }, msg: 'READY', msgT: 1.6, clock: 0, next: null };
+  nameBots();
   for (const p of P) if (!p.human && (CFG.skillUp >= 1 || CFG.legendTeam === p.team) && (!CFG.legendRole || (CFG.legendRole === 'goalie') === (p.role === 'goalie'))) applyLegend(p);
   for (const p of P) if (!p.human && CFG.tune) Object.assign(p, CFG.tune[p.team] || {}); // lab only
   ZN = mkZN(); resetPlayers(); cam.x = 0; cam.y = 28; rpNew();
@@ -619,7 +620,13 @@ function rpTick(dt) {
   if (h >= 0) RP.poss[h] += dt; RP.pacc += dt;
   if (RP.pacc >= 0.12) { RP.pacc -= 0.12; RP.path.push([disc.x, disc.y, h >= 0 ? P[h].team : disc.lastTeam || '-', h >= 0 ? 1 : 0]); if (RP.path.length > 300) RP.path.shift(); } // the 4th value: 1 while a player carries the disc, 0 while it is in flight (a pass or a loose disc)
 }
-const repName = (p) => p.name ? p.name.toUpperCase() : p.human ? 'YOU' : p.role === 'goalie' ? 'GOALIE' : (p.persona || 'STRIKER').toUpperCase();
+const BOT_NAMES = ['BLAZE', 'NOVA', 'VEX', 'ZIP', 'ORBIT', 'ECHO', 'PIXEL', 'RIFT', 'COMET', 'FLUX', 'GLITCH', 'HALO', 'JOLT', 'KIRA', 'LUMEN', 'MOXIE', 'NEON', 'ONYX', 'PULSE', 'QUARK', 'RUNE', 'SPARK', 'TURBO', 'VOLT', 'WISP', 'ZEPHYR'];
+function nameBots() { // every bot gets its own callsign, so the recap can say who actually did it
+  const pool = BOT_NAMES.slice().sort(() => Math.random() - 0.5), used = new Set(P.map((p) => p.name && p.name.toUpperCase()));
+  for (const p of P) if (!p.human && !p.name) { let n = pool.shift() || 'BOT' + (P.indexOf(p) + 1); while (used.has(n) && pool.length) n = pool.shift(); used.add(n); p.callsign = n; }
+}
+const myName = () => { try { return (localStorage.getItem('ll-name') || '').trim().toUpperCase().slice(0, 14) || 'YOU'; } catch { return 'YOU'; } };
+const repName = (p) => p.name ? p.name.toUpperCase() : p.human ? myName() : p.callsign || (p.role === 'goalie' ? 'GOALIE' : (p.persona || 'STRIKER').toUpperCase());
 function mkReport(team, pts, far, own) {
   const r = RP, sc = r.last, ok = sc >= 0 && P[sc].team === team, as = ok && r.prev >= 0 && P[r.prev].team === team ? r.prev : -1, chain = [];
   for (let k = r.chain.length - 1; k >= 0 && chain.length < 4 && P[r.chain[k]].team === P[sc >= 0 ? sc : 0].team; k--) chain.unshift(r.chain[k]);

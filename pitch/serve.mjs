@@ -12,12 +12,15 @@ import { WebSocketServer } from 'ws';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const PORT = Number(process.env.PORT) || 5177;
-const types = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.glb': 'model/gltf-binary', '.png': 'image/png', '.jpg': 'image/jpeg', '.webp': 'image/webp', '.woff2': 'font/woff2', '.svg': 'image/svg+xml', '.mp3': 'audio/mpeg', '.ogg': 'audio/ogg', '.wav': 'audio/wav' };
+const types = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.glb': 'model/gltf-binary', '.png': 'image/png', '.jpg': 'image/jpeg', '.webp': 'image/webp', '.woff2': 'font/woff2', '.svg': 'image/svg+xml', '.mp3': 'audio/mpeg', '.ogg': 'audio/ogg', '.wav': 'audio/wav', '.m4a': 'audio/mp4', '.webm': 'audio/webm' };
 // only the game's own folders are public, so exposing this to a network never exposes source control, notes or the rest of the repo
 const open = (p) => /^\/(pitch|assets|client|shared)\//.test(p) || p.startsWith('/node_modules/three/');
 
 const lanIps = () => Object.values(os.networkInterfaces()).flat().filter((i) => i && i.family === 'IPv4' && !i.internal).map((i) => i.address);
 const json = (res, o) => { res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store', 'Access-Control-Allow-Origin': '*' }); res.end(JSON.stringify(o)); };
+
+const MUSIC_DIR = path.join(root, 'assets', 'audio', 'music');
+const musicList = () => { try { return fs.readdirSync(MUSIC_DIR).filter((f) => /\.(mp3|ogg|m4a|wav|webm)$/i.test(f) && !f.startsWith('.')).sort().map((f) => `/assets/audio/music/${encodeURIComponent(f)}`); } catch { return []; } };
 
 // ---------------------------------------------------------------- rooms
 const rooms = new Map(); // code -> { code, name, host, peers: Map(id -> ws), max, listed, nid }
@@ -38,12 +41,20 @@ const server = http.createServer((req, res) => {
   const url = new URL(req.url, 'http://x');
   if (url.pathname === '/api/lan') return json(res, { ips: lanIps(), port: PORT });
   if (url.pathname === '/api/rooms') return json(res, publicRooms());
+  if (url.pathname === '/api/music') return json(res, musicList()); // drop a file into assets/audio/music and it joins the playlist
   let p; try { p = decodeURIComponent(url.pathname); } catch { res.writeHead(400).end('bad request'); return; }
   p = p.replace(/^\/pitch\/[^/]+\/(assets\/)/, '/$1'); // pitch pages reuse the repo-level assets folder
   if (p.endsWith('/')) p += 'index.html';
   const file = path.join(root, p);
   if (p.includes('\0') || !open(p) || !file.startsWith(root + path.sep) || path.basename(file).startsWith('.') || !fs.existsSync(file) || fs.statSync(file).isDirectory()) { res.writeHead(404).end('not found'); return; }
-  res.writeHead(200, { 'Content-Type': types[path.extname(file)] || 'application/octet-stream', 'Cache-Control': 'no-store' });
+  const type = types[path.extname(file).toLowerCase()] || 'application/octet-stream', size = fs.statSync(file).size, m = /^bytes=(\d*)-(\d*)$/.exec(req.headers.range || '');
+  if (m && (m[1] || m[2])) { // byte ranges let the browser stream and seek long music files
+    let a = m[1] ? Number(m[1]) : Math.max(0, size - Number(m[2])), b = m[1] && m[2] ? Math.min(Number(m[2]), size - 1) : size - 1;
+    if (a > b || a >= size) { res.writeHead(416, { 'Content-Range': `bytes */${size}` }).end(); return; }
+    res.writeHead(206, { 'Content-Type': type, 'Cache-Control': 'no-store', 'Accept-Ranges': 'bytes', 'Content-Range': `bytes ${a}-${b}/${size}`, 'Content-Length': b - a + 1 });
+    fs.createReadStream(file, { start: a, end: b }).pipe(res); return;
+  }
+  res.writeHead(200, { 'Content-Type': type, 'Cache-Control': 'no-store', 'Accept-Ranges': 'bytes', 'Content-Length': size });
   fs.createReadStream(file).pipe(res);
 });
 

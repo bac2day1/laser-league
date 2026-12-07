@@ -14,7 +14,7 @@ const LEAD = [[0, 4, 2, 0], [2, 5, 1, 1], [3, 6, 1, 0], [4, 7, 3, 1], [8, 6, 2, 
 const TONES = (c) => [c.q[0], c.q[1], c.q[2], c.q[3], 12 + c.q[0], 12 + c.q[1], 12 + c.q[2], 12 + c.q[3]];
 
 export function createAudio() {
-  let ctx = null, master, meter, comp, sfxBus, musBus, musLp, sideBus, sfxSend, musSend, noiseBuf, delay, delayIn;
+  let ctx = null, master, meter, comp, sfxBus, musBus, musLp, sideBus, sfxSend, musSend, noiseBuf, delay, delayIn, fileBus;
   const L = {}; // music layer gains
   const S = { muted: false, vol: 0.9, sfxOn: true, sfxVol: 1, musOn: true, musVol: 1 }; // sound effects and music each have their own switch and level (0..1), remembered between visits
   try { if (localStorage.getItem('ll-mute2') === '1') S.sfxOn = S.musOn = false; const o = JSON.parse(localStorage.getItem('ll-audio3') || '{}'); for (const k of Object.keys(S)) if (k in o && typeof o[k] === typeof S[k] && k !== 'muted') S[k] = o[k]; } catch { /* storage may be blocked */ }
@@ -65,7 +65,62 @@ export function createAudio() {
     const cs = ctx.createBufferSource(); cs.buffer = noiseBuf; cs.loop = true; cs.connect(crowdFilter).connect(crowdGain); cs.start();
     crowdLfo = ctx.createOscillator(); crowdLfo.frequency.value = 0.23; const lg = gainNode(160); crowdLfo.connect(lg).connect(crowdFilter.frequency); crowdLfo.start();
     nextStep = ctx.currentTime + 0.12; timer = setInterval(schedule, 30);
+    fileBus = gainNode(0, comp); mf.timer = setInterval(fileTick, 200); loadList().then(fileTick);
     play('start');
+  }
+
+  // ---------------------------------------------------------------- music files
+  // Every audio file in assets/audio/music plays in a shuffled loop with no repeats until all have played. Each song fades out while the next
+  // fades in (equal-power), so the music never stops. New files are picked up each time a song starts; with no files the synthesised music plays instead.
+  const XF = 6;
+  const mf = { list: [], bag: [], cur: null, nxt: null, last: '', busy: false, off: 0, fails: 0, retryAt: 0, timer: 0 };
+  const fileMode = () => mf.list.length > 0;
+  async function loadList() {
+    let a = []; try { const r = await fetch('/api/music', { cache: 'no-store' }); if (r.ok) a = await r.json(); } catch { /* no server list: synthesised music */ }
+    if (!Array.isArray(a)) a = [];
+    const known = new Set(mf.list); mf.list = a;
+    mf.bag = mf.bag.filter((u) => a.includes(u));
+    for (const u of a) if (!known.has(u) && !mf.bag.includes(u) && u !== mf.last) mf.bag.splice(Math.floor(Math.random() * (mf.bag.length + 1)), 0, u);
+  }
+  function pickTrack() {
+    if (!mf.bag.length) {
+      mf.bag = mf.list.slice();
+      for (let i = mf.bag.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [mf.bag[i], mf.bag[j]] = [mf.bag[j], mf.bag[i]]; }
+      const n = mf.bag.length; if (n > 1 && mf.bag[n - 1] === mf.last) [mf.bag[n - 1], mf.bag[0]] = [mf.bag[0], mf.bag[n - 1]]; // never the same song twice in a row
+    }
+    return mf.bag.pop();
+  }
+  function killTrack(tr) {
+    if (!tr || tr.dead) return; tr.dead = true; tr.el.onended = tr.el.onerror = tr.el.onplaying = null;
+    try { tr.el.pause(); tr.el.removeAttribute('src'); tr.el.load(); tr.src.disconnect(); tr.g.disconnect(); } catch { /* already gone */ }
+  }
+  const curve = (fn) => Float32Array.from({ length: 48 }, (_, i) => fn(i / 47));
+  async function advance() {
+    if (mf.busy || !fileMode()) return; mf.busy = true;
+    try {
+      await loadList(); const url = pickTrack(); if (!url || !ctx) return;
+      const el = new Audio(); el.preload = 'auto'; el.src = url;
+      const tr = { el, url, dead: false, src: ctx.createMediaElementSource(el), g: gainNode(0), fadeEnd: 0 }; tr.src.connect(tr.g); tr.g.connect(fileBus);
+      const t = ctx.currentTime, old = mf.cur, dur = old ? Math.max(0.5, Math.min(XF, (old.el.duration || XF) - old.el.currentTime)) : 1.5;
+      tr.g.gain.setValueCurveAtTime(curve((x) => Math.sin(x * Math.PI / 2)), t, dur);
+      if (old) { old.g.gain.cancelScheduledValues(t); old.g.gain.setValueCurveAtTime(curve((x) => Math.cos(x * Math.PI / 2)), t, dur); tr.fadeEnd = t + dur; mf.nxt = tr; } else mf.cur = tr;
+      el.onplaying = () => { mf.fails = 0; };
+      el.onended = () => { if (mf.cur === tr) { killTrack(tr); mf.cur = null; } };
+      el.onerror = () => { mf.fails++; mf.retryAt = ctx.currentTime + Math.min(30, mf.fails * 2); if (mf.nxt === tr) { mf.nxt = null; old.g.gain.cancelScheduledValues(ctx.currentTime); old.g.gain.value = 1; } else if (mf.cur === tr) mf.cur = null; killTrack(tr); };
+      mf.last = url; el.play().catch(() => { /* retried by the timer */ });
+    } finally { mf.busy = false; }
+  }
+  function fileTick() {
+    if (!ctx || !fileBus) return;
+    const now = ctx.currentTime, want = fileMode() && !S.muted && S.musOn && S.musVol >= 0.01 && ctx.state === 'running';
+    fileBus.gain.setTargetAtTime(want ? 0.8 * S.musVol * (1 - 0.45 * smooth(0, 0.7, st.duck)) : 0, now, 0.12);
+    const live = [mf.cur, mf.nxt].filter(Boolean);
+    if (!want) { if (!mf.off) mf.off = now; else if (now - mf.off > 0.7) for (const tr of live) if (!tr.el.paused) tr.el.pause(); return; }
+    if (mf.off) mf.off = 0;
+    for (const tr of live) if (tr.el.paused && !tr.el.ended) tr.el.play().catch(() => { /* waits for a click */ });
+    if (mf.nxt && now >= mf.nxt.fadeEnd) { killTrack(mf.cur); mf.cur = mf.nxt; mf.nxt = null; }
+    else if (!mf.cur && !mf.nxt && now >= mf.retryAt) advance();
+    else if (mf.cur && !mf.nxt && Number.isFinite(mf.cur.el.duration) && mf.cur.el.duration - mf.cur.el.currentTime <= XF && now >= mf.retryAt) advance();
   }
 
   // ---------------------------------------------------------------- sound effects
@@ -194,7 +249,7 @@ export function createAudio() {
   };
 
   function schedule() {
-    if (!ctx || S.muted || !S.musOn || S.musVol < 0.01) { if (ctx) nextStep = Math.max(nextStep, ctx.currentTime); return; }
+    if (!ctx || S.muted || !S.musOn || S.musVol < 0.01 || fileMode()) { if (ctx) nextStep = Math.max(nextStep, ctx.currentTime); return; }
     if (ctx.state !== 'running') { nextStep = Math.max(nextStep, ctx.currentTime); return; }
     const I = st.intensity;
     while (nextStep < ctx.currentTime + 0.2) {
@@ -238,7 +293,7 @@ export function createAudio() {
       L.lead.gain.setTargetAtTime(smooth(0.74, 0.88, I) * 0.9, t, k);
       // calm play is slightly muffled; the filter opens as the action heats up
       musLp.frequency.setTargetAtTime(S.muted ? 400 : 2400 + 14000 * smooth(0.2, 0.8, I) - 1800 * smooth(0, 0.7, st.duck), t, 0.35);
-      musBus.gain.setTargetAtTime(S.muted || !S.musOn ? 0 : 0.8 * S.musVol * (1 - 0.6 * smooth(0, 0.7, st.duck)), t, 0.12);
+      musBus.gain.setTargetAtTime(S.muted || !S.musOn || fileMode() ? 0 : 0.8 * S.musVol * (1 - 0.6 * smooth(0, 0.7, st.duck)), t, 0.12);
       crowdGain.gain.setTargetAtTime(0, t, 0.2); // no constant crowd hiss; goal roars are separate one-shots
     }
   }
@@ -247,5 +302,5 @@ export function createAudio() {
   function setting(k, v) { if (!(k in S) || k === 'muted' || typeof v !== typeof S[k]) return; S[k] = v; try { localStorage.setItem('ll-audio3', JSON.stringify(S)); } catch { /* ignore */ } lastLayerSet = 0; } // lastLayerSet = 0 re-applies the levels on the very next frame
   // peak and RMS of what is actually leaving the speakers (diagnostics)
   function level() { if (!meter) return { peak: 0, rms: 0 }; const d = new Float32Array(meter.fftSize); meter.getFloatTimeDomainData(d); let pk = 0, sq = 0; for (const v of d) { pk = Math.max(pk, Math.abs(v)); sq += v * v; } return { peak: pk, rms: Math.sqrt(sq / d.length) }; }
-  return { unlock, play, update, setMuted, setting, get settings() { return { ...S }; }, level, get muted() { return S.muted; }, get ready() { return !!ctx; }, get running() { return !!ctx && ctx.state === 'running'; }, get intensity() { return st.intensity; }, get ctx() { return ctx; }, get layers() { return L; } };
+  return { unlock, play, update, setMuted, setting, get settings() { return { ...S }; }, get music() { return mf; }, level, get muted() { return S.muted; }, get ready() { return !!ctx; }, get running() { return !!ctx && ctx.state === 'running'; }, get intensity() { return st.intensity; }, get ctx() { return ctx; }, get layers() { return L; } };
 }
