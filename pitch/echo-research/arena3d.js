@@ -354,9 +354,9 @@ export function start(sim, host) {
   // ------------------------------------------------------------ blocks (monoliths with a belt of team light)
   const blockGroup = new THREE.Group(); scene.add(blockGroup);
   const stone = solid(0xeef2fa, 0x2b3c66, { roughness: 0.3, metalness: 0.75, map: panelMap, emissive: 0x6a9bff, emissiveMap: panelGlow, emissiveIntensity: 0.5 });
-  let blockList = null;
+  let blockList = null; const blockRings = [], plinthMat = solid(0x6f82b4, 0x141c34, { roughness: 0.3, metalness: 0.9 });
   const buildBlocks = (list) => {
-    blockGroup.clear(); blockList = list;
+    blockGroup.clear(); blockList = list; blockRings.length = 0;
     for (const b of list) {
       const hex = b.team === 'o' ? CB : b.team === 'b' ? CA : VIO;
       const body = new THREE.Mesh(slab(b.poly, 1, BLOCK_H, 0.1), stone); body.position.y = 0.1; body.castShadow = body.receiveShadow = true; blockGroup.add(body);
@@ -364,6 +364,10 @@ export function start(sim, host) {
       const rim = new THREE.Mesh(slab(b.poly, 1.012, 0.04), tint(hex, 1.6, 1.8)); rim.position.y = BLOCK_H + 0.19; blockGroup.add(rim);
       const cap = new THREE.Mesh(slab(b.poly, 0.93, 0.05), tint(hex, 1.25, 0.12)); cap.position.y = BLOCK_H + 0.2; blockGroup.add(cap);
       const halo = new THREE.Mesh(flat(b.poly, 1.28), addMat(hex, 0.16, 1.0)); halo.position.y = 0.03; halo.material.userData = { l: 0.16, d: 0.035 }; haloMats.push(halo.material); blockGroup.add(halo);
+      const plinth = new THREE.Mesh(slab(b.poly, 1.1, 0.2, 0.05), plinthMat); plinth.castShadow = plinth.receiveShadow = true; blockGroup.add(plinth);
+      const foot = new THREE.Mesh(slab(b.poly, 1.112, 0.03), tint(hex, 1.9, 1.5)); foot.position.y = 0.2; blockGroup.add(foot); // a line of light where the monolith meets its plinth
+      const cx = (b.bb[0] + b.bb[2]) / 2, cz = (b.bb[1] + b.bb[3]) / 2, rr = Math.max(0.5, Math.min(b.bb[2] - b.bb[0], b.bb[3] - b.bb[1]) * 0.3), hov = new THREE.Group(); // a small ring of light hovers and turns above every block
+      const r1 = new THREE.Mesh(new THREE.TorusGeometry(rr, 0.03, 6, 40).rotateX(Math.PI / 2), tint(hex, 2.0, 1.6)), r2 = new THREE.Mesh(new THREE.TorusGeometry(rr * 0.6, 0.02, 6, 32, Math.PI * 1.3).rotateX(Math.PI / 2), tint(hex, 1.6, 1.4)); hov.add(r1, r2); hov.position.set(cx, BLOCK_H + 0.95, cz); hov.userData = { y: BLOCK_H + 0.95, ph: cx * 0.7 + cz }; blockGroup.add(hov); blockRings.push(hov);
     }
   };
   buildBlocks(sim.BLK);
@@ -447,7 +451,16 @@ export function start(sim, host) {
 
   // ------------------------------------------------------------ goals: posts, crossbar, net, mouth glow, scoring beam
   const gridTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'); g.strokeStyle = '#fff'; g.lineWidth = 3; g.strokeRect(0, 0, 64, 64); const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(5, 3); return t; })();
-  const beams = [], membranes = [], pulses = [];
+  const beams = [], membranes = [], pulses = [], lintels = [];
+  const drawLintels = () => {
+    for (const L of lintels) {
+      const sc = sim.G.score[L.team], key = String(sc); if (key === L.key) continue; L.key = key;
+      const x = L.lc.getContext('2d'), col = L.team === 'A' ? '#12b8e6' : '#ff8a1f'; x.clearRect(0, 0, 512, 128); x.fillStyle = '#05080dd8'; x.beginPath(); x.roundRect(0, 0, 512, 128, 20); x.fill();
+      x.strokeStyle = col; x.lineWidth = 6; x.beginPath(); x.roundRect(5, 5, 502, 118, 17); x.stroke(); x.textBaseline = 'middle'; x.shadowColor = col; x.shadowBlur = 18; x.fillStyle = col;
+      x.textAlign = 'left'; x.font = '700 46px Fredoka, sans-serif'; x.fillText(L.team === 'A' ? 'CYAN' : 'ORANGE', 32, 68); x.textAlign = 'right'; x.font = '700 92px Fredoka, sans-serif'; x.fillStyle = '#ffffff'; x.fillText(String(sc), 480, 70);
+      L.ltex.needsUpdate = true;
+    }
+  };
   const goalMem = (hex, GW) => new THREE.ShaderMaterial({
     // a goal is a dark open doorway: a deep void that darkens what is behind it, team light only on the rim and spiralling inward
     transparent: true, depthWrite: false, side: THREE.DoubleSide, fog: false, uniforms: { ...fieldU, uC: { value: new THREE.Color(hex) }, uFlash: { value: 0 }, uW: { value: GW } },
@@ -492,6 +505,19 @@ export function start(sim, host) {
       const ball = new THREE.Mesh(new THREE.SphereGeometry(0.34, 18, 14), basic(0xffffff, 1.2)); ball.position.set(x, 3.2, gy); scene.add(ball);
     }
     const bar = new THREE.Mesh(new RoundedBoxGeometry(GW * 2 + 0.38, 0.38, 0.38, 2, 0.12), post); bar.position.set(0, 3.0, gy); scene.add(bar);
+    for (const x of [-GW, GW]) { // dark armoured sleeves and a ring of light on the floor make each post look built, not drawn
+      const sl = new THREE.Mesh(new RoundedBoxGeometry(0.56, 1.5, 0.56, 2, 0.1), plinthMat); sl.position.set(x, 0.95, gy); sl.castShadow = true; scene.add(sl);
+      const band = new THREE.Mesh(new THREE.TorusGeometry(0.3, 0.03, 6, 24).rotateX(Math.PI / 2), post); band.position.set(x, 1.72, gy); scene.add(band);
+      const fr = new THREE.Mesh(new THREE.RingGeometry(0.62, 0.72, 36).rotateX(-Math.PI / 2), addMat(hex, 0.7, 1.6)); fr.position.set(x, 0.06, gy); scene.add(fr);
+    }
+    { // the lintel board over the goal shows the score of the team that defends it
+      const lc = document.createElement('canvas'); lc.width = 512; lc.height = 128; const ltex = new THREE.CanvasTexture(lc); ltex.colorSpace = THREE.SRGBColorSpace; ltex.anisotropy = 8;
+      const body = new THREE.Mesh(new RoundedBoxGeometry(GW * 1.5, 0.78, 0.2, 2, 0.08), plinthMat); body.position.set(0, 4.05, gy); body.castShadow = true; scene.add(body);
+      const face = new THREE.MeshBasicMaterial({ map: ltex, transparent: true, depthWrite: false, toneMapped: false });
+      for (const f of [1, -1]) { const p = new THREE.Mesh(new THREE.PlaneGeometry(GW * 1.5 - 0.16, 0.62), face); p.position.set(0, 4.05, gy + f * 0.106); if (f < 0) p.rotation.y = Math.PI; scene.add(p); }
+      for (const x of [-GW * 0.55, GW * 0.55]) { const st = new THREE.Mesh(new THREE.BoxGeometry(0.1, 1.0, 0.1), plinthMat); st.position.set(x, 3.5, gy); scene.add(st); }
+      lintels.push({ lc, ltex, team: s < 0 ? 'B' : 'A', key: '' });
+    }
     const mouth = new THREE.Mesh(new THREE.PlaneGeometry(GW * 2, 2.8), goalMem(hex, GW)); mouth.position.set(0, 1.4, gy); scene.add(mouth); membranes.push(mouth);
     const lane = new THREE.Mesh(new THREE.PlaneGeometry(GW * 2 + 2, 10.4).rotateX(-Math.PI / 2), laneMat(hex, gy, GW)); lane.position.set(0, 0.055, gy); scene.add(lane);
     for (const dir of [-1, 1]) for (const off of [0, 0.5]) { // portal rings converge on the goal from front and back
@@ -798,7 +824,7 @@ export function start(sim, host) {
       if (pOn) { discHalo.scale.setScalar(1.4 + 2.2 * pCharge * pOut + 1.2 * kick * env); pTmp.setHex(pal[(pAge < DROP ? Math.floor(pAge * 9) : bi + 1) % pal.length]); hazeD.lerp(pTmp, 1 - Math.exp(-dt * 10)); discHalo.material.color.copy(hazeD); }
       else discHalo.scale.setScalar(disc.frozen ? lerp(discHalo.scale.x, 1.6, 1 - Math.exp(-dt * 3)) : 1.4);
     }
-    drawScoreboard();
+    drawScoreboard(); drawLintels(); for (const h of blockRings) { h.position.y = h.userData.y + Math.sin(t * 1.6 + h.userData.ph) * 0.1; h.rotation.y = t * 0.9 + h.userData.ph; h.children[1].rotation.y = -t * 2.6; }
     discShadow.position.set(discG.position.x, 0.03, discG.position.z); discShadow.scale.setScalar(1 - (discG.position.y - 0.9) * 0.2);
     { const age = 1.6 - flashT, on = !!disc.frozen && flashT > 0; scoreRing.visible = on; if (on) { scoreRing.position.set(disc.x, 0.08, disc.y); scoreRing.scale.setScalar(0.5 + age * 5); scoreRing.material.opacity = Math.max(0, 1 - age / 1.1); scoreRing.material.color.setHex(lt === 'A' ? CA : lt === 'B' ? CB : 0xffffff); } discHalo.material.opacity = disc.frozen ? 0.5 : 0.22; }
     const tr = disc.trail, spd = Math.hypot(disc.vx, disc.vy), show = !held && spd > 5 && tr.length > 2, wakeShow = show && spd > 30; // the screen only ripples for a truly blistering shot; an ordinary loose disc never distorts the picture
