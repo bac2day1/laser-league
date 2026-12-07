@@ -162,9 +162,9 @@ export function start(sim, host) {
         vec2 p = vW.xz;
         float d = sdBox(p, vec2(${(HW + 1).toFixed(2)}, 44.0)) - 3.0;
         vec3 team = mix(uCB, uCA, smoothstep(-0.5, 0.5, clamp(p.y / 50.0, -1.0, 1.0)));
-        vec2 gp = p / 16.0; vec2 gl = abs(fract(gp - 0.5) - 0.5) / max(fwidth(gp), vec2(1e-4));
+        vec2 gp = p / 5.0; vec2 gl = abs(fract(gp - 0.5) - 0.5) / max(fwidth(gp), vec2(1e-4));
         float grid = 1.0 - clamp(min(gl.x, gl.y) / 1.5, 0.0, 1.0);
-        float rp = d / 18.0; float rl = abs(fract(rp - 0.5) - 0.5) / max(fwidth(rp), 1e-4);
+        float rp = d / 6.0; float rl = abs(fract(rp - 0.5) - 0.5) / max(fwidth(rp), 1e-4);
         float ring = (1.0 - clamp(rl / 2.2, 0.0, 1.0)) * step(0.0, d);
         float fade = exp(-max(d, 0.0) * 0.011);
         float pulse = 0.8;
@@ -178,8 +178,7 @@ export function start(sim, host) {
         gl_FragColor = vec4(col, 1.0);
       }`,
   });
-  const GROUND_Y = -150; // the arena hangs in the sky: the plaza is a city grid a very long way down
-  const ground = new THREE.Mesh(new THREE.PlaneGeometry(1500, 1500), groundMat); ground.rotation.x = -Math.PI / 2; ground.position.y = GROUND_Y; scene.add(ground);
+  const ground = new THREE.Mesh(new THREE.PlaneGeometry(700, 700), groundMat); ground.rotation.x = -Math.PI / 2; ground.position.y = -0.06; scene.add(ground);
 
   // stands: chunky tiered terraces down both long sides, packed with a cheering crowd
   const envGroup = new THREE.Group(); scene.add(envGroup); // hidden while the floor mirror renders, so the crowd isn't drawn twice
@@ -190,7 +189,7 @@ export function start(sim, host) {
   { const pyl = new RoundedBoxGeometry(1.8, 1, 1.8, 2, 0.2), pm = solid(0xe9eef9, 0x2a3a62, { roughness: 0.26, metalness: 0.8 });
     for (const s of [-1, 1]) for (const z of [-58, -36, -12, 12, 36, 58]) {
       const hex = z < -6 ? CB : z > 6 ? CA : VIO, h = 11 + ((z * 7 + s * 3) % 5 + 5) % 5 * 1.6, x = s * (47 + SHIFT);
-      const m = new THREE.Mesh(pyl, pm); m.scale.y = h + 90; m.position.set(x, (h - 90) / 2, z); m.castShadow = true; envGroup.add(m);
+      const m = new THREE.Mesh(pyl, pm); m.scale.y = h; m.position.set(x, h / 2, z); m.castShadow = true; envGroup.add(m);
       const band = new THREE.Mesh(new RoundedBoxGeometry(1.95, 0.16, 1.95, 2, 0.06), tint(hex, 1.7, 1.5)); band.position.set(x, h * 0.72, z); envGroup.add(band);
       const cap = new THREE.Mesh(new RoundedBoxGeometry(2.0, 0.22, 2.0, 2, 0.08), tint(hex, 1.5, 1.7)); cap.position.set(x, h + 0.11, z); envGroup.add(cap);
     }
@@ -209,30 +208,12 @@ export function start(sim, host) {
     const m = new THREE.Matrix4(), q = new THREE.Quaternion(), s = new THREE.Vector3(), p = new THREE.Vector3(), col = new THREE.Color();
     let seed = 7; const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
     for (let i = 0; i < N; i++) {
-      const a = (i / N) * Math.PI * 2 + rnd() * 0.05, r = 120 + rnd() * 120, h = 60 + rnd() * rnd() * 300, w = 6 + rnd() * 10;
-      p.set(Math.cos(a) * r, GROUND_Y + h / 2, Math.sin(a) * r * 1.25); s.set(w, h, w); m.compose(p, q, s); towers.setMatrixAt(i, m);
-      p.y = GROUND_Y + h * 0.55; s.set(w * 0.16, h * 0.92, w * 1.04); m.compose(p, q, s); strips.setMatrixAt(i, m);
+      const a = (i / N) * Math.PI * 2 + rnd() * 0.05, r = 150 + rnd() * 90, h = 14 + rnd() * rnd() * 90, w = 5 + rnd() * 9;
+      p.set(Math.cos(a) * r, h / 2 - 0.5, Math.sin(a) * r * 1.25); s.set(w, h, w); m.compose(p, q, s); towers.setMatrixAt(i, m);
+      p.y = h * 0.55; s.set(w * 0.16, h * 0.92, w * 1.04); m.compose(p, q, s); strips.setMatrixAt(i, m);
       strips.setColorAt(i, col.setHex([CA, CB, VIO, 0xffffff][i % 4]).multiplyScalar(1.5));
     }
     scene.add(towers, strips);
-  }
-
-  { // the whole arena hangs on a thick dark-glass hull that tapers down to a glowing core
-    const X = HW + 24, Z = 64.5, DECK = 2.6, hullMat = solid(0xdfe6f6, 0x0b1224, { roughness: 0.6, metalness: 0.05, envMapIntensity: 0.25, side: THREE.DoubleSide });
-    const hull = new THREE.Group(); scene.add(hull);
-    const deck = new THREE.Mesh(new RoundedBoxGeometry(X * 2, DECK, Z * 2, 3, 0.7), hullMat); deck.position.y = -0.06 - DECK / 2; hull.add(deck);
-    const frus = (x0, z0, x1, z1, y0, y1) => {
-      const v = [[-x0, y0, -z0], [x0, y0, -z0], [x0, y0, z0], [-x0, y0, z0], [-x1, y1, -z1], [x1, y1, -z1], [x1, y1, z1], [-x1, y1, z1]], pos = [];
-      for (const f of [[0, 1, 5, 4], [1, 2, 6, 5], [2, 3, 7, 6], [3, 0, 4, 7], [4, 5, 6, 7]]) for (const k of [0, 1, 2, 0, 2, 3]) pos.push(...v[f[k]]);
-      const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.computeVertexNormals(); return g;
-    };
-    const y0 = -0.06 - DECK;
-    hull.add(new THREE.Mesh(frus(X - 0.9, Z - 0.9, X * 0.6, Z * 0.6, y0, y0 - 9), hullMat), new THREE.Mesh(frus(X * 0.6, Z * 0.6, X * 0.2, Z * 0.2, y0 - 9, y0 - 22), hullMat));
-    for (const [w, d, x, z, hex] of [[X * 2, 0.16, 0, Z, CA], [X * 2, 0.16, 0, -Z, CB], [0.16, Z * 2, X, 0, VIO], [0.16, Z * 2, -X, 0, VIO]]) { // team light runs round the rim
-      const e = new THREE.Mesh(new THREE.BoxGeometry(w, 0.16, d), tint(hex, 1.7, 1.5)); e.position.set(x, -0.06 - DECK * 0.5, z + Math.sign(z) * 0.05); if (!z) e.position.x += Math.sign(x) * 0.05; hull.add(e);
-    }
-    const core = new THREE.Mesh(new THREE.CylinderGeometry(5.5, 4, 5, 24), hullMat); core.position.y = y0 - 24.5; hull.add(core);
-    for (const [k, hex] of [[0, CA], [1.6, VIO], [3.2, CB]]) { const ring = new THREE.Mesh(new THREE.TorusGeometry(5 - k * 0.15, 0.16, 8, 48), tint(hex, 1.8, 1.7)); ring.rotation.x = Math.PI / 2; ring.position.y = y0 - 23 - k * 0.8; hull.add(ring); }
   }
 
   // ------------------------------------------------------------ geometry helpers
@@ -632,13 +613,6 @@ export function start(sim, host) {
   // ------------------------------------------------------------ disc, trail, glow
   const glowTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d'), gr = g.createRadialGradient(64, 64, 0, 64, 64, 64); gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.3, 'rgba(255,255,255,.35)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(0, 0, 128, 128); return new THREE.CanvasTexture(c); })();
   const discG = new THREE.Group(); scene.add(discG);
-  const clouds = []; { // a sea of cloud far below the arena sells the height
-    let sd = 5; const rr = () => ((sd = (sd * 16807) % 2147483647) / 2147483647);
-    for (let i = 0; i < 24; i++) {
-      const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: 0xffffff, transparent: true, depthWrite: false, opacity: 0.34 })), a = rr() * 6.283, d = 70 + rr() * 220, sc = 90 + rr() * 130;
-      sp.scale.set(sc, sc * 0.4, 1); sp.position.set(Math.cos(a) * d, -45 - rr() * 85, Math.sin(a) * d); scene.add(sp); clouds.push({ sp, a, d, w: (0.003 + rr() * 0.006) * (rr() < 0.5 ? -1 : 1) });
-    }
-  }
   // a Tron identity disc: dark metal body, a bright team rim, a thin inner ring, a hub and tick marks that read as circuitry
   const discRingMat = basic(0x9aa7bd, 1.5), discTilt = new THREE.Group(); discG.add(discTilt);
   const discBody = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.42, 0.07, 40), new THREE.MeshStandardMaterial({ color: 0x141c30, roughness: 0.22, metalness: 0.85, envMap: tronEnv })); discTilt.add(discBody);
@@ -1007,7 +981,6 @@ export function start(sim, host) {
     flashT = Math.max(0, flashT - dt); cheerT = Math.max(0, cheerT - dt); if (DBG_CHEER) { cheerT = 4; flashSide = 0; }
     membranes.forEach((m, i) => { m.material.uniforms.uFlash.value = i === flashSide ? 0.5 * Math.max(0, flashT) / 1.6 : 0; });
     groundU.uT.value = t;
-    for (const c of clouds) { c.a += c.w * dt; c.sp.position.x = Math.cos(c.a) * c.d; c.sp.position.z = Math.sin(c.a) * c.d; c.sp.material.color.copy(mood.fog).multiplyScalar(lerp(1.05, 1.6, mood.bk)); c.sp.material.opacity = lerp(0.34, 0.2, mood.bk); }
     waveT += dt; groundU.uWave.value = waveT < 1.5 ? waveT / 1.5 : 2;
     // the crowd gets louder the closer the disc is to a goal and the faster it flies
     const exTarget = clamp(0.12 + smooth(24, 35, Math.abs(disc.y)) * 0.55 + clamp(Math.hypot(disc.vx, disc.vy) / 28, 0, 1) * 0.3, 0, 1);
