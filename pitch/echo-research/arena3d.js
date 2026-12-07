@@ -291,7 +291,7 @@ export function start(sim, host) {
   const SEE_GLSL = 'uniform float uOn; uniform vec2 uFoc; uniform vec2 uHF; float seeBehind(vec3 w){ return mix(1.0, smoothstep(-8.0, -3.5, dot(w.xz - uFoc, uHF)), uOn); } float seeFade(vec3 w){ return seeBehind(w) * mix(1.0, smoothstep(6.0, 15.0, distance(w.xz, uFoc)), uOn); }'; // seeFade also clears the walls that stand beside the hero (side walls, pillars); seeBehind only the ones between camera and hero
   const NEAR_GLSL = SEE_GLSL + ' float nearFade(vec3 w, float a, float b){ return smoothstep(a, b, distance(w, cameraPosition)) * seeFade(w); }';
   const wallU = { uT: groundU.uT, uDk: groundU.uDk, uH: { value: WALL_H }, ...seeU };
-  const tearAway = (mat, low) => { mat.transparent = true; mat.onBeforeCompile = (sh) => { Object.assign(sh.uniforms, seeU); sh.vertexShader = 'varying vec3 vWf;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vWf = (modelMatrix * vec4(transformed, 1.0)).xyz;'); sh.fragmentShader = 'varying vec3 vWf;\n' + SEE_GLSL + '\n' + sh.fragmentShader.replace('#include <dithering_fragment>', '#include <dithering_fragment>\n gl_FragColor.a *= ' + (low ? 'seeBehind' : 'seeFade') + '(vWf);'); }; return mat; };
+  const tearAway = (mat, low) => { mat.transparent = true; mat.depthWrite = false; mat.onBeforeCompile = (sh) => { Object.assign(sh.uniforms, seeU); sh.vertexShader = 'varying vec3 vWf;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vWf = (modelMatrix * vec4(transformed, 1.0)).xyz;'); sh.fragmentShader = 'varying vec3 vWf;\n' + SEE_GLSL + '\n' + sh.fragmentShader.replace('#include <dithering_fragment>', '#include <dithering_fragment>\n gl_FragColor.a *= ' + (low ? 'seeBehind' : 'seeFade') + '(vWf); if (gl_FragColor.a < 0.01) discard;'); }; return mat; };
   tearAway(skirtMat, true); tearAway(beamMat); tearAway(railMat);
   const glassWallMat = new THREE.ShaderMaterial({
     transparent: true, depthWrite: false, side: THREE.DoubleSide, fog: false, uniforms: wallU,
@@ -321,7 +321,7 @@ export function start(sim, host) {
   });
   const roof2 = new THREE.Mesh(flat(outPts), roofMat2); roof2.position.y = WALL_H; roof2.renderOrder = 2; scene.add(roof2);
   const pillarMat = new THREE.ShaderMaterial({
-    transparent: true, depthWrite: true, side: THREE.DoubleSide, fog: false, uniforms: wallU,
+    transparent: true, depthWrite: false, side: THREE.DoubleSide, fog: false, uniforms: wallU,
     vertexShader: 'attribute vec4 aC; varying vec3 vW; varying vec4 vC; void main(){ vC = aC; vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }',
     fragmentShader: `varying vec3 vW; varying vec4 vC; uniform float uDk; ${NEAR_GLSL}
       void main(){
@@ -406,7 +406,7 @@ export function start(sim, host) {
       const hex = b.team === 'o' ? CB : b.team === 'b' ? CA : VIO;
       const w = b.bb[2] - b.bb[0], d = b.bb[3] - b.bb[1], cx = (b.bb[0] + b.bb[2]) / 2, cz = (b.bb[1] + b.bb[3]) / 2, kind = pilShape(b), tiers = pilTiers(kind, cx, cz, w, d), topT = tiers[tiers.length - 1], H = topT.y + topT.h;
       if (!pilBases.has(hex)) pilBases.set(hex, pilBase(hex));
-      const bodyMat = pilBases.get(hex).clone(), lit = tint(hex, 2.2, 1.7, { transparent: true }), vm = veilMat.clone();
+      const bodyMat = pilBases.get(hex).clone(), lit = tint(hex, 2.2, 1.7), vm = veilMat.clone();
       const body = new THREE.Mesh(mergeGeometries(tiers.map(tierBody)), bodyMat); body.castShadow = body.receiveShadow = true; blockGroup.add(body);
       const segs = [];
       for (const t of tiers) {
@@ -556,7 +556,7 @@ export function start(sim, host) {
   const fadeSets = [], footMat = new THREE.MeshStandardMaterial({ color: 0x4a5e92, roughness: 0.28, metalness: 0.85, envMap: tronEnv });
   const MH = 3.95, PW = 1.2, PH = 4.0; // the goal mouth is as tall as the posts, so the score board sits right on top of the opening
   for (const s of [-1, 1]) {
-    const hex = s < 0 ? CB : CA, gy = s * GY, GW = sim.GW, lit = tint(hex, 2.2, 1.7, { transparent: true }), postMat = solid(0x2a3a66, 0x0c1222, { roughness: 0.34, metalness: 0.7, transparent: true }), lintelMat = solid(0x1b2547, 0x080c18, { roughness: 0.4, metalness: 0.6, transparent: true }), cx = GW + PW / 2, postG = new RoundedBoxGeometry(PW, PH, 1.3, 3, 0.14), barF = new THREE.BoxGeometry(0.14, 3.3, 0.05), barS = new THREE.BoxGeometry(0.05, 3.3, 0.14);
+    const hex = s < 0 ? CB : CA, gy = s * GY, GW = sim.GW, lit = tint(hex, 2.2, 1.7), postMat = solid(0x2a3a66, 0x0c1222, { roughness: 0.34, metalness: 0.7 }), lintelMat = solid(0x1b2547, 0x080c18, { roughness: 0.4, metalness: 0.6 }), cx = GW + PW / 2, postG = new RoundedBoxGeometry(PW, PH, 1.3, 3, 0.14), barF = new THREE.BoxGeometry(0.14, 3.3, 0.05), barS = new THREE.BoxGeometry(0.05, 3.3, 0.14);
     for (const x of [-cx, cx]) { // big dark posts with a vertical line of team light on all four faces
       const p = new THREE.Mesh(postG, postMat); p.position.set(x, PH / 2, gy); p.castShadow = true; scene.add(p);
       for (const z of [0.67, -0.67]) { const b = new THREE.Mesh(barF, lit); b.position.set(x, PH / 2, gy + z); scene.add(b); }
@@ -567,7 +567,7 @@ export function start(sim, host) {
     { // the lintel shows both scores and the clock on both faces
       const lc = document.createElement('canvas'); lc.width = 1024; lc.height = 212; const ltex = new THREE.CanvasTexture(lc); ltex.colorSpace = THREE.SRGBColorSpace; ltex.anisotropy = 8;
       const body = new THREE.Mesh(new RoundedBoxGeometry(GW * 2 + 2.4, 1.9, 1.3, 3, 0.1), lintelMat); body.position.set(0, 4.95, gy); body.castShadow = true; scene.add(body);
-      const face = new THREE.MeshBasicMaterial({ map: ltex, toneMapped: false, transparent: true }); fadeSets.push({ s, v: 1, mats: [postMat, lintelMat, face, lit] }); // the camera sits behind the +Z goal, so its tall board ghosts out whenever someone stands in its shadow
+      const face = new THREE.MeshBasicMaterial({ map: ltex, toneMapped: false }); fadeSets.push({ s, v: 1, mats: [postMat, lintelMat, face, lit] }); // the camera sits behind the +Z goal, so its tall board ghosts out whenever someone stands in its shadow
       for (const f of [1, -1]) {
         const p = new THREE.Mesh(new THREE.PlaneGeometry(GW * 2 + 2, 1.55), face); p.position.set(0, 4.95, gy + f * 0.66); if (f < 0) p.rotation.y = Math.PI; scene.add(p);
         const edge = new THREE.Mesh(new THREE.BoxGeometry(GW * 2 + 2.2, 0.07, 0.07), lit); edge.position.set(0, 3.98, gy + f * 0.65); scene.add(edge);
