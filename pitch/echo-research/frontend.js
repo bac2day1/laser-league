@@ -9,6 +9,7 @@ const LEVELS = [
   { id: -0.35, name: 'ROOKIE', tip: 'Relaxed bots. Learn the moves.' },
   { id: 0, name: 'PRO', tip: 'A fair fight.' },
   { id: 0.5, name: 'ALL-STAR', tip: 'Bots read every move you make.' },
+  { id: 1, name: 'LEGEND', tip: 'Ten thousand hours. Razor-sharp goalie, quick-release shots.' },
 ];
 const TARGETS = [10, 20, 30];
 const ICON = {
