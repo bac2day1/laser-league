@@ -376,15 +376,19 @@ export function start(sim, host) {
   const pilShape = (b) => { // which pillar a footprint becomes (mirrored blocks match)
     const w = b.bb[2] - b.bb[0], d = b.bb[3] - b.bb[1], cz = Math.abs((b.bb[1] + b.bb[3]) / 2);
     if (b.team !== 'o' && b.team !== 'b') return 'frus';
-    if (Math.abs(w - d) < 0.3 && w > 2.5) return cz > 17 ? 'crate' : 'hex';
+    if (Math.abs(w - d) < 0.3 && w > 2.5) return cz > 17 ? 'crate' : 'frus';
     return w * d > 5.5 ? (w > d + 0.5 ? 'slab' : 'frus') : 'slab';
   };
-  const pilTiers = (kind, cx, cz, w, d) => {
+  const blockFrame = (b) => { // the real hitbox outline: centre, side lengths and turn (many obstacles are diamonds), so what you see is exactly what blocks you
+    const p = b.poly, ex = p[1][0] - p[0][0], ey = p[1][1] - p[0][1], fx = p[2][0] - p[1][0], fy = p[2][1] - p[1][1];
+    let th = Math.atan2((ey + p[2][1] - p[3][1]) / 2, (ex + p[2][0] - p[3][0]) / 2); const q = Math.round(th / (Math.PI / 4)) * (Math.PI / 4); if (Math.abs(th - q) < 0.09) th = q;
+    return { cx: (p[0][0] + p[1][0] + p[2][0] + p[3][0]) / 4, cz: (p[0][1] + p[1][1] + p[2][1] + p[3][1]) / 4, w: (Math.hypot(ex, ey) + Math.hypot(p[2][0] - p[3][0], p[2][1] - p[3][1])) / 2, d: (Math.hypot(fx, fy) + Math.hypot(p[3][0] - p[0][0], p[3][1] - p[0][1])) / 2, rot: -th };
+  };
+  const pilTiers = (kind, cx, cz, w, d, rot) => {
     const H = PIL_H[kind];
-    if (kind === 'slab') return [{ k: 'box', cx, cz, w, d, y: 0.2, h: H, top: 1 }];
-    if (kind === 'frus') return [{ k: 'box', cx, cz, w, d, y: 0.2, h: H, top: 0.75 }];
-    if (kind === 'hex') return [{ k: 'hex', cx, cz, w, d, y: 0.2, h: H, top: 1 }];
-    return [{ k: 'box', cx, cz, w, d, y: 0.2, h: 1.4, top: 1 }, { k: 'box', cx, cz, w: w * 0.72, d: d * 0.72, y: 1.6, h: 1.0, top: 1, rot: 0.5 }];
+    if (kind === 'slab') return [{ k: 'box', cx, cz, w, d, y: 0.2, h: H, top: 1, rot }];
+    if (kind === 'frus') return [{ k: 'box', cx, cz, w, d, y: 0.2, h: H, top: 0.85, rot }];
+    return [{ k: 'box', cx, cz, w, d, y: 0.2, h: 1.4, top: 1, rot }, { k: 'box', cx, cz, w, d, y: 1.6, h: 1.0, top: 1, rot }];
   };
   const tierRing = (t, up, grow = 1) => { // the corners of one tier's bottom or top outline, in the same turn the solid itself has
     const s = (up ? t.top : 1) * grow, pts = [], rot = t.rot || 0, y = t.y + (up ? t.h : 0);
@@ -404,7 +408,7 @@ export function start(sim, host) {
     blockGroup.clear(); blockList = list; blockRings.length = 0; pilFades.length = 0;
     for (const b of list) {
       const hex = b.team === 'o' ? CB : b.team === 'b' ? CA : VIO;
-      const w = b.bb[2] - b.bb[0], d = b.bb[3] - b.bb[1], cx = (b.bb[0] + b.bb[2]) / 2, cz = (b.bb[1] + b.bb[3]) / 2, kind = pilShape(b), tiers = pilTiers(kind, cx, cz, w, d), topT = tiers[tiers.length - 1], H = topT.y + topT.h;
+      const w = b.bb[2] - b.bb[0], d = b.bb[3] - b.bb[1], cx = (b.bb[0] + b.bb[2]) / 2, cz = (b.bb[1] + b.bb[3]) / 2, kind = pilShape(b), fr = blockFrame(b), tiers = pilTiers(kind, fr.cx, fr.cz, fr.w, fr.d, fr.rot), topT = tiers[tiers.length - 1], H = topT.y + topT.h;
       if (!pilBases.has(hex)) pilBases.set(hex, pilBase(hex));
       const bodyMat = pilBases.get(hex).clone(), lit = tint(hex, 2.2, 1.7), vm = veilMat.clone();
       const body = new THREE.Mesh(mergeGeometries(tiers.map(tierBody)), bodyMat); body.castShadow = body.receiveShadow = true; blockGroup.add(body);
@@ -663,10 +667,8 @@ export function start(sim, host) {
     fragmentShader: 'uniform float uT; varying float vS; varying vec3 vC; varying float vB; varying float vL; void main(){ float a = abs(vS), core = exp(-a * a * 70.0), body = exp(-a * a * 9.0), haze = exp(-a * 2.4) * 0.16, dust = 0.84 + 0.16 * sin(vL * 1.9 - uT * 16.0) * sin(vL * 0.55 + uT * 5.0), edge = 1.0 - smoothstep(0.86, 1.0, a); vec3 hot = mix(vC, vec3(1.0), 0.8); gl_FragColor = vec4(min((vC * (body * 1.5 + haze) + hot * core * 1.7) * vB * dust * edge, vec3(12.0)), 1.0); }',
   });
   const rayMesh = new THREE.Mesh(rbGeo, rayMat); rayMesh.frustumCulled = false; rayMesh.visible = false; scene.add(rayMesh);
-  const markTex = (() => { const S = 128, c = document.createElement('canvas'); c.width = c.height = S; const g = c.getContext('2d'); g.strokeStyle = '#fff'; g.fillStyle = '#fff'; g.lineWidth = 5; g.beginPath(); g.arc(64, 64, 34, 0, 7); g.stroke(); g.beginPath(); g.arc(64, 64, 9, 0, 7); g.fill(); g.lineWidth = 5; for (let i = 0; i < 4; i++) { const a = i * Math.PI / 2 + Math.PI / 4; g.beginPath(); g.moveTo(64 + Math.cos(a) * 44, 64 + Math.sin(a) * 44); g.lineTo(64 + Math.cos(a) * 60, 64 + Math.sin(a) * 60); g.stroke(); } const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; })(); // a sharp ring, dot and four ticks where a beam lands
-  const hitGlows = Array.from({ length: MAXSEG }, () => { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: markTex, color: 0xffffff, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, opacity: 0 })); s.visible = false; scene.add(s); return s; });
   const haze = new THREE.Mesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: glowTex, color: 0xffffff, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, opacity: 0, toneMapped: false })); haze.visible = false; haze.position.y = 0.12; scene.add(haze);
-  const pTmp = new THREE.Color(), vCam = new THREE.Vector3();
+  const pTmp = new THREE.Color();
   const discHalo = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: 0xffffff, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, opacity: 0.22 })); discHalo.scale.setScalar(1.4); discG.add(discHalo);
   const discShadow = new THREE.Mesh(new THREE.CircleGeometry(0.5, 24), new THREE.MeshBasicMaterial({ color: 0x1d2433, transparent: true, opacity: 0.3, depthWrite: false })); discShadow.rotation.x = -Math.PI / 2; discShadow.position.y = 0.03; scene.add(discShadow);
   const TRAIL = 18, trailPos = new Float32Array(TRAIL * 2 * 3), trailCol = new Float32Array(TRAIL * 2 * 3), trailGeo = new THREE.BufferGeometry();
@@ -889,7 +891,7 @@ export function start(sim, host) {
         if (!rayWalls.length || partyFresh) { buildRayWalls(); partyFresh = false; }
         rayMat.uniforms.uAsp.value = camera.aspect; rayMat.uniforms.uT.value = t;
         const y0 = discG.position.y;
-        let seg = 0, gi = 0;
+        let seg = 0;
         for (let kk = 0; kk < BORD.length; kk++) { // light is instant: a beam simply switches on at full length. Like a CD catching a lamp: a few glints, then a few more, then the full fan
           const k = BORD[kk], t0 = DROP + BAT[kk], lk = smooth(t0, t0 + 0.16, pAge);
           if (lk < 0.001) continue;
@@ -903,17 +905,14 @@ export function start(sim, host) {
             const p = seg * 12, q = seg * 8, i0 = pw * env * lev * (((bi + kk) & 1) === 0 ? 1 + 0.7 * kick : 0.5 + 0.35 * kick), i1 = i0 * 0.97;
             for (let v = 0; v < 4; v++) { rb.aP.set([ox, y, oy], p + v * 3); rb.aQ.set([ex, y1, ey], p + v * 3); rb.aC.set([pTmp.r, pTmp.g, pTmp.b], p + v * 3); rb.aBB.set([i0, i1], q + v * 2); rb.aL.set([BEAM_LEN - left, BEAM_LEN - left + len], q + v * 2); }
             seg++; left -= len;
-            if (len >= (vert ? tv : d) - 1e-6 && lk > 0.08 && gi < MAXSEG && !(vert && tv === tc)) { const g = hitGlows[gi++]; g.visible = true; g.position.set(ex, y1, ey); g.position.addScaledVector(vCam.subVectors(camera.position, g.position).normalize(), 0.3); g.scale.setScalar(0.9 + 0.5 * kick); g.material.rotation = pAge * 1.6 + gi; g.material.color.copy(pTmp); g.userData.o = Math.min(1, i1 * 0.8); } // a spot of light appears only where a beam really lands on something solid
             if (len < (vert ? tv : d) - 1e-6) break;
             if (vert) { s = -s; ox = ex; oy = ey; y = y1; pw *= tv === tr ? 0.7 : 0.9; }
             else { const dn = dx * nx + dy * ny; dx -= 2 * dn * nx; dy -= 2 * dn * ny; ox = ex + dx * 0.03; oy = ey + dy * 0.03; y = y1; pw *= kr; }
           }
         }
         for (let s = seg; s < MAXSEG; s++) { const p = s * 12; rb.aBB.fill(0, s * 8, s * 8 + 8); rb.aP.fill(0, p, p + 12); rb.aQ.fill(0, p, p + 12); }
-        for (let g = 0; g < gi; g++) { const hg = hitGlows[g]; hg.material.opacity = (hg.userData.o || 0) * clamp((hg.position.distanceTo(camera.position) - 5) / 8, 0, 1); } // a glow never fills the screen when it lands near the camera
-        for (let g = gi; g < MAXSEG; g++) hitGlows[g].visible = false;
         for (const key2 of ['aP', 'aQ', 'aC', 'aBB', 'aL']) rbGeo.attributes[key2].needsUpdate = true;
-      } else hitGlows.forEach((g) => { g.visible = false; });
+      }
       bloom.strength = mood.bloom * (1 - 0.65 * env); // less bloom while the beams run keeps them sharp
       if (pOn) { discHalo.scale.setScalar(1.2 + 0.7 * pCharge * pOut + 0.4 * kick * env); pTmp.setHex(pal[pAge < DROP ? 0 : (bi + 1) % pal.length]); hazeD.lerp(pTmp, 1 - Math.exp(-dt * 10)); discHalo.material.color.copy(hazeD); }
       else discHalo.scale.setScalar(disc.frozen ? lerp(discHalo.scale.x, 1.6, 1 - Math.exp(-dt * 3)) : 1.4);
