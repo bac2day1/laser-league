@@ -71,7 +71,8 @@ const extraTexture = (file) => { let p = extraCache.get(file); if (!p) extraCach
 
 // ---------------------------------------------------------------- animation
 const UPPER = /^(spine|chest|head|upperarm|lowerarm|wrist|hand)/;
-const LOCO = ['Idle_A', 'Walking_A', 'Running_A', 'Walking_Backwards', 'Running_Strafe_Left', 'Running_Strafe_Right'];
+const LOCO = ['Idle_A', 'Walking_A', 'Running_A', 'Walking_Back', 'Running_Back', 'Running_Strafe_Left', 'Running_Strafe_Right'];
+const REVERSED = { Walking_Back: 'Walking_A', Running_Back: 'Running_A' }; // backpedal = the forward gait played in reverse, so the planted foot slides back at the true ground speed (the authored backwards walk only covers about a third of it)
 const FULL = ['Death_A', 'Death_B', 'Lie_Idle', 'Lie_StandUp', 'Hit_B', 'Dodge_Forward', 'Dodge_Backward', 'Dodge_Left', 'Dodge_Right', 'Jump_Idle', 'Cheering', 'Waving', 'Idle_B', 'Skeletons_Taunt', 'Jump_Full_Short', 'Melee_2H_Attack_Spin', 'Ranged_Magic_Summon', 'Ranged_Magic_Raise', 'Interact', 'Running_B', 'Crouching', 'Lie_Down', 'Push_Ups'];
 const sm = (cur, tgt, k, dt) => cur + (tgt - cur) * Math.min(1, k * dt);
 const smoothstep = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
@@ -92,7 +93,10 @@ function fitClips(clips, rig) { // big heroes keep the same bones but taller off
 function createAnimator(rig, clips) {
   const mixer = new THREE.AnimationMixer(rig), base = new Map(), over = [], upperClips = new Map();
   const act = (clip) => { const a = mixer.clipAction(clip); a.setLoop(THREE.LoopRepeat, Infinity); a.timeScale = 0; a.enabled = true; a.setEffectiveWeight(0); a.play(); return a; };
-  for (const n of [...LOCO, ...FULL]) if (clips.has(n)) base.set(n, { a: act(clips.get(n)), w: 0, dur: clips.get(n).duration });
+  for (const n of [...LOCO, ...FULL]) {
+    const src = REVERSED[n] || n; if (!clips.has(src)) continue;
+    const c = clips.get(src); base.set(n, { a: act(REVERSED[n] ? new THREE.AnimationClip(n, c.duration, c.tracks) : c), w: 0, dur: c.duration });
+  }
   const upper = (name) => { // the arms/spine/head tracks of a clip, so it can play over the running legs
     let u = upperClips.get(name); if (u) return u;
     const c = clips.get(name); if (!c) return null;
@@ -149,10 +153,10 @@ function createAnimator(rig, clips) {
     S.phase = (S.phase + dt * (i.cadence != null ? i.cadence : clamp(sp / 0.74, 0.35, 1.7) * (sp > 0.04 ? 1 : 0.6))) % 1; // i.cadence: stride loops per second, for games whose top speed outruns the clips
     const dir = { f: Math.max(0, fwd), b: Math.max(0, -fwd), l: Math.max(0, lat), r: Math.max(0, -lat) }, ds = dir.f + dir.b + dir.l + dir.r || 1;
     const idleName = i.stance === 'menu' ? 'Idle_A' : 'Idle_A';
-    const tgt = { [idleName]: 1 - moveK, Walking_A: moveK * (1 - runK) * dir.f / ds, Running_A: moveK * runK * dir.f / ds, Walking_Backwards: moveK * dir.b / ds, Running_Strafe_Left: moveK * dir.l / ds, Running_Strafe_Right: moveK * dir.r / ds };
+    const tgt = { [idleName]: 1 - moveK, Walking_A: moveK * (1 - runK) * dir.f / ds, Running_A: moveK * runK * dir.f / ds, Walking_Back: moveK * (1 - runK) * dir.b / ds, Running_Back: moveK * runK * dir.b / ds, Running_Strafe_Left: moveK * dir.l / ds, Running_Strafe_Right: moveK * dir.r / ds };
     const room = Math.max(0, 1 - Math.min(1, F));
     let tw = 0; for (const n of LOCO) tw += tgt[n] || 0;
-    for (const n of LOCO) { const b = L.get(n); if (!b) continue; b.w = sm(b.w, (tgt[n] || 0) / (tw || 1), 12, dt); b.a.time = (n === 'Idle_A' ? (S.idleT = ((S.idleT || 0) + dt) % b.dur) : S.phase * b.dur); b.a.setEffectiveWeight(b.w * room); }
+    for (const n of LOCO) { const b = L.get(n); if (!b) continue; b.w = sm(b.w, (tgt[n] || 0) / (tw || 1), 12, dt); b.a.time = (n === 'Idle_A' ? (S.idleT = ((S.idleT || 0) + dt) % b.dur) : REVERSED[n] ? (1 - S.phase) * b.dur - 0.0005 : S.phase * b.dur); b.a.setEffectiveWeight(b.w * room); }
     for (const n of FULL) { const b = L.get(n); if (b) b.a.setEffectiveWeight(b.w / Math.max(1, F)); }
     // ---- upper-body overlays: carrying / charging the disc, then one-shots
     const holdTarget = alive && i.holding && !i.knocked && !i.stunned && !i.dashing ? 1 : 0;
