@@ -309,13 +309,13 @@ function solids(list, e, rest, isDisc) {
     if (e.x < b.bb[0] - e.r || e.x > b.bb[2] + e.r || e.y < b.bb[1] - e.r || e.y > b.bb[3] + e.r) continue;
     const h = hitSolid(b.poly, e.x, e.y, e.r); if (!h) continue;
     const s = bounce(e, h, rest); hit = Math.max(hit, s);
-    if (isDisc && ST && s > 3) { ST.bounce[b.key] = (ST.bounce[b.key] || 0) + 1; disc.bank++; if (disc.bank === 1 && b.key.startsWith('goalfield') && (disc.kind === 'shot' || disc.kind === 'bank')) ST.fieldShots++; }
+    if (isDisc && e === disc && ST && s > 3) { ST.bounce[b.key] = (ST.bounce[b.key] || 0) + 1; disc.bank++; if (disc.bank === 1 && b.key.startsWith('goalfield') && (disc.kind === 'shot' || disc.kind === 'bank')) ST.fieldShots++; }
   }
   return hit;
 }
 function collideStatic(e, rest, isDisc) {
   let hit = 0, h = hitContainer(OUT, e.x, e.y, e.r);
-  if (h) { const s = bounce(e, h, rest); hit = s; if (isDisc && ST && s > 3) { ST.bounce.shell = (ST.bounce.shell || 0) + 1; disc.bank++; } }
+  if (h) { const s = bounce(e, h, rest); hit = s; if (isDisc && e === disc && ST && s > 3) { ST.bounce.shell = (ST.bounce.shell || 0) + 1; disc.bank++; } }
   hit = Math.max(hit, solids(BLK, e, rest, isDisc));
   if (CFG.tunnels) hit = Math.max(hit, solids(WALLS, e, rest, isDisc));
   if (isDisc) {
@@ -524,8 +524,9 @@ function ai(p, dt) {
   if (p.role === 'goalie') {
     const ownDisc = Math.abs(disc.y - ownY) < 17, dsp = Math.hypot(disc.vx, disc.vy);
     // where a free disc heading for our goal will cross a line 3 m in front of it
-    const iy = ownY + dirY * 3, tI = !holder && disc.vy * -dirY > 2 ? (iy - disc.y) / disc.vy : -1, ix = disc.x + disc.vx * tI;
-    const shotOn = tI > 0 && tI < 1.6 && Math.abs(ix) < GW + 5 && disc.lastTeam !== p.team; if (!shotOn) p.gOn = false;
+    // (the path is followed through every bounce, so a shot that rebounds off a wall or block is read too)
+    const iy = ownY + dirY * 3, pr = !holder && dsp > 3 && disc.lastTeam !== p.team ? predictCross(iy, dirY, 1.7) : null, tI = pr ? pr.t : -1, ix = pr ? pr.x : 0;
+    const shotOn = !!pr && tI < 1.6 && Math.abs(ix) < GW + 5; if (!shotOn) p.gOn = false;
     if (holder === p) holderAI(p, dt, atkY, dirY);
     else if (shotOn) {
       if (!p.gOn) { p.gOn = true; p.gErr = (Math.random() - 0.5) * 2 * (0.5 + (1 - p.skill) * 2.2); } // each new shot is read a little off
@@ -535,7 +536,11 @@ function ai(p, dt) {
     }
     else if (!holder && ownDisc && dsp < 14) { steer(p, disc.x + disc.vx * 0.2, disc.y + disc.vy * 0.2, 10); aimAt(p, disc.x, disc.y); if (Math.hypot(disc.x - p.x, disc.y - p.y) < 6 && p.boostCd <= 0) p.boostReq = true; }
     else if (holder && holder.team !== p.team && Math.abs(holder.y - ownY) < 12 && Math.hypot(holder.x - p.x, holder.y - p.y) < 8) { steer(p, holder.x, holder.y, 10); ramTarget(p, holder); }
-    else { const [ux, uy] = norm(disc.x, disc.y - ownY); steer(p, Math.max(-4.5, Math.min(4.5, ux * 5)), ownY + uy * 5.2, 9); aimAt(p, disc.x, disc.y); }
+    else {
+      const gs = guardSpot(p, holder, ownY, dirY); // stand where the open lines into the goal (direct and bank) meet in front of it
+      if (gs) { steer(p, gs[0], gs[1], 9.5); aimAt(p, disc.x, disc.y); }
+      else { const [ux, uy] = norm(disc.x, disc.y - ownY); steer(p, Math.max(-4.5, Math.min(4.5, ux * 5)), ownY + uy * 5.2, 9); aimAt(p, disc.x, disc.y); }
+    }
     return;
   }
   if (holder === p) { holderAI(p, dt, atkY, dirY); return; }
@@ -555,14 +560,16 @@ function ai(p, dt) {
     // every defender has its own motive, like the arcade ghosts: the hunter hits head-on, the ambusher waits where the carrier is heading, the flanker comes in from the far side, the lurker sits on the pass lane until the carrier drifts close
     const rank = mates.slice().sort((a, b) => Math.hypot(a.x - holder.x, a.y - holder.y) - Math.hypot(b.x - holder.x, b.y - holder.y));
     const hunter = mates.find((q) => q.persona === 'hunter') || rank[0], hd = Math.hypot(holder.x - p.x, holder.y - p.y), hx = holder.x + holder.vx * 0.3, hy = holder.y + holder.vy * 0.3;
+    const th = threatFor(p.team, holder, ownY), blk = p !== hunter && th.lines.length ? blockSpots(th, p.team, mates, hunter, holder).get(p) : null;
     if (p === hunter || !rank.length) {
       p.act = 'press';
-      const [ux, uy] = CFG.standGoal ? norm(0 - holder.x, ownY - holder.y) : norm(p.x - holder.x, p.y - holder.y);
+      const [ux, uy] = CFG.standGoal ? (th.main ? norm(th.main[0] - holder.x, th.main[1] - holder.y) : norm(0 - holder.x, ownY - holder.y)) : norm(p.x - holder.x, p.y - holder.y);
       const sw = Math.sin(G.clock * 2.1 + p.slot * 1.7) * 0.75, cs = Math.cos(sw), sn = Math.sin(sw), wx = ux * cs - uy * sn, wy = ux * sn + uy * cs; // circles the carrier instead of standing in front of him
       steer(p, hx + wx * CFG.standoff, hy + wy * CFG.standoff, 9); aimAt(p, holder.x, holder.y);
       if (p.windT > 0) steer(p, hx, hy, 10);
       ramTarget(p, holder);
     }
+    else if (blk) { p.act = 'block'; steer(p, blk[0], blk[1], 10); aimAt(p, holder.x, holder.y); if (p.windT > 0) steer(p, hx, hy, 10); if (hd < 4) ramTarget(p, holder); }
     else {
       // only the hunter squeezes the carrier; everyone else takes a receiver and sits on the pass lane to him (goal side), so a quick toss has nowhere to go. Each motive still has its own flavour
       const mk = markFor(p, holder, mates, hunter, ownY);
@@ -596,6 +603,57 @@ function markFor(p, holder, mates, hunter, ownY) {
   return plan.m.get(p) || null;
 }
 
+// ---- shot lines: every way the carrier could score on us, straight or banked, so the goalie and defenders cover all of them
+// follow a free disc through its bounces until it crosses the line iy heading for our goal (null if it never does within maxT)
+function predictCross(iy, dirY, maxT) {
+  if (predictCross.at === G.clock && predictCross.k === iy) return predictCross.r;
+  const e = { x: disc.x, y: disc.y, vx: disc.vx, vy: disc.vy, r: disc.r }, dt = 1 / 60; let r = null;
+  for (let t = 0; t < maxT; t += dt) {
+    const py = e.y; e.x += e.vx * dt; e.y += e.vy * dt;
+    if (py !== e.y && (py - iy) * (e.y - iy) <= 0 && e.vy * -dirY > 0) { r = { t: t + dt, x: e.x }; break; }
+    collideStatic(e, CFG.wallRest, true);
+  }
+  predictCross.at = G.clock; predictCross.k = iy; predictCross.r = r; return r;
+}
+const thr = { A: null, B: null };
+function threatFor(team, origin, ownY) {
+  let th = thr[team];
+  if (th && th.o === origin && G.clock - th.t < 0.2) return th;
+  th = thr[team] = { o: origin, t: G.clock, lines: [], main: null, assign: null };
+  if (Math.abs(origin.y - ownY) > 33) return th;
+  const solidsL = sight(), direct = [];
+  for (const f of [-1, -0.5, 0, 0.5, 1]) { const gx = f * (GW - 0.7); if (clearBand(origin.x, origin.y, gx, ownY, solidsL, 0.45)) direct.push({ pts: [[origin.x, origin.y], [gx, ownY]], len: Math.hypot(gx - origin.x, ownY - origin.y), bank: false }); }
+  th.lines.push(...direct);
+  if (CFG.bank) for (const gx of [0, -1.2, 1.2]) { const bk = bankPath(origin.x, origin.y, gx, ownY, [], 0, 34); if (bk) th.lines.push({ pts: [[origin.x, origin.y], [bk.bx, bk.by], [gx, ownY]], len: bk.len, bank: true }); }
+  if (th.lines.length) { const best = th.lines.reduce((a, l) => (l.len < a.len ? l : a)); th.main = best.pts[1]; }
+  return th;
+}
+// the goalie's spot: where the open lines cross a ring 4 m in front of the goal, nearer lines count more
+function guardSpot(p, holder, ownY, dirY) {
+  const origin = holder && holder.team !== p.team ? holder : !holder && disc.lastTeam !== p.team ? disc : null; if (!origin) return null;
+  const th = threatFor(p.team, origin, ownY); if (!th.lines.length) return null;
+  let sx = 0, sy = 0, sw = 0;
+  for (const l of th.lines) {
+    const [gx, gy] = l.pts[l.pts.length - 1], [qx, qy] = l.pts[l.pts.length - 2], [ux, uy] = norm(qx - gx, qy - gy), w = (l.bank ? 0.7 : 1) * 10 / Math.max(6, l.len);
+    sx += (gx + ux * 4) * w; sy += (gy + uy * 4) * w; sw += w;
+  }
+  return [Math.max(-GW - 1.5, Math.min(GW + 1.5, sx / sw)), ownY + dirY * Math.max(2, Math.min(6, Math.abs(sy / sw - ownY)))];
+}
+// one blocker per uncovered open line (the straight shot first): the nearest free defender stands on it
+function blockSpots(th, team, mates, hunter, holder) {
+  if (th.assign && th.assign.holder === holder) return th.assign.map;
+  const map = new Map(), mine = P.filter((q) => q.team === team && q.stun <= 0), free = mates.filter((q) => q !== hunter);
+  const covered = (l) => l.pts.slice(1).some((b, i) => mine.some((q) => segDist(q.x, q.y, l.pts[i][0], l.pts[i][1], b[0], b[1]) < 1.7 && (q === hunter ? i === 0 : true)));
+  const dir = th.lines.filter((l) => !l.bank), cands = [...(dir.length ? [dir[dir.length >> 1]] : []), ...th.lines.filter((l) => l.bank)].filter((l) => !covered(l)).sort((a, b) => a.len - b.len);
+  for (const l of cands) {
+    if (!free.length || map.size >= 2) break;
+    const a = l.pts[l.pts.length - 2], g = l.pts[l.pts.length - 1], [ux, uy] = norm(a[0] - g[0], a[1] - g[1]), L = Math.hypot(a[0] - g[0], a[1] - g[1]), dist = Math.min(L * 0.6, l.bank ? 7 : Math.max(5, L * 0.55));
+    const spot = [g[0] + ux * dist, g[1] + uy * dist];
+    const q = free.filter((m) => !map.has(m)).reduce((b, m) => (!b || Math.hypot(m.x - spot[0], m.y - spot[1]) < Math.hypot(b.x - spot[0], b.y - spot[1]) ? m : b), null);
+    if (q && Math.hypot(q.x - spot[0], q.y - spot[1]) < 22) map.set(q, spot);
+  }
+  th.assign = { holder, map }; return map;
+}
 // ---- team play: the ball carrier looks for an open teammate, everyone else finds open ground with a clear line
 let sightKey = null, sightList = [];
 const sight = () => { const k = BLK; if (sightKey !== k || sightList.tunnels !== CFG.tunnels || sightList.gates !== CFG.gates) { sightKey = k; sightList = CFG.tunnels ? (CFG.gates ? [...BLK, ...WALLS, ...GATES, ...BARR] : [...BLK, ...WALLS, ...BARR]) : [...BLK, ...BARR]; sightList.tunnels = CFG.tunnels; sightList.gates = CFG.gates; } return sightList; };
@@ -792,7 +850,7 @@ const wx = (x) => W / 2 + (x - cam.x) * zoom, wy = (y) => H / 2 + (y - cam.y) * 
 function poly(g, pts) { g.beginPath(); pts.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y))); g.closePath(); }
 function draw(t) {
   const dk = isDark(); ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-  if (document.body.classList.contains('v3d')) { if (V3) V3.render(t, dk); ctx.clearRect(0, 0, W, H); if (V3) hud(dk); if (V3 && /[?&]stats/.test(location.search)) { ctx.fillStyle = dk ? '#fff' : '#111'; ctx.font = '600 13px Fredoka'; ctx.textAlign = 'left'; const i = V3.renderer.info.render; ctx.fillText(`3D cpu ${V3.stats.avg.toFixed(1)} ms · ${i.calls} calls · ${(i.triangles / 1000).toFixed(0)}k tris · ${W}x${H}`, 14, 74); } return; }
+  if (document.body.classList.contains('v3d')) { if (V3) V3.render(t, dk); ctx.clearRect(0, 0, W, H); if (V3) { const u = Math.max(0.5, Math.min(1.5, Math.min(W / 1280, H / 720))), W0 = W, H0 = H; ctx.save(); ctx.scale(u, u); W = W0 / u; H = H0 / u; hud(dk); W = W0; H = H0; ctx.restore(); } if (V3 && /[?&]stats/.test(location.search)) { ctx.fillStyle = dk ? '#fff' : '#111'; ctx.font = '600 13px Fredoka'; ctx.textAlign = 'left'; const i = V3.renderer.info.render; ctx.fillText(`3D cpu ${V3.stats.avg.toFixed(1)} ms · ${i.calls} calls · ${(i.triangles / 1000).toFixed(0)}k tris · ${W}x${H}`, 14, 74); } return; }
   ctx.fillStyle = dk ? '#05080d' : '#c9d3e2'; ctx.fillRect(0, 0, W, H);
   const hu = P[0]; const lx = hu.x + hu.vx * 0.3, ly = hu.y + hu.vy * 0.3, vw = W / zoom, vh = H / zoom;
   cam.x += ((vw >= 2 * HW + 2 ? 0 : Math.max(-(HW - vw / 2), Math.min(HW - vw / 2, lx))) - cam.x) * 0.12;
@@ -913,7 +971,7 @@ $('#zoom').oninput = (e) => (zoom = +e.target.value);
 $('#restart').onclick = () => { newGame(); };
 $('#lay').onclick = (e) => { layIdx = (layIdx + 1) % LAYOUTS.length; BLK = LAYOUTS[layIdx][2]; e.target.textContent = layLabel(); e.target.className = layIdx ? '' : 'on'; newGame(); };
 $('#theme').onclick = (e) => { const d = isDark(); document.documentElement.dataset.theme = d ? 'light' : 'dark'; e.target.textContent = d ? 'Dark page' : 'Light page'; drawExplorer(); };
-addEventListener('resize', () => { resize(); drawExplorer(); });
+addEventListener('resize', () => { resize(); if (!document.body.classList.contains('v3d')) drawExplorer(); });
 { // sound toggle on the game stage; any first click, tap or key press also unlocks the browser's audio and starts the music
   const sb = document.createElement('button'); sb.className = 'snd';
   const sync = () => { sb.textContent = !audio || !audio.running ? (audio && audio.muted ? 'Sound off' : 'Tap to start sound') : audio.muted ? 'Sound off' : 'Sound on'; };
@@ -930,9 +988,11 @@ newGame(); resize(); drawExplorer();
 $('#lay').textContent = layLabel();
 let last = performance.now(), vis = true;
 function frame(now) {
-  const dt = Math.min(1 / 30, (now - last) / 1000); last = now; stepSim(dt); draw(now / 1000);
-  if (audio && audio.ready) { const h = P[0]; audio.update(dt, { discX: disc.x, discY: disc.y, discSpeed: Math.hypot(disc.vx, disc.vy), hx: h.x, hy: h.y, play: G.mode === 'play' }); }
-  requestAnimationFrame(frame);
+  requestAnimationFrame(frame); // scheduled first so one bad frame can never freeze the game
+  try {
+    const dt = Math.min(1 / 30, (now - last) / 1000); last = now; stepSim(dt); draw(now / 1000);
+    if (audio && audio.ready) { const h = P[0]; audio.update(dt, { discX: disc.x, discY: disc.y, discSpeed: Math.hypot(disc.vx, disc.vy), hx: h.x, hy: h.y, play: G.mode === 'play' }); }
+  } catch (e) { if (!frame.err) { frame.err = 1; console.error('frame error', e); } }
 }
 requestAnimationFrame(frame);
 if (new URLSearchParams(location.search).get('view') === '3d') {
