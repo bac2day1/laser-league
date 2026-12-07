@@ -242,6 +242,7 @@ for (const s of A.islands) {
   b.ids.push(s.id); b.name = b.name || nameOf(s.id); b.h = [Math.min(b.h[0], s.h[0]), Math.max(b.h[1], s.h[1])];
 }
 const ALL = [...footprints.values()];
+ALL.forEach((b) => { if (Math.abs((b.bb[0] + b.bb[2]) / 2) < 2) b.team = 'm'; }); // everything on the centre line belongs to nobody: neutral colour
 ALL.forEach((b, i) => (b.key = 'b' + i));
 const CURATED = ALL.filter((b) => b.name);
 // Slice: Echo is 3D, so only blocks whose height range crosses the middle plane (z = 0) really block a flat arena. The Nests float above it, so the goal mouth stays open: the force field gives sight without a shot

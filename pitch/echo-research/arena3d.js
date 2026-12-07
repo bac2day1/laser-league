@@ -375,7 +375,7 @@ export function start(sim, host) {
   const pilBases = new Map(), pilFades = [], objTmp = new THREE.Object3D(), vY = new THREE.Vector3(0, 1, 0);
   const pilShape = (b) => { // which pillar a footprint becomes (mirrored blocks match)
     const w = b.bb[2] - b.bb[0], d = b.bb[3] - b.bb[1], cz = Math.abs((b.bb[1] + b.bb[3]) / 2);
-    if (b.team !== 'o' && b.team !== 'b') return 'frus';
+    if (b.team === 'm' && Math.abs(b.bb[0] + b.bb[2]) > 4) return 'frus';
     if (Math.abs(w - d) < 0.3 && w > 2.5) return cz > 17 ? 'crate' : 'frus';
     return w * d > 5.5 ? (w > d + 0.5 ? 'slab' : 'frus') : 'slab';
   };
@@ -384,6 +384,7 @@ export function start(sim, host) {
     let th = Math.atan2((ey + p[2][1] - p[3][1]) / 2, (ex + p[2][0] - p[3][0]) / 2); const q = Math.round(th / (Math.PI / 4)) * (Math.PI / 4); if (Math.abs(th - q) < 0.09) th = q;
     return { cx: (p[0][0] + p[1][0] + p[2][0] + p[3][0]) / 4, cz: (p[0][1] + p[1][1] + p[2][1] + p[3][1]) / 4, w: (Math.hypot(ex, ey) + Math.hypot(p[2][0] - p[3][0], p[2][1] - p[3][1])) / 2, d: (Math.hypot(fx, fy) + Math.hypot(p[3][0] - p[0][0], p[3][1] - p[0][1])) / 2, rot: -th };
   };
+  const framePoly = (f) => [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([sx, sz]) => [f.cx + Math.cos(-f.rot) * sx * f.w / 2 - Math.sin(-f.rot) * sz * f.d / 2, f.cz + Math.sin(-f.rot) * sx * f.w / 2 + Math.cos(-f.rot) * sz * f.d / 2]); // the same outline the pillar stands on, so the base, glow and pillar can never disagree
   const pilTiers = (kind, cx, cz, w, d, rot) => {
     const H = PIL_H[kind];
     if (kind === 'slab') return [{ k: 'box', cx, cz, w, d, y: 0.2, h: H, top: 1, rot }];
@@ -408,7 +409,7 @@ export function start(sim, host) {
     blockGroup.clear(); blockList = list; blockRings.length = 0; pilFades.length = 0;
     for (const b of list) {
       const hex = b.team === 'o' ? CB : b.team === 'b' ? CA : VIO;
-      const w = b.bb[2] - b.bb[0], d = b.bb[3] - b.bb[1], cx = (b.bb[0] + b.bb[2]) / 2, cz = (b.bb[1] + b.bb[3]) / 2, kind = pilShape(b), fr = blockFrame(b), tiers = pilTiers(kind, fr.cx, fr.cz, fr.w, fr.d, fr.rot), topT = tiers[tiers.length - 1], H = topT.y + topT.h;
+      const w = b.bb[2] - b.bb[0], d = b.bb[3] - b.bb[1], cx = (b.bb[0] + b.bb[2]) / 2, cz = (b.bb[1] + b.bb[3]) / 2, kind = pilShape(b), fr = blockFrame(b), fpoly = framePoly(fr), tiers = pilTiers(kind, fr.cx, fr.cz, fr.w, fr.d, fr.rot), topT = tiers[tiers.length - 1], H = topT.y + topT.h;
       if (!pilBases.has(hex)) pilBases.set(hex, pilBase(hex));
       const bodyMat = pilBases.get(hex).clone(), lit = tint(hex, 2.2, 1.7), vm = veilMat.clone();
       const body = new THREE.Mesh(mergeGeometries(tiers.map(tierBody)), bodyMat); body.castShadow = body.receiveShadow = true; blockGroup.add(body);
@@ -420,9 +421,9 @@ export function start(sim, host) {
       blockGroup.add(new THREE.Mesh(mergeGeometries(segs), lit));
       const topRing = tierRing(topT, true).map((p) => [p.x, p.z]);
       blockGroup.add(new THREE.Mesh(veil(topRing, 0.93, H + 0.04, H + 2.4, hex, 0.6), vm)); // the glow rises straight up off the top and fades out
-      const halo = new THREE.Mesh(flat(b.poly, 1.12), addMat(hex, 0.16, 1.0)); halo.position.y = 0.03; halo.material.userData = { l: 0.16, d: 0.035 }; haloMats.push(halo.material); blockGroup.add(halo);
-      const plinth = new THREE.Mesh(slab(b.poly, 1.04, 0.2, 0.05), plinthMat); plinth.castShadow = plinth.receiveShadow = true; blockGroup.add(plinth);
-      const foot = new THREE.Mesh(slab(b.poly, 1.052, 0.03), tint(hex, 1.9, 1.5)); foot.position.y = 0.2; blockGroup.add(foot); // a line of light where the pillar meets its plinth
+      const halo = new THREE.Mesh(flat(fpoly, 1.12), addMat(hex, 0.16, 1.0)); halo.position.y = 0.03; halo.material.userData = { l: 0.16, d: 0.035 }; haloMats.push(halo.material); blockGroup.add(halo);
+      const plinth = new THREE.Mesh(slab(fpoly, 1.04, 0.2, 0.05), plinthMat); plinth.castShadow = plinth.receiveShadow = true; blockGroup.add(plinth);
+      const foot = new THREE.Mesh(slab(fpoly, 1.052, 0.03), tint(hex, 1.9, 1.5)); foot.position.y = 0.2; blockGroup.add(foot); // a line of light where the pillar meets its plinth
       const rr = Math.max(0.5, Math.min(w, d) * 0.3), hov = new THREE.Group(); // a small ring of light hovers and turns above every pillar
       const r1 = new THREE.Mesh(new THREE.TorusGeometry(rr, 0.03, 6, 40).rotateX(Math.PI / 2), tint(hex, 2.0, 1.6)), r2 = new THREE.Mesh(new THREE.TorusGeometry(rr * 0.6, 0.02, 6, 32, Math.PI * 1.3).rotateX(Math.PI / 2), tint(hex, 1.6, 1.4)); hov.add(r1, r2); hov.position.set(cx, H + 0.95, cz); hov.userData = { y: H + 0.95, ph: cx * 0.7 + cz }; blockGroup.add(hov); blockRings.push(hov);
       pilFades.push({ x0: cx - w / 2 - 0.9, x1: cx + w / 2 + 0.9, z0: cz - d / 2 - H - 0.3, z1: cz + d / 2 + 0.2, v: 1, mats: [[bodyMat, 0.3], [lit, 0.4], [vm, 0.25]] });
