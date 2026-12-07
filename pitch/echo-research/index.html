@@ -282,10 +282,11 @@ function wakeAudio() { if (!audio) audio = window.__audio = createAudio(); audio
 function mkPlayer(team, role, slot, human) {
   return { team, role, slot, human, x: 0, y: 0, vx: 0, vy: 0, r: SP.pr, inx: 0, iny: 0, aimx: 0, aimy: -1, brake: false, boostReq: false, boostCd: 0, boostT: 0, recT: 0, dvx: 0, dvy: -1, persona: null, stun: 0, imm: 0, blockT: 0, blockCd: 0, blockReq: false, threatT: 0, react: (0.12 + Math.random() * 0.18) * (1 - CFG.skillUp), skill: Math.min(1, 0.5 + Math.random() * 0.45 + CFG.skillUp), skillRoll: true, aggr: 0.3 + Math.random() * 0.5, dodgePref: Math.random() < 0.85, ramWait: 0, windT: 0, windV: null, ramGo: true, chaseGo: true, holdT: 0, planT: 0, pass: null, spot: null, spotT: 0, shootSet: false, grabCd: 0, charging: false, charge: 0, chargeGoal: 0.7, throwReq: false, shootDelay: 0, noise: 0 };
 }
+function spawnOf(p) { const n = P.filter((q) => q.team === p.team).length; return [(p.slot - (n - 1) / 2) * 2.65, p.team === 'A' ? 37.6 : -37.6]; }
 function resetPlayers() {
   P.forEach((p) => {
-    const n = P.filter((q) => q.team === p.team).length, down = p.team === 'A'; // A (cyan) starts at the bottom
-    p.x = (p.slot - (n - 1) / 2) * 2.65; p.y = down ? 37.6 : -37.6; p.vx = p.vy = 0; p.stun = 0; p.imm = 0; p.blockT = 0; p.blockCd = 0; p.blockReq = false; p.threatT = 0; p.boostCd = 0; p.boostT = 0; p.recT = 0; p.grabCd = 0; p.charging = false; p.charge = 0; p.throwReq = false; p.shootDelay = 0.4 + Math.random() * 0.6; p.aimx = 0; p.aimy = down ? -1 : 1;
+    const down = p.team === 'A'; // A (cyan) starts at the bottom
+    [p.x, p.y] = spawnOf(p); p.vx = p.vy = 0; p.stun = 0; p.imm = 0; p.blockT = 0; p.blockCd = 0; p.blockReq = false; p.threatT = 0; p.boostCd = 0; p.boostT = 0; p.recT = 0; p.grabCd = 0; p.charging = false; p.charge = 0; p.throwReq = false; p.shootDelay = 0.4 + Math.random() * 0.6; p.aimx = 0; p.aimy = down ? -1 : 1;
   });
 }
 function newGame() {
@@ -298,7 +299,7 @@ function newGame() {
   }
   disc = { x: 0, y: 0, vx: 0, vy: 0, r: SP.dr, holder: null, lastTeam: null, thrower: null, throwT: 9, fromX: 0, fromY: 0, trail: [], bank: 0 };
   G = { mode: 'count', t: 1.6, score: { A: 0, B: 0 }, msg: 'READY', msgT: 1.6, clock: 0, next: null };
-  resetPlayers(); cam.x = 0; cam.y = 28;
+  resetPlayers(); cam.x = 0; cam.y = 28; rpNew();
 }
 
 // ---------------------------------------------------------------- physics
@@ -346,7 +347,7 @@ function throwDisc(p) {
   const c = p.charge, sp = throwSpeed(c);
   disc.holder = null; disc.kind = p.kind || 'free'; p.kind = null; disc.x = p.x + p.aimx * (p.r + disc.r + 0.15); disc.y = p.y + p.aimy * (p.r + disc.r + 0.15);
   disc.vx = p.vx * 0.8 + p.aimx * sp; disc.vy = p.vy * 0.8 + p.aimy * sp; disc.lastTeam = p.team; disc.thrower = p; disc.throwT = 0; disc.fromX = p.x; disc.fromY = p.y; p.grabCd = 0.45; disc.bank = 0;
-  p.vx -= p.aimx * (0.6 + c * 1.6); p.vy -= p.aimy * (0.6 + c * 1.6); sfx('throw', p.x, p.y, c);
+  p.vx -= p.aimx * (0.6 + c * 1.6); p.vy -= p.aimy * (0.6 + c * 1.6); sfx('throw', p.x, p.y, c); rpThrow(p);
   if (ST) { ST.throws++; ST.kinds[disc.kind] = (ST.kinds[disc.kind] || 0) + 1; const gy = p.team === 'A' ? -GY : GY, gx = -p.x, gd = Math.hypot(gx, gy - p.y) || 1, shot = (p.aimx * gx + p.aimy * (gy - p.y)) / gd > 0.94 && gd < 30; ST.lastRel = shot ? 'shot' : 'pass'; if (shot) ST.shots++; if (sp > CFG.discStunSpeed) ST.hardThrows++; }
 }
 function stunPlayer(v, dur, kx, ky, kind) {
@@ -373,12 +374,13 @@ function botBlock(p, dt) {
   if (CFG.block && p.blockCd <= 0 && p.blockT <= 0) p.blockReq = true;
 }
 
+function repick() { if (V3 && mouse.cx != null) { const q = V3.pick(mouse.cx, mouse.cy); if (q) { mouse.x = q[0]; mouse.y = q[1]; } } } // re-aims from the cursor's screen spot every frame, so a moving camera never leaves the hero looking at an old spot
 function controls(p, dt) {
   if (p.human && !AUTO) {
     p.inx = (keys.has('d') || keys.has('arrowright') ? 1 : 0) - (keys.has('a') || keys.has('arrowleft') ? 1 : 0);
     p.iny = (keys.has('s') || keys.has('arrowdown') ? 1 : 0) - (keys.has('w') || keys.has('arrowup') ? 1 : 0);
     if (p.inx && p.iny) { p.inx *= 0.7071; p.iny *= 0.7071; }
-    const [ax, ay] = norm(mouse.x - p.x, mouse.y - p.y); p.aimx = ax; p.aimy = ay; p.brake = keys.has('shift');
+    repick(); const [ax, ay] = norm(mouse.x - p.x, mouse.y - p.y); p.aimx = ax; p.aimy = ay; p.brake = keys.has('shift');
   } else if (G.mode === 'play') { ai(p, dt); botBlock(p, dt); const k = 1 - Math.exp(-14 * dt); p.sx = (p.sx || 0) + (p.inx - (p.sx || 0)) * k; p.sy = (p.sy || 0) + (p.iny - (p.sy || 0)) * k; p.inx = p.sx; p.iny = p.sy; } else { p.inx = p.iny = 0; p.sx = p.sy = 0; } // bots ease their stick like a thumb would, so a re-plan never snaps their heading
   if (p.stun > 0 || G.mode !== 'play') { p.charging = false; p.charge = 0; p.throwReq = false; p.boostReq = false; p.blockReq = false; return; }
   if (p.boostT > 0 || p.recT > 0) { p.charging = false; p.charge = 0; p.throwReq = false; p.blockReq = false; p.boostReq = false; p.windT = 0; return; } // mid-dive: committed, nothing else works
@@ -399,7 +401,7 @@ function movePlayer(p, dt) {
   const live = p.stun <= 0 && G.mode === 'play' && p.blockT <= 0 && p.boostT <= 0 && p.recT <= 0, cap = disc.holder === p ? SP.capHold : SP.cap;
   if (p.blockT > 0) { const f = Math.exp(-2 * dt); p.vx *= f; p.vy *= f; }
   if (p.recT > 0) { const f = Math.exp(-SP.slide * dt); p.vx *= f; p.vy *= f; } // skidding along the floor after the leap
-  if (G.mode === 'goal' && p.stun <= 0) { const f = Math.exp(-9 * dt); p.vx *= f; p.vy *= f; p.boostT = Math.min(p.boostT, 0.01); } // after a goal everyone plants their feet (and dances), no sliding
+  if ((G.mode === 'goal' || G.mode === 'report') && p.stun <= 0) { const f = Math.exp(-9 * dt); p.vx *= f; p.vy *= f; p.boostT = Math.min(p.boostT, 0.01); } // after a goal everyone plants their feet (and dances), no sliding
   if (live) {
     const os = Math.hypot(p.vx, p.vy);
     if (os <= cap + 0.3) { // direct steering: velocity chases the stick, so starts, turns and stops are crisp (no sliding on ice)
@@ -437,9 +439,25 @@ function collidePlayers() {
   }
 }
 
+// per-drive stats for the score report (off in the lab, which only needs the sim)
+let RP = null;
+function rpNew() { RP = AUTO ? null : { t: 0, acc: 0, poss: P.map(() => 0), throws: P.map(() => 0), passes: P.map(() => 0), tl: [], spd: [], peak: 0, bounces: 0, last: -1, prev: -1 }; }
+function rpTouch(p) { if (!RP) return; const i = P.indexOf(p); if (i === RP.last) return; if (RP.last >= 0 && P[RP.last].team === p.team) { RP.prev = RP.last; RP.passes[RP.last]++; } else RP.prev = -1; RP.last = i; }
+function rpThrow(p) { if (!RP) return; rpTouch(p); RP.throws[P.indexOf(p)]++; }
+function rpTick(dt) {
+  if (!RP) return; RP.t += dt; const h = disc.holder ? P.indexOf(disc.holder) : -1, sp = Math.hypot(disc.vx, disc.vy);
+  if (h >= 0) RP.poss[h] += dt; RP.peak = Math.max(RP.peak, sp); RP.acc += dt;
+  if (RP.acc >= 0.25) { RP.acc -= 0.25; RP.tl.push(h >= 0 ? P[h].team : disc.lastTeam || '-'); RP.spd.push(sp); }
+}
+const repName = (p) => p.human ? 'YOU' : p.role === 'goalie' ? 'GOALIE' : (p.persona || 'STRIKER').toUpperCase();
+function mkReport(team, pts, far, own) {
+  const r = RP, sc = r.last, ok = sc >= 0 && P[sc].team === team, as = ok && r.prev >= 0 && P[r.prev].team === team ? r.prev : -1;
+  return { team, pts, far, own, bank: disc.bank > 0, scorer: sc, assist: as, t: r.t, poss: r.poss.slice(), throws: r.throws.slice(), passes: r.passes.slice(), tl: r.tl.slice(), spd: r.spd.slice(), peak: r.peak, bounces: r.bounces, names: P.map(repName), teams: P.map((p) => p.team), score: { ...G.score } };
+}
+
 function scoreGoal(side, cx = 0) { // side +1: disc went through the bottom goal (orange scores); -1: top goal (cyan scores); cx: where on the line it crossed
   const team = side < 0 ? 'A' : 'B', gy = side * BUBBLE_Y, own = !!disc.lastTeam && disc.lastTeam !== team, far = !own && Math.hypot(disc.fromX, disc.fromY - gy) > BUBBLE, pts = far ? 3 : 2; // the goal counts from either side, and an own goal still scores for the other team
-  G.score[team] += pts; G.mode = 'goal'; G.t = 3.4; G.msg = `${team === 'A' ? 'CYAN' : 'ORANGE'} +${pts}${far ? ' LONG SHOT' : own ? ' OWN GOAL' : ''}`; G.msgT = 3.4; G.next = side; sfx('goal', 0, side * GY, pts);
+  G.score[team] += pts; G.mode = 'goal'; G.t = AUTO ? 3.4 : 5; G.msg = `${team === 'A' ? 'CYAN' : 'ORANGE'} +${pts}${far ? ' LONG SHOT' : own ? ' OWN GOAL' : ''}`; G.msgT = G.t; G.next = side; G.rep = RP ? mkReport(team, pts, far, own) : null; sfx('goal', 0, side * GY, pts);
   if (ST) { ST.goals++; ST.goalPts += pts; ST.goalsBy[team]++; if (far) ST.longGoals++; if (disc.bank > 0) ST.bankGoals++; ST.goalTimes.push(ST.playT); }
   disc.holder = null; disc.vx = disc.vy = 0; disc.x = cx; disc.y = side * GY; disc.frozen = true; // the disc stops dead on the line where it scored and stays put until the next round
 }
@@ -465,7 +483,7 @@ function moveDisc(dt) {
     const sp = Math.hypot(disc.vx, disc.vy); if (sp > 60) { disc.vx *= 60 / sp; disc.vy *= 60 / sp; }
     const py = disc.y; disc.x += disc.vx * dt; disc.y += disc.vy * dt;
     if (G.mode === 'play') for (const s of [-1, 1]) { const gy = s * GY; if ((py - gy) * (disc.y - gy) < 0 && py !== disc.y) { const t = (gy - py) / (disc.y - py), x = disc.x - disc.vx * dt * (1 - t); if (Math.abs(x) < GW - 0.1) { scoreGoal(s, x); return; } } }
-    const hit = collideStatic(disc, CFG.wallRest, true);     if (hit > 4) sfx('wall', disc.x, disc.y, hit);
+    const hit = collideStatic(disc, CFG.wallRest, true);     if (hit > 4) { sfx('wall', disc.x, disc.y, hit); if (RP) RP.bounces++; }
   }
   if (G.mode === 'play' && !disc.holder) {
     const sp = Math.hypot(disc.vx, disc.vy);
@@ -486,7 +504,7 @@ function moveDisc(dt) {
       if (sp > CFG.discStunSpeed && facing && p.team !== disc.lastTeam && p.boostT <= 0 && CFG.faceDeflect) { // looking at a fast enemy disc lets you knock it away, but not hold it
         const vn = disc.vx * nx + disc.vy * ny; if (vn < 0) { disc.vx -= 1.7 * vn * nx; disc.vy -= 1.7 * vn * ny; } disc.lastTeam = null; disc.thrower = null; p.grabCd = 0.25; sfx('parry', p.x, p.y); continue;
       }
-      disc.holder = p; disc.lastTeam = p.team; disc.thrower = null; p.charge = 0; p.imm = Math.max(p.imm, CFG.grabImm); sfx('grab', p.x, p.y);
+      disc.holder = p; disc.lastTeam = p.team; disc.thrower = null; p.charge = 0; p.imm = Math.max(p.imm, CFG.grabImm); sfx('grab', p.x, p.y); rpTouch(p);
       if (ST) {
         ST.grabs++; { let nr = 99; for (const q of P) if (q.team !== p.team) nr = Math.min(nr, Math.hypot(q.x - p.x, q.y - p.y)); ST.grabNear.push(nr); }
         if (ST.lastHolderTeam !== p.team) { if (ST.lastHolderTeam) { ST.turnovers++; ST.ends[ST.lastRel] = (ST.ends[ST.lastRel] || 0) + 1; ST.possLens.push(ST.playT - ST.possStart); ST.possPasses.push(ST.curPasses); } ST.poss++; ST.possStart = ST.playT; ST.curPasses = 0; }
@@ -825,31 +843,47 @@ function holderAI(p, dt, atkY, dirY) {
 // ---------------------------------------------------------------- flow
 function resetRound(side) {
   resetPlayers(); disc.holder = null; disc.frozen = false; disc.vx = disc.vy = 0; disc.trail.length = 0;
-  disc.x = side == null ? 0 : (Math.random() - 0.5) * 6; disc.y = side == null ? 0 : side * 16; disc.lastTeam = null; disc.thrower = null;
-  G.mode = 'count'; G.t = 1.4; G.msg = 'READY'; G.msgT = 1.4;
+  disc.x = G.discTo ? G.discTo[0] : side == null ? 0 : (Math.random() - 0.5) * 6; disc.y = G.discTo ? G.discTo[1] : side == null ? 0 : side * 16; disc.lastTeam = null; disc.thrower = null; G.discTo = null; G.rep = null;
+  G.mode = 'count'; G.t = 1.4; G.msg = 'READY'; G.msgT = 1.4; rpNew();
+}
+const REPORT_T = 6, GLIDE_T = 2.2;
+function startGlide() { // everyone walks calmly back to their start spot while the arena settles, instead of snapping there
+  const side = G.next;
+  for (const p of P) { p.gx = p.x; p.gy = p.y; [p.tx, p.ty] = spawnOf(p); p.stun = 0; p.boostT = 0; p.recT = 0; p.blockT = 0; }
+  G.dgx = disc.x; G.dgy = disc.y; G.discTo = [side == null ? 0 : (Math.random() - 0.5) * 6, side == null ? 0 : side * 16];
+  G.mode = 'glide'; G.t = GLIDE_T; G.msgT = 0;
+}
+function skipReport() { if (G.mode === 'report' && G.rt > 1.2) startGlide(); }
+function glideStep(dt) {
+  const u = 1 - Math.max(0, G.t) / GLIDE_T, e = u * u * (3 - 2 * u), de = 6 * u * (1 - u) / GLIDE_T;
+  for (const p of P) { const dx = p.tx - p.gx, dy = p.ty - p.gy; p.x = p.gx + dx * e; p.y = p.gy + dy * e; p.vx = dx * de; p.vy = dy * de; const d = Math.hypot(dx, dy); if (d > 0.5) { p.aimx = dx / d; p.aimy = dy / d; } }
+  disc.x = G.dgx + (G.discTo[0] - G.dgx) * e; disc.y = G.dgy + (G.discTo[1] - G.dgy) * e;
 }
 function stepSim(dt) {
   G.clock += dt; if (G.msgT > 0) G.msgT -= dt;
   if (G.mode === 'count') { G.t -= dt; if (G.t <= 0) { G.mode = 'play'; G.msg = 'GO!'; G.msgT = 0.7; for (const p of P) { const s = p.team === 'A' ? -1 : 1; p.vy = s * 10; } } }
-  else if (G.mode === 'goal') { G.t -= dt; if (G.t <= 0) resetRound(G.next); }
+  else if (G.mode === 'goal') { G.t -= dt; if (G.t <= 0) { if (G.rep) { G.mode = 'report'; G.t = REPORT_T; G.rt = 0; } else resetRound(G.next); } }
+  else if (G.mode === 'report') { G.t -= dt; G.rt += dt; if (G.t <= 0) startGlide(); }
+  else if (G.mode === 'glide') { G.t -= dt; if (G.t <= 0) { resetRound(G.next); return; } glideStep(dt); return; }
   const n = 4, h = dt / n;
   for (const p of P) controls(p, dt);
   for (let i = 0; i < n; i++) { for (const p of P) movePlayer(p, h); collidePlayers(); moveDisc(h); }
   if (ST && G.mode === 'play') collect(dt);
+  if (G.mode === 'play') rpTick(dt);
   if (!disc.frozen) { disc.trail.push([disc.x, disc.y]); if (disc.trail.length > 16) disc.trail.shift(); }
 }
 
 // ---------------------------------------------------------------- render
 function resize() {
   dpr = Math.min(devicePixelRatio || 1, 2); W = cv.clientWidth;
-  if (document.body.classList.contains('v3d')) { H = innerHeight; cv.width = W * dpr; cv.height = H * dpr; V3?.resize(W, H); return; }
+  if (document.body.classList.contains('v3d')) { H = cv.clientHeight || innerHeight; cv.width = W * dpr; cv.height = H * dpr; V3?.resize(W, H); return; }
   H = Math.max(520, Math.min(780, Math.round(innerHeight * 0.78)));
   cv.width = W * dpr; cv.height = H * dpr; cv.style.height = H + 'px';
 }
 const wx = (x) => W / 2 + (x - cam.x) * zoom, wy = (y) => H / 2 + (y - cam.y) * zoom;
 function poly(g, pts) { g.beginPath(); pts.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y))); g.closePath(); }
 function draw(t) {
-  const dk = isDark(); ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  const dk = isDark(); if (document.body.classList.contains('v3d') && (cv.clientWidth !== W || cv.clientHeight !== H)) resize(); ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   if (document.body.classList.contains('v3d')) { if (V3) V3.render(t, dk); ctx.clearRect(0, 0, W, H); if (V3) { const u = Math.max(0.5, Math.min(1.5, Math.min(W / 1280, H / 720))), W0 = W, H0 = H; ctx.save(); ctx.scale(u, u); W = W0 / u; H = H0 / u; hud(dk); W = W0; H = H0; ctx.restore(); } if (V3 && /[?&]stats/.test(location.search)) { ctx.fillStyle = dk ? '#fff' : '#111'; ctx.font = '600 13px Fredoka'; ctx.textAlign = 'left'; const i = V3.renderer.info.render; ctx.fillText(`3D cpu ${V3.stats.avg.toFixed(1)} ms · ${i.calls} calls · ${(i.triangles / 1000).toFixed(0)}k tris · ${W}x${H}`, 14, 74); } return; }
   ctx.fillStyle = dk ? '#05080d' : '#c9d3e2'; ctx.fillRect(0, 0, W, H);
   const hu = P[0]; const lx = hu.x + hu.vx * 0.3, ly = hu.y + hu.vy * 0.3, vw = W / zoom, vh = H / zoom;
@@ -942,7 +976,7 @@ function hud(dk) {
   // top-left corner: the goals sit top and bottom centre, so the scoreboard stays out of the way
   const bx = 12; ctx.fillStyle = card; ctx.beginPath(); ctx.roundRect(bx, 12, 150, 40, 14); ctx.fill(); ctx.strokeStyle = dk ? '#2b3548' : '#d3dae8'; ctx.lineWidth = 2; ctx.stroke();
   ctx.font = '700 26px Fredoka'; ctx.textAlign = 'center'; ctx.fillStyle = C.a; ctx.fillText(G.score.A, bx + 32, 41); ctx.fillStyle = C.b; ctx.fillText(G.score.B, bx + 118, 41); ctx.fillStyle = dk ? '#8996ae' : '#6b7691'; ctx.font = '700 16px Fredoka'; ctx.fillText('–', bx + 75, 40);
-  if (G.msgT > 0) { const my = H * 0.5; ctx.font = '700 54px Fredoka'; ctx.lineWidth = 8; ctx.strokeStyle = dk ? '#05080d' : '#fff'; ctx.strokeText(G.msg, W / 2, my); ctx.fillStyle = G.msg.startsWith('ORANGE') ? C.b : G.msg.startsWith('CYAN') ? C.a : ink; ctx.fillText(G.msg, W / 2, my); }
+  if (G.msgT > 0 && !(G.mode === 'goal' && G.t > 3.75)) { const my = H * 0.5; ctx.font = '700 54px Fredoka'; ctx.lineWidth = 8; ctx.strokeStyle = dk ? '#05080d' : '#fff'; ctx.strokeText(G.msg, W / 2, my); ctx.fillStyle = G.msg.startsWith('ORANGE') ? C.b : G.msg.startsWith('CYAN') ? C.a : ink; ctx.fillText(G.msg, W / 2, my); }
   const hu = P[0], sp = Math.hypot(hu.vx, hu.vy);
   ctx.textAlign = 'left'; ctx.fillStyle = card; ctx.beginPath(); ctx.roundRect(12, H - 86, 236, 74, 14); ctx.fill(); ctx.stroke();
   ctx.fillStyle = ink; ctx.font = '600 13px Fredoka'; ctx.fillText(`Speed ${sp.toFixed(1)} m/s${disc.holder === hu ? ' (disc: slowed)' : ''}`, 24, H - 66);
@@ -959,12 +993,12 @@ function hud(dk) {
 }
 
 // ---------------------------------------------------------------- input and loop
-const toWorld = (e) => { if (V3) { const q = V3.pick(e.clientX, e.clientY); if (q) { mouse.x = q[0]; mouse.y = q[1]; } return; } const r = cv.getBoundingClientRect(); mouse.x = cam.x + (e.clientX - r.left - r.width / 2) / zoom; mouse.y = cam.y + (e.clientY - r.top - r.height / 2) / zoom * (H / r.height); };
-cv.addEventListener('mousemove', toWorld);
+const toWorld = (e) => { if (V3) { mouse.cx = e.clientX; mouse.cy = e.clientY; repick(); return; } const r = cv.getBoundingClientRect(); mouse.x = cam.x + (e.clientX - r.left - r.width / 2) / zoom; mouse.y = cam.y + (e.clientY - r.top - r.height / 2) / zoom * (H / r.height); };
+addEventListener('mousemove', toWorld); // on the whole window, so no strip of the screen ever stops the hero from following the cursor
 cv.addEventListener('contextmenu', (e) => e.preventDefault());
-cv.addEventListener('mousedown', (e) => { cv.focus(); toWorld(e); wakeAudio(); e.preventDefault(); const p = P[0]; if (e.button === 2) { if (G.mode === 'play') p.blockReq = true; return; } mouse.down = true; if (G.mode === 'play' && p.stun <= 0) p.charging = true; });
+cv.addEventListener('mousedown', (e) => { cv.focus(); toWorld(e); wakeAudio(); e.preventDefault(); skipReport(); const p = P[0]; if (e.button === 2) { if (G.mode === 'play') p.blockReq = true; return; } mouse.down = true; if (G.mode === 'play' && p.stun <= 0) p.charging = true; });
 addEventListener('mouseup', () => { if (!mouse.down) return; mouse.down = false; const p = P[0]; if (p.charging) { if (disc.holder === p) p.throwReq = true; else { p.charging = false; p.charge = 0; } } });
-addEventListener('keydown', (e) => { const k = e.key.toLowerCase(); if (document.activeElement !== cv && !['w', 'a', 's', 'd', ' '].includes(k)) return; if (document.activeElement !== cv) return; if (k === ' ') { if (!e.repeat) P[0].boostReq = true; e.preventDefault(); } if (k === 'e' && !e.repeat) P[0].blockReq = true; if (k.startsWith('arrow')) e.preventDefault(); keys.add(k); });
+addEventListener('keydown', (e) => { const k = e.key.toLowerCase(); if (document.activeElement !== cv && !['w', 'a', 's', 'd', ' '].includes(k)) return; if (document.activeElement !== cv) return; if (k === ' ') { if (!e.repeat) P[0].boostReq = true; skipReport(); e.preventDefault(); } if (k === 'e' && !e.repeat) P[0].blockReq = true; if (k.startsWith('arrow')) e.preventDefault(); keys.add(k); });
 addEventListener('keyup', (e) => keys.delete(e.key.toLowerCase()));
 cv.addEventListener('blur', () => keys.clear());
 $('#zoom').oninput = (e) => (zoom = +e.target.value);
