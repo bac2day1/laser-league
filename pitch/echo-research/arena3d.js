@@ -515,6 +515,16 @@ export function start(sim, host) {
   const discHub = new THREE.Mesh(new THREE.CylinderGeometry(0.085, 0.085, 0.085, 18), basic(0xffffff, 1.4)); discTilt.add(discHub);
   for (let i = 0; i < 12; i++) { const a = (i / 12) * Math.PI * 2, tk = new THREE.Mesh(new THREE.BoxGeometry(0.022, 0.012, i % 3 ? 0.05 : 0.09), discRingMat); tk.position.set(Math.cos(a) * 0.33, 0.038, Math.sin(a) * 0.33); tk.rotation.y = -a + Math.PI / 2; discTilt.add(tk); }
   discTilt.scale.setScalar(0.9);
+  const sbC = document.createElement('canvas'); sbC.width = 1024; sbC.height = 384; const sbX = sbC.getContext('2d'), sbTex = new THREE.CanvasTexture(sbC); sbTex.colorSpace = THREE.SRGBColorSpace; sbTex.anisotropy = 8; let sbKey = '';
+  const sbMesh = new THREE.Mesh(new THREE.PlaneGeometry(8.5, 3.19).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: sbTex, transparent: true, opacity: 0.8, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false })); sbMesh.position.y = 0.07; sbMesh.renderOrder = 3; scene.add(sbMesh); // the scoreboard is projected onto the floor at centre court
+  const drawScoreboard = () => {
+    const sc = sim.G.score, ck = Math.floor(sim.G.clock), key = sc.A + ':' + sc.B + ':' + ck; if (key === sbKey) return; sbKey = key;
+    const x = sbX; x.clearRect(0, 0, 1024, 384); x.textAlign = 'center'; x.textBaseline = 'middle';
+    x.font = '700 250px Fredoka, sans-serif'; x.shadowBlur = 34; x.shadowColor = '#12b8e6'; x.fillStyle = '#7fe6ff'; x.fillText(sc.A, 220, 170); x.shadowColor = '#ff8a1f'; x.fillStyle = '#ffc07a'; x.fillText(sc.B, 804, 170);
+    x.shadowBlur = 0; x.fillStyle = '#9fb3d4'; x.fillRect(472, 168, 80, 12);
+    x.font = '600 56px Fredoka, sans-serif'; x.fillStyle = '#b9c8e6'; x.fillText(Math.floor(ck / 60) + ':' + String(ck % 60).padStart(2, '0'), 512, 330);
+    sbTex.needsUpdate = true;
+  };
   const scoreRing = new THREE.Mesh(new THREE.TorusGeometry(1, 0.035, 8, 64).rotateX(Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, depthWrite: false, toneMapped: false, opacity: 0 })); scoreRing.visible = false; scene.add(scoreRing); // freeze-frame shockwave where the disc scored
   let spinY = 0, handBlend = 0, pSpin = 0; const pEul = new THREE.Euler(), vDir = new THREE.Vector3(); const handV = new THREE.Vector3();
   // ---- goal party: when the disc scores it becomes a dance-club laser rig. Thin light beams shoot out of it across the arena and bounce off the walls and blocks, flipping colour on the beat
@@ -580,6 +590,8 @@ export function start(sim, host) {
   // ------------------------------------------------------------ heroes
   const ringGeo = new THREE.RingGeometry(0.8, 0.95, 40).rotateX(-Math.PI / 2);
   const markerGeo = new THREE.ConeGeometry(0.28, 0.5, 4).rotateX(Math.PI);
+  const crownRing = new THREE.RingGeometry(1.12, 1.3, 48).rotateX(-Math.PI / 2), crownDash = new THREE.RingGeometry(1.5, 1.58, 48, 1, 0, 0.5).rotateX(-Math.PI / 2);
+  const pillarGeo = new THREE.CylinderGeometry(0.16, 0.5, 9, 20, 1, true).translate(0, 4.5, 0); { const c = new Float32Array(pillarGeo.attributes.position.count * 3); for (let i = 0; i < c.length / 3; i++) { const k = 1 - pillarGeo.attributes.position.getY(i) / 9; c[i * 3] = c[i * 3 + 1] = c[i * 3 + 2] = k * k; } pillarGeo.setAttribute('color', new THREE.BufferAttribute(c, 3)); } // fades to nothing at the top
   const bubbleMat = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.FrontSide, uniforms: { uC: { value: new THREE.Color(VIO) } }, vertexShader: 'varying vec3 vN; varying vec3 vV; void main(){ vec4 mv = modelViewMatrix * vec4(position,1.0); vN = normalize(normalMatrix * normal); vV = normalize(-mv.xyz); gl_Position = projectionMatrix * mv; }', fragmentShader: 'varying vec3 vN; varying vec3 vV; uniform vec3 uC; void main(){ float f = pow(1.0 - abs(dot(vN, vV)), 2.2); gl_FragColor = vec4(uC * (0.25 + f * 1.8), 1.0); }' });
   // heroes get bounced studio light (a soft room environment on their own materials only), so faces and undersides never go black
   const heroEnv = (() => { const pm = new THREE.PMREMGenerator(renderer), tx = pm.fromScene(new RoomEnvironment(), 0.04).texture; pm.dispose(); return tx; })();
@@ -602,9 +614,12 @@ export function start(sim, host) {
       const aura = new THREE.Mesh(new THREE.CircleGeometry(1.5, 32).rotateX(-Math.PI / 2), addMat(hex, 0.12, 1.0)); aura.position.y = 0.04; g.add(aura);
       const bubble = new THREE.Mesh(new THREE.SphereGeometry(1, 28, 18), bubbleMat); bubble.visible = false; bubble.position.y = 1; g.add(bubble);
       const stars = new THREE.Group(); for (let i = 0; i < 3; i++) { const s = new THREE.Mesh(new THREE.IcosahedronGeometry(0.13, 0), basic(0xffd23f, 1.6)); stars.add(s); } stars.visible = false; g.add(stars);
+      const crown = new THREE.Group(), cMat = addMat(0xffd23f, 0.95, 1.8), cRing = new THREE.Mesh(crownRing, cMat), dashes = new THREE.Group(); for (let i = 0; i < 4; i++) { const d = new THREE.Mesh(crownDash, cMat); d.rotation.y = i * Math.PI / 2; dashes.add(d); }
+      const chev = new THREE.Mesh(markerGeo, basic(0xffd23f, 1.8)), pillar = new THREE.Mesh(pillarGeo, new THREE.MeshBasicMaterial({ color: 0xffd23f, vertexColors: true, toneMapped: false, transparent: true, opacity: 0.35, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
+      cRing.position.y = dashes.position.y = 0.06; crown.add(cRing, dashes, chev, pillar); crown.visible = false; g.add(crown);
       let marker = null; if (p.human) { marker = new THREE.Mesh(markerGeo, basic(0xffffff, 1.5)); g.add(marker); }
       R.root.rotation.order = 'YXZ'; // yaw first, then the forward tip used by the dive
-      const H = { p, R, g, ring, shadow, aura, bubble, stars, marker, seed: sim.P.indexOf(p) * 5 + 1, spin: 0, face: p.team === 'A' ? Math.PI : 0, pitch: 0, acc: 0, wasAir: false, arc: null, arcV: -1 };
+      const H = { p, R, g, ring, shadow, aura, bubble, crown, chev, dashes, stars, marker, seed: sim.P.indexOf(p) * 5 + 1, spin: 0, face: p.team === 'A' ? Math.PI : 0, pitch: 0, acc: 0, wasAir: false, arc: null, arcV: -1 };
       R.whenReady(() => { R.root.scale.setScalar(HERO_H / R.height); neonSkin(R); });
       heroes.push(H);
     }
@@ -705,7 +720,11 @@ export function start(sim, host) {
       if (slide && rt > 0.3) { H.acc += dt * 55; while (H.acc >= 1) { H.acc -= 1; puff(p.x - p.dvx * 0.6, p.y - p.dvy * 0.6, 0, 0, 0.5 + Math.random() * 0.5, 0.45, H.p.team); } } else H.acc = 0;
       const gait = sp > 0.15 ? clamp(0.9 + 0.27 * sp, 0.9, 3.2) : 0.9; // stride loops/s follow the real ground speed: a jog around 2/s, a full sprint around 3/s
       R.update(dt, t, { vx: p.vx, vy: p.vy, face: H.face, speed01: clamp(sp / 6, 0, 1.55) * 0.74, cadence: gait, alive: true, jetting: dive && H.pitch > 0.5, stunned: p.stun > 0, holding: disc.holder === p, charge: p.charge || 0, celebrate: win === p.team, lose: !!win && win !== p.team, dance, danceRate });
-      H.ring.material.opacity = p.stun > 0 ? 0.25 : 0.85; H.aura.visible = p.stun <= 0;
+      { // the team ring is a quiet whisper: the human's is clear, the others only glow when the disc is near, and the disc carrier wears a gold crown ring, chevron and light pillar that nobody can miss
+        const carrier = disc.holder === p, dd = Math.hypot(p.x - disc.x, p.y - disc.y);
+        H.ring.material.opacity = (p.stun > 0 ? 0.12 : p.human ? 0.6 : 0.1 + 0.32 * clamp(1 - dd / 16, 0, 1)) * (carrier ? 0.4 : 1); H.aura.visible = false;
+        H.crown.visible = carrier; if (carrier) { const pu = 0.5 + 0.5 * Math.sin(t * 6); H.dashes.rotation.y = t * 2.2; H.crown.children[0].scale.setScalar(1 + 0.06 * pu); H.chev.position.y = HERO_H + 0.55 + Math.sin(t * 5) * 0.1; H.chev.rotation.y = t * 2.4; H.crown.children[3].material.opacity = 0.28 + 0.14 * pu; H.crown.children[3].scale.set(1, 1, 1); }
+      }
       H.stars.visible = p.stun > 0; if (p.stun > 0) H.stars.children.forEach((s, i) => { const a = t * 6 + i * 2.09; s.position.set(Math.cos(a) * 0.55, HERO_H + 0.25 + Math.sin(t * 9 + i) * 0.06, Math.sin(a) * 0.55); });
       H.bubble.visible = p.blockT > 0; if (p.blockT > 0) { H.bubble.scale.setScalar(p.r + 0.7); H.bubble.position.y = 1; }
       if (H.marker) { H.marker.position.y = HERO_H + 0.75 + Math.sin(t * 4) * 0.12; H.marker.rotation.y = t * 2; }
@@ -779,6 +798,7 @@ export function start(sim, host) {
       if (pOn) { discHalo.scale.setScalar(1.4 + 2.2 * pCharge * pOut + 1.2 * kick * env); pTmp.setHex(pal[(pAge < DROP ? Math.floor(pAge * 9) : bi + 1) % pal.length]); hazeD.lerp(pTmp, 1 - Math.exp(-dt * 10)); discHalo.material.color.copy(hazeD); }
       else discHalo.scale.setScalar(disc.frozen ? lerp(discHalo.scale.x, 1.6, 1 - Math.exp(-dt * 3)) : 1.4);
     }
+    drawScoreboard();
     discShadow.position.set(discG.position.x, 0.03, discG.position.z); discShadow.scale.setScalar(1 - (discG.position.y - 0.9) * 0.2);
     { const age = 1.6 - flashT, on = !!disc.frozen && flashT > 0; scoreRing.visible = on; if (on) { scoreRing.position.set(disc.x, 0.08, disc.y); scoreRing.scale.setScalar(0.5 + age * 5); scoreRing.material.opacity = Math.max(0, 1 - age / 1.1); scoreRing.material.color.setHex(lt === 'A' ? CA : lt === 'B' ? CB : 0xffffff); } discHalo.material.opacity = disc.frozen ? 0.5 : 0.22; }
     const tr = disc.trail, spd = Math.hypot(disc.vx, disc.vy), show = !held && spd > 5 && tr.length > 2, wakeShow = show && spd > 30; // the screen only ripples for a truly blistering shot; an ordinary loose disc never distorts the picture
@@ -822,5 +842,6 @@ export function start(sim, host) {
     composer.render();
     stats.ms = performance.now() - t0; stats.avg = lerp(stats.avg, stats.ms, 0.05);
   }
-  return { render, resize, pick, stats, fields, crowd, cheer: (side) => { cheerT = 4; flashSide = side; crowd.burst(side); }, get view() { return view; }, set view(v) { view = v; }, renderer, scene, camera, get heroes() { return heroes; } };
+  const pv = new THREE.Vector3(); const project = (x, y, z) => { pv.set(x, y, z).project(camera); return [(pv.x + 1) / 2, (1 - pv.y) / 2]; }; // world point to 0..1 screen position
+  return { render, resize, pick, project, stats, fields, crowd, cheer: (side) => { cheerT = 4; flashSide = side; crowd.burst(side); }, get view() { return view; }, set view(v) { view = v; }, renderer, scene, camera, get heroes() { return heroes; } };
 }
