@@ -355,6 +355,14 @@ export function start(sim, host) {
   const blockGroup = new THREE.Group(); scene.add(blockGroup);
   const stone = solid(0xeef2fa, 0x2b3c66, { roughness: 0.3, metalness: 0.75, map: panelMap, emissive: 0x6a9bff, emissiveMap: panelGlow, emissiveIntensity: 0.5 });
   let blockList = null; const blockRings = [], plinthMat = solid(0x6f82b4, 0x141c34, { roughness: 0.3, metalness: 0.9 });
+  const veilMat = new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, toneMapped: false });
+  const veil = (poly, sc, y0, y1, hex, k) => { // an open prism that glows at the bottom and fades to nothing at the top
+    let cx = 0, cz = 0; for (const [x, z] of poly) { cx += x; cz += z; } cx /= poly.length; cz /= poly.length;
+    const c = new THREE.Color(hex).multiplyScalar(k), pos = [], col = [], idx = [], n = poly.length;
+    poly.forEach(([x, z]) => { const px = cx + (x - cx) * sc, pz = cz + (z - cz) * sc; pos.push(px, y0, pz, px, y1, pz); col.push(c.r, c.g, c.b, 0, 0, 0); });
+    for (let i = 0; i < n; i++) { const a = i * 2, b = ((i + 1) % n) * 2; idx.push(a, b, a + 1, b, b + 1, a + 1); }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.setIndex(idx); return g;
+  };
   const buildBlocks = (list) => {
     blockGroup.clear(); blockList = list; blockRings.length = 0;
     for (const b of list) {
@@ -362,7 +370,10 @@ export function start(sim, host) {
       const body = new THREE.Mesh(slab(b.poly, 1, BLOCK_H, 0.1), stone); body.position.y = 0.1; body.castShadow = body.receiveShadow = true; blockGroup.add(body);
       const belt = new THREE.Mesh(slab(b.poly, 1.012, 0.07), tint(hex, 2.0, 1.6)); belt.position.y = BLOCK_H * 0.5; blockGroup.add(belt);
       const rim = new THREE.Mesh(slab(b.poly, 1.012, 0.04), tint(hex, 1.6, 1.8)); rim.position.y = BLOCK_H + 0.19; blockGroup.add(rim);
-      const cap = new THREE.Mesh(slab(b.poly, 0.93, 0.05), tint(hex, 1.25, 0.12)); cap.position.y = BLOCK_H + 0.2; blockGroup.add(cap);
+      const lit = tint(hex, 2.0, 1.6), cap0 = new THREE.Mesh(slab(b.poly, 0.94, 0.04), lit), cap = new THREE.Mesh(slab(b.poly, 0.89, 0.05), plinthMat); cap0.position.y = BLOCK_H + 0.2; cap.position.y = BLOCK_H + 0.21; blockGroup.add(cap0, cap); // a dark glass top with a thin inset line of team light, not a flat coloured lid
+      { const step = Math.ceil(b.poly.length / 8); let mx = 0, mz = 0; for (const [x, z] of b.poly) { mx += x; mz += z; } mx /= b.poly.length; mz /= b.poly.length; // a strip of light runs up every corner, so the monolith is outlined in team colour from any angle
+        for (let k = 0; k < b.poly.length; k += step) { const [x, z] = b.poly[k], st = new THREE.Mesh(new THREE.BoxGeometry(0.09, BLOCK_H + 0.1, 0.09), lit); st.position.set(mx + (x - mx) * 1.005, 0.1 + (BLOCK_H + 0.1) / 2, mz + (z - mz) * 1.005); blockGroup.add(st); }
+        const vl = new THREE.Mesh(veil(b.poly, 0.93, BLOCK_H + 0.22, BLOCK_H + 2.4, hex, 0.55), veilMat); blockGroup.add(vl); } // a soft curtain of light rises off the top and fades out
       const halo = new THREE.Mesh(flat(b.poly, 1.28), addMat(hex, 0.16, 1.0)); halo.position.y = 0.03; halo.material.userData = { l: 0.16, d: 0.035 }; haloMats.push(halo.material); blockGroup.add(halo);
       const plinth = new THREE.Mesh(slab(b.poly, 1.1, 0.2, 0.05), plinthMat); plinth.castShadow = plinth.receiveShadow = true; blockGroup.add(plinth);
       const foot = new THREE.Mesh(slab(b.poly, 1.112, 0.03), tint(hex, 1.9, 1.5)); foot.position.y = 0.2; blockGroup.add(foot); // a line of light where the monolith meets its plinth
@@ -554,7 +565,8 @@ export function start(sim, host) {
   const scoreRing = new THREE.Mesh(new THREE.TorusGeometry(1, 0.035, 8, 64).rotateX(Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, depthWrite: false, toneMapped: false, opacity: 0 })); scoreRing.visible = false; scene.add(scoreRing); // freeze-frame shockwave where the disc scored
   let spinY = 0, handBlend = 0, pSpin = 0; const pEul = new THREE.Euler(), vDir = new THREE.Vector3(); const handV = new THREE.Vector3();
   // ---- goal party: when the disc scores it becomes a dance-club laser rig. Thin light beams shoot out of it across the arena and bounce off the walls and blocks, flipping colour on the beat
-  let partyT = 0, partyFresh = false, dropPend = false; const partyDur = 5, DROP = 1.25, PB = 14, MAXB = 5, MAXSEG = PB * MAXB;
+  let partyT = 0, partyFresh = false, dropPend = false; const BORD = [0, 6, 3, 9, 1, 7, 4, 10], BAT = [0, 0, 0, 0.9, 0.9, 1.9, 1.9, 1.9]; // which rim beams exist, and when each one switches on after the drop
+  const partyDur = 5, DROP = 1.6, PB = 14, MAXB = 4, MAXSEG = PB * MAXB;
   const rayWalls = []; // every wall edge a beam can bounce off, rebuilt when a party starts
   const buildRayWalls = () => {
     rayWalls.length = 0;
@@ -746,9 +758,11 @@ export function start(sim, host) {
       if (slide && rt > 0.3) { H.acc += dt * 55; while (H.acc >= 1) { H.acc -= 1; puff(p.x - p.dvx * 0.6, p.y - p.dvy * 0.6, 0, 0, 0.5 + Math.random() * 0.5, 0.45, H.p.team); } } else H.acc = 0;
       const gait = sp > 0.15 ? clamp(0.9 + 0.27 * sp, 0.9, 3.2) : 0.9; // stride loops/s follow the real ground speed: a jog around 2/s, a full sprint around 3/s
       R.update(dt, t, { vx: p.vx, vy: p.vy, face: H.face, speed01: clamp(sp / 6, 0, 1.55) * 0.74, cadence: gait, alive: true, jetting: dive && H.pitch > 0.5, stunned: p.stun > 0, holding: disc.holder === p, charge: p.charge || 0, celebrate: win === p.team, lose: !!win && win !== p.team, dance, danceRate });
-      { // the team ring is a quiet whisper: the human's is clear, the others only glow when the disc is near, and the disc carrier wears a gold crown ring, chevron and light pillar that nobody can miss
-        const carrier = disc.holder === p, dd = Math.hypot(p.x - disc.x, p.y - disc.y);
-        H.ring.material.opacity = (p.stun > 0 ? 0.12 : p.human ? 0.6 : 0.1 + 0.32 * clamp(1 - dd / 16, 0, 1)) * (carrier ? 0.4 : 1); H.aura.visible = false;
+      if (p.tpFx) { puffBurst(p.tpFx[0], p.tpFx[1], 0, 0, 14, 4, p.team); puffBurst(p.x, p.y, 0, 0, 14, 4, p.team); p.tpFx = null; } // a reset jump: a puff where they were, and they pop in at their start spot
+      { const x = p.tpT > 0 ? 1 - p.tpT / 0.5 - 1 : 0; g.scale.setScalar(p.tpT > 0 ? Math.max(0.02, 1 + 2.70158 * x * x * x + 1.70158 * x * x) : 1); }
+      { // everyone who isn't holding the disc wears a clear ring in their team colour; the carrier trades it for a gold crown ring, chevron and light pillar that nobody can miss
+        const carrier = disc.holder === p;
+        H.ring.material.opacity = p.stun > 0 ? 0.3 : carrier ? 0.35 : p.human ? 1 : 0.85; H.aura.visible = false;
         H.crown.visible = carrier; if (carrier) { const pu = 0.5 + 0.5 * Math.sin(t * 6); H.dashes.rotation.y = t * 2.2; H.crown.children[0].scale.setScalar(1 + 0.06 * pu); H.chev.position.y = HERO_H + 0.55 + Math.sin(t * 5) * 0.1; H.chev.rotation.y = t * 2.4; H.crown.children[3].material.opacity = 0.28 + 0.14 * pu; H.crown.children[3].scale.set(1, 1, 1); }
       }
       H.stars.visible = p.stun > 0; if (p.stun > 0) H.stars.children.forEach((s, i) => { const a = t * 6 + i * 2.09; s.position.set(Math.cos(a) * 0.55, HERO_H + 0.25 + Math.sin(t * 9 + i) * 0.06, Math.sin(a) * 0.55); });
@@ -777,6 +791,7 @@ export function start(sim, host) {
     handBlend = lerp(handBlend, hand ? 1 : 0, 1 - Math.exp(-dt * (hand ? 30 : 9)));
     discG.position.set(lerp(disc.x, dtx, handBlend), lerp(discG.position.y || dty, dty, 1 - Math.exp(-dt * (hand ? 40 : 14))), lerp(disc.y, dtz, handBlend));
     if (disc.frozen) { // a scored disc tumbles in place in every direction, faster and faster during the charge, then settles flat and slow
+      { const x = G.discPop > 0 ? -G.discPop / 0.5 : 0; discG.scale.setScalar(G.discPop > 0 ? Math.max(0.02, 1 + 2.70158 * x * x * x + 1.70158 * x * x) : 1); }
       pSpin += dt * (pOn ? (3 + 40 * pCharge * pCharge) * (0.1 + 0.9 * pOut) : 1.2); const A = pOn ? smooth(0.15, 0.9, pAge) * pOut : 0;
       pEul.set(A * pAge * 2.6, pSpin, A * (pAge * 1.9 + Math.sin(pAge * 0.7) * 2), 'XZY'); discTilt.quaternion.setFromEuler(pEul); discG.rotation.y = 0;
     } else {
@@ -786,9 +801,9 @@ export function start(sim, host) {
     }
     const lt = disc.lastTeam; discRingMat.color.setHex(lt === 'A' ? CA : lt === 'B' ? CB : 0xb9c4da).multiplyScalar(1.6 + 3 * pCharge * pOut); // the rim heats up as the charge builds
     discHalo.material.color.setHex(lt === 'A' ? CA : lt === 'B' ? CB : 0xdfe6f5);
-    { // the score show: the disc stops dead and floats up, spins faster and faster while spikes of light grow from its rim, then the drop fires every spike out of the tumbling disc at once; the beams bounce around the arena on the beat and ease out into calm
+    { // the score show: the disc stops dead and floats up, spins faster and faster with no light at all, then a few beams switch on, then a few more, then the full fan; the beams bounce around the arena on the beat and ease out into calm
       const other = lt === 'A' ? CB : CA, team = lt === 'A' ? CA : lt === 'B' ? CB : 0xffffff, pal = [team, 0xff1fd0, 0x00f0ff, 0x7dff1a, 0xffe600, 0x9b30ff, 0xff7a00, other];
-      const env = pOn ? pOut * smooth(0.22, 0.5, pAge) : 0, beat = Math.max(0, pAge - DROP) * 2.13, bi = Math.floor(beat), kick = pOn && pAge > DROP ? Math.pow(1 - (beat - bi), 2) * Math.min(1, (beat - bi) * 12 + 0.35) : 0, ci = pAge < DROP ? Math.floor(pAge * 9) : bi; // kick: a flash at the start of every beat
+      const env = pOn && pAge >= DROP ? pOut : 0, beat = Math.max(0, pAge - DROP) * 2.13, bi = Math.floor(beat), kick = pOn && pAge > DROP ? Math.pow(1 - (beat - bi), 2) * Math.min(1, (beat - bi) * 12 + 0.35) : 0, ci = bi; // kick: a flash at the start of every beat
       if (pOn && !DBG_CHEER) partyT = Math.max(0, partyT - dt); // &cheer holds the show for screenshots
       if (dropPend && pOn && pAge >= DROP) { dropPend = false; flashT = 1.6; cheerT = 4; waveT = 0; crowd.burst(flashSide); } // the drop: second shockwave, the floor ripples, the crowd erupts
       rayMesh.visible = env > 0.01; haze.visible = false;
@@ -797,19 +812,19 @@ export function start(sim, host) {
         rayMat.uniforms.uAsp.value = camera.aspect;
         const y0 = discG.position.y;
         let seg = 0, gi = 0;
-        for (let k = 0; k < PB; k++) {
-          const ring = k & 1, n = k >> 1, lk = Math.pow(smooth(DROP + k * 0.03, DROP + k * 0.03 + 0.5, pAge), 1.5); // lk: how far this beam has shot out (0 = a short spike on the rim, 1 = full length)
-          if (k < 12) vDir.set(Math.cos(k * 0.5236), 0, Math.sin(k * 0.5236)); else vDir.set(0, k === 12 ? 1 : -1, 0); // twelve beams along the rim, one out of each face
-          vDir.applyQuaternion(discTilt.quaternion);
-          const h = Math.hypot(vDir.x, vDir.z), lev = lerp(0.35 + 0.5 * pCharge, 1, lk);
-          let ox = disc.x, oy = disc.y, y = y0, dx = h > 1e-3 ? vDir.x / h : 1, dy = h > 1e-3 ? vDir.z / h : 0, s = vDir.y / Math.max(h, 1e-3), pw = 1, left = lerp(0.5 + 2.8 * pCharge, 70, lk);
-          pTmp.setHex(pal[(n + ring * 3 + ci) % pal.length]);
+        for (let kk = 0; kk < BORD.length; kk++) { // light is instant: a beam simply switches on at full length. Like a CD catching a lamp: a few glints, then a few more, then the full fan
+          const k = BORD[kk], t0 = DROP + BAT[kk], lk = smooth(t0, t0 + 0.16, pAge);
+          if (lk < 0.001) continue;
+          vDir.set(Math.cos(k * 0.5236), 0, Math.sin(k * 0.5236)).applyQuaternion(discTilt.quaternion);
+          const h = Math.hypot(vDir.x, vDir.z), lev = lk;
+          let ox = disc.x, oy = disc.y, y = y0, dx = h > 1e-3 ? vDir.x / h : 1, dy = h > 1e-3 ? vDir.z / h : 0, s = vDir.y / Math.max(h, 1e-3), pw = 1, left = 70;
+          pTmp.setHex(pal[(kk + ci) % pal.length]);
           for (let b = 0; b < MAXB && left > 0.3; b++) {
             const [d, nx, ny] = castRay(ox, oy, dx, dy), tv = s > 0 ? (WALL_H - 0.3 - y) / s : s < 0 ? (0.1 - y) / s : 1e9, vert = tv < d, len = Math.min(vert ? tv : d, left), ex = ox + dx * len, ey = oy + dy * len, y1 = y + s * len;
-            const p = seg * 12, q = seg * 8, i0 = pw * env * lev * (0.9 + 0.5 * kick), i1 = i0 * 0.9;
+            const p = seg * 12, q = seg * 8, i0 = pw * env * lev * (0.75 + 0.35 * kick), i1 = i0 * 0.9;
             for (let v = 0; v < 4; v++) { rb.aP.set([ox, y, oy], p + v * 3); rb.aQ.set([ex, y1, ey], p + v * 3); rb.aC.set([pTmp.r, pTmp.g, pTmp.b], p + v * 3); rb.aBB.set([i0, i1], q + v * 2); }
             seg++; left -= len;
-            if (lk > 0.08 && gi < MAXSEG) { const g = hitGlows[gi++]; g.visible = true; g.position.set(ex, y1, ey); g.scale.setScalar(1.3 + 1.0 * kick); g.material.color.copy(pTmp); g.userData.o = Math.min(1, i1 * 0.8); }
+            if (lk > 0.08 && gi < MAXSEG) { const g = hitGlows[gi++]; g.visible = true; g.position.set(ex, y1, ey); g.scale.setScalar(1.1 + 0.7 * kick); g.material.color.copy(pTmp); g.userData.o = Math.min(1, i1 * 0.8); }
             if (vert) { s = -s; ox = ex; oy = ey; y = y1; }
             else if (len >= d) { const dn = dx * nx + dy * ny; dx -= 2 * dn * nx; dy -= 2 * dn * ny; ox = ex + dx * 0.03; oy = ey + dy * 0.03; y = y1; }
             else break;
@@ -821,7 +836,7 @@ export function start(sim, host) {
         for (let g = gi; g < MAXSEG; g++) hitGlows[g].visible = false;
         for (const key2 of ['aP', 'aQ', 'aC', 'aBB']) rbGeo.attributes[key2].needsUpdate = true;
       } else hitGlows.forEach((g) => { g.visible = false; });
-      if (pOn) { discHalo.scale.setScalar(1.4 + 2.2 * pCharge * pOut + 1.2 * kick * env); pTmp.setHex(pal[(pAge < DROP ? Math.floor(pAge * 9) : bi + 1) % pal.length]); hazeD.lerp(pTmp, 1 - Math.exp(-dt * 10)); discHalo.material.color.copy(hazeD); }
+      if (pOn) { discHalo.scale.setScalar(1.4 + 1.6 * pCharge * pOut + 0.8 * kick * env); pTmp.setHex(pal[pAge < DROP ? 0 : (bi + 1) % pal.length]); hazeD.lerp(pTmp, 1 - Math.exp(-dt * 10)); discHalo.material.color.copy(hazeD); }
       else discHalo.scale.setScalar(disc.frozen ? lerp(discHalo.scale.x, 1.6, 1 - Math.exp(-dt * 3)) : 1.4);
     }
     drawScoreboard(); drawLintels(); for (const h of blockRings) { h.position.y = h.userData.y + Math.sin(t * 1.6 + h.userData.ph) * 0.1; h.rotation.y = t * 0.9 + h.userData.ph; h.children[1].rotation.y = -t * 2.6; }

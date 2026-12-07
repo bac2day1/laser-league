@@ -441,18 +441,19 @@ function collidePlayers() {
 
 // per-drive stats for the score report (off in the lab, which only needs the sim)
 let RP = null;
-function rpNew() { RP = AUTO ? null : { t: 0, acc: 0, poss: P.map(() => 0), throws: P.map(() => 0), passes: P.map(() => 0), tl: [], spd: [], peak: 0, bounces: 0, last: -1, prev: -1 }; }
-function rpTouch(p) { if (!RP) return; const i = P.indexOf(p); if (i === RP.last) return; if (RP.last >= 0 && P[RP.last].team === p.team) { RP.prev = RP.last; RP.passes[RP.last]++; } else RP.prev = -1; RP.last = i; }
+function rpNew() { RP = AUTO ? null : { t: 0, acc: 0, pacc: 0, poss: P.map(() => 0), throws: P.map(() => 0), passes: P.map(() => 0), tl: [], path: [], chain: [], bounces: 0, last: -1, prev: -1 }; }
+function rpTouch(p) { if (!RP) return; const i = P.indexOf(p); if (i === RP.last) return; if (RP.last >= 0 && P[RP.last].team === p.team) { RP.prev = RP.last; RP.passes[RP.last]++; } else RP.prev = -1; RP.last = i; RP.chain.push(i); if (RP.chain.length > 24) RP.chain.shift(); }
 function rpThrow(p) { if (!RP) return; rpTouch(p); RP.throws[P.indexOf(p)]++; }
 function rpTick(dt) {
-  if (!RP) return; RP.t += dt; const h = disc.holder ? P.indexOf(disc.holder) : -1, sp = Math.hypot(disc.vx, disc.vy);
-  if (h >= 0) RP.poss[h] += dt; RP.peak = Math.max(RP.peak, sp); RP.acc += dt;
-  if (RP.acc >= 0.25) { RP.acc -= 0.25; RP.tl.push(h >= 0 ? P[h].team : disc.lastTeam || '-'); RP.spd.push(sp); }
+  if (!RP) return; RP.t += dt; const h = disc.holder ? P.indexOf(disc.holder) : -1;
+  if (h >= 0) RP.poss[h] += dt; RP.pacc += dt;
+  if (RP.pacc >= 0.12) { RP.pacc -= 0.12; RP.path.push([disc.x, disc.y, h >= 0 ? P[h].team : disc.lastTeam || '-']); if (RP.path.length > 300) RP.path.shift(); }
 }
 const repName = (p) => p.human ? 'YOU' : p.role === 'goalie' ? 'GOALIE' : (p.persona || 'STRIKER').toUpperCase();
 function mkReport(team, pts, far, own) {
-  const r = RP, sc = r.last, ok = sc >= 0 && P[sc].team === team, as = ok && r.prev >= 0 && P[r.prev].team === team ? r.prev : -1;
-  return { team, pts, far, own, bank: disc.bank > 0, scorer: sc, assist: as, t: r.t, poss: r.poss.slice(), throws: r.throws.slice(), passes: r.passes.slice(), tl: r.tl.slice(), spd: r.spd.slice(), peak: r.peak, bounces: r.bounces, names: P.map(repName), teams: P.map((p) => p.team), score: { ...G.score } };
+  const r = RP, sc = r.last, ok = sc >= 0 && P[sc].team === team, as = ok && r.prev >= 0 && P[r.prev].team === team ? r.prev : -1, chain = [];
+  for (let k = r.chain.length - 1; k >= 0 && chain.length < 4 && P[r.chain[k]].team === P[sc >= 0 ? sc : 0].team; k--) chain.unshift(r.chain[k]);
+  return { team, pts, far, own, bank: disc.bank > 0, scorer: sc, assist: as, chain, t: r.t, passes: r.passes.reduce((s, v, i) => s + (P[i].team === team ? v : 0), 0), path: [...r.path, [disc.x, disc.y, team]], bounces: r.bounces, names: P.map(repName), teams: P.map((p) => p.team), score: { ...G.score } };
 }
 
 function scoreGoal(side, cx = 0) { // side +1: disc went through the bottom goal (orange scores); -1: top goal (cyan scores); cx: where on the line it crossed
@@ -847,16 +848,22 @@ function resetRound(side) {
   G.mode = 'count'; G.t = 1.4; G.msg = 'READY'; G.msgT = 1.4; rpNew();
 }
 const REPORT_T = 6, GLIDE_T = 2.2;
-function startGlide() { // everyone walks calmly back to their start spot while the arena settles, instead of snapping there
-  const side = G.next;
-  for (const p of P) { p.gx = p.x; p.gy = p.y; [p.tx, p.ty] = spawnOf(p); p.stun = 0; p.boostT = 0; p.recT = 0; p.blockT = 0; }
+function startGlide() { // the defenders who are already close walk calmly back to their start spots; the scorers and anyone far away jump there instead of being dragged across the screen
+  const side = G.next, scorers = side < 0 ? 'A' : 'B';
+  for (const p of P) {
+    const [sx, sy] = spawnOf(p); p.stun = 0; p.boostT = 0; p.recT = 0; p.blockT = 0;
+    if (p.team === scorers || Math.hypot(sx - p.x, sy - p.y) > BUBBLE * 1.25) { p.tpFx = [p.x, p.y]; p.tpT = 0.5; p.x = sx; p.y = sy; p.vx = p.vy = 0; p.aimx = 0; p.aimy = p.team === 'A' ? -1 : 1; }
+    p.gx = p.x; p.gy = p.y; p.tx = sx; p.ty = sy;
+  }
   G.dgx = disc.x; G.dgy = disc.y; G.discTo = [side == null ? 0 : (Math.random() - 0.5) * 6, side == null ? 0 : side * 16];
+  if (Math.hypot(G.discTo[0] - disc.x, G.discTo[1] - disc.y) > BUBBLE * 1.25) { disc.x = G.dgx = G.discTo[0]; disc.y = G.dgy = G.discTo[1]; G.discPop = 0.5; }
   G.mode = 'glide'; G.t = GLIDE_T; G.msgT = 0;
 }
 function skipReport() { if (G.mode === 'report' && G.rt > 1.2) startGlide(); }
 function glideStep(dt) {
   const u = 1 - Math.max(0, G.t) / GLIDE_T, e = u * u * (3 - 2 * u), de = 6 * u * (1 - u) / GLIDE_T;
-  for (const p of P) { const dx = p.tx - p.gx, dy = p.ty - p.gy; p.x = p.gx + dx * e; p.y = p.gy + dy * e; p.vx = dx * de; p.vy = dy * de; const d = Math.hypot(dx, dy); if (d > 0.5) { p.aimx = dx / d; p.aimy = dy / d; } }
+  for (const p of P) { if (p.tpT > 0) p.tpT -= dt; const dx = p.tx - p.gx, dy = p.ty - p.gy; p.x = p.gx + dx * e; p.y = p.gy + dy * e; p.vx = dx * de; p.vy = dy * de; const d = Math.hypot(dx, dy); if (d > 0.5) { p.aimx = dx / d; p.aimy = dy / d; } }
+  if (G.discPop > 0) G.discPop -= dt;
   disc.x = G.dgx + (G.discTo[0] - G.dgx) * e; disc.y = G.dgy + (G.discTo[1] - G.dgy) * e;
 }
 function stepSim(dt) {
@@ -975,7 +982,7 @@ function drawReport() { // the drive report: who carried, how the drive built, h
   const r = G.rep; if (!r || G.mode !== 'report') return;
   const rt = G.rt, prog = (a, b) => { const k = Math.max(0, Math.min(1, (rt - a) / (b - a))); return k * k * (3 - 2 * k); };
   const ein = Math.min(1, rt / 0.5), eo = 1 + 2.2 * Math.pow(ein - 1, 3) + 1.2 * Math.pow(ein - 1, 2), fade = Math.min(1, G.t / 0.5), a = Math.min(1, ein * 1.4) * fade;
-  const col = r.team === 'A' ? C.a : C.b, cw = 660, ch = 456, x0 = Math.round((W - cw) / 2), y0 = Math.round((H - ch) / 2 + (1 - eo) * 46), pad = 26;
+  const col = r.team === 'A' ? C.a : C.b, cw = 580, ch = 340, x0 = Math.round((W - cw) / 2), y0 = Math.round((H - ch) / 2 + (1 - eo) * 46), pad = 26;
   const txt = (s, x, y, size, color, align = 'left', wt = 700) => { ctx.font = `${wt} ${size}px Fredoka`; ctx.textAlign = align; ctx.fillStyle = color; ctx.fillText(s, x, y); };
   ctx.save(); ctx.globalAlpha = a; ctx.textBaseline = 'alphabetic';
   ctx.fillStyle = '#04070c'; ctx.beginPath(); ctx.roundRect(x0, y0 + 9, cw, ch, 30); ctx.fill();
@@ -986,37 +993,36 @@ function drawReport() { // the drive report: who carried, how the drive built, h
   const tags = [r.far && 'LONG SHOT', r.own && 'OWN GOAL', r.bank && 'BANK SHOT'].filter(Boolean); let tx = x0 + pad + 76;
   for (const g of tags) { ctx.font = '700 12px Fredoka'; const w = ctx.measureText(g).width + 18; ctx.fillStyle = col + '33'; ctx.beginPath(); ctx.roundRect(tx, y0 + 60, w, 20, 10); ctx.fill(); txt(g, tx + w / 2, y0 + 74, 12, col, 'center'); tx += w + 8; }
   txt(r.score.A, x0 + cw - pad - 92, y0 + 66, 54, C.a, 'center'); txt('–', x0 + cw - pad - 52, y0 + 62, 30, '#8996ae', 'center'); txt(r.score.B, x0 + cw - pad - 12, y0 + 66, 54, C.b, 'center');
-  // scorer and assist
-  const nm = (i) => (i >= 0 ? r.names[i] : '—');
-  txt('SCORED BY', x0 + pad, y0 + 116, 11, '#8996ae'); txt(nm(r.scorer), x0 + pad + 76, y0 + 117, 16, '#ffd23f'); ctx.font = '700 16px Fredoka'; const sw = ctx.measureText(nm(r.scorer)).width;
-  if (r.assist >= 0) { txt('ASSIST', x0 + pad + 76 + sw + 18, y0 + 116, 11, '#8996ae'); txt(nm(r.assist), x0 + pad + 76 + sw + 18 + 46, y0 + 117, 16, '#f2f7ff'); }
-  // participation bars
-  const order = r.names.map((_, i) => i).sort((i, j) => (r.teams[i] === r.team ? 0 : 1) - (r.teams[j] === r.team ? 0 : 1) || i - j), top = Math.max(1, ...r.poss), lx = x0 + pad, ly = y0 + 140, bw = 190;
-  txt('DISC TIME', lx, ly, 11, '#8996ae');
-  order.forEach((i, k) => {
-    const y = ly + 16 + k * 21 + (r.teams[i] === r.team ? 0 : 8), tc = r.teams[i] === 'A' ? C.a : C.b, f = prog(0.3 + k * 0.05, 0.9 + k * 0.05), w = Math.max(r.poss[i] > 0 ? 6 : 0, (r.poss[i] / top) * bw * f);
-    txt(r.names[i], lx, y + 11, 11, i === r.scorer ? '#ffd23f' : '#c6d2ea', 'left', 600);
-    ctx.fillStyle = '#1b2638'; ctx.beginPath(); ctx.roundRect(lx + 74, y + 1, bw, 12, 6); ctx.fill();
-    if (w > 0) { ctx.fillStyle = tc; ctx.beginPath(); ctx.roundRect(lx + 74, y + 1, w, 12, 6); ctx.fill(); }
-    txt(r.poss[i].toFixed(1) + 's', lx + 74 + bw + 8, y + 11, 10, '#8996ae', 'left', 600);
-    if (i === r.scorer) { ctx.fillStyle = '#ffd23f'; ctx.beginPath(); ctx.arc(lx + 66, y + 7, 3.4, 0, 7); ctx.fill(); } else if (i === r.assist) { ctx.strokeStyle = '#f2f7ff'; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.arc(lx + 66, y + 7, 3.2, 0, 7); ctx.stroke(); }
-  });
-  // stat tiles
-  const mine = r.names.map((_, i) => i).filter((i) => r.teams[i] === r.team), pass = mine.reduce((s, i) => s + r.passes[i], 0), k2 = prog(0.4, 1.3);
-  const tiles = [['DRIVE TIME', (r.t * k2).toFixed(1) + 's'], ['PASSES', String(Math.round(pass * k2))], ['BOUNCES', String(Math.round(r.bounces * k2))], ['TOP SPEED', (r.peak * k2).toFixed(0) + ' m/s']], tx0 = x0 + 400, tw = 114, th = 62;
-  tiles.forEach(([lab, val], k) => { const tx = tx0 + (k % 2) * (tw + 10), ty = ly + 4 + Math.floor(k / 2) * (th + 10); ctx.fillStyle = '#1a2436'; ctx.beginPath(); ctx.roundRect(tx, ty, tw, th, 16); ctx.fill(); txt(val, tx + tw / 2, ty + 36, 24, '#f2f7ff', 'center'); txt(lab, tx + tw / 2, ty + 54, 10, '#8996ae', 'center'); });
-  // who had the disc over time, then how fast it flew
-  const gx = x0 + pad, gw = cw - pad * 2, gy = y0 + 366, n = r.tl.length, rv = prog(0.6, 2.0);
-  txt('THE DRIVE', gx, gy - 6, 11, '#8996ae');
-  ctx.save(); ctx.beginPath(); ctx.roundRect(gx, gy, gw, 14, 7); ctx.clip(); ctx.fillStyle = '#1b2638'; ctx.fillRect(gx, gy, gw, 14);
-  for (let i = 0; i < n; i++) { if ((i + 1) / n > rv) break; const c = r.tl[i]; ctx.fillStyle = c === 'A' ? C.a : c === 'B' ? C.b : '#34405a'; ctx.fillRect(gx + (i / n) * gw, gy, gw / n + 0.6, 14); }
-  ctx.restore();
-  const sy = gy + 56, sh = 30, sm = Math.max(1, r.peak); ctx.beginPath(); ctx.moveTo(gx, sy);
-  for (let i = 0; i < n; i++) { if ((i + 1) / n > rv) break; ctx.lineTo(gx + ((i + 0.5) / n) * gw, sy - (r.spd[i] / sm) * sh); }
-  ctx.strokeStyle = col; ctx.lineWidth = 2.4; ctx.lineJoin = 'round'; ctx.stroke();
-  ctx.strokeStyle = '#26324a'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(gx, sy + 3); ctx.lineTo(gx + gw, sy + 3); ctx.stroke();
-  txt('SPEED', gx, sy - 22, 10, '#8996ae');
-  if (rt > 1.2) txt('TAP OR PRESS SPACE TO SKIP', x0 + cw / 2, y0 + ch - 14, 11, '#6b7691', 'center');
+  // who scored, who set it up
+  const nm = (i) => (i >= 0 ? r.names[i] : '—'), lx = x0 + pad, ly = y0 + 108, cwid = 104, chgt = 186, rx = lx + cwid + 30, rw = cw - pad * 2 - cwid - 30;
+  txt(r.own ? 'OWN GOAL BY' : 'SCORED BY', rx, ly + 12, 11, '#8996ae'); txt(nm(r.scorer), rx, ly + 40, 28, '#ffd23f');
+  if (r.assist >= 0) { ctx.font = '700 28px Fredoka'; const sw = ctx.measureText(nm(r.scorer)).width; txt('ASSIST', rx + sw + 18, ly + 14, 11, '#8996ae'); txt(nm(r.assist), rx + sw + 18, ly + 38, 18, '#f2f7ff'); }
+  // the build-up: the passing chain that ended in the goal
+  txt('THE BUILD-UP', rx, ly + 74, 11, '#8996ae');
+  { let px = rx; const py = ly + 84, steps = r.chain.length, show = prog(0.5, 1.5) * steps;
+    r.chain.forEach((i, k) => {
+      if (k > show) return; ctx.font = '700 13px Fredoka'; const w = ctx.measureText(nm(i)).width + 22, last = k === steps - 1, tc = r.teams[i] === 'A' ? C.a : C.b;
+      if (px + w > rx + rw) return;
+      ctx.fillStyle = last ? '#ffd23f' : tc + '2e'; ctx.beginPath(); ctx.roundRect(px, py, w, 26, 13); ctx.fill(); if (!last) { ctx.strokeStyle = tc; ctx.lineWidth = 1.6; ctx.stroke(); }
+      txt(nm(i), px + w / 2, py + 18, 13, last ? '#14181f' : '#eaf2ff', 'center'); px += w;
+      if (k < steps - 1) { txt('›', px + 7, py + 19, 16, '#6b7691', 'center'); px += 14; }
+    });
+  }
+  // three numbers that matter
+  const k2 = prog(0.4, 1.3), tiles = [['DRIVE TIME', (r.t * k2).toFixed(1) + 's'], ['PASSES', String(Math.round(r.passes * k2))], ['WALL BOUNCES', String(Math.round(r.bounces * k2))]], tw = (rw - 20) / 3, th = 52;
+  tiles.forEach(([lab, val], k) => { const tx = rx + k * (tw + 10), ty = ly + 130; ctx.fillStyle = '#1a2436'; ctx.beginPath(); ctx.roundRect(tx, ty, tw, th, 14); ctx.fill(); txt(val, tx + tw / 2, ty + 28, 22, '#f2f7ff', 'center'); txt(lab, tx + tw / 2, ty + 44, 9, '#8996ae', 'center'); });
+  // the play: where the disc went, drawn on a tiny court (cyan end at the bottom, like the real one)
+  { const cx0 = lx + cwid / 2, cy0 = ly + chgt / 2 - 6, S = 2.5, X = (x) => cx0 + x * S, Y = (y) => cy0 + y * S, rv = prog(0.3, 1.6);
+    ctx.fillStyle = '#0a111d'; ctx.beginPath(); ctx.roundRect(lx, cy0 - chgt / 2, cwid, chgt, 16); ctx.fill(); ctx.strokeStyle = '#26324a'; ctx.lineWidth = 2; ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(lx + 4, cy0); ctx.lineTo(lx + cwid - 4, cy0); ctx.stroke();
+    for (const s of [-1, 1]) { const tc = s < 0 ? C.b : C.a; ctx.strokeStyle = tc; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(X(-GW), Y(s * 36)); ctx.lineTo(X(GW), Y(s * 36)); ctx.stroke(); ctx.setLineDash([3, 4]); ctx.lineWidth = 1; ctx.globalAlpha = a * 0.5; ctx.beginPath(); ctx.arc(X(0), Y(s * BUBBLE_Y), BUBBLE * S, s < 0 ? 0 : Math.PI, s < 0 ? Math.PI : 7); ctx.stroke(); ctx.setLineDash([]); ctx.globalAlpha = a; }
+    const pts = r.path, n = Math.max(1, Math.floor((pts.length - 1) * rv)); ctx.lineWidth = 2.6; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    for (let i = 1; i <= n && i < pts.length; i++) { const c = pts[i][2]; ctx.strokeStyle = c === 'A' ? C.a : c === 'B' ? C.b : '#7d8aa6'; ctx.beginPath(); ctx.moveTo(X(pts[i - 1][0]), Y(pts[i - 1][1])); ctx.lineTo(X(pts[i][0]), Y(pts[i][1])); ctx.stroke(); }
+    const st = pts[0], en = pts[Math.min(n, pts.length - 1)]; ctx.strokeStyle = '#8996ae'; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.arc(X(st[0]), Y(st[1]), 3.4, 0, 7); ctx.stroke();
+    ctx.fillStyle = '#ffd23f'; ctx.beginPath(); ctx.arc(X(en[0]), Y(en[1]), rv >= 1 ? 5 : 3.6, 0, 7); ctx.fill();
+    txt('THE PLAY', lx + cwid / 2, cy0 + chgt / 2 + 18, 11, '#8996ae', 'center');
+  }
+  if (rt > 1.2) txt('TAP OR PRESS SPACE TO SKIP', x0 + cw / 2, y0 + ch - 12, 11, '#6b7691', 'center');
   ctx.fillStyle = col; ctx.fillRect(x0 + 30, y0 + ch - 5, (cw - 60) * Math.max(0, G.t / REPORT_T), 3);
   ctx.restore();
 }
@@ -1026,7 +1032,7 @@ function hud(dk) {
     const card = '#141a25ee'; ctx.fillStyle = card; ctx.beginPath(); ctx.roundRect(12, 12, 150, 40, 14); ctx.fill();
     ctx.font = '700 26px Fredoka'; ctx.textAlign = 'center'; ctx.fillStyle = C.a; ctx.fillText(G.score.A, 44, 41); ctx.fillStyle = C.b; ctx.fillText(G.score.B, 130, 41);
   }
-  if (G.msgT > 0 && !(G.mode === 'goal' && G.t > 3.75)) { const my = H * 0.5; ctx.textAlign = 'center'; ctx.font = '700 54px Fredoka'; ctx.lineWidth = 8; ctx.strokeStyle = '#05080d'; ctx.strokeText(G.msg, W / 2, my); ctx.fillStyle = G.msg.startsWith('ORANGE') ? C.b : G.msg.startsWith('CYAN') ? C.a : ink; ctx.fillText(G.msg, W / 2, my); }
+  if (G.msgT > 0 && !(G.mode === 'goal' && G.t > 3.4)) { const my = H * 0.5; ctx.textAlign = 'center'; ctx.font = '700 54px Fredoka'; ctx.lineWidth = 8; ctx.strokeStyle = '#05080d'; ctx.strokeText(G.msg, W / 2, my); ctx.fillStyle = G.msg.startsWith('ORANGE') ? C.b : G.msg.startsWith('CYAN') ? C.a : ink; ctx.fillText(G.msg, W / 2, my); }
   if (v3 && V3.project && (G.mode === 'play' || G.mode === 'count')) { // the three abilities are tiny pips on the ground right under the hero's feet; nothing else sits on the screen
     const [fx, fy] = V3.project(hu.x, 0, hu.y), [ox] = V3.project(hu.x + 1, 0, hu.y), ppm = Math.abs(ox - fx) * W, s = Math.max(0.7, Math.min(1.5, ppm / 34)), cx = fx * W, cy = fy * H + ppm * 1.55;
     const holding = disc.holder === hu, pips = [['DIVE', 1 - hu.boostCd / CFG.boostCd, hu.boostCd <= 0, '#3ddc6a'], ['THROW', holding ? Math.max(hu.charge, 0.001) : 0, holding, '#ffd23f'], ['BLOCK', 1 - hu.blockCd / CFG.blockCd, hu.blockCd <= 0, '#9b86ff']];
