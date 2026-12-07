@@ -241,18 +241,18 @@ export function createReel(api) {
         B1: [go([13, 14], { v: 7 })], A2: [shove('B1', { range: 6 }), upright, go('disc', { until: holds('A2'), max: 3 }), pass('A1', [15, -12], { c: 0.4, wait: 3 })],
         A1: [until(holds('A2'), 4), go([15, -18], { v: 9, until: holds('A1') }), shoot({ c: 0.85, wait: 8 })],
       } },
-    { name: 'save', cap: ['THE SAVE', 'Denied, then a 70-yard bomb'], dur: 18, score: [4, 4], holder: ['A', 1],
-      pos: form({ A: [null, [12, -14], [-8, 8], [5, 18]], B: [[-3, -33.4], [6, -22], [-12, -16], [0, -8]] }),
-      tracks: { A1: [wait(1.1), shoot({ c: 0.95 })], B0: [save('A1'), wait(0.4), shoot({ c: 1, bankMax: 3, wait: 3 })] } },
+    { name: 'save', cap: ['THE SAVE', 'Denied, then the counter-attack'], dur: 18, score: [4, 4], holder: ['A', 1],
+      pos: form({ A: [null, [12, -14], [-13, -24], [13, -24]], B: [[-3, -33.4], [4, -14], [-12, -16], [0, -8]] }),
+      tracks: { A0: [noGuard, wait(14)], A1: [wait(1.1), shoot({ c: 0.5, bank: 1 })], B0: [save('A1', { lead: 0.6 }), wait(0.4), upright, go([1, -32], { v: 6, max: 2.5 }), pass('B1', [4, -14], { c: 0.45, wait: 3 })], B1: [until(holds('B1'), 8), go([-6, 6], { v: 7.4, max: 3.5 }), shoot({ c: 0.95, bankMax: 1, wait: 6 })] } },
     { name: 'zone', cap: ['ENERGY WAVE', 'Camp their zone and get blasted out'], dur: 18, score: [3, 3], holder: ['B', 2],
       pos: form({ A: [null, [-5, -30], [5, -30], [0, 12]], B: [[-3, -34.5], [13, -14], [0, -29], [-12, -10]] }),
       tracks: { B2: [until(() => getP('A1').stun > 0 || getP('B1').stun > 0 ? false : false, 3.9), wait(0.9), pass('B1', [13, -14], { c: 0.3, wait: 4 })], B1: [wait(4.5), shoot({ c: 1, bankMax: 3, wait: 6 })] } },
     { name: 'triangle', cap: ['TRIANGLE', 'Three touches, one goal'], dur: 15, score: [1, 1], holder: ['A', 1],
-      pos: form({ A: [null, [-9, -16], [9, -18], [0, -30]], B: [null, [3, -24], [-9, -26], [12, -8]] }),
-      tracks: { A1: [wait(0.6), pass('A3', [0, -30], { c: 0.3 })], A3: [pass('A2', [9, -18], { c: 0.3, wait: 4 })], A2: [shoot({ c: 0.8, wait: 6 })] } },
+      pos: form({ A: [null, [-9, -16], [9, -18], [0, -26]], B: [null, [4, -12], [-12, -26], [12, -8]] }),
+      tracks: { A1: [wait(0.6), pass('A3', [0, -26], { c: 0.3 })], A3: [pass('A2', [9, -18], { c: 0.3, wait: 4 })], A2: [shoot({ c: 0.8, wait: 6 })] } },
     { name: 'onetimer', cap: ['ONE-TIMER', 'Caught and fired in the same breath'], dur: 13, score: [2, 3], holder: ['A', 1],
       pos: form({ A: [null, [-12, -14], [5, -26], [0, 10]], B: [null, [-4, -22], [10, -12], [2, -9]] }),
-      tracks: { A1: [wait(0.7), pass('A2', [5, -26], { c: 0.35 })], A2: [shoot({ c: 0.5, wait: 4 })] } },
+      tracks: { A1: [wait(0.7), pass('A2', [5, -26], { c: 0.35 })], A2: [shoot({ c: 0.5, wait: 4 })], B0: [noGuard, wait(9)] } },
     { name: 'sidestep', cap: ['SIDESTEP', 'He dives. She is already gone'], dur: 16, score: [5, 5], holder: ['A', 1],
       pos: form({ A: [null, [-5, 17], [8, 12], [0, 24]], B: [null, [-2, -1], [9, -12], [-9, -14]] }),
       tracks: {
@@ -260,8 +260,8 @@ export function createReel(api) {
         B1: [wait(0.5), shove('A1', { range: 6.5, lead: 0.2 })],
       } },
     { name: 'catch', cap: ['FLYING CATCH', 'Snatched out of the air'], dur: 15, score: [6, 5], holder: ['A', 2],
-      pos: form({ A: [null, [6, -21], [-9, -30], [-2, 10]], B: [null, [-4, -18], [-10, -14], [3, -10]] }),
-      tracks: { A2: [wait(0.8), pass('A1', [6, -29], { c: 0.5 })], A1: [leap(), shoot({ c: 0.75, wait: 4 })] } },
+      pos: form({ A: [null, [6, -21], [-10, -24], [-2, 10]], B: [null, [-4, -18], [-10, -14], [3, -10]] }),
+      tracks: { A2: [wait(0.8), pass('A1', [6, -24], { c: 0.5 })], A1: [leap(), shoot({ c: 0.75, wait: 4 })], B0: [noGuard, wait(9)] } },
     { name: 'endtoend', cap: ['END TO END', 'From the goalie to the goal'], dur: 18, score: [7, 6], holder: ['A', 0],
       pos: form({ A: [[0, 33.4], [-14, 14], [-14, -8], [3, 22]], B: [null, [-3, -22], [4, -6], [10, -14]] }),
       tracks: { A0: [noGuard, wait(0.8), pass('A1', [-14, 14], { c: 0.35 })], A1: [pass('A2', [-14, -8], { c: 0.5, wait: 5 })], A2: [shoot({ c: 0.85, wait: 7 })] } },
@@ -309,6 +309,7 @@ export function createReel(api) {
   R.info = () => S && ({ i: S.i, v: S.v, t: +S.t.toFixed(2), scored: S.scored, tScore: S.tScore, side: S.scoredSide, mode: api.G.mode, score: { ...api.G.score }, ts: +ts.toFixed(2), holder: api.disc.holder ? api.disc.holder.team + api.disc.holder.slot : null, queue: Object.fromEntries(Object.entries(S.actors).map(([k, a]) => [k, a.q.length + (a.cur ? 1 : 0)])) });
   R.scan = (x, y, c = 0.85, o = {}) => { const p = api.P.find((q) => q.team === 'A' && q.slot === 1), px = p.x, py = p.y, pvx = p.vx, pvy = p.vy; p.x = x; p.y = y; p.vx = p.vy = 0; const r = solveGoal(p, c, o); p.x = px; p.y = py; p.vx = pvx; p.vy = pvy; return r; };
   R.free = api.free;
+  R.solvePass = (from, to, spot, c, o = {}) => solvePass(getP(from), spot, c, { bankMax: 0, ...o, to: getP(to) });
   R.trace = (i, v, secs, every = 1) => { // actor snapshots, to see who is stuck where
     R.test(i, v); const out = [];
     for (let k = 1; k <= secs * 20; k++) { window.__game.sim(0.05); if (k % (every * 20) === 0) out.push({ t: k / 20, d: [api.disc.x, api.disc.y, api.disc.vx, api.disc.vy].map((n) => +n.toFixed(1)).join(','), h: api.disc.holder ? api.disc.holder.team + api.disc.holder.slot : '-', a: Object.entries(S.actors).filter(([, A]) => A.q.length || A.cur).map(([id, A]) => `${id}@${A.p.x.toFixed(1)},${A.p.y.toFixed(1)} q${A.q.length}${A.cur ? '*' : ''} t${A.t.toFixed(1)} ph${A.ph ?? ''} st${A.p.stun > 0 ? 'S' : ''}`).join(' | ') }); }
