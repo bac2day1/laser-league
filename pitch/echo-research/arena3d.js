@@ -382,19 +382,19 @@ export function start(sim, host) {
   const pilTiers = (kind, cx, cz, w, d) => {
     const H = PIL_H[kind];
     if (kind === 'slab') return [{ k: 'box', cx, cz, w, d, y: 0.2, h: H, top: 1 }];
-    if (kind === 'frus') return [{ k: 'box', cx, cz, w, d, y: 0.2, h: H, top: 0.5 }];
-    if (kind === 'hex') return [{ k: 'hex', cx, cz, w: Math.min(w, d) * 0.55, d: 0, y: 0.2, h: H, top: 1 }];
-    return [{ k: 'box', cx, cz, w, d, y: 0.2, h: 1.4, top: 1 }, { k: 'box', cx, cz, w: w * 0.62, d: d * 0.62, y: 1.6, h: 1.0, top: 1, rot: 0.5 }];
+    if (kind === 'frus') return [{ k: 'box', cx, cz, w, d, y: 0.2, h: H, top: 0.75 }];
+    if (kind === 'hex') return [{ k: 'hex', cx, cz, w, d, y: 0.2, h: H, top: 1 }];
+    return [{ k: 'box', cx, cz, w, d, y: 0.2, h: 1.4, top: 1 }, { k: 'box', cx, cz, w: w * 0.72, d: d * 0.72, y: 1.6, h: 1.0, top: 1, rot: 0.5 }];
   };
   const tierRing = (t, up, grow = 1) => { // the corners of one tier's bottom or top outline, in the same turn the solid itself has
     const s = (up ? t.top : 1) * grow, pts = [], rot = t.rot || 0, y = t.y + (up ? t.h : 0);
-    if (t.k === 'hex') for (let i = 0; i < 6; i++) { const a = i * Math.PI / 3; pts.push(new THREE.Vector3(Math.sin(a) * t.w * s, y, Math.cos(a) * t.w * s)); }
+    if (t.k === 'hex') for (let i = 0; i < 6; i++) { const a = i * Math.PI / 3; pts.push(new THREE.Vector3(Math.sin(a) * t.w * s / 1.732, y, Math.cos(a) * t.d * s / 2)); }
     else for (const [sx, sz] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) pts.push(new THREE.Vector3(sx * t.w * s / 2, y, sz * t.d * s / 2));
     return pts.map((p) => { p.applyAxisAngle(vY, rot); p.x += t.cx; p.z += t.cz; return p; });
   };
   const tierBody = (t) => {
     let g;
-    if (t.k === 'hex') g = new THREE.CylinderGeometry(t.w, t.w, t.h, 6);
+    if (t.k === 'hex') { g = new THREE.CylinderGeometry(1, 1, t.h, 6); g.scale(t.w / 1.732, 1, t.d / 2); }
     else if (t.top === 1) g = new THREE.BoxGeometry(t.w, t.h, t.d);
     else { g = new THREE.CylinderGeometry(0.7071 * t.top, 0.7071, t.h, 4, 1, false, Math.PI / 4); g.scale(t.w, 1, t.d); }
     g.rotateY(t.rot || 0); g.translate(t.cx, t.y + t.h / 2, t.cz); return g;
