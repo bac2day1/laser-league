@@ -368,7 +368,7 @@ export function start(sim, host) {
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.setIndex(idx); return g;
   };
   // each block keeps its collision footprint but is dressed as one of four dark-slab pillars: slab, frustum, crate stack or hex block (navy panels, a clean team-colour outline, a curtain of light aimed up from the top)
-  const PIL_H = { slab: 3.4, frus: 3.0, crate: 3.2, hex: 2.9 }, PIL_PANEL = { [CA]: 0x123454, [CB]: 0x452814, [VIO]: 0x2c1f5c };
+  const PIL_H = { slab: 2.5, frus: 2.3, crate: 2.4, hex: 2.3 }, PIL_PANEL = { [CA]: 0x123454, [CB]: 0x452814, [VIO]: 0x2c1f5c };
   const pilBase = (hex) => new THREE.MeshStandardMaterial({ color: PIL_PANEL[hex], roughness: 0.34, metalness: 0.55, envMap: tronEnv, envMapIntensity: 0.7, map: panelMap, emissive: hex, emissiveMap: panelGlow, emissiveIntensity: 0.55, transparent: true });
   const pilBases = new Map(), pilFades = [], objTmp = new THREE.Object3D(), vY = new THREE.Vector3(0, 1, 0);
   const pilShape = (b) => { // which pillar a footprint becomes (mirrored blocks match)
@@ -381,8 +381,8 @@ export function start(sim, host) {
     const H = PIL_H[kind];
     if (kind === 'slab') return [{ k: 'box', cx, cz, w, d, y: 0.2, h: H, top: 1 }];
     if (kind === 'frus') return [{ k: 'box', cx, cz, w, d, y: 0.2, h: H, top: 0.5 }];
-    if (kind === 'hex') return [{ k: 'hex', cx, cz, w: Math.min(w, d) * 1.08, d: 0, y: 0.2, h: H, top: 1 }];
-    return [{ k: 'box', cx, cz, w, d, y: 0.2, h: 1.9, top: 1 }, { k: 'box', cx, cz, w: w * 0.62, d: d * 0.62, y: 2.1, h: 1.3, top: 1, rot: 0.5 }];
+    if (kind === 'hex') return [{ k: 'hex', cx, cz, w: Math.min(w, d) * 0.55, d: 0, y: 0.2, h: H, top: 1 }];
+    return [{ k: 'box', cx, cz, w, d, y: 0.2, h: 1.4, top: 1 }, { k: 'box', cx, cz, w: w * 0.62, d: d * 0.62, y: 1.6, h: 1.0, top: 1, rot: 0.5 }];
   };
   const tierRing = (t, up, grow = 1) => { // the corners of one tier's bottom or top outline, in the same turn the solid itself has
     const s = (up ? t.top : 1) * grow, pts = [], rot = t.rot || 0, y = t.y + (up ? t.h : 0);
@@ -413,10 +413,10 @@ export function start(sim, host) {
       }
       blockGroup.add(new THREE.Mesh(mergeGeometries(segs), lit));
       const topRing = tierRing(topT, true).map((p) => [p.x, p.z]);
-      blockGroup.add(new THREE.Mesh(veil(topRing, 0.93, H + 0.04, H + 3.4, hex, 0.6), vm)); // the glow rises straight up off the top and fades out
-      const halo = new THREE.Mesh(flat(b.poly, 1.28), addMat(hex, 0.16, 1.0)); halo.position.y = 0.03; halo.material.userData = { l: 0.16, d: 0.035 }; haloMats.push(halo.material); blockGroup.add(halo);
-      const plinth = new THREE.Mesh(slab(b.poly, 1.1, 0.2, 0.05), plinthMat); plinth.castShadow = plinth.receiveShadow = true; blockGroup.add(plinth);
-      const foot = new THREE.Mesh(slab(b.poly, 1.112, 0.03), tint(hex, 1.9, 1.5)); foot.position.y = 0.2; blockGroup.add(foot); // a line of light where the pillar meets its plinth
+      blockGroup.add(new THREE.Mesh(veil(topRing, 0.93, H + 0.04, H + 2.4, hex, 0.6), vm)); // the glow rises straight up off the top and fades out
+      const halo = new THREE.Mesh(flat(b.poly, 1.12), addMat(hex, 0.16, 1.0)); halo.position.y = 0.03; halo.material.userData = { l: 0.16, d: 0.035 }; haloMats.push(halo.material); blockGroup.add(halo);
+      const plinth = new THREE.Mesh(slab(b.poly, 1.04, 0.2, 0.05), plinthMat); plinth.castShadow = plinth.receiveShadow = true; blockGroup.add(plinth);
+      const foot = new THREE.Mesh(slab(b.poly, 1.052, 0.03), tint(hex, 1.9, 1.5)); foot.position.y = 0.2; blockGroup.add(foot); // a line of light where the pillar meets its plinth
       const rr = Math.max(0.5, Math.min(w, d) * 0.3), hov = new THREE.Group(); // a small ring of light hovers and turns above every pillar
       const r1 = new THREE.Mesh(new THREE.TorusGeometry(rr, 0.03, 6, 40).rotateX(Math.PI / 2), tint(hex, 2.0, 1.6)), r2 = new THREE.Mesh(new THREE.TorusGeometry(rr * 0.6, 0.02, 6, 32, Math.PI * 1.3).rotateX(Math.PI / 2), tint(hex, 1.6, 1.4)); hov.add(r1, r2); hov.position.set(cx, H + 0.95, cz); hov.userData = { y: H + 0.95, ph: cx * 0.7 + cz }; blockGroup.add(hov); blockRings.push(hov);
       pilFades.push({ x0: cx - w / 2 - 0.9, x1: cx + w / 2 + 0.9, z0: cz - d / 2 - H - 0.3, z1: cz + d / 2 + 0.2, v: 1, mats: [[bodyMat, 0.3], [lit, 0.4], [vm, 0.25]] });
