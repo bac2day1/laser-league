@@ -127,13 +127,19 @@
 .scr.setup.on, .scr.locker.on { pointer-events: none; } /* the full-screen layer must not sit on top of the hero stage, or its drag-to-spin never gets the mouse */
 .setup .card, .locker .card { pointer-events: auto; }
 .fe[data-s='setup'] canvas.fe-hero { opacity: 1; pointer-events: auto; right: 4vw; }
-.fe[data-s='locker'] canvas.fe-hero { opacity: 1; pointer-events: auto; right: auto; left: 1vw; width: 43vw; top: 11vh; height: 56vh; }
+.fe[data-s='locker'] canvas.fe-hero { opacity: 1; pointer-events: auto; right: auto; left: 1vw; width: 43vw; top: 9vh; height: 52vh; }
 .lk-left { position: absolute; left: 1vw; top: 5vh; width: 43vw; text-align: center; pointer-events: none; }
 .lk-left .nm { font-size: 3em; line-height: .95; letter-spacing: .08em; font-weight: 700; text-shadow: 0 0 .5em #19e3ff55; }
 .lk-left .hint { position: fixed; left: 1vw; width: 43vw; bottom: 2.2vh; margin: 0; color: var(--mut); font-weight: 600; letter-spacing: .2em; font-size: 1em; text-transform: uppercase; }
 .lk-bot { position: absolute; left: 1vw; bottom: 5.5vh; width: 43vw; display: flex; flex-direction: column; align-items: center; gap: .6em; z-index: 3; pointer-events: auto; }
 .skins { display: flex; justify-content: center; flex-wrap: wrap; gap: .7em; }
 .dances { display: flex; justify-content: center; align-items: center; flex-wrap: wrap; gap: .4em; }
+.auras { display: flex; justify-content: center; align-items: center; flex-wrap: wrap; gap: .4em; }
+.auras i { font-style: normal; flex-basis: 100%; text-align: center; font-size: .75em; letter-spacing: .25em; color: var(--mut); font-weight: 700; }
+.auras button { display: flex; align-items: center; gap: .4em; padding: .2em .7em .2em .3em; border-radius: 999px; background: var(--glass); border: 2px solid var(--line); font-size: .78em; letter-spacing: .04em; text-transform: uppercase; transition: background .12s, border-color .12s; }
+.auras button:hover { background: var(--hov); border-color: #3a4d72; }
+.auras button.on { background: var(--acc); border-color: var(--acc); color: #06121c; }
+.auras u { display: block; width: 1.1em; height: 1.1em; border-radius: 50%; box-shadow: 0 0 .5em #fff4; }
 .dances i { font-style: normal; flex-basis: 100%; text-align: center; font-size: .75em; letter-spacing: .25em; color: var(--mut); font-weight: 700; }
 .dances button { padding: .25em .65em; border-radius: 999px; background: var(--glass); border: 2px solid var(--line); font-size: .78em; letter-spacing: .04em; text-transform: uppercase; transition: background .12s, border-color .12s; }
 .dances button:hover { background: var(--hov); border-color: #3a4d72; }
