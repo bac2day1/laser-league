@@ -263,7 +263,7 @@ function foot(r = 1.4, which = 'a') {
 }
 const spin = (m, t, sx, sy, sz = 0, o = 0) => { m.rotation.set(t * sx + o, t * sy + o, t * sz); };
 
-/* ---------- 12 PILLARS, round 2: chrome-solid cover. The first two are the originals you picked; the rest keep only face outlines (no triangle cuts) ---------- */
+/* ---------- 12 PILLARS, round 3: dark-slab style (navy panels, one clean glowing outline) in cyan, orange and neutral. Rows = colour, columns = shape ---------- */
 const PILLARS = [];
 const add = (arr, name, tag, bullets, build) => arr.push({ name, tag, bullets, build });
 const CHK = (which = 'a', style = 0, o = {}) => FM(which, style, { k: 1.6, w: 1.7, ...o });
@@ -271,50 +271,15 @@ const frame = (w, d, y, which, t = 0.07) => group(mesh(new THREE.BoxGeometry(w, 
 const base = (w, d, which) => group(mesh(rb(w + 0.5, 0.16, d + 0.5, 0.05), MAT.dark, 0, 0.08, 0), frame(w + 0.5, d + 0.5, 0.17, which, 0.05), decal(Math.max(w, d) * 1.0));
 const still = { tick: () => {} };
 const bx = (w, h, d, mat, x, y, z) => mesh(CL(new THREE.BoxGeometry(w, h, d)), mat, x, y, z);
-const bars = (w, h, d, which, n, hh, y, gap) => { const gr = new THREE.Group(); for (let i = 0; i < n; i++) for (const s of [-1, 1]) { gr.add(mesh(new THREE.BoxGeometry(0.1, hh, 0.04), N(which, 2.1), (i - (n - 1) / 2) * gap, y, s * (d / 2 + 0.02))); } return gr; };
-const slabC = (pts, depth) => { const g = new THREE.ExtrudeGeometry(new THREE.Shape(pts.map(([x, y]) => new THREE.Vector2(x, y))), { depth, bevelEnabled: false }); g.translate(0, 0, -depth / 2); return CL(g); };
-
-add(PILLARS, 'CHROME FRUSTUM', 'your pick', ['Exactly the one you liked: fat chrome pyramid, top sliced off', 'Orange slits along the seams', 'Kept unchanged as the reference'], () => {
-  const b = mesh(FG(new THREE.CylinderGeometry(0.9, 1.9, 3.2, 4)), CHK('b', 1, { k: 1.9 }), 0, 1.76, 0); b.rotation.y = PI / 4;
-  const g = group(base(2.9, 2.9, 'b'), b); return { g, ...still };
-});
-add(PILLARS, 'CRATE STACK', 'your pick', ['Exactly the one you liked: chrome crate with a twisted one on top', 'Cyan slits on the seams', 'Kept unchanged as the reference'], () => {
-  const t = mesh(FG(new THREE.BoxGeometry(1.7, 1.4, 1.7)), CHK('a', 1, { k: 1.9 }), 0, 3.0, 0); t.rotation.y = 0.5;
-  const g = group(base(2.4, 2.4, 'a'), mesh(FG(new THREE.BoxGeometry(2.4, 2.0, 2.4)), CHK('a', 1, { k: 1.9 }), 0, 1.16, 0), t); return { g, ...still };
-});
-add(PILLARS, 'CLEAN FRUSTUM', 'no triangles', ['Same fat chrome pyramid, but each big face is one clean panel', 'Only a thin orange line traces the outline', 'Looks calmer and more solid'], () => {
-  const b = mesh(CL(new THREE.CylinderGeometry(0.9, 1.9, 3.2, 4)), CM('b'), 0, 1.76, 0); b.rotation.y = PI / 4;
-  const g = group(base(2.9, 2.9, 'b'), b); return { g, ...still };
-});
-add(PILLARS, 'CLEAN CRATE STACK', 'no triangles', ['Same stack, one clean panel per side', 'Cyan outline only, no seams across the faces', 'Top crate still twisted for a playful silhouette'], () => {
-  const t = bx(1.7, 1.4, 1.7, CM('a'), 0, 3.0, 0); t.rotation.y = 0.5;
-  const g = group(base(2.4, 2.4, 'a'), bx(2.4, 2.0, 2.4, CM('a'), 0, 1.16, 0), t); return { g, ...still };
-});
-add(PILLARS, 'CHROME MONOLITH', 'tall wall', ['A tall chrome slab: the classic thing to hide behind', 'Cyan outline plus a row of light slits on the front and back', 'Nothing extra, just mass'], () => {
-  const g = group(base(2.2, 1.5, 'a'), bx(2.2, 3.4, 1.5, CM('a'), 0, 1.86, 0), (() => { const b = bars(2.2, 3.4, 1.5, 'a', 3, 2.0, 1.9, 0.6); return b; })()); return { g, ...still };
-});
-add(PILLARS, 'TWIN BLOCKS', 'L cover', ['A tall cyan block fused to a short orange one', 'Duck behind the tall one, bank off the short one', 'Clean chrome faces with outline glow'], () => {
-  const g = group(base(3.4, 2.4, 'a'), bx(1.7, 3.4, 1.7, CM('a'), -0.85, 1.86, 0), bx(1.7, 2.2, 1.7, CM('b'), 0.85, 1.26, 0.35)); return { g, ...still };
-});
-add(PILLARS, 'HEX BLOCK', 'matches the floor', ['Six-sided chunky stub that echoes the hex floor tiles', 'Six clean chrome panels with orange outline', 'Solid all the way round'], () => {
-  const b = mesh(CL(new THREE.CylinderGeometry(1.5, 1.5, 3.0, 6)), CM('b'), 0, 1.65, 0); b.rotation.y = PI / 2;
-  const g = group(pad(1.75), b); return { g, ...still };
-});
-add(PILLARS, 'WEDGE', 'ramp cover', ['A big doorstop: tall wall on one side, low lip on the other', 'Hide behind the tall side or hop the low side', 'Violet outline so it reads as neutral ground'], () => {
-  const g = group(base(2.6, 2.2, 'c'), mesh(slabC([[-1.3, 0], [1.3, 0], [1.3, 0.9], [-1.3, 3.5]], 2.2), CM('c'), 0, 0.16, 0)); return { g, ...still };
-});
-add(PILLARS, 'STEPPED BLOCK', 'stepped', ['Three stacked tiers like a little temple', 'Wide base is a very solid hiding spot', 'Alternating cyan and orange outlines'], () => {
-  const g = group(base(3.0, 3.0, 'a')); [[3.0, 1.2, 0.16], [2.1, 1.1, 1.36], [1.2, 1.0, 2.46]].forEach(([w, h, y], i) => g.add(bx(w, h, w, CM(i === 1 ? 'b' : 'a'), 0, y + h / 2, 0))); return { g, ...still };
-});
-add(PILLARS, 'LOW BARRIER', 'wide wall', ['A long, thick wall: hide behind it or vault over', 'Four light slits along the front and back', 'Less tall, more width'], () => {
-  const g = group(base(4.4, 1.2, 'a'), bx(4.4, 2.4, 1.2, CM('a'), 0, 1.36, 0), bars(4.4, 2.4, 1.2, 'a', 4, 1.3, 1.4, 0.9)); return { g, ...still };
-});
-add(PILLARS, 'CORNER L', 'corner cover', ['Two thick walls forming an L', 'Tuck into the corner and the disc can only reach you from one side', 'Chrome with cyan outline'], () => {
-  const g = group(base(3.4, 3.4, 'a'), bx(3.2, 3.0, 1.0, CM('a'), 0, 1.66, -1.1), bx(1.0, 3.0, 2.2, CM('a'), -1.1, 1.66, 0.5)); return { g, ...still };
-});
-add(PILLARS, 'DARK SLAB', 'night version', ['Same chunky slab but in dark navy panels instead of chrome', 'Violet outline glow only', 'Quietest option: the neon pops against it'], () => {
-  const g = group(base(2.0, 1.6, 'c'), bx(2.0, 3.6, 1.6, CM('c', 0, { glow: 1.1 }), 0, 1.96, 0)); return { g, ...still };
-});
+const PANEL = { a: 0x0b2036, b: 0x2a170d, c: 0x1a1236 }, TEAMNAME = { a: 'CYAN', b: 'ORANGE', c: 'NEUTRAL' };
+const dk = (w) => CM(w, 0, { panel: PANEL[w], glow: 1.15 });
+const DARK = [
+  ['SLAB', 'tall wall', ['A tall dark slab: the classic thing to hide behind', 'Navy panels with one clean glowing outline'], (w) => group(base(2.0, 1.6, w), bx(2.0, 3.6, 1.6, dk(w), 0, 1.96, 0))],
+  ['FRUSTUM', 'pyramid', ['Fat four-sided pyramid with the top sliced off', 'Dark panels, glowing outline, sloped sides for ricochets'], (w) => { const b = mesh(CL(new THREE.CylinderGeometry(0.9, 1.9, 3.2, 4)), dk(w), 0, 1.76, 0); b.rotation.y = PI / 4; return group(base(2.9, 2.9, w), b); }],
+  ['CRATE STACK', 'stack', ['A big crate with a smaller one twisted on top', 'Dark panels, glowing outline on every edge'], (w) => { const t = bx(1.7, 1.4, 1.7, dk(w), 0, 3.0, 0); t.rotation.y = 0.5; return group(base(2.4, 2.4, w), bx(2.4, 2.0, 2.4, dk(w), 0, 1.16, 0), t); }],
+  ['HEX BLOCK', 'matches the floor', ['Six-sided stub that echoes the hex floor tiles', 'Dark panels, glowing outline'], (w) => { const b = mesh(CL(new THREE.CylinderGeometry(1.5, 1.5, 3.0, 6)), dk(w), 0, 1.65, 0); b.rotation.y = PI / 2; return group(pad(1.75), b); }],
+];
+['a', 'b', 'c'].forEach((w) => DARK.forEach(([name, tag, bullets, build]) => add(PILLARS, `${name} · ${TEAMNAME[w]}`, tag, [...bullets, w === 'c' ? 'Neutral violet: belongs to no team' : `${TEAMNAME[w]} team colour`], () => ({ g: build(w), ...still }))));
 
 /* ---------- SCOREBOARD GATES (opening 5.5 wide, mouth faces the camera, boards read from both sides) ---------- */
 const GOALS = [];
@@ -393,7 +358,7 @@ add(GOALS, 'SCOREBOARD GATE XL', 'original, bigger', ['Your favourite shape, sim
   const g = new THREE.Group(), tex = board(drawBig, 1024, 228);
   g.add(mesh(rb(GW * 2 + 2.4, 1.9, 1.3, 0.3), MAT.dark, 0, 4.95, 0)); onBoard(g, tex, 7.5, 1.55, 4.95, 0.66);
   g.add(mesh(new THREE.BoxGeometry(GW * 2 + 2.2, 0.07, 0.07), N('a', 2.1), 0, 3.98, 0.65), mesh(new THREE.BoxGeometry(GW * 2 + 2.2, 0.07, 0.07), N('a', 2.1), 0, 3.98, -0.65));
-  for (const s of [-1, 1]) { const x = s * (GW + 0.6); g.add(mesh(rb(1.2, 4.0, 1.3, 0.3), MAT.mid, x, 2.0, 0)); for (const z of [0.67, -0.67]) g.add(mesh(new THREE.BoxGeometry(0.14, 3.3, 0.05), N(GCOL(s), 2.2), x, 2.0, z)); g.add(mesh(new THREE.SphereGeometry(0.34, 18, 12), N(GCOL(s), 2.6), x, 4.2, 0.25)); }
+  for (const s of [-1, 1]) { const x = s * (GW + 0.6); g.add(mesh(rb(1.2, 4.0, 1.3, 0.3), MAT.mid, x, 2.0, 0)); for (const z of [0.67, -0.67]) g.add(mesh(new THREE.BoxGeometry(0.14, 3.3, 0.05), N(GCOL(s), 2.2), x, 2.0, z)); for (const dx of [0.62, -0.62]) g.add(mesh(new THREE.BoxGeometry(0.05, 3.3, 0.14), N(GCOL(s), 2.2), x + dx, 2.0, 0)); g.add(mesh(new THREE.SphereGeometry(0.34, 18, 12), N(GCOL(s), 2.6), x, 4.2, 0.25)); }
   curtain(g, 3.9); floorGoalLine(g); return { g, ...still };
 });
 
@@ -433,11 +398,11 @@ lay(GOALS, stage.g, 3, 12.5, 11, 'g');
 
 /* ---------- ui ---------- */
 let tab = 'p', sel = null, home = null, flyT = 1, from = null, to = null, theme = THEMES[0];
-const favs = new Set(JSON.parse(localStorage.getItem('propFavs2') || '[]'));
+const favs = new Set(JSON.parse(localStorage.getItem('propFavs3') || '[]'));
 THEMES.forEach((t) => { const b = document.createElement('button'); b.dataset.id = t.id; b.innerHTML = `<span class="dot" style="background:#${new THREE.Color(t.a).getHexString()}"></span>${t.name}`; b.onclick = () => { theme = t; recolor(t); $('#themes').querySelectorAll('button').forEach((x) => x.classList.toggle('on', x === b)); }; $('#themes').appendChild(b); });
 $('#themes button').classList.add('on'); recolor(theme);
 const favKey = (it) => it.kind + it.idx;
-function renderFavs() { const lst = items.filter((i) => favs.has(favKey(i))).map((i) => (i.kind === 'p' ? 'Pillar ' : 'Goal ') + (i.idx + 1)); const el = $('#favs'); el.style.display = lst.length ? 'block' : 'none'; el.textContent = '★ ' + lst.join(' · '); items.forEach((i) => i.el.classList.toggle('fav', favs.has(favKey(i)))); localStorage.setItem('propFavs2', JSON.stringify([...favs])); }
+function renderFavs() { const lst = items.filter((i) => favs.has(favKey(i))).map((i) => (i.kind === 'p' ? 'Pillar ' : 'Goal ') + (i.idx + 1)); const el = $('#favs'); el.style.display = lst.length ? 'block' : 'none'; el.textContent = '★ ' + lst.join(' · '); items.forEach((i) => i.el.classList.toggle('fav', favs.has(favKey(i)))); localStorage.setItem('propFavs3', JSON.stringify([...favs])); }
 function setHome() { const p = tab === 'p', halfW = p ? 14.5 : 21, d = Math.max(halfW / (Math.tan(camera.fov * Math.PI / 360) * camera.aspect), p ? 30 : 42) * 1.02; home = { pos: new THREE.Vector3(0, d * 0.62, d * 0.78), tgt: new THREE.Vector3(0, p ? 0.8 : 1.5, 0) }; }
 function fly(pos, tgt) { from = { pos: camera.position.clone(), tgt: controls.target.clone() }; to = { pos, tgt }; flyT = 0; }
 function setTab(t) { tab = t; sel = null; stage.p.visible = t === 'p'; stage.g.visible = t === 'g'; document.querySelectorAll('#tabs button').forEach((b) => b.classList.toggle('on', b.dataset.t === t)); $('#info').style.display = 'none'; showOnly(null); setHome(); fly(home.pos.clone(), home.tgt.clone()); items.forEach((i) => i.el.classList.remove('sel')); $('#hint').style.opacity = 1; }

@@ -467,24 +467,24 @@ export function start(sim, host) {
   const gridTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'); g.strokeStyle = '#fff'; g.lineWidth = 3; g.strokeRect(0, 0, 64, 64); const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(5, 3); return t; })();
   const beams = [], membranes = [], pulses = [], lintels = [];
   const drawLintels = () => {
+    const sa = sim.G.score.A, sb = sim.G.score.B, ck = Math.floor(sim.G.clock), key = sa + ':' + sb + ':' + ck;
     for (const L of lintels) {
-      const sa = sim.G.score.A, sb = sim.G.score.B, key = sa + ':' + sb; if (key === L.key) continue; L.key = key;
-      const x = L.lc.getContext('2d'), ca = '#12b8e6', cb = '#ff8a1f', mine = L.team === 'A' ? ca : cb; x.clearRect(0, 0, 512, 128); x.fillStyle = '#05080dd8'; x.beginPath(); x.roundRect(0, 0, 512, 128, 20); x.fill();
-      x.strokeStyle = mine; x.lineWidth = 6; x.beginPath(); x.roundRect(5, 5, 502, 118, 17); x.stroke(); x.textBaseline = 'middle'; x.textAlign = 'center';
-      x.shadowBlur = 16; x.font = '700 30px Fredoka, sans-serif'; x.shadowColor = ca; x.fillStyle = ca; x.fillText('CYAN', 128, 30); x.shadowColor = cb; x.fillStyle = cb; x.fillText('ORANGE', 384, 30);
-      x.font = '700 78px Fredoka, sans-serif'; x.shadowColor = ca; x.fillStyle = '#ffffff'; x.fillText(String(sa), 128, 80); x.shadowColor = cb; x.fillText(String(sb), 384, 80);
-      x.shadowBlur = 0; x.fillStyle = '#9fb3d4'; x.fillRect(240, 74, 32, 7);
+      if (key === L.key) continue; L.key = key;
+      const x = L.lc.getContext('2d'), ca = '#12b8e6', cb = '#ff8a1f'; x.clearRect(0, 0, 1024, 212); x.fillStyle = '#070d18'; x.fillRect(0, 0, 1024, 212); x.textBaseline = 'middle'; x.textAlign = 'center';
+      x.font = '700 30px Fredoka, sans-serif'; x.fillStyle = ca; x.fillText('CYAN', 205, 34); x.fillStyle = cb; x.fillText('ORANGE', 819, 34);
+      x.font = '700 132px Fredoka, sans-serif'; x.shadowBlur = 22; x.shadowColor = ca; x.fillStyle = ca; x.fillText(String(sa), 205, 128); x.shadowColor = cb; x.fillStyle = cb; x.fillText(String(sb), 819, 128); x.shadowBlur = 0;
+      x.font = '600 76px Fredoka, sans-serif'; x.fillStyle = '#9fb3d4'; x.fillText(Math.floor(ck / 60) + ':' + String(ck % 60).padStart(2, '0'), 512, 120);
       L.ltex.needsUpdate = true;
     }
   };
-  const goalMem = (hex, GW) => new THREE.ShaderMaterial({
+  const goalMem = (hex, GW, MH) => new THREE.ShaderMaterial({
     // a goal is a dark open doorway: a deep void that darkens what is behind it, team light only on the rim and spiralling inward
-    transparent: true, depthWrite: false, side: THREE.DoubleSide, fog: false, uniforms: { ...fieldU, uC: { value: new THREE.Color(hex) }, uFlash: { value: 0 }, uW: { value: GW } },
+    transparent: true, depthWrite: false, side: THREE.DoubleSide, fog: false, uniforms: { ...fieldU, uC: { value: new THREE.Color(hex) }, uFlash: { value: 0 }, uW: { value: GW }, uH: { value: MH } },
     vertexShader: 'varying vec2 vUv; varying vec3 vW; void main(){ vUv = uv; vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }',
-    fragmentShader: `varying vec2 vUv; varying vec3 vW; uniform vec3 uC; uniform float uFlash, uW; ${FIELD_GLSL}
+    fragmentShader: `varying vec2 vUv; varying vec3 vW; uniform vec3 uC; uniform float uFlash, uW, uH; ${FIELD_GLSL}
       void main(){
-        vec2 q = (vUv - 0.5) * vec2(uW * 2.0, 2.8);
-        float ex = min(vUv.x, 1.0 - vUv.x) * uW * 2.0, ey = min(vUv.y, 1.0 - vUv.y) * 2.8;
+        vec2 q = (vUv - 0.5) * vec2(uW * 2.0, uH);
+        float ex = min(vUv.x, 1.0 - vUv.x) * uW * 2.0, ey = min(vUv.y, 1.0 - vUv.y) * uH;
         float rim = exp(-min(ex, ey) * 6.0);
         float r = length(q * vec2(0.62, 1.0)), ang = atan(q.y, q.x);
         float swirl = 0.5 + 0.5 * sin(r * 5.0 - uT * 2.6 + ang * 2.0);
@@ -513,36 +513,36 @@ export function start(sim, host) {
         gl_FragColor = vec4(uC * a * 1.0, 1.0);
       }`,
   });
+  const fadeSets = [], footMat = new THREE.MeshStandardMaterial({ color: 0x4a5e92, roughness: 0.28, metalness: 0.85, envMap: tronEnv });
+  const MH = 3.95, PW = 1.2, PH = 4.0; // the goal mouth is as tall as the posts, so the score board sits right on top of the opening
   for (const s of [-1, 1]) {
-    const hex = s < 0 ? CB : CA, gy = s * GY, GW = sim.GW, post = basic(hex, 1.2), pyl = new RoundedBoxGeometry(0.38, 3.05, 0.38, 2, 0.12);
-    for (const x of [-GW, GW]) {
-      const p = new THREE.Mesh(pyl, post); p.position.set(x, 1.52, gy); scene.add(p);
-      const foot = new THREE.Mesh(new RoundedBoxGeometry(1.0, 0.22, 1.0, 2, 0.08), new THREE.MeshStandardMaterial({ color: 0x4a5e92, roughness: 0.28, metalness: 0.85, envMap: tronEnv })); foot.position.set(x, 0.11, gy); foot.castShadow = true; scene.add(foot);
-      const ball = new THREE.Mesh(new THREE.SphereGeometry(0.34, 18, 14), basic(0xffffff, 1.2)); ball.position.set(x, 3.2, gy); scene.add(ball);
+    const hex = s < 0 ? CB : CA, gy = s * GY, GW = sim.GW, lit = tint(hex, 2.2, 1.7, { transparent: true }), postMat = solid(0x2a3a66, 0x0c1222, { roughness: 0.34, metalness: 0.7, transparent: true }), lintelMat = solid(0x1b2547, 0x080c18, { roughness: 0.4, metalness: 0.6, transparent: true }), cx = GW + PW / 2, postG = new RoundedBoxGeometry(PW, PH, 1.3, 3, 0.3), barF = new THREE.BoxGeometry(0.14, 3.3, 0.05), barS = new THREE.BoxGeometry(0.05, 3.3, 0.14);
+    for (const x of [-cx, cx]) { // big dark posts with a vertical line of team light on all four faces
+      const p = new THREE.Mesh(postG, postMat); p.position.set(x, PH / 2, gy); p.castShadow = true; scene.add(p);
+      for (const z of [0.67, -0.67]) { const b = new THREE.Mesh(barF, lit); b.position.set(x, PH / 2, gy + z); scene.add(b); }
+      for (const dx of [0.62, -0.62]) { const b = new THREE.Mesh(barS, lit); b.position.set(x + dx, PH / 2, gy); scene.add(b); }
+      const foot = new THREE.Mesh(new RoundedBoxGeometry(1.5, 0.22, 1.6, 2, 0.08), footMat); foot.position.set(x, 0.11, gy); foot.castShadow = true; scene.add(foot);
+      const fr = new THREE.Mesh(new THREE.RingGeometry(0.95, 1.05, 36).rotateX(-Math.PI / 2), addMat(hex, 0.7, 1.6)); fr.position.set(x, 0.06, gy); scene.add(fr);
     }
-    const bar = new THREE.Mesh(new RoundedBoxGeometry(GW * 2 + 0.38, 0.38, 0.38, 2, 0.12), post); bar.position.set(0, 3.0, gy); scene.add(bar);
-    for (const x of [-GW, GW]) { // dark armoured sleeves and a ring of light on the floor make each post look built, not drawn
-      const sl = new THREE.Mesh(new RoundedBoxGeometry(0.56, 1.5, 0.56, 2, 0.1), plinthMat); sl.position.set(x, 0.95, gy); sl.castShadow = true; scene.add(sl);
-      const band = new THREE.Mesh(new THREE.TorusGeometry(0.3, 0.03, 6, 24).rotateX(Math.PI / 2), post); band.position.set(x, 1.72, gy); scene.add(band);
-      const fr = new THREE.Mesh(new THREE.RingGeometry(0.62, 0.72, 36).rotateX(-Math.PI / 2), addMat(hex, 0.7, 1.6)); fr.position.set(x, 0.06, gy); scene.add(fr);
+    { // the lintel shows both scores and the clock on both faces
+      const lc = document.createElement('canvas'); lc.width = 1024; lc.height = 212; const ltex = new THREE.CanvasTexture(lc); ltex.colorSpace = THREE.SRGBColorSpace; ltex.anisotropy = 8;
+      const body = new THREE.Mesh(new RoundedBoxGeometry(GW * 2 + 2.4, 1.9, 1.3, 3, 0.3), lintelMat); body.position.set(0, 4.95, gy); body.castShadow = true; scene.add(body);
+      const face = new THREE.MeshBasicMaterial({ map: ltex, toneMapped: false, transparent: true }); fadeSets.push({ s, v: 1, mats: [postMat, lintelMat, face, lit] }); // the camera sits behind the +Z goal, so its tall board ghosts out whenever someone stands in its shadow
+      for (const f of [1, -1]) {
+        const p = new THREE.Mesh(new THREE.PlaneGeometry(GW * 2 + 2, 1.55), face); p.position.set(0, 4.95, gy + f * 0.66); if (f < 0) p.rotation.y = Math.PI; scene.add(p);
+        const edge = new THREE.Mesh(new THREE.BoxGeometry(GW * 2 + 2.2, 0.07, 0.07), lit); edge.position.set(0, 3.98, gy + f * 0.65); scene.add(edge);
+      }
+      lintels.push({ lc, ltex, key: '' });
     }
-    { // the lintel board over the goal shows the score of the team that defends it
-      const lc = document.createElement('canvas'); lc.width = 512; lc.height = 128; const ltex = new THREE.CanvasTexture(lc); ltex.colorSpace = THREE.SRGBColorSpace; ltex.anisotropy = 8;
-      const body = new THREE.Mesh(new RoundedBoxGeometry(GW * 1.5, 0.78, 0.2, 2, 0.08), plinthMat); body.position.set(0, 4.05, gy); body.castShadow = true; scene.add(body);
-      const face = new THREE.MeshBasicMaterial({ map: ltex, transparent: true, depthWrite: false, toneMapped: false });
-      for (const f of [1, -1]) { const p = new THREE.Mesh(new THREE.PlaneGeometry(GW * 1.5 - 0.16, 0.62), face); p.position.set(0, 4.05, gy + f * 0.106); if (f < 0) p.rotation.y = Math.PI; scene.add(p); }
-      for (const x of [-GW * 0.55, GW * 0.55]) { const st = new THREE.Mesh(new THREE.BoxGeometry(0.1, 1.0, 0.1), plinthMat); st.position.set(x, 3.5, gy); scene.add(st); }
-      lintels.push({ lc, ltex, team: s < 0 ? 'B' : 'A', key: '' });
-    }
-    const mouth = new THREE.Mesh(new THREE.PlaneGeometry(GW * 2, 2.8), goalMem(hex, GW)); mouth.position.set(0, 1.4, gy); scene.add(mouth); membranes.push(mouth);
+    const mouth = new THREE.Mesh(new THREE.PlaneGeometry(GW * 2, MH), goalMem(hex, GW, MH)); mouth.position.set(0, MH / 2, gy); scene.add(mouth); membranes.push(mouth);
     const lane = new THREE.Mesh(new THREE.PlaneGeometry(GW * 2 + 2, 10.4).rotateX(-Math.PI / 2), laneMat(hex, gy, GW)); lane.position.set(0, 0.055, gy); scene.add(lane);
     for (const dir of [-1, 1]) for (const off of [0, 0.5]) { // portal rings converge on the goal from front and back
       const g = new THREE.Group(), m = addMat(hex, 0, 1.2); g.userData = { dir, off, gy, m };
-      for (const [w, h, x, y] of [[GW * 2 + 0.5, 0.1, 0, 3.0], [GW * 2 + 0.5, 0.1, 0, 0.12], [0.1, 3.0, -GW - 0.2, 1.55], [0.1, 3.0, GW + 0.2, 1.55]]) { const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, 0.1), m); b.position.set(x, y, 0); g.add(b); }
+      for (const [w, h, x, y] of [[GW * 2 - 0.1, 0.1, 0, MH - 0.05], [GW * 2 - 0.1, 0.1, 0, 0.12], [0.1, MH - 0.1, -GW + 0.05, MH / 2], [0.1, MH - 0.1, GW - 0.05, MH / 2]]) { const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, 0.1), m); b.position.set(x, y, 0); g.add(b); }
       scene.add(g); pulses.push(g);
     }
     const nm = new THREE.MeshBasicMaterial({ map: gridTex, color: new THREE.Color(hex).multiplyScalar(0.9), transparent: true, opacity: 0.4, depthWrite: false, side: THREE.DoubleSide, toneMapped: false });
-    const net = new THREE.Mesh(new THREE.BoxGeometry(GW * 2, 2.8, 2.2), nm); net.position.set(0, 1.4, gy + s * 1.1); scene.add(net);
+    const net = new THREE.Mesh(new THREE.BoxGeometry(GW * 2, MH, 2.2), nm); net.position.set(0, MH / 2, gy + s * 1.1); scene.add(net);
     const beam = new THREE.Mesh(new THREE.CylinderGeometry(GW * 0.95, GW * 1.15, 34, 28, 1, true), addMat(hex, 0, 1.6)); beam.position.set(0, 17, gy); beam.visible = false; scene.add(beam); beams.push(beam);
   }
 
@@ -737,6 +737,10 @@ export function start(sim, host) {
       lastDiscY = dsc.y;
       const near = Math.min(Math.abs(dsc.y - GY), Math.abs(dsc.y + GY));
       const prox = clamp(1 - near / 18, 0, 1);
+      for (const F of fadeSets) {
+        let want = 1; if (F.s > 0) { const gy = F.s * GY, hit = (o) => o.y > gy - 8 && Math.abs(o.x) < sim.GW + 3.5; if (hit(dsc) || sim.P.some(hit)) want = 0.2; }
+        F.v += (want - F.v) * (1 - Math.exp(-dt * 8)); for (const m of F.mats) m.opacity = F.v;
+      }
       for (const g of pulses) { const { dir, off, gy, m } = g.userData, ph = (t * 0.45 + off) % 1; g.position.z = gy + dir * (0.3 + (1 - ph) * 6.5); m.opacity = Math.sin(ph * Math.PI) * (0.05 + prox * 0.2); }
     }
     const { disc, G } = sim, hu = sim.P[0];
