@@ -1,0 +1,948 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Laser League - Lobby flow map (lofi wireframe)</title>
+<style>
+:root{
+  --bg:#0a0f1c; --panel:#0f1727; --line:#26324a; --ink:#eaf2ff; --mut:#8996ae;
+  --acc:#19e3ff; --accInk:#19e3ff; --orange:#ff9a3c;
+  --grey:rgba(137,150,174,.14); --grey2:rgba(137,150,174,.26);
+  --ok:#3ddc84; --warn:#ffc233; --bad:#ff5d6c; --shadow:rgba(0,0,0,.35);
+}
+html[data-theme=light]{
+  --bg:#e9eef6; --panel:#ffffff; --line:#b4c0d6; --ink:#101827; --mut:#566280;
+  --acc:#19e3ff; --accInk:#007c92; --orange:#d9650b;
+  --grey:rgba(60,80,120,.09); --grey2:rgba(60,80,120,.18);
+  --ok:#14933f; --warn:#b07a00; --bad:#d0243a; --shadow:rgba(40,60,100,.15);
+}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none !important}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:Rajdhani,"Segoe UI",system-ui,-apple-system,sans-serif;font-size:16px;line-height:1.35;overflow-x:hidden;overflow-wrap:anywhere}
+body::before{content:"";position:fixed;inset:0;pointer-events:none;background-image:linear-gradient(var(--grey) 1px,transparent 1px),linear-gradient(90deg,var(--grey) 1px,transparent 1px);background-size:40px 40px;opacity:.5}
+.wrap{position:relative;max-width:1500px;margin:0 auto;padding:18px 24px 60px}
+h1,h2,h3{margin:0;letter-spacing:.06em;text-transform:uppercase}
+h1{font-size:30px}
+h2{font-size:21px}
+h3{font-size:14px;color:var(--mut);margin-bottom:8px}
+p{margin:0}
+a{color:var(--accInk)}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer}
+button:disabled{cursor:not-allowed}
+
+.top{display:flex;gap:16px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin-bottom:12px}
+.top .sub{color:var(--mut);margin-top:2px}
+.glass{background:var(--panel);border:2px solid var(--line);border-radius:16px;box-shadow:0 6px 24px var(--shadow)}
+.legend{display:flex;gap:18px;flex-wrap:wrap;align-items:center;padding:10px 14px;margin-bottom:14px;font-size:15px}
+.legend span{display:inline-flex;gap:8px;align-items:center}
+.sw-solid,.sw-dash{display:inline-block;width:34px;height:16px;border-radius:6px;border:2px solid var(--ink)}
+.sw-dash{border-style:dashed;border-color:var(--mut)}
+
+/* pills and controls */
+.pill{display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:5px 14px;border-radius:999px;border:2px solid var(--line);background:var(--panel);color:var(--ink);font-weight:600;letter-spacing:.04em;transition:border-color .12s,background .12s}
+.pill:hover:not(:disabled){border-color:var(--acc)}
+.pill.on,.pill.pri{border-color:var(--acc);background:rgba(25,227,255,.14);color:var(--ink)}
+.pill.pri{font-weight:700}
+.pill.sm{padding:1px 10px;font-size:13px}
+.pill.fut{border-style:dashed}
+.pill:disabled{opacity:.4}
+.pill.danger:hover:not(:disabled){border-color:var(--bad)}
+.seg{display:inline-flex;flex-wrap:wrap;gap:6px}
+.seg .pill.on{border-color:var(--acc)}
+.dim{opacity:.4;pointer-events:none}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
+.field{display:flex;flex-direction:column;gap:4px;margin-bottom:10px}
+.field>label,.lab{font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:var(--mut)}
+.inp{background:var(--grey);border:2px solid var(--line);border-radius:10px;padding:6px 12px;width:100%;outline:none}
+.inp:focus{border-color:var(--acc)}
+.inp.fut,.box.fut{border-style:dashed}
+select.inp{appearance:none;cursor:pointer;background-image:none}
+select.inp option{background:var(--panel);color:var(--ink)}
+input[type=range]{accent-color:var(--acc);width:100%}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.grow{flex:1 1 auto}
+.mut{color:var(--mut)}
+.acc{color:var(--accInk)}
+.small{font-size:14px}
+
+/* toggle switch */
+.tgl{width:46px;height:24px;border-radius:999px;border:2px solid var(--line);background:var(--grey);position:relative;padding:0;flex:none}
+.tgl::after{content:"";position:absolute;top:2px;left:2px;width:16px;height:16px;border-radius:50%;background:var(--mut);transition:left .12s,background .12s}
+.tgl[aria-pressed=true]{border-color:var(--acc)}
+.tgl[aria-pressed=true]::after{left:24px;background:var(--acc)}
+.tgl.fut{border-style:dashed}
+
+/* panels */
+.panel{margin-top:22px;padding:16px 18px 18px;scroll-margin-top:12px;position:relative}
+.panel.flash{animation:flash 1.6s ease-out}
+@keyframes flash{0%,60%{border-color:var(--acc);box-shadow:0 0 0 4px rgba(25,227,255,.3),0 6px 24px var(--shadow)}100%{}}
+.phead{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-bottom:6px}
+.letter{width:34px;height:34px;border-radius:10px;border:2px solid var(--acc);display:grid;place-items:center;font-weight:700;color:var(--accInk);flex:none}
+.phead h2{transform:rotate(-.4deg)}
+.up{margin-left:auto;font-size:14px;text-decoration:none;border:2px solid var(--line);border-radius:999px;padding:1px 12px}
+.stat{font-size:12px;letter-spacing:.08em;text-transform:uppercase;border-radius:999px;padding:2px 10px;border:2px solid var(--line);color:var(--mut)}
+.stat.today{border-color:var(--ink);color:var(--ink)}
+.stat.future{border-style:dashed}
+.notes{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,380px),1fr));gap:6px 20px;margin:6px 0 12px;color:var(--mut);font-size:15px}
+.notes ul{margin:0;padding-left:20px}
+.notes b{color:var(--ink)}
+.box{background:var(--grey);border:2px solid var(--line);border-radius:12px;padding:10px 12px}
+.box.fut{border-style:dashed;border-color:var(--mut)}
+.box.ex{border-color:var(--ink)}
+.cols{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(min(100%,520px),1fr))}
+.xph{border:2px dashed var(--mut);border-radius:12px;background:linear-gradient(to top right,transparent calc(50% - 1px),var(--grey2),transparent calc(50% + 1px)),linear-gradient(to bottom right,transparent calc(50% - 1px),var(--grey2),transparent calc(50% + 1px));display:grid;place-items:center;color:var(--mut);text-align:center;padding:10px}
+.tag{display:inline-block;font-size:11px;letter-spacing:.1em;border-radius:999px;padding:1px 9px;border:2px solid var(--line);color:var(--mut);vertical-align:middle;font-weight:700}
+.tag.today{border-color:var(--ink);color:var(--ink)}
+.tag.new{border:2px dashed var(--acc);color:var(--accInk)}
+.tag.soon{border:2px dashed var(--mut)}
+
+/* flow map */
+.mapbox{padding:14px 16px}
+.mapbox svg{display:block;width:100%;height:auto}
+.node rect{fill:var(--panel);stroke:var(--ink);stroke-width:2.5;rx:14}
+.node.fut rect{stroke:var(--mut);stroke-dasharray:8 6}
+.node text{fill:var(--ink);font-family:inherit;font-size:17px;font-weight:700;letter-spacing:.04em;text-anchor:middle;pointer-events:none}
+.node text.s{font-size:13px;font-weight:500;fill:var(--mut);letter-spacing:.03em}
+.node{cursor:pointer;outline:none}
+.node:hover rect,.node:focus rect{stroke:var(--acc);stroke-width:3.5}
+.arr{fill:none;stroke:var(--ink);stroke-width:2.2;marker-end:url(#ah)}
+.arr.fut{stroke:var(--mut);stroke-dasharray:7 6}
+.alab{fill:var(--mut);font-size:13px;font-family:inherit}
+.chips{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:10px}
+
+/* home */
+.homegrid{display:grid;grid-template-columns:minmax(220px,340px) 1fr;gap:16px}
+.menu{display:flex;flex-direction:column;gap:10px}
+.menu .pill{justify-content:flex-start;padding:10px 20px;font-size:18px}
+.logo{font-size:26px;font-weight:700;letter-spacing:.1em;margin-bottom:6px}
+.logo span{color:var(--accInk)}
+
+/* browser */
+.filters{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:10px}
+.filters .inp{width:auto;flex:1 1 200px;max-width:320px}
+.filters select.inp{flex:0 1 150px}
+.tbl{border:2px solid var(--line);border-radius:12px;overflow:hidden}
+.tr{display:grid;grid-template-columns:2.2fr 1.2fr .7fr 1fr 1fr .6fr .4fr .9fr;gap:8px;padding:7px 12px;align-items:center;border-bottom:1px dashed var(--line);cursor:pointer}
+.tr:last-child{border-bottom:0}
+.tr.th{cursor:default;background:var(--grey);font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:var(--mut)}
+.tr:not(.th):hover{background:var(--grey)}
+.tr.sel{background:rgba(25,227,255,.12);box-shadow:inset 3px 0 0 var(--acc)}
+.st{font-size:13px;border-radius:999px;border:2px solid var(--line);padding:0 10px;text-align:center;justify-self:start}
+.st.w{border-color:var(--ok);color:var(--ok)}
+.st.m{border-color:var(--warn);color:var(--warn)}
+.empty{padding:18px;text-align:center;color:var(--mut)}
+.modal{position:absolute;inset:0;background:rgba(5,8,16,.6);display:grid;place-items:center;border-radius:14px;z-index:5}
+html[data-theme=light] .modal{background:rgba(40,55,90,.35)}
+.modal[hidden],.overlay[hidden]{display:none}
+.mcard{width:min(420px,90%);padding:18px;background:var(--panel);border:2px solid var(--acc);border-radius:16px}
+.err{color:var(--bad);min-height:20px;font-size:14px}
+
+/* lobby */
+.lobgrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(260px,320px);gap:14px}
+@media (max-width:1000px){.lobgrid{grid-template-columns:1fr}}
+.lobhead{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-bottom:10px}
+.teams{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,330px),1fr));gap:12px}
+.team{padding:10px}
+.team h3{display:flex;justify-content:space-between;margin:0 0 8px}
+.team.c{border-color:var(--acc)} .team.o{border-color:var(--orange)}
+.team.c h3 b{color:var(--accInk)} .team.o h3 b{color:var(--orange)}
+.pr{border:2px solid var(--line);border-radius:12px;padding:6px 8px;margin-bottom:8px;background:var(--panel)}
+.pr.empty{border-style:dashed;color:var(--mut);padding:8px}
+.pr.me{border-color:var(--ink)}
+.pr .l1{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.pr .l2{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-top:6px}
+.av{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font-size:13px;font-weight:700;border:2px solid var(--mut);background:var(--grey2);flex:none}
+.c .av{border-color:var(--acc)} .o .av{border-color:var(--orange)}
+.nm{font-weight:700;font-size:17px}
+.hero{font-size:13px;color:var(--mut);border:1px solid var(--line);border-radius:6px;padding:0 6px}
+.crown{color:var(--warn);font-size:18px}
+.bot{font-size:11px;letter-spacing:.1em;border:2px dashed var(--acc);border-radius:6px;padding:0 6px;color:var(--accInk);font-weight:700}
+.rdy{width:28px;height:28px;border-radius:8px;border:2px solid var(--line);background:var(--grey);padding:0;font-weight:700;margin-left:auto}
+.rdy.on{border-color:var(--ok);color:var(--ok);background:rgba(61,220,132,.14)}
+.cq{display:inline-flex;gap:2px;align-items:flex-end;height:14px}
+.cq i{width:4px;background:var(--grey2);border-radius:1px;display:block}
+.cq i:nth-child(1){height:5px}.cq i:nth-child(2){height:9px}.cq i:nth-child(3){height:14px}
+.cq.q3 i{background:var(--ok)}
+.cq.q2 i:nth-child(-n+2){background:var(--warn)}
+.cq.q1 i:nth-child(1){background:var(--bad)}
+.ms{font-size:12px;color:var(--mut);min-width:40px}
+.sel-d{background:var(--grey);border:2px dashed var(--acc);border-radius:999px;padding:0 6px;font-size:13px}
+.sel-d option{background:var(--panel);color:var(--ink)}
+.chat{height:140px;overflow:auto;padding:8px;font-size:15px;margin-bottom:8px}
+.chat div{margin-bottom:2px}
+.chat .sys{color:var(--mut);font-style:italic}
+.hostbox .pill{width:100%;justify-content:flex-start;margin-bottom:6px}
+.hostbox h3,.lobside h3{margin-top:2px}
+.hint{font-size:14px;color:var(--mut);margin:2px 0 8px}
+.overlay{position:absolute;inset:0;background:rgba(5,8,16,.78);display:grid;place-items:center;border-radius:14px;z-index:6;text-align:center}
+.overlay .big{font-size:120px;font-weight:700;color:var(--acc);line-height:1;letter-spacing:.05em;text-shadow:0 0 30px rgba(25,227,255,.6)}
+.cdbox{position:relative;min-height:230px;overflow:hidden}
+.cdbox .overlay{position:absolute}
+.toasts{position:absolute;top:10px;left:50%;transform:translateX(-50%);display:flex;flex-direction:column;gap:6px;z-index:7;width:min(460px,90%);pointer-events:none}
+.toast{border:2px solid var(--acc);background:var(--panel);border-radius:12px;padding:8px 14px;box-shadow:0 6px 20px var(--shadow);font-weight:600}
+.toast.static{border-style:dashed;pointer-events:auto;position:static}
+
+/* settings / mutators */
+.opts{display:grid;gap:10px}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px}
+.mc{padding:10px 12px;display:flex;flex-direction:column;gap:6px}
+.mc.dis{opacity:.8}
+.mc .t{display:flex;gap:8px;align-items:center;justify-content:space-between}
+.mc .nmm{font-weight:700;font-size:17px;letter-spacing:.04em}
+.mc .d{color:var(--mut);font-size:14px}
+.mc.on{border-color:var(--acc)}
+.mc[hidden]{display:none}
+output{font-weight:700;color:var(--accInk);min-width:42px;display:inline-block;text-align:right}
+.picker{display:flex;gap:10px;flex-wrap:wrap}
+.pick{width:150px;padding:8px;text-align:center}
+.pick .xph{height:64px;margin-bottom:6px}
+.pick.sel{border-color:var(--acc)}
+.pick.grey{opacity:.45;border-style:dashed}
+.sumline{margin-top:10px;font-size:15px}
+
+/* results */
+.score{font-size:44px;font-weight:700;letter-spacing:.08em;text-align:center;margin-bottom:6px}
+.score .c{color:var(--accInk)}.score .o{color:var(--orange)}
+.rt{display:grid;grid-template-columns:1.6fr 1fr .6fr .6fr .6fr;gap:6px;padding:5px 10px;border-bottom:1px dashed var(--line);align-items:center}
+.rt.th{font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:var(--mut)}
+.rt:last-child{border-bottom:0}
+.votes{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}
+
+/* build order */
+.phases{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:14px;margin-top:10px}
+.phase{padding:14px;position:relative}
+.phase h3{color:var(--ink);font-size:17px;margin-bottom:4px}
+.phase ul{margin:6px 0 0;padding-left:20px;color:var(--mut)}
+.phase .go{position:absolute;top:12px;right:12px}
+.arrow-between{color:var(--mut)}
+footer{margin-top:24px;color:var(--mut);font-size:14px;text-align:center}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<div class="top">
+  <div>
+    <h1>Laser League <span class="acc">/ Lobby flow map</span></h1>
+    <div class="sub">Low-fidelity wireframe of Match Setup and the multiplayer lobby. Everything is clickable, nothing is saved.</div>
+  </div>
+  <button class="pill" id="themeBtn" type="button">Light mode</button>
+</div>
+
+<div class="glass legend">
+  <span><i class="sw-solid"></i> Solid = exists today</span>
+  <span><i class="sw-dash"></i> Dashed = future idea</span>
+  <span><b class="tag today">TODAY</b> built already</span>
+  <span><b class="tag new">NEW</b> planned, small</span>
+  <span><b class="tag soon">SOON</b> later, bigger</span>
+</div>
+
+<!-- FLOW MAP -->
+<section class="glass mapbox" id="map">
+  <div class="phead"><h2>The flow at a glance</h2><span class="mut small">Click a box to jump to its screen.</span></div>
+  <svg viewBox="0 0 1200 330" role="img" aria-label="Flow map of the lobby screens">
+    <defs><marker id="ah" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="var(--mut)"/></marker></defs>
+    <path class="arr fut" d="M140 155H170V72H200"/>
+    <path class="arr" d="M170 155V268H200"/>
+    <path class="arr fut" d="M350 72H420"/>
+    <path class="arr fut" d="M580 72H640"/>
+    <path class="arr fut" d="M800 72H830V140H860"/>
+    <path class="arr fut" d="M500 104V130H830"/>
+    <path class="arr" d="M350 268H830V176H860"/>
+    <path class="arr" d="M1010 130H1025V72H1040"/>
+    <path class="arr" d="M1115 104V236"/>
+    <path class="arr" d="M1040 268H935V198"/>
+    <text class="alab" x="515" y="124">Join</text>
+    <text class="alab" x="600" y="62">New</text>
+    <text class="alab" x="430" y="252">Bots skip the browser</text>
+    <text class="alab" x="1020" y="152">Start</text>
+    <text class="alab" x="1125" y="176">Final whistle</text>
+    <text class="alab" x="1032" y="300" text-anchor="end">Back to lobby / rematch</text>
+    <g class="node ex" data-go="A" tabindex="0"><rect x="10" y="120" width="130" height="70"/><text x="75" y="150">HOME</text><text class="s" x="75" y="172">Menu</text></g>
+    <g class="node fut" data-go="A" tabindex="0"><rect x="200" y="40" width="150" height="64"/><text x="275" y="68">PLAY ONLINE</text><text class="s" x="275" y="90">Phase 3</text></g>
+    <g class="node ex" data-go="A" tabindex="0"><rect x="200" y="236" width="150" height="64"/><text x="275" y="264">PLAY VS BOTS</text><text class="s" x="275" y="286">Today</text></g>
+    <g class="node fut" data-go="B" tabindex="0"><rect x="420" y="40" width="160" height="64"/><text x="500" y="68">SERVER BROWSER</text><text class="s" x="500" y="90">Find or join</text></g>
+    <g class="node fut" data-go="C" tabindex="0"><rect x="640" y="40" width="160" height="64"/><text x="720" y="68">CREATE GAME</text><text class="s" x="720" y="90">Session settings</text></g>
+    <g class="node fut" data-go="D" tabindex="0"><rect x="860" y="120" width="150" height="76"/><text x="935" y="152">LOBBY</text><text class="s" x="935" y="174">The hub</text></g>
+    <g class="node ex" data-go="H" tabindex="0"><rect x="1040" y="40" width="150" height="64"/><text x="1115" y="68">MATCH</text><text class="s" x="1115" y="90">Countdown, play</text></g>
+    <g class="node ex" data-go="I" tabindex="0"><rect x="1040" y="236" width="150" height="64"/><text x="1115" y="264">RESULTS</text><text class="s" x="1115" y="286">Scoreboard</text></g>
+  </svg>
+  <div class="chips">
+    <span class="mut small">Inside the lobby:</span>
+    <button class="pill sm" data-go="E">E Game settings</button>
+    <button class="pill sm" data-go="F">F Mutators</button>
+    <button class="pill sm" data-go="G">G Hero pick</button>
+    <button class="pill sm" data-go="H">H Countdown + toasts</button>
+  </div>
+</section>
+
+<!-- A HOME -->
+<section class="glass panel" id="A">
+  <div class="phead"><span class="letter">A</span><h2>Home</h2><span class="stat today">Mostly exists</span><a class="up" href="#map">&uarr; map</a></div>
+  <div class="notes">
+    <ul><li><b>Today:</b> Play vs Bots, Hero Locker, How to Play, Settings.</li></ul>
+    <ul><li><b>New:</b> one extra button, Play Online.</li><li>Play vs Bots now opens the lobby instead of straight into a match.</li></ul>
+  </div>
+  <div class="homegrid">
+    <div class="box ex">
+      <div class="logo">LASER <span>LEAGUE</span></div>
+      <div class="menu">
+        <button class="pill fut" data-go="B" type="button">Play Online <span class="tag new">NEW</span></button>
+        <button class="pill pri" data-go="D" type="button">Play vs Bots</button>
+        <button class="pill" data-go="G" type="button">Hero Locker</button>
+        <button class="pill" data-toast="How to Play opens (exists today)" type="button">How to Play</button>
+        <button class="pill" data-toast="Settings opens (exists today)" type="button">Settings</button>
+      </div>
+    </div>
+    <div class="xph" style="min-height:240px">Live 3D arena in the background<br>+ your hero on the right</div>
+  </div>
+</section>
+
+<!-- B BROWSER -->
+<section class="glass panel" id="B">
+  <div class="phead"><span class="letter">B</span><h2>Server browser / Join game</h2><span class="stat future">Future</span><a class="up" href="#map">&uarr; map</a></div>
+  <div class="notes">
+    <ul><li>See every open game, pick one, press Join.</li><li>Locked games ask for a password first.</li></ul>
+    <ul><li>Games already in a match can be joined as a spectator.</li><li>Full games cannot be joined as a player.</li></ul>
+  </div>
+  <div class="filters">
+    <input class="inp fut" id="fq" data-k="f.q" placeholder="Search by name or host">
+    <select class="inp fut" data-k="f.region"><option>All regions</option><option>EU</option><option>NA</option><option>Asia</option></select>
+    <button class="pill fut tgl-pill" data-k="f.full" type="button">Hide full</button>
+    <button class="pill fut tgl-pill" data-k="f.locked" type="button">Hide locked</button>
+    <button class="pill fut" id="refresh" type="button">Refresh</button>
+    <button class="pill pri fut" data-go="C" type="button">Create game</button>
+  </div>
+  <div class="tbl box fut" style="padding:0">
+    <div class="tr th"><span>Session</span><span>Host</span><span>Players</span><span>Mode</span><span>Map</span><span>Ping</span><span>Lock</span><span>Status</span></div>
+    <div id="rows"></div>
+  </div>
+  <div class="row" style="margin-top:10px">
+    <button class="pill pri fut" id="joinBtn" type="button">Join</button>
+    <span class="hint" id="joinHint" style="margin:0">Pick a row first.</span>
+    <span class="grow"></span>
+    <input class="inp fut" id="code" placeholder="Invite code, e.g. LSR-7K3Q" style="max-width:240px">
+    <button class="pill fut" id="codeBtn" type="button">Join by code</button>
+    <button class="pill sm fut" id="pwShow" type="button">Show password prompt</button>
+  </div>
+  <div class="modal" id="pwModal" hidden>
+    <div class="mcard">
+      <h3 style="color:var(--ink)">Password needed</h3>
+      <div class="hint" id="pwFor"></div>
+      <input class="inp fut" id="pwIn" type="password" placeholder="Enter password">
+      <div class="err" id="pwErr"></div>
+      <div class="row" style="justify-content:flex-end"><button class="pill" id="pwCancel" type="button">Cancel</button><button class="pill pri" id="pwOk" type="button">Join</button></div>
+    </div>
+  </div>
+</section>
+
+<!-- C CREATE -->
+<section class="glass panel" id="C">
+  <div class="phead"><span class="letter">C</span><h2>Create game / Session settings</h2><span class="stat future">Future</span><a class="up" href="#map">&uarr; map</a></div>
+  <div class="notes">
+    <ul><li>The host sets who can come in. Game rules are set later in the lobby (E, F).</li></ul>
+    <ul><li>Changes here update the lobby below, so you can feel them.</li></ul>
+  </div>
+  <div class="cols">
+    <div>
+      <div class="field"><label>Session name</label><input class="inp fut" data-k="session.name" maxlength="28"></div>
+      <div class="field"><label>Password (optional)</label><input class="inp fut" data-k="session.pw" placeholder="Leave empty for no lock" maxlength="20"></div>
+      <div class="field"><label>Visibility</label>
+        <div class="seg" data-k="session.vis"><button class="pill fut" data-v="public">Public</button><button class="pill fut" data-v="friends">Friends only</button><button class="pill fut" data-v="code">Invite code</button></div>
+      </div>
+      <div class="hint" data-showif="session.vis=code">Share this code: <b class="acc">LSR-7K3Q</b></div>
+      <div class="hint" data-showif="session.vis=friends">Only people on your friends list see it in the browser.</div>
+    </div>
+    <div>
+      <div class="field"><label>Max players</label>
+        <div class="seg" data-k="session.max"><button class="pill fut" data-v="2">2 &middot; 1v1</button><button class="pill fut" data-v="4">4 &middot; 2v2</button><button class="pill fut" data-v="6">6 &middot; 3v3</button><button class="pill fut" data-v="8">8 &middot; 4v4</button></div>
+      </div>
+      <div class="field"><label>Spectators allowed</label>
+        <div class="row"><button class="tgl fut" data-k="session.spec" aria-pressed="true" type="button"></button>
+        <span class="small" data-dim="session.spec">Max spectators <input type="range" data-k="session.maxSpec" min="1" max="8" step="1" style="width:140px;vertical-align:middle"> <output data-o="session.maxSpec"></output></span></div>
+      </div>
+      <div class="field"><label>Team mode</label>
+        <div class="seg" data-k="session.teamMode"><button class="pill fut" data-v="auto">Auto-balance</button><button class="pill fut" data-v="pick">Players pick</button></div>
+      </div>
+      <div class="field"><label>Region</label>
+        <select class="inp fut" data-k="session.region" style="max-width:200px"><option>EU</option><option>NA</option><option>Asia</option></select>
+      </div>
+    </div>
+  </div>
+  <div class="row"><button class="pill pri fut" data-go="D" type="button">Create and open lobby</button><button class="pill fut" data-go="B" type="button">Cancel</button></div>
+</section>
+
+<!-- D LOBBY -->
+<section class="glass panel" id="D">
+  <div class="toasts" id="toasts"></div>
+  <div class="overlay" id="cdLobby" hidden><div class="big" id="cdLobbyNum">3</div></div>
+  <div class="phead"><span class="letter">D</span><h2>Lobby (the hub)</h2><span class="stat future">Future (bots version first)</span><a class="up" href="#map">&uarr; map</a></div>
+  <div class="notes">
+    <ul><li>Everyone waits here before a match and returns here after.</li><li>Try it: add or remove bots, make a host, kick, switch team, ready up.</li></ul>
+    <ul><li><b>Today:</b> hero, bot difficulty and match length exist as single-player options.</li><li>Everything else on this screen is new.</li></ul>
+  </div>
+  <div class="lobhead">
+    <h3 style="margin:0;color:var(--ink);font-size:20px" id="lobName"></h3>
+    <span class="stat" id="lobLock"></span>
+    <span class="mut small" id="lobInfo"></span>
+    <span class="grow"></span>
+    <span class="mut small">Preview as:</span>
+    <span id="roleLabel" class="stat today"></span>
+    <button class="pill sm" id="reclaim" type="button">Demo: take host back</button>
+    <button class="pill sm" id="shufflePing" type="button">Demo: change pings</button>
+  </div>
+  <div class="lobgrid" id="lobby">
+    <div>
+      <div class="teams" id="teams"></div>
+      <div class="box fut" style="margin-top:12px">
+        <h3>Spectators <span id="specCount"></span></h3>
+        <div id="specs"></div>
+      </div>
+      <div class="box fut" style="margin-top:12px">
+        <h3>Chat</h3>
+        <div class="chat box" id="chat"></div>
+        <div class="row"><input class="inp fut grow" id="chatIn" placeholder="Say something..." maxlength="120"><button class="pill fut" id="chatSend" type="button">Send</button></div>
+      </div>
+    </div>
+    <div class="lobside">
+      <div class="box fut hostbox" id="hostBox">
+        <h3>Host controls <span class="crown">&#9819;</span></h3>
+        <button class="pill pri" id="startBtn" type="button">Start game</button>
+        <div class="hint" id="startHint"></div>
+        <button class="pill fut" id="lockBtn" type="button"></button>
+        <button class="pill fut" id="fillBots" type="button">Fill with bots</button>
+        <button class="pill fut" id="clearBots" type="button">Remove all bots</button>
+        <button class="pill fut" id="friendJoin" type="button">Demo: a friend joins</button>
+        <div class="hint">Per player (on each row): Make host, Switch team, To spectators, Kick. Per bot: difficulty Rookie / Pro / All-Star.</div>
+      </div>
+      <div class="box fut" id="playerBox">
+        <h3>Your controls</h3>
+        <button class="pill pri" id="myReady" type="button" style="width:100%">Ready</button>
+        <button class="pill" id="leaveBtn" type="button" style="width:100%;margin-top:6px">Leave lobby</button>
+        <div class="hint" style="margin-top:8px">You are not the host. Only the host can start, kick, or change rules. You can still change your hero (G).</div>
+      </div>
+      <div class="box" style="margin-top:12px">
+        <h3>Rules summary</h3>
+        <div class="small" id="sumLine"></div>
+        <div class="row" style="margin-top:8px"><button class="pill sm" data-go="E" type="button">Settings</button><button class="pill sm" data-go="F" type="button">Mutators</button></div>
+      </div>
+      <div class="box" style="margin-top:12px"><h3>Connection quality</h3><div class="small mut"><span class="cq q3"><i></i><i></i><i></i></span> good &nbsp; <span class="cq q2"><i></i><i></i><i></i></span> ok &nbsp; <span class="cq q1"><i></i><i></i><i></i></span> laggy</div></div>
+    </div>
+  </div>
+</section>
+
+<!-- E GAME SETTINGS -->
+<section class="glass panel" id="E">
+  <div class="phead"><span class="letter">E</span><h2>Game settings (inside lobby)</h2><span class="stat today">Score + time exist</span><a class="up" href="#map">&uarr; map</a></div>
+  <div class="notes"><ul><li>Host only. Others see these as read-only.</li><li>One map and one skin for now; the pickers are there for later.</li></ul><ul><li><b>Today:</b> winning score, match length, the arena.</li><li><b>Future:</b> mercy rule, more maps/skins, disc type.</li></ul></div>
+  <div class="cols">
+    <div class="opts">
+      <div class="box ex"><h3>Win condition</h3>
+        <div class="seg" data-k="game.mode"><button class="pill" data-v="score">First to score</button><button class="pill" data-v="time">Timed</button></div>
+        <div style="margin-top:8px" data-showif="game.mode=score"><div class="seg" data-k="game.score"><button class="pill" data-v="10">10</button><button class="pill" data-v="20">20</button><button class="pill" data-v="30">30</button></div> <span class="mut small">points</span></div>
+        <div style="margin-top:8px" data-showif="game.mode=time"><div class="seg" data-k="game.time"><button class="pill" data-v="3">3 min</button><button class="pill" data-v="5">5 min</button><button class="pill" data-v="10">10 min</button></div></div>
+      </div>
+      <div class="box fut"><h3>Mercy rule <span class="tag new">NEW</span></h3>
+        <div class="row"><button class="tgl fut" data-k="game.mercy" aria-pressed="false" type="button"></button><span class="small mut">Game ends early if one team leads by</span>
+        <span data-dim="game.mercy"><input type="range" data-k="game.lead" min="5" max="20" step="1" style="width:130px;vertical-align:middle"> <output data-o="game.lead" data-u=" pts"></output></span></div>
+      </div>
+      <div class="box fut"><h3>Disc type <span class="tag soon">SOON</span></h3>
+        <div class="seg" data-k="game.disc"><button class="pill fut" data-v="standard">Standard</button><button class="pill fut" data-v="heavy">Heavy</button><button class="pill fut" data-v="big">Big</button></div>
+      </div>
+    </div>
+    <div class="opts">
+      <div class="box ex"><h3>Arena / map</h3>
+        <div class="picker"><div class="box ex pick sel"><div class="xph">map preview</div><b>Disc Arena</b></div><div class="box pick grey"><div class="xph">?</div>More coming</div></div>
+      </div>
+      <div class="box ex"><h3>Map skin</h3>
+        <div class="picker"><div class="box ex pick sel"><div class="xph">skin</div><b>Tron Neon</b></div><div class="box pick grey"><div class="xph">?</div>More coming</div></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- F MUTATORS -->
+<section class="glass panel" id="F">
+  <div class="phead"><span class="letter">F</span><h2>Mutators (inside lobby)</h2><span class="stat future">3 exist, rest are ideas</span><a class="up" href="#map">&uarr; map</a></div>
+  <div class="notes"><ul><li>Mutators are fun rule twists the host switches on.</li><li><b>Solid cards = exist today.</b> Dashed = ideas.</li></ul><ul><li>Plan: ship only a few at first, then add one per patch.</li><li>Active: <b class="acc" id="mutCount">0</b> twists on.</li></ul></div>
+  <div class="tabs" data-g="mutf" data-active="all">
+    <button class="pill on" data-tab="all" type="button">All</button><button class="pill" data-tab="today" type="button">Exist today</button><button class="pill" data-tab="ideas" type="button">Ideas</button>
+  </div>
+  <div class="cards" id="mutCards"></div>
+</section>
+
+<!-- G HERO -->
+<section class="glass panel" id="G">
+  <div class="phead"><span class="letter">G</span><h2>Hero pick (inside lobby)</h2><span class="stat today">Locker exists</span><a class="up" href="#map">&uarr; map</a></div>
+  <div class="notes"><ul><li>Just a small chip. Press Change to open the existing Hero Locker.</li><li>Team colour is automatic; you never pick it.</li></ul></div>
+  <div class="row">
+    <div class="box ex row" style="padding:8px 14px">
+      <div class="av" id="heroAv" style="width:48px;height:48px">?</div>
+      <div><div class="lab">Your hero</div><div class="nm" id="heroName"></div></div>
+      <button class="pill pri" id="heroChange" type="button">Change</button>
+    </div>
+    <div class="box"><div class="lab">Team colour (auto)</div><b id="teamCol"></b></div>
+  </div>
+  <div class="box ex" id="locker" hidden style="margin-top:12px">
+    <h3>Hero locker (sketch)</h3>
+    <div class="picker" id="lockerList"></div>
+    <div class="row" style="margin-top:10px"><button class="pill" id="lockerClose" type="button">Done</button></div>
+  </div>
+</section>
+
+<!-- H COUNTDOWN / TOAST -->
+<section class="glass panel" id="H">
+  <div class="phead"><span class="letter">H</span><h2>Start countdown + disconnect toasts</h2><span class="stat future">Future</span><a class="up" href="#map">&uarr; map</a></div>
+  <div class="notes"><ul><li>Host presses Start: everyone sees 3, 2, 1, GO over the arena.</li><li>The Start button in the lobby plays the same thing.</li></ul><ul><li>If someone drops, a small toast tells everyone.</li><li>If the host drops, the longest-waiting human becomes host automatically.</li></ul></div>
+  <div class="cols">
+    <div class="box fut cdbox" id="cdDemo">
+      <div class="xph" style="min-height:200px">Arena behind the countdown</div>
+      <div class="overlay" id="cdDemoOv" hidden><div class="big" id="cdDemoNum">3</div></div>
+      <div class="row" style="margin-top:8px"><button class="pill pri" id="cdPlay" type="button">Play countdown</button><span class="hint" style="margin:0">Players are frozen until GO.</span></div>
+    </div>
+    <div class="box fut">
+      <h3>Toast samples</h3>
+      <div class="toast static" style="margin-bottom:8px">Juno lost connection. Waiting 10 s to reconnect...</div>
+      <div class="toast static" style="margin-bottom:8px">Mia left. <b class="acc">Kai</b> is now the host.</div>
+      <div class="toast static" style="margin-bottom:12px">Bot Bolt took Juno's place.</div>
+      <button class="pill pri" id="dropHost" type="button">Demo: host disconnects</button>
+      <div class="hint" style="margin-top:6px">Watch the lobby above: the crown moves.</div>
+    </div>
+  </div>
+</section>
+
+<!-- I RESULTS -->
+<section class="glass panel" id="I">
+  <div class="phead"><span class="letter">I</span><h2>Results</h2><span class="stat today">Scoreboard exists</span><a class="up" href="#map">&uarr; map</a></div>
+  <div class="notes"><ul><li><b>Today:</b> end-of-match screen with the winner.</li></ul><ul><li><b>New:</b> full scoreboard, rematch vote, return to the same lobby.</li></ul></div>
+  <div class="tabs" data-g="res" data-active="score"><button class="pill on" data-tab="score" type="button">Scoreboard</button><button class="pill" data-tab="team" type="button">Team stats</button></div>
+  <div class="cols">
+    <div>
+      <div class="score" id="finalScore"></div>
+      <div class="box ex" data-g="res" data-p="score" id="board"></div>
+      <div class="box fut" data-g="res" data-p="team" id="teamStats" hidden></div>
+    </div>
+    <div class="box fut">
+      <h3>Rematch vote</h3>
+      <div class="votes" id="votes"></div>
+      <div class="small" id="voteTxt"></div>
+      <div class="row" style="margin-top:10px"><button class="pill pri" id="voteBtn" type="button">Vote rematch</button><button class="pill" id="backLobby" type="button">Back to lobby</button></div>
+      <div class="hint" style="margin-top:8px">Bots always vote yes. A majority sends everyone back to the lobby with the same teams.</div>
+    </div>
+  </div>
+</section>
+
+<!-- BUILD ORDER -->
+<section class="glass panel" id="build">
+  <div class="phead"><h2>Build order</h2><span class="mut small">Three small steps, each one playable.</span><a class="up" href="#map">&uarr; map</a></div>
+  <div class="phases">
+    <div class="box ex phase"><span class="tag today go">EXISTS</span><h3>Phase 1 &middot; Single-player setup</h3>
+      <ul><li>Pick your hero</li><li>Bot difficulty (Rookie / Pro / All-Star)</li><li>Match length (winning score)</li><li>Screens: A, G, part of E</li></ul></div>
+    <div class="box fut phase"><span class="tag new go">NEXT</span><h3>Phase 2 &middot; Local / bots lobby + mutators</h3>
+      <ul><li>Lobby with teams, bots, ready, countdown (D, H)</li><li>Game settings and first mutators (E, F)</li><li>Results with rematch (I)</li><li>Zero network work: fast to try and test fun</li></ul></div>
+    <div class="box fut phase"><span class="tag soon go">LATER</span><h3>Phase 3 &middot; Online</h3>
+      <ul><li>Server browser, passwords, invite codes (B, C)</li><li>Spectators and chat</li><li>Connection dots, host migration, kick / ban</li><li>More mutators, maps and skins</li></ul></div>
+  </div>
+</section>
+
+<footer>Wireframe only. Names, numbers and players are made up.</footer>
+</div>
+
+<script>
+(() => {
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+const MUTS = [
+  { id: 'dive', name: 'Dive cooldown', tag: 'today', d: 'How long you wait before you can dive again.', slider: { min: 0.5, max: 5, step: 0.5, u: ' s' } },
+  { id: 'zone', name: 'Zone rule', tag: 'today', d: 'Hold the disc in your 3-pt area and foes inside get pushed out after this long.', toggle: true, slider: { min: 2, max: 8, step: 1, u: ' s' } },
+  { id: 'goal', name: 'Goal value', tag: 'new', d: 'Every goal is worth 2 or 3 points.', toggle: true, seg: [2, 3] },
+  { id: 'overtime', name: 'Sudden death overtime', tag: 'new', d: 'Tied at the end? Next goal wins.', toggle: true },
+  { id: 'colours', name: 'Random obstacle colours', tag: 'new', d: 'Obstacles change colour each round. Pure fun.', toggle: true },
+  { id: 'bigheads', name: 'Big heads', tag: 'soon', d: 'Everyone gets a giant head.', toggle: true },
+  { id: 'bigdisc', name: 'Big disc', tag: 'soon', d: 'Easier to see and to hit.', toggle: true },
+  { id: 'heavy', name: 'Heavy disc', tag: 'soon', d: 'Slower, harder-hitting throws.', toggle: true },
+  { id: 'speed', name: 'Speed boost', tag: 'soon', d: 'Everyone runs faster.', toggle: true },
+  { id: 'lowg', name: 'Low gravity feel', tag: 'soon', d: 'Floaty jumps and dives.', toggle: true },
+];
+
+const S = {
+  session: { name: "Skye's Match", pw: '', vis: 'public', max: 8, spec: true, maxSpec: 4, teamMode: 'auto', region: 'EU' },
+  game: { mode: 'score', score: 20, time: 5, mercy: false, lead: 8, disc: 'standard' },
+  mut: Object.fromEntries(MUTS.map(m => [m.id, { on: m.tag === 'today', val: m.id === 'dive' ? 1.5 : m.id === 'zone' ? 3 : 2 }])),
+  f: { q: '', region: 'All regions', full: false, locked: false },
+  me: 'p1', host: 'p1', locked: false,
+  players: [
+    { id: 'p1', name: 'Skye', team: 'c', slot: 0, hero: 'Protagonist A', ready: false, ping: 24 },
+    { id: 'p2', name: 'Mia', team: 'c', slot: 1, hero: 'Knight', ready: true, ping: 38 },
+    { id: 'p3', name: 'Kai', team: 'o', slot: 0, hero: 'Rogue', ready: false, ping: 85 },
+    { id: 'p4', name: 'Juno', team: 'o', slot: 1, hero: 'Mage', ready: true, ping: 140 },
+    { id: 'b1', name: 'Bot Bolt', team: 'c', slot: 2, hero: 'Barbarian', ready: true, ping: 0, bot: true, diff: 'Pro' },
+    { id: 'b2', name: 'Bot Zap', team: 'o', slot: 2, hero: 'Rogue', ready: true, ping: 0, bot: true, diff: 'Rookie' },
+  ],
+  specs: [{ id: 's1', name: 'Rex', ping: 52 }],
+  closed: {},
+  chat: [{ sys: 1, t: 'Lobby created.' }, { n: 'Mia', t: 'ready when you are' }, { n: 'Kai', t: 'one sec, grabbing a snack' }],
+  hero: 'Protagonist A',
+  votes: { p2: true, p3: false, p4: true },
+  sel: null, votedMe: false,
+};
+const HEROES = ['Protagonist A', 'Protagonist B', 'Knight', 'Rogue', 'Mage', 'Barbarian'];
+const SESSIONS = [
+  { id: 1, name: 'Friday Night Discs', host: 'Mia', p: 5, mx: 8, mode: 'First to 20', map: 'Disc Arena', ping: 32, lock: false, st: 'w', region: 'EU' },
+  { id: 2, name: 'Pros only', host: 'Taro', p: 8, mx: 8, mode: 'First to 30', map: 'Disc Arena', ping: 118, lock: true, st: 'm', region: 'Asia' },
+  { id: 3, name: 'Chill 2v2', host: 'Dana', p: 2, mx: 4, mode: 'Timed 5 min', map: 'Disc Arena', ping: 47, lock: false, st: 'w', region: 'EU' },
+  { id: 4, name: 'Team practice', host: 'Ollie', p: 3, mx: 6, mode: 'First to 10', map: 'Disc Arena', ping: 71, lock: true, st: 'w', region: 'NA' },
+  { id: 5, name: 'Big heads party', host: 'Lena', p: 8, mx: 8, mode: 'Timed 3 min', map: 'Disc Arena', ping: 64, lock: false, st: 'm', region: 'EU' },
+  { id: 6, name: '1v1 duel', host: 'Zed', p: 1, mx: 2, mode: 'First to 10', map: 'Disc Arena', ping: 150, lock: false, st: 'w', region: 'NA' },
+  { id: 7, name: 'Late night', host: 'Ravi', p: 6, mx: 8, mode: 'Timed 10 min', map: 'Disc Arena', ping: 98, lock: true, st: 'w', region: 'Asia' },
+];
+const BOTNAMES = ['Bolt', 'Zap', 'Volt', 'Spark', 'Nova', 'Flux', 'Arc', 'Pulse'];
+const FRIENDS = ['Ari', 'Bex', 'Cole', 'Dru', 'Eli', 'Fay', 'Gus', 'Hana'];
+let uid = 100;
+
+const get = (p) => p.split('.').reduce((o, k) => o?.[k], S);
+const set = (p, v) => { const a = p.split('.'); const k = a.pop(); a.reduce((o, x) => o[x], S)[k] = v; };
+const num = v => (/^-?\d+(\.\d+)?$/.test(v) ? Number(v) : v);
+const per = () => S.session.max / 2;
+const isHost = () => S.host === S.me;
+const P = id => S.players.find(p => p.id === id);
+const teamName = t => (t === 'c' ? 'Cyan' : 'Orange');
+
+function toast(msg) {
+  const t = document.createElement('div');
+  t.className = 'toast'; t.textContent = msg;
+  $('#toasts').appendChild(t);
+  setTimeout(() => t.remove(), 3600);
+}
+function sys(t) { S.chat.push({ sys: 1, t }); }
+function go(id) {
+  const el = document.getElementById(id); if (!el) return;
+  el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  el.classList.remove('flash'); void el.offsetWidth; el.classList.add('flash');
+  setTimeout(() => el.classList.remove('flash'), 1700);
+}
+function freeSlot(team, ignoreId) {
+  for (let i = 0; i < per(); i++) if (!S.closed[team + i] && !S.players.some(p => p.team === team && p.slot === i && p.id !== ignoreId)) return i;
+  return -1;
+}
+function applyCapacity() {
+  S.players.slice().forEach(p => {
+    if (p.slot >= per()) {
+      let t = p.team, s = freeSlot(t, p.id);
+      if (s < 0) { t = t === 'c' ? 'o' : 'c'; s = freeSlot(t, p.id); }
+      if (s >= 0) { p.team = t; p.slot = s; }
+      else if (p.bot) S.players = S.players.filter(x => x !== p);
+      else { S.players = S.players.filter(x => x !== p); S.specs.push({ id: p.id, name: p.name, ping: p.ping }); sys(p.name + ' moved to spectators (lobby shrank).'); }
+    }
+  });
+  Object.keys(S.closed).forEach(k => { if (Number(k.slice(1)) >= per()) delete S.closed[k]; });
+}
+function ensureHost() {
+  if (P(S.host)) return;
+  const h = S.players.find(p => !p.bot);
+  if (h) S.host = h.id;
+}
+
+/* ---------- lobby actions ---------- */
+const actions = {
+  ready(id) { const p = P(id); if (p && !p.bot) p.ready = !p.ready; },
+  addbot(t, s) {
+    const name = 'Bot ' + (BOTNAMES.find(n => !S.players.some(p => p.name === 'Bot ' + n)) || 'X' + (++uid));
+    S.players.push({ id: 'b' + (++uid), name, team: t, slot: Number(s), hero: HEROES[uid % HEROES.length], ready: true, ping: 0, bot: true, diff: 'Pro' });
+    sys(name + ' added to ' + teamName(t) + '.');
+  },
+  close(t, s) { S.closed[t + s] = true; },
+  open(t, s) { delete S.closed[t + s]; },
+  kick(id) {
+    const p = P(id); if (!p || id === S.me) return;
+    S.players = S.players.filter(x => x !== p);
+    sys(p.name + (p.bot ? ' removed.' : ' was kicked.'));
+  },
+  host(id) {
+    const p = P(id); if (!p || p.bot) return;
+    S.host = id; sys(p.name + ' is now the host.');
+    toast(p.name + ' is now the host');
+  },
+  swap(id) {
+    const p = P(id); if (!p) return;
+    const t = p.team === 'c' ? 'o' : 'c', s = freeSlot(t, id);
+    if (s < 0) { toast(teamName(t) + ' team is full'); return; }
+    p.team = t; p.slot = s; sys(p.name + ' moved to ' + teamName(t) + '.');
+  },
+  spec(id) {
+    const p = P(id); if (!p) return;
+    if (p.bot) return actions.kick(id);
+    if (!S.session.spec) { toast('Spectators are switched off in session settings'); return; }
+    if (S.specs.length >= S.session.maxSpec) { toast('Spectator list is full'); return; }
+    S.players = S.players.filter(x => x !== p);
+    S.specs.push({ id: p.id, name: p.name, ping: p.ping });
+    if (S.host === id) ensureHost();
+    sys(p.name + ' is now spectating.');
+  },
+  tospec(t, id) {
+    const sp = S.specs.find(x => x.id === id); if (!sp) return;
+    const s = freeSlot(t); if (s < 0) { toast(teamName(t) + ' team is full'); return; }
+    S.specs = S.specs.filter(x => x !== sp);
+    S.players.push({ id: sp.id, name: sp.name, team: t, slot: s, hero: HEROES[uid++ % HEROES.length], ready: false, ping: sp.ping });
+    sys(sp.name + ' joined ' + teamName(t) + '.');
+  },
+  kickspec(id) { const sp = S.specs.find(x => x.id === id); S.specs = S.specs.filter(x => x.id !== id); if (sp) sys(sp.name + ' was removed from spectators.'); },
+};
+
+function pingQ(ms) { return ms < 60 ? 3 : ms < 120 ? 2 : 1; }
+function cq(ms) { return '<span class="cq q' + pingQ(ms) + '" title="' + ms + ' ms"><i></i><i></i><i></i></span><span class="ms">' + ms + ' ms</span>'; }
+
+function renderLobby() {
+  ensureHost();
+  const host = isHost();
+  $('#lobName').innerHTML = esc(S.session.name);
+  $('#lobLock').textContent = S.locked ? 'Locked' : S.session.pw ? 'Password' : S.session.vis === 'code' ? 'Invite code' : S.session.vis === 'friends' ? 'Friends only' : 'Public';
+  const n = S.players.length;
+  $('#lobInfo').textContent = n + '/' + S.session.max + ' players  -  ' + S.session.region;
+  $('#roleLabel').textContent = host ? 'Host' : 'Player';
+  $('#reclaim').hidden = host;
+  $('#hostBox').hidden = !host;
+  $('#playerBox').hidden = host;
+
+  $('#teams').innerHTML = ['c', 'o'].map(t => {
+    let rows = '';
+    for (let i = 0; i < per(); i++) {
+      const p = S.players.find(x => x.team === t && x.slot === i);
+      if (p) rows += playerRow(p, host);
+      else if (S.closed[t + i]) rows += '<div class="pr empty"><div class="l1"><span class="mut">Slot closed</span><span class="grow"></span>' + (host ? '<button class="pill sm" data-act="open" data-t="' + t + '" data-s="' + i + '">Open</button>' : '') + '</div></div>';
+      else rows += '<div class="pr empty"><div class="l1"><span>Open slot, waiting...</span><span class="grow"></span>' + (host ? '<button class="pill sm fut" data-act="addbot" data-t="' + t + '" data-s="' + i + '">Add bot</button><button class="pill sm fut" data-act="close" data-t="' + t + '" data-s="' + i + '">Close</button>' : '') + '</div></div>';
+    }
+    const cnt = S.players.filter(x => x.team === t).length;
+    return '<div class="box team ' + t + '"><h3><b>' + teamName(t).toUpperCase() + ' TEAM</b><span>' + cnt + '/' + per() + '</span></h3>' + rows + '</div>';
+  }).join('');
+
+  $('#specCount').textContent = S.session.spec ? '(' + S.specs.length + '/' + S.session.maxSpec + ')' : '(off)';
+  $('#specs').innerHTML = !S.session.spec ? '<div class="mut small">Spectators are switched off.</div>' :
+    (S.specs.length ? S.specs.map(s => '<div class="row" style="margin-bottom:6px"><div class="av">' + esc(s.name[0]) + '</div><span class="nm">' + esc(s.name) + '</span>' + cq(s.ping) + '<span class="grow"></span>' +
+      (host ? '<button class="pill sm" data-act="tospec" data-t="c" data-id="' + s.id + '">To Cyan</button><button class="pill sm" data-act="tospec" data-t="o" data-id="' + s.id + '">To Orange</button><button class="pill sm danger" data-act="kickspec" data-id="' + s.id + '">Kick</button>' : '') + '</div>').join('') : '<div class="mut small">Nobody watching yet.</div>');
+
+  $('#chat').innerHTML = S.chat.map(m => m.sys ? '<div class="sys">' + esc(m.t) + '</div>' : '<div><b>' + esc(m.n) + ':</b> ' + esc(m.t) + '</div>').join('');
+  $('#chat').scrollTop = 1e6;
+
+  const humans = S.players.filter(p => !p.bot && p.id !== S.host);
+  const waiting = humans.filter(p => !p.ready).length;
+  const cN = S.players.filter(p => p.team === 'c').length, oN = S.players.filter(p => p.team === 'o').length;
+  const ok = waiting === 0 && cN > 0 && oN > 0;
+  $('#startBtn').disabled = !ok;
+  $('#startHint').textContent = ok ? 'Everyone is ready.' : cN === 0 || oN === 0 ? 'Each team needs at least one player.' : 'Waiting for ' + waiting + ' player' + (waiting > 1 ? 's' : '') + ' to ready up.';
+  $('#lockBtn').textContent = S.locked ? 'Unlock lobby' : 'Lock lobby';
+  const me = P(S.me);
+  $('#myReady').textContent = me && me.ready ? 'Ready (click to undo)' : 'Ready';
+  $('#myReady').classList.toggle('on', !!(me && me.ready));
+  $('#sumLine').innerHTML = summary();
+}
+function playerRow(p, host) {
+  const mine = p.id === S.me;
+  const diff = p.bot ? (host ? '<select class="sel-d" data-diff="' + p.id + '">' + ['Rookie', 'Pro', 'All-Star'].map(d => '<option' + (d === p.diff ? ' selected' : '') + '>' + d + '</option>').join('') + '</select>' : '<span class="hero">' + p.diff + '</span>') : '';
+  const actionsHtml = host && !mine
+    ? (p.bot ? '' : '<button class="pill sm" data-act="host" data-id="' + p.id + '">Make host</button>') +
+      '<button class="pill sm" data-act="swap" data-id="' + p.id + '">Switch team</button>' +
+      '<button class="pill sm" data-act="spec" data-id="' + p.id + '">To spectators</button>' +
+      '<button class="pill sm danger" data-act="kick" data-id="' + p.id + '">' + (p.bot ? 'Remove' : 'Kick') + '</button>'
+    : host && mine ? '<button class="pill sm" data-act="swap" data-id="' + p.id + '">Switch team</button>' : '';
+  return '<div class="pr' + (mine ? ' me' : '') + '"><div class="l1"><div class="av">' + esc(p.name.replace('Bot ', '')[0]) + '</div><span class="nm">' + esc(p.name) + (mine ? ' (You)' : '') + '</span>' +
+    (S.host === p.id ? '<span class="crown" title="Host">&#9819;</span>' : '') + (p.bot ? '<span class="bot">BOT</span>' : '') + diff +
+    '<span class="hero">' + esc(p.hero) + '</span>' +
+    (p.bot ? '' : cq(p.ping)) +
+    '<button class="rdy' + (p.ready ? ' on' : '') + '" data-act="ready" data-id="' + p.id + '" title="Ready">' + (p.ready ? '&#10003;' : '-') + '</button></div>' +
+    (actionsHtml ? '<div class="l2">' + actionsHtml + '</div>' : '') + '</div>';
+}
+function summary() {
+  const g = S.game;
+  const win = g.mode === 'score' ? 'First to ' + g.score : 'Timed ' + g.time + ' min';
+  const on = MUTS.filter(m => S.mut[m.id].on);
+  return '<b>' + win + '</b><br>' + (g.mercy ? 'Mercy at +' + g.lead + '<br>' : '') + 'Dive cooldown ' + S.mut.dive.val + ' s<br>' + (S.mut.zone.on ? 'Zone rule ' + S.mut.zone.val + ' s<br>' : '') +
+    'Twists on: ' + (on.length ? on.map(m => esc(m.name)).join(', ') : 'none');
+}
+
+/* ---------- generic bindings ---------- */
+function sync() {
+  $$('[data-k]').forEach(el => {
+    const v = get(el.dataset.k);
+    if (el.classList.contains('seg')) $$('button', el).forEach(b => b.classList.toggle('on', String(num(b.dataset.v)) === String(v)));
+    else if (el.classList.contains('tgl')) el.setAttribute('aria-pressed', String(!!v));
+    else if (el.classList.contains('tgl-pill')) el.classList.toggle('on', !!v);
+    else if (el.tagName === 'INPUT' || el.tagName === 'SELECT') { if (document.activeElement !== el) el.value = v; }
+  });
+  $$('[data-o]').forEach(o => { o.textContent = get(o.dataset.o) + (o.dataset.u || ''); });
+  $$('[data-showif]').forEach(el => { const [p, v] = el.dataset.showif.split('='); el.hidden = String(get(p)) !== v; });
+  $$('[data-dim]').forEach(el => el.classList.toggle('dim', !get(el.dataset.dim)));
+  $$('.mc').forEach(c => { const m = S.mut[c.dataset.id]; c.classList.toggle('on', !!m.on); const sub = $('[data-sub]', c); if (sub) sub.classList.toggle('dim', !m.on && c.dataset.hastoggle === '1'); });
+  $('#mutCount').textContent = MUTS.filter(m => S.mut[m.id].on).length;
+}
+function refresh() { applyCapacity(); sync(); renderLobby(); renderBrowser(); renderHero(); renderResults(); }
+
+document.addEventListener('click', e => {
+  const t = e.target.closest('button, .node, [data-go]'); if (!t) return;
+  if (t.dataset.go) { go(t.dataset.go); return; }
+  if (t.dataset.toast) { toast(t.dataset.toast); return; }
+  const seg = t.closest('.seg[data-k]');
+  if (seg && t.dataset.v !== undefined && !t.disabled) { set(seg.dataset.k, num(t.dataset.v)); refresh(); return; }
+  if (t.classList.contains('tgl')) { set(t.dataset.k, !get(t.dataset.k)); refresh(); return; }
+  if (t.classList.contains('tgl-pill')) { set(t.dataset.k, !get(t.dataset.k)); refresh(); return; }
+  const tabs = t.closest('.tabs[data-g]');
+  if (tabs && t.dataset.tab) { setTab(tabs, t.dataset.tab); return; }
+  if (t.dataset.act) { const d = t.dataset; (d.act === 'addbot' || d.act === 'close' || d.act === 'open') ? actions[d.act](d.t, d.s) : d.act === 'tospec' ? actions.tospec(d.t, d.id) : actions[d.act](d.id); refresh(); }
+});
+document.addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.classList?.contains('node')) { e.preventDefault(); go(e.target.dataset.go); } });
+document.addEventListener('input', e => {
+  const el = e.target; if (!el.dataset.k || !(el.tagName === 'INPUT' || el.tagName === 'SELECT')) return;
+  set(el.dataset.k, el.type === 'range' ? Number(el.value) : el.value); refresh();
+});
+document.addEventListener('change', e => {
+  const d = e.target.dataset.diff; if (d) { P(d).diff = e.target.value; sys(P(d).name + ' set to ' + e.target.value + '.'); refresh(); }
+});
+document.addEventListener('keydown', e => { if (e.target.id === 'chatIn' && e.key === 'Enter') $('#chatSend').click(); });
+
+function setTab(tabs, v) {
+  tabs.dataset.active = v;
+  $$('button', tabs).forEach(b => b.classList.toggle('on', b.dataset.tab === v));
+  const g = tabs.dataset.g;
+  $$('[data-g="' + g + '"][data-p]').forEach(el => { el.hidden = !(v === 'all' || el.dataset.p === v); });
+}
+
+/* ---------- mutator cards ---------- */
+function buildMutators() {
+  $('#mutCards').innerHTML = MUTS.map(m => {
+    const today = m.tag === 'today';
+    const tag = today ? '<span class="tag today">TODAY</span>' : m.tag === 'new' ? '<span class="tag new">NEW</span>' : '<span class="tag soon">SOON</span>';
+    let ctl = '';
+    if (m.slider) ctl = '<div data-sub><input type="range" data-k="mut.' + m.id + '.val" min="' + m.slider.min + '" max="' + m.slider.max + '" step="' + m.slider.step + '"> <output data-o="mut.' + m.id + '.val" data-u="' + m.slider.u + '"></output></div>';
+    if (m.seg) ctl = '<div data-sub class="seg" data-k="mut.' + m.id + '.val">' + m.seg.map(v => '<button class="pill sm fut" data-v="' + v + '">' + v + ' pt</button>').join('') + '</div>';
+    const tg = m.toggle ? '<button class="tgl' + (today ? '' : ' fut') + '" data-k="mut.' + m.id + '.on" aria-pressed="false" type="button" aria-label="' + esc(m.name) + '"></button>' : '';
+    return '<div class="box mc ' + (today ? 'ex' : 'fut') + '" data-id="' + m.id + '" data-p="' + (today ? 'today' : 'ideas') + '" data-g="mutf" data-hastoggle="' + (m.toggle ? 1 : 0) + '"><div class="t"><span class="nmm">' + m.name + '</span>' + tg + '</div><div>' + tag + '</div><div class="d">' + m.d + '</div>' + ctl + '</div>';
+  }).join('');
+}
+
+/* ---------- browser ---------- */
+function renderBrowser() {
+  const f = S.f, q = f.q.trim().toLowerCase();
+  const list = SESSIONS.filter(s => (!q || (s.name + ' ' + s.host).toLowerCase().includes(q)) && (f.region === 'All regions' || s.region === f.region) && !(f.full && s.p >= s.mx) && !(f.locked && s.lock));
+  $('#rows').innerHTML = list.length ? list.map(s => '<div class="tr' + (S.sel === s.id ? ' sel' : '') + '" data-row="' + s.id + '"><span><b>' + esc(s.name) + '</b></span><span>' + esc(s.host) + '</span><span>' + s.p + '/' + s.mx + '</span><span>' + s.mode + '</span><span>' + s.map + '</span><span>' + cq(s.ping).replace(/<span class="ms">.*?<\/span>/, '') + ' ' + s.ping + '</span><span>' + (s.lock ? '&#128274;' : '') + '</span><span class="st ' + s.st + '">' + (s.st === 'w' ? 'Waiting' : 'In match') + '</span></div>').join('') : '<div class="empty">No games match your filters. Try Refresh or Create game.</div>';
+  const s = SESSIONS.find(x => x.id === S.sel);
+  $('#joinHint').textContent = !s ? 'Pick a row first.' : s.p >= s.mx ? s.name + ' is full. Join as spectator instead?' : s.st === 'm' ? s.name + ' is in a match. You will join as spectator.' : s.lock ? s.name + ' needs a password.' : 'Ready to join ' + s.name + '.';
+  $('#joinBtn').textContent = s && (s.p >= s.mx || s.st === 'm') ? 'Spectate' : 'Join';
+}
+function enterLobby(name) {
+  S.session.name = name; $('#pwModal').hidden = true; refresh();
+  toast('Joined "' + name + '"'); go('D');
+}
+function joinSelected() {
+  const s = SESSIONS.find(x => x.id === S.sel);
+  if (!s) { toast('Pick a game in the list first'); return; }
+  if (s.lock) { showPw(s.name); return; }
+  enterLobby(s.name);
+}
+function showPw(name) { $('#pwFor').textContent = name || 'Pretend game'; $('#pwErr').textContent = ''; $('#pwIn').value = ''; $('#pwModal').hidden = false; $('#pwIn').focus(); }
+
+/* ---------- hero ---------- */
+function renderHero() {
+  const me = P(S.me);
+  $('#heroName').textContent = S.hero;
+  $('#heroAv').textContent = S.hero[0];
+  $('#teamCol').textContent = me ? teamName(me.team) : 'Spectator';
+  $('#teamCol').style.color = me && me.team === 'o' ? 'var(--orange)' : 'var(--accInk)';
+  $('#lockerList').innerHTML = HEROES.map(h => '<div class="box ex pick' + (h === S.hero ? ' sel' : '') + '" data-hero="' + h + '" style="cursor:pointer"><div class="xph">3D hero</div><b>' + h + '</b></div>').join('');
+}
+
+/* ---------- results ---------- */
+function renderResults() {
+  const g = S.game, target = g.mode === 'score' ? g.score : 12;
+  const win = target, lose = Math.max(0, Math.round(target * 0.7));
+  $('#finalScore').innerHTML = '<span class="c">' + win + '</span> : <span class="o">' + lose + '</span>';
+  const rows = [];
+  ['c', 'o'].forEach(t => {
+    const ps = S.players.filter(p => p.team === t).sort((a, b) => a.slot - b.slot);
+    const total = t === 'c' ? win : lose; let left = total;
+    ps.forEach((p, i) => { const sh = i === ps.length - 1 ? left : Math.round(total * [0.4, 0.3, 0.2, 0.1][i]); left -= sh; rows.push({ p, t, goals: Math.max(0, sh), saves: (i * 3 + 2) % 7, dives: 4 + (i * 5) % 9 }); });
+  });
+  $('#board').innerHTML = '<div class="rt th"><span>Player</span><span>Hero</span><span>Goals</span><span>Saves</span><span>Dives</span></div>' +
+    rows.map(r => '<div class="rt"><span style="color:' + (r.t === 'c' ? 'var(--accInk)' : 'var(--orange)') + '"><b>' + esc(r.p.name) + '</b></span><span class="mut">' + esc(r.p.hero) + '</span><span>' + r.goals + '</span><span>' + r.saves + '</span><span>' + r.dives + '</span></div>').join('');
+  $('#teamStats').innerHTML = '<div class="rt th" style="grid-template-columns:1.6fr 1fr 1fr"><span>Stat</span><span>Cyan</span><span>Orange</span></div>' +
+    [['Possession', '56%', '44%'], ['Shots', '31', '24'], ['Zone wave stuns', '2', '4']].map(r => '<div class="rt" style="grid-template-columns:1.6fr 1fr 1fr"><span>' + r[0] + '</span><span>' + r[1] + '</span><span>' + r[2] + '</span></div>').join('');
+  const voters = S.players;
+  const yes = voters.filter(p => p.bot || (p.id === S.me ? S.votedMe : S.votes[p.id])).length;
+  $('#votes').innerHTML = voters.map(p => { const y = p.bot || (p.id === S.me ? S.votedMe : S.votes[p.id]); return '<span class="pill sm' + (y ? ' on' : '') + '">' + (y ? '&#10003; ' : '... ') + esc(p.name) + '</span>'; }).join('');
+  const maj = yes > voters.length / 2;
+  $('#voteTxt').innerHTML = yes + '/' + voters.length + ' want a rematch. ' + (maj ? '<b class="acc">Majority: rematch starts.</b>' : 'Need more than half.');
+  $('#voteBtn').textContent = S.votedMe ? 'Withdraw vote' : 'Vote rematch';
+}
+
+/* ---------- countdown ---------- */
+function runCountdown(ov, num, done) {
+  if (!ov.hidden) return;
+  ov.hidden = false;
+  const seq = ['3', '2', '1', 'GO!']; let i = 0;
+  const step = () => { if (i < seq.length) { num.textContent = seq[i++]; setTimeout(step, 700); } else { ov.hidden = true; done && done(); } };
+  step();
+}
+
+/* ---------- wire up ---------- */
+buildMutators();
+$$('.tabs[data-g]').forEach(t => setTab(t, t.dataset.active));
+$('#rows').addEventListener('click', e => { const r = e.target.closest('[data-row]'); if (r) { S.sel = Number(r.dataset.row); renderBrowser(); } });
+$('#rows').addEventListener('dblclick', e => { if (e.target.closest('[data-row]')) joinSelected(); });
+$('#joinBtn').onclick = joinSelected;
+$('#refresh').onclick = () => { SESSIONS.forEach(s => { s.ping = Math.max(15, s.ping + Math.round((Math.random() - 0.5) * 30)); }); renderBrowser(); toast('List refreshed'); };
+$('#codeBtn').onclick = () => { const c = $('#code').value.trim(); if (/^LSR-[A-Z0-9]{4}$/i.test(c)) enterLobby('Invite game (' + c.toUpperCase() + ')'); else toast('Code looks wrong. Try LSR-7K3Q'); };
+$('#pwShow').onclick = () => showPw('Pros only');
+$('#pwCancel').onclick = () => { $('#pwModal').hidden = true; };
+$('#pwOk').onclick = () => { if (!$('#pwIn').value) { $('#pwErr').textContent = 'Wrong password. Try again.'; return; } const s = SESSIONS.find(x => x.id === S.sel); enterLobby(s ? s.name : 'Pros only'); };
+$('#pwIn').addEventListener('keydown', e => { if (e.key === 'Enter') $('#pwOk').click(); });
+
+$('#startBtn').onclick = () => { runCountdown($('#cdLobby'), $('#cdLobbyNum'), () => toast('Match starts here (next screen: Match)')); };
+$('#lockBtn').onclick = () => { S.locked = !S.locked; sys(S.locked ? 'Host locked the lobby.' : 'Host unlocked the lobby.'); refresh(); };
+$('#fillBots').onclick = () => { ['c', 'o'].forEach(t => { for (let i = 0; i < per(); i++) if (!S.players.some(p => p.team === t && p.slot === i) && !S.closed[t + i]) actions.addbot(t, i); }); refresh(); };
+$('#clearBots').onclick = () => { S.players = S.players.filter(p => !p.bot); sys('All bots removed.'); refresh(); };
+$('#friendJoin').onclick = () => {
+  if (S.locked) { toast('Lobby is locked: join refused'); return; }
+  const c = S.players.filter(p => p.team === 'c').length, o = S.players.filter(p => p.team === 'o').length;
+  const t = c <= o ? 'c' : 'o'; let s = freeSlot(t), tt = t;
+  if (s < 0) { tt = t === 'c' ? 'o' : 'c'; s = freeSlot(tt); }
+  if (s < 0) { toast('Lobby is full'); return; }
+  const name = FRIENDS.find(n => !S.players.some(p => p.name === n) && !S.specs.some(p => p.name === n)) || 'Guest' + (++uid);
+  S.players.push({ id: 'p' + (++uid), name, team: tt, slot: s, hero: HEROES[uid % HEROES.length], ready: false, ping: 30 + (uid * 37) % 130 });
+  sys(name + ' joined ' + teamName(tt) + '.'); refresh();
+};
+$('#myReady').onclick = () => { actions.ready(S.me); refresh(); };
+$('#leaveBtn').onclick = () => { toast('You would return to the Server Browser'); go('B'); };
+$('#reclaim').onclick = () => { S.host = S.me; sys('You are the host again (demo).'); refresh(); };
+$('#shufflePing').onclick = () => { S.players.forEach(p => { if (!p.bot) p.ping = 15 + Math.floor(Math.random() * 170); }); S.specs.forEach(s => { s.ping = 15 + Math.floor(Math.random() * 170); }); refresh(); };
+$('#chatSend').onclick = () => { const v = $('#chatIn').value.trim(); if (!v) return; S.chat.push({ n: P(S.me)?.name || 'Skye', t: v }); $('#chatIn').value = ''; renderLobby(); $('#chatIn').focus(); };
+
+$('#heroChange').onclick = () => { $('#locker').hidden = false; };
+$('#lockerClose').onclick = () => { $('#locker').hidden = true; };
+$('#lockerList').addEventListener('click', e => { const h = e.target.closest('[data-hero]'); if (!h) return; S.hero = h.dataset.hero; const me = P(S.me); if (me) me.hero = S.hero; refresh(); });
+
+$('#cdPlay').onclick = () => runCountdown($('#cdDemoOv'), $('#cdDemoNum'));
+$('#dropHost').onclick = () => {
+  let h = P(S.host);
+  if (S.host === S.me) { const alt = S.players.find(p => !p.bot && p.id !== S.me); if (!alt) { toast('Need another human for this demo'); return; } S.host = alt.id; h = alt; }
+  const name = h.name; S.players = S.players.filter(p => p !== h);
+  const next = S.players.find(p => !p.bot); if (next) S.host = next.id;
+  sys(name + ' lost connection.'); if (next) sys(next.name + ' is now the host.');
+  refresh(); toast(name + ' disconnected. ' + (next ? next.name + ' is now the host.' : ''));
+  go('D');
+};
+$('#voteBtn').onclick = () => { S.votedMe = !S.votedMe; renderResults(); };
+$('#backLobby').onclick = () => { toast('Back in the lobby, same teams'); go('D'); };
+
+$('#themeBtn').onclick = () => {
+  const r = document.documentElement, light = r.dataset.theme !== 'light';
+  r.dataset.theme = light ? 'light' : 'dark'; $('#themeBtn').textContent = light ? 'Dark mode' : 'Light mode';
+};
+refresh();
+})();
+</script>
+</body>
+</html>

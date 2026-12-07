@@ -1,10 +1,10 @@
-// The front end: home, match setup, hero locker, how to play and the end-of-match screen. It sits on top of the live 3D arena, which keeps playing an attract match behind the home screen.
+// The front end: home, match setup, hero locker, how to play and the end-of-match screen. It sits on top of the live 3D arena, which keeps playing behind the home screen.
 import { HEROES } from '../../shared/kkroster.js';
-import { createStage, portrait } from './heroview.js';
+import { createStage, createHover, createPeek, portrait } from './heroview.js';
 
 const KEY = 'll-fe1';
-const POOL = HEROES.filter((h) => h.cover >= 0.25);
-const DEF = { hero: 'protagonist-a', kit: 0, skill: 0, target: 10 };
+const POOL = [...HEROES].sort((a, b) => a.name.localeCompare(b.name, 'en', { numeric: true }));
+const DEF = { hero: 'protagonist-a', kits: {}, skill: 0, target: 10 };
 const LEVELS = [
   { id: -0.35, name: 'ROOKIE', tip: 'Relaxed bots. Learn the moves.' },
   { id: 0, name: 'PRO', tip: 'A fair fight.' },
@@ -14,13 +14,86 @@ const TARGETS = [10, 20, 30];
 const ICON = {
   gear: '<svg viewBox="0 0 24 24"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg>',
   play: '<svg viewBox="0 0 24 24"><path d="M7 4.5v15a1 1 0 0 0 1.5.86l12-7.5a1 1 0 0 0 0-1.72l-12-7.5A1 1 0 0 0 7 4.5z"/></svg>',
+  target: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4.5"/><path d="M12 1v4M12 19v4M1 12h4M19 12h4"/></svg>',
   book: '<svg viewBox="0 0 24 24"><path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2V5z"/><path d="M4 19a2 2 0 0 1 2-2h13"/></svg>',
   back: '<svg viewBox="0 0 24 24"><path d="M15 5 8 12l7 7"/></svg>',
+  locker: '<svg viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M12 3v18M7 8h2M15 8h2M9.5 12v2.5M14.5 12v2.5"/></svg>',
 };
 
-const load = () => { try { const s = { ...DEF, ...JSON.parse(localStorage.getItem(KEY) || '{}') }; if (!POOL.some((h) => h.id === s.hero)) s.hero = DEF.hero; if (!LEVELS.some((l) => l.id === s.skill)) s.skill = 0; if (!TARGETS.includes(s.target)) s.target = 10; s.kit = s.kit ? 1 : 0; return s; } catch { return { ...DEF }; } };
-const hero = (id) => HEROES.find((h) => h.id === id);
+// The title: one clean glowing line of wide, flat, monoline capitals in the Tron Legacy manner (the A has no crossbar). Every letter is a single stroke on a 40 x 56 grid.
+const GLYPH = {
+  L: 'M4 3V53H37',
+  A: 'M3 53V14L15 3H25L37 14V53',
+  S: 'M37 3H7L3 7V23L7 28H33L37 32V48L33 53H3',
+  E: 'M37 3H3V53H37M3 28H31',
+  R: 'M3 53V3H33L37 7V24L33 28H3M20 28L37 53',
+  G: 'M37 3H7L3 7V49L7 53H33L37 49V30H21',
+  U: 'M3 3V49L7 53H33L37 49V3',
+};
+function wordmark() {
+  const row = (word, x0, cls) => [...word].map((c, i) => `<path class="${cls}" pathLength="1" style="animation-delay:${(x0 + i * 52) / 900}s" transform="translate(${x0 + i * 52} 0)" d="${GLYPH[c]}"/>`).join('');
+  const a = row('LASER', 0, 'l1'), b = row('LEAGUE', 296, 'l2');
+  return `<svg class="wm" viewBox="-6 -6 620 82" aria-label="Laser League"><g class="w1">${a}</g><g class="w2">${b}</g><rect class="bar" x="0" y="66" width="608" height="3"/></svg>`;
+}
 
+const load = () => { try { const s = { ...DEF, ...JSON.parse(localStorage.getItem(KEY) || '{}') }; if (!POOL.some((h) => h.id === s.hero)) s.hero = DEF.hero; if (!LEVELS.some((l) => l.id === s.skill)) s.skill = 0; if (!TARGETS.includes(s.target)) s.target = 10; const kits = {}; for (const h of POOL) { const k = Number(s.kits?.[h.id]); if (k > 0 && k < (h.skins || 1)) kits[h.id] = k; } s.kits = kits; delete s.kit; return s; } catch { return { ...DEF }; } };
+const hero = (id) => HEROES.find((h) => h.id === id);
+const skinLabel = (h, k) => h.skinNames?.[k] || (k ? 'ALT ' + k : 'ORIGINAL');
+
+// The training room panel: summon a fresh disc, add practice bots and give each one a role and a level.
+const ROLES = [['goalie', 'GOALIE'], ['presser', 'PRESSER'], ['shadow', 'SHADOW']], BLVL = [['rookie', 'ROOKIE'], ['regular', 'REGULAR'], ['pro', 'PRO'], ['legend', 'LEGEND']];
+const ROLE_TIP = { goalie: 'Guards a goal and saves shots', presser: 'Chases you and tries to steal the disc', shadow: 'Hangs back and blocks lanes, only lunges when you get close' };
+function mountTrainPanel(flow, host, blip) {
+  const el = document.createElement('aside'); el.className = 'fe-tr'; el.hidden = true;
+  el.innerHTML = `
+    <div class="th"><h3>TRAINING</h3><button class="tc" data-a="fold" title="Show or hide">–</button></div>
+    <div class="tbody">
+      <button class="tb hot" data-a="disc"><span>NEW DISC</span><kbd>R</kbd></button>
+      <div class="tl">PRACTICE BOTS</div>
+      <div class="rows"></div>
+      <div class="empty">No bots yet. Add one below to practise against.</div>
+      <div class="add">
+        <div class="tl">ADD A BOT</div>
+        <div class="tseg" data-k="role">${ROLES.map(([v, n]) => `<button data-v="${v}">${n}</button>`).join('')}</div>
+        <div class="tseg" data-k="lvl">${BLVL.map(([v, n]) => `<button data-v="${v}">${n}</button>`).join('')}</div>
+        <div class="tseg" data-k="team"><button data-v="B">RIVAL</button><button data-v="A">TEAMMATE</button></div>
+        <div class="tip"></div>
+        <button class="tb" data-a="add"><span>+ ADD BOT</span></button>
+        <div class="note"></div>
+      </div>
+      <button class="tb quit" data-a="leave"><span>LEAVE TRAINING</span></button>
+    </div>`;
+  host.appendChild(el);
+  const $ = (s) => el.querySelector(s), pick = { role: 'presser', lvl: 'regular', team: 'B' }, nm = (list, v) => (list.find((x) => x[0] === v) || [v, v])[1], cyc = (list, v) => list[(list.findIndex((x) => x[0] === v) + 1) % list.length][0];
+  let sig = '', noteT = 0;
+  const note = (m) => { $('.note').textContent = m; clearTimeout(noteT); noteT = setTimeout(() => { $('.note').textContent = ''; }, 2600); };
+  const draw = () => {
+    const bots = flow.train.bots, s = JSON.stringify([bots.map((b) => [b.id, b.role, b.lvl, b.team]), pick]); if (s === sig) return; sig = s;
+    $('.rows').innerHTML = bots.map((b) => `<div class="row" data-id="${b.id}"><button class="rp r" data-c="role" title="${ROLE_TIP[b.role]}">${nm(ROLES, b.role)}</button><button class="rp l" data-c="lvl">${nm(BLVL, b.lvl)}</button><button class="rp t${b.team}" data-c="team">${b.team === 'B' ? 'RIVAL' : 'TEAM'}</button><button class="rx" data-c="del" title="Remove">×</button></div>`).join('');
+    $('.empty').hidden = bots.length > 0;
+    for (const sg of el.querySelectorAll('.tseg')) for (const b of sg.children) b.classList.toggle('on', pick[sg.dataset.k] === b.dataset.v);
+    $('.add .tip').textContent = ROLE_TIP[pick.role];
+  };
+  el.addEventListener('click', (e) => {
+    const b = e.target.closest('button'); if (!b) return; b.blur(); document.getElementById('game')?.focus?.(); blip(0.35);
+    const sg = b.closest('.tseg'); if (sg) { pick[sg.dataset.k] = b.dataset.v; draw(); return; }
+    const row = b.closest('.row'), a = b.dataset.a, c = b.dataset.c;
+    if (row) {
+      const id = Number(row.dataset.id), bot = flow.train.bots.find((x) => x.id === id); if (!bot) return;
+      if (c === 'del') flow.train.remove(id);
+      else if (c === 'lvl') flow.train.set(id, { lvl: cyc(BLVL, bot.lvl) });
+      else if (c === 'role') { const n = cyc(ROLES, bot.role); if (!flow.train.set(id, { role: n })) note(n === 'goalie' ? 'That side already has a goalie.' : 'That side is full.'); }
+      else if (c === 'team') { if (!flow.train.set(id, { team: bot.team === 'B' ? 'A' : 'B' })) note('That side is full or already has a goalie.'); }
+      sig = ''; draw(); return;
+    }
+    if (a === 'disc') flow.train.summon();
+    else if (a === 'add') { if (!flow.train.add({ ...pick })) note(pick.role === 'goalie' ? 'That side already has a goalie (or is full).' : 'That side is full.'); sig = ''; draw(); }
+    else if (a === 'leave') flow.goHome();
+    else if (a === 'fold') { el.classList.toggle('fold'); b.textContent = el.classList.contains('fold') ? '+' : '–'; }
+  });
+  el.addEventListener('keydown', (e) => e.stopPropagation());
+  setInterval(() => { const on = !!flow.TRAIN && !flow.MENU; if (el.hidden === on) { el.hidden = !on; sig = ''; } if (on) draw(); }, 200);
+}
 export function mountFrontEnd(flow, host) {
   if (!document.querySelector('link[data-fe]')) { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = new URL('./frontend.css', import.meta.url).href; l.dataset.fe = '1'; document.head.appendChild(l); }
   let S = load();
@@ -34,14 +107,15 @@ export function mountFrontEnd(flow, host) {
     <div class="fe-live" hidden><i></i><span>LIVE</span><b class="la">0</b><em>–</em><b class="lb">0</b></div>
 
     <section class="scr home" data-n="home">
-      <div class="logo"><div class="lg1">LASER</div><div class="lg2">LEAGUE</div><div class="badge"><i></i>DISC ARENA</div></div>
+      <div class="logo">${wordmark()}<div class="sub"><i></i>DISC. DIVE. DOMINATE.</div></div>
       <div class="menu">
         <button class="b big" data-go="setup">${ICON.play}<span>PLAY</span></button>
-        <button class="b g" data-go="locker"><img class="chip" alt=""><span>HERO LOCKER</span></button>
-        <button class="b g" data-go="how">${ICON.book}<span>HOW TO PLAY</span></button>
-        <button class="b g" data-act="settings">${ICON.gear}<span>SETTINGS</span></button>
+        <button class="b" data-act="train">${ICON.target}<span>TRAINING</span></button>
+        <button class="b" data-go="locker">${ICON.locker}<span>HERO LOCKER</span></button>
+        <button class="b" data-go="how">${ICON.book}<span>HOW TO PLAY</span></button>
+        <button class="b" data-act="settings">${ICON.gear}<span>SETTINGS</span></button>
+        <button class="peek" data-go="locker" tabindex="-1" title="Change hero" aria-label="Change hero"><canvas></canvas></button>
       </div>
-      <div class="tag">4 v 4 · Grab the disc · Fling it into the goal</div>
     </section>
 
     <section class="scr setup" data-n="setup">
@@ -55,38 +129,36 @@ export function mountFrontEnd(flow, host) {
         <div class="lab">MATCH LENGTH</div>
         <div class="seg" data-k="target">${TARGETS.map((n) => `<button data-v="${n}">FIRST TO ${n}</button>`).join('')}</div>
         <div class="tip">Goals score 2. Long shots from beyond the dotted line score 3.</div>
-        <div class="acts"><button class="b g sm" data-go="home">${ICON.back}<span>BACK</span></button><button class="b big" data-act="kick"><span>KICK OFF</span></button></div>
+        <div class="acts"><button class="b sm" data-go="home">${ICON.back}<span>BACK</span></button><button class="b big" data-act="kick"><span>KICK OFF</span></button></div>
       </div>
     </section>
 
     <section class="scr locker" data-n="locker">
+      <div class="lk-left"><div class="nm hn"></div><div class="hint">Drag to spin · Click to cheer</div></div>
+      <div class="skins"></div>
       <div class="card">
-        <div class="lk-head"><h2>HERO LOCKER</h2><div class="seg" data-k="kit"><button data-v="0">HOME</button><button data-v="1">ALT</button></div></div>
-        <div class="lk-name"><b class="hn"></b><small class="hp"></small></div>
+        <div class="lk-head"><h2>HERO LOCKER</h2></div>
         <div class="grid"></div>
         <div class="acts"><button class="b big" data-act="done"><span>DONE</span></button></div>
-        <div class="tip">Drag your hero to spin. Click to cheer.</div>
       </div>
     </section>
 
     <section class="scr how" data-n="how">
-      <div class="card wide">
+      <div class="card">
         <h2>HOW TO PLAY</h2>
         <div class="keys">
           <div><span class="kc">W</span><span class="kc">A</span><span class="kc">S</span><span class="kc">D</span><p>Run</p></div>
           <div><span class="kc w">MOUSE</span><p>Aim</p></div>
           <div><span class="kc w">CLICK</span><p>Toss. Hold to charge a hard throw</p></div>
           <div><span class="kc w">SPACE</span><p>Dive. Steal the disc or dodge</p></div>
-          <div><span class="kc">E</span><span class="kc w">R-CLICK</span><p>Block a throw</p></div>
-          <div><span class="kc w">SHIFT</span><p>Brake</p></div>
         </div>
         <ul>
           <li>Run into the disc to grab it. Dive into the carrier to knock it loose.</li>
           <li>Goals score 2. Shoot from beyond the dotted line for 3.</li>
           <li>Inside your own dotted area nobody can ram you.</li>
-          <li>Hold the disc in your own area and rivals have 3 seconds to leave. Stay, and an energy wave throws you out and stuns you.</li>
+          <li>Hold the disc in your own area: rivals must leave or get blasted out.</li>
         </ul>
-        <div class="acts"><button class="b g sm" data-go="home">${ICON.back}<span>BACK</span></button><button class="b big" data-go="setup"><span>PLAY</span></button></div>
+        <div class="acts"><button class="b sm" data-go="home">${ICON.back}<span>BACK</span></button><button class="b big" data-go="setup"><span>PLAY</span></button></div>
       </div>
     </section>
 
@@ -95,65 +167,87 @@ export function mountFrontEnd(flow, host) {
         <div class="res"></div>
         <div class="sc"><b class="fa">0</b><i>–</i><b class="fb">0</b></div>
         <div class="who"><span class="c">CYAN</span><span class="o">ORANGE</span></div>
-        <div class="acts"><button class="b big" data-act="again"><span>REMATCH</span></button><button class="b g" data-go="home"><span>HOME</span></button></div>
+        <div class="acts"><button class="b big" data-act="again"><span>REMATCH</span></button><button class="b" data-go="home"><span>HOME</span></button></div>
       </div>
     </section>`;
   host.appendChild(root);
   const $ = (s, el = root) => el.querySelector(s), $$ = (s, el = root) => [...el.querySelectorAll(s)];
-  const stage = createStage($('.fe-hero'));
+  const stage = createStage($('.fe-hero')), peek = createPeek($('.peek canvas'));
+  const hover = createHover();
   const L = { A: $('.fe-live .la'), B: $('.fe-live .lb') };
 
   // ---------------------------------------------------------------- state -> screen
-  let screen = '', finT = 0;
+  let screen = '', finT = 0, lockerFrom = 'home';
   const MENUS = ['home', 'setup', 'locker', 'how'];
   const show = (s) => {
     if (s === screen && root.dataset.s === s) return;
     screen = s; root.dataset.s = s; document.body.classList.toggle('fe-on', s !== 'play');
     $$('.scr').forEach((e) => e.classList.toggle('on', e.dataset.n === s));
-    const heroOn = s === 'setup' || s === 'locker'; if (heroOn) { stage.start(); stage.show(S.hero, S.kit); } else stage.stop();
+    const heroOn = s === 'setup' || s === 'locker'; if (heroOn) { stage.start(); stage.show(S.hero, kitOf(S.hero)); } else stage.stop();
+    if (s !== 'locker') hover.detach();
+    if (s === 'home') { peek.start(); peek.show(S.hero, kitOf(S.hero)); } else peek.stop();
     $('.fe-live').hidden = s !== 'home';
     if (s === 'final') fillFinal();
-    if (s === 'locker') layoutGrid();
+    if (s === 'locker') { layoutGrid(); skinChips(); }
     requestAnimationFrame(() => { const f = $('.scr.on .b.big') || $('.scr.on button'); if (s !== 'play' && f) f.focus({ preventScroll: true }); });
   };
   flow.back = () => { if (screen === 'setup' || screen === 'how') { show('home'); return true; } if (screen === 'locker') { show(lockerFrom); return true; } return false; };
-  let lockerFrom = 'home';
 
+  const kitOf = (id) => S.kits[id] || 0;
+  // the outfit row under the big hero: only the outfits this hero really has, one chip each
+  const skinChips = () => {
+    const h = hero(S.hero), row = $('.skins'), n = h.skins || 1; row.hidden = n < 2; row.dataset.for = h.id;
+    row.innerHTML = Array.from({ length: n }, (_, k) => `<button data-kit="${k}"><img class="chip sk" alt=""><span>${skinLabel(h, k)}</span></button>`).join('');
+    $$('button', row).forEach((b) => { const k = Number(b.dataset.kit); b.classList.toggle('on', k === kitOf(h.id)); portrait(h.id, k, true).then((u) => { if (u && row.dataset.for === h.id && k === Number(b.dataset.kit)) $('.chip', b).src = u; }); });
+  };
   const refresh = () => {
     const h = hero(S.hero);
     $$('.hn').forEach((e) => { e.textContent = h.name.toUpperCase(); });
-    $('.hp').textContent = h.pack;
     $$('.seg').forEach((sg) => { const k = sg.dataset.k; $$('button', sg).forEach((b) => b.classList.toggle('on', String(S[k]) === b.dataset.v)); });
+    $$('.skins button').forEach((b) => b.classList.toggle('on', Number(b.dataset.kit) === kitOf(S.hero)));
     $('.tip.sk').textContent = LEVELS.find((l) => l.id === S.skill).tip;
-    for (const im of $$('.chip')) portrait(S.hero, S.kit).then((u) => { if (u) im.src = u; });
+    for (const im of $$('.chip:not(.sk)')) portrait(S.hero, kitOf(S.hero), true).then((u) => { if (u) im.src = u; });
     $$('.grid .tile').forEach((t) => t.classList.toggle('on', t.dataset.id === S.hero));
   };
 
-  // ---------------------------------------------------------------- locker grid: every hero visible at once, sized to fit
+  // ---------------------------------------------------------------- locker grid: every hero in one view, sized to fit (it scrolls up and down only if a small screen cannot fit them)
   const grid = $('.grid');
-  grid.innerHTML = POOL.map((h) => `<button class="tile" data-id="${h.id}" title="${h.name}"><img alt=""><span>${h.name}</span></button>`).join('');
-  const filled = new Set(); let gridKit = -1;
-  const fillTiles = () => { if (gridKit !== S.kit) { filled.clear(); gridKit = S.kit; } for (const t of $$('.tile', grid)) { if (filled.has(t.dataset.id)) continue; filled.add(t.dataset.id); const kit = S.kit; portrait(t.dataset.id, kit).then((u) => { if (u && kit === S.kit) { const im = $('img', t); im.src = u; im.classList.add('in'); } }); } };
+  grid.innerHTML = POOL.map((h) => `<button class="tile" data-id="${h.id}" title="${h.name}"><div class="ph"><img alt=""></div><span>${h.name}</span></button>`).join('');
+  const filled = new Map(); // tile -> the outfit its portrait shows (each hero keeps its own pick)
+  const fillTiles = () => { for (const t of $$('.tile', grid)) { const id = t.dataset.id, kit = kitOf(id); if (filled.get(id) === kit) continue; filled.set(id, kit); portrait(id, kit).then((u) => { if (u && kitOf(id) === kit) { const im = $('img', t); im.src = u; im.classList.add('in'); } }); } };
   function layoutGrid() {
-    const w = grid.clientWidth, h = grid.clientHeight; if (!w || !h) return;
-    const n = POOL.length, gap = 8; let best = 40;
-    for (let c = 2; c <= 12; c++) { const rows = Math.ceil(n / c), tw = (w - gap * (c - 1)) / c, th = tw * 1.18; if (rows * th + (rows - 1) * gap <= h && tw > best) best = tw; }
+    const w = grid.clientWidth - 6, h = grid.clientHeight; if (!w || !h) return;
+    const n = POOL.length, gap = 8; let best = 0;
+    for (let c = 2; c <= 14; c++) { const rows = Math.ceil(n / c), tw = (w - gap * (c - 1)) / c, th = tw * 1.25; if (rows * th + (rows - 1) * gap <= h && tw > best) best = tw; }
+    if (best < 70) best = 70;
     grid.style.setProperty('--tw', Math.floor(best) + 'px'); fillTiles();
   }
   new ResizeObserver(() => { if (screen === 'locker') layoutGrid(); }).observe(grid);
+
+  // a hovered hero comes alive in its tile
+  let hoverT = 0;
+  grid.addEventListener('pointerover', (e) => {
+    const t = e.target.closest('.tile'); if (!t || t.contains(e.relatedTarget)) return;
+    clearTimeout(hoverT); hoverT = setTimeout(() => hover.attach(t, t.dataset.id, kitOf(t.dataset.id)), 140);
+  });
+  grid.addEventListener('pointerout', (e) => {
+    const t = e.target.closest('.tile'); if (!t || t.contains(e.relatedTarget)) return;
+    clearTimeout(hoverT); hover.detach();
+  });
 
   // ---------------------------------------------------------------- clicks
   root.addEventListener('click', (e) => {
     const t = e.target.closest('button'); if (!t || !root.contains(t)) return; wake();
     if (t.dataset.go) { blip(); if (t.dataset.go === 'locker') lockerFrom = screen; if (t.dataset.go === 'home' && !flow.MENU) flow.goHome(); show(t.dataset.go); return; }
-    if (t.classList.contains('tile')) { S.hero = t.dataset.id; save(); refresh(); blip(0.35); stage.show(S.hero, S.kit); return; }
+    if (t.classList.contains('tile')) { S.hero = t.dataset.id; save(); refresh(); skinChips(); blip(0.35); stage.show(S.hero, kitOf(S.hero)); return; }
+    if (t.dataset.kit) { const k = Number(t.dataset.kit); if (k) S.kits[S.hero] = k; else delete S.kits[S.hero]; save(); refresh(); fillTiles(); blip(0.35); stage.show(S.hero, k); return; }
     const sg = t.closest('.seg');
-    if (sg) { const k = sg.dataset.k; S[k] = Number(t.dataset.v); save(); refresh(); blip(0.35); if (k === 'kit') { fillTiles(); stage.show(S.hero, S.kit); } return; }
+    if (sg) { const k = sg.dataset.k; S[k] = Number(t.dataset.v); save(); refresh(); blip(0.35); return; }
     const a = t.dataset.act; blip();
     if (a === 'settings') flow.openSettings?.();
     else if (a === 'done') show(lockerFrom);
-    else if (a === 'kick') { flow.startMatch({ hero: S.hero, kit: S.kit, target: S.target, skill: S.skill }); show('play'); }
-    else if (a === 'again') { flow.startMatch({ hero: S.hero, kit: S.kit, target: S.target, skill: S.skill }); show('play'); }
+    else if (a === 'train') { flow.startTraining({ hero: S.hero, kit: kitOf(S.hero) }); show('play'); }
+    else if (a === 'kick' || a === 'again') { flow.startMatch({ hero: S.hero, kit: kitOf(S.hero), target: S.target, skill: S.skill }); show('play'); }
   });
   const wake = () => { try { flow.wake?.(); } catch { /* audio is optional */ } };
 
@@ -161,7 +255,7 @@ export function mountFrontEnd(flow, host) {
   addEventListener('keydown', (e) => {
     if (screen === 'play' || document.querySelector('.setov:not([hidden])')) return;
     const k = e.key; if (k !== 'ArrowDown' && k !== 'ArrowUp' && k !== 'ArrowLeft' && k !== 'ArrowRight') return;
-    const list = $$('.scr.on button').filter((b) => b.offsetParent); if (!list.length) return;
+    const list = $$('.scr.on button').filter((b) => b.offsetParent && !b.classList.contains('peek')); if (!list.length) return;
     const i = list.indexOf(document.activeElement), d = k === 'ArrowDown' || k === 'ArrowRight' ? 1 : -1; list[(i + d + list.length) % list.length].focus(); e.preventDefault();
   });
 
@@ -179,6 +273,9 @@ export function mountFrontEnd(flow, host) {
     if (G.mode === 'final') { finT += 0.2; if (finT >= 1.6 && screen !== 'final') show('final'); }
     else { finT = 0; if (screen !== 'play') show('play'); }
   };
+  mountTrainPanel(flow, host, blip);
   setInterval(tick, 200);
   refresh(); show(flow.MENU ? 'home' : 'play'); tick();
+  // warm the whole roster in the background so the locker opens already full
+  setTimeout(() => { for (const h of POOL) portrait(h.id, kitOf(h.id)); }, 2500);
 }

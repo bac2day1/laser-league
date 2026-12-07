@@ -1,5 +1,5 @@
 // KayKit heroes: loading, team colourways and the animation state machine, behind the small character API the renderer uses.
-//   const R = createHero({ hero, team, kit, scale })   kit 0 = Home outfit, 1 = Alt outfit   returns at once; the hero mesh streams in (R.ready, R.whenReady(fn))
+//   const R = createHero({ hero, team, kit, scale })   kit = the outfit index (0 = the model's own, 1.. = the pack's alternates; hero.skins counts them)   returns at once; the hero mesh streams in (R.ready, R.whenReady(fn))
 //   R.root (Group, feet at the origin, +Z forward) · R.update(dt, t, input) · R.setGhost(on) · R.hands.{l,r} · R.anim.{event, hit, release, setDeath, stopAll, has, dispose} · R.dispose()
 // Every hero shares one skeleton (Rig_Medium), so all of them play the same clips from one animation file (assets/kk/anims.glb).
 // Team identity is the hero's own outfit: the tiles of its palette that carry the costume colour are rotated to the team hue (see tools/kaykit/palette.mjs).
@@ -34,25 +34,24 @@ const imageCache = new Map(), palCache = new Map();
 const loadImage = (file) => { let p = imageCache.get(file); if (!p) imageCache.set(file, p = new Promise((res, rej) => { const im = new Image(); im.onload = () => res(im); im.onerror = rej; im.src = `${BASE}p/${file}.png`; })); return p; };
 const isSkin = (h, s, v) => (h < 40 || h > 350) && s > 0.2 && s < 0.7 && v > 0.45;
 
-// Palette texture for (hero, team, kit). The palette is an 8x8 grid of tiles; the tiles that carry the costume colour (hero.team) take the team hue.
-// kit 0 = Home (the hero's own outfit). kit 1 = Alt: the pack's real alternate palette when it ships one, otherwise a generated "deep" kit
-// (team colour darkened, the remaining costume colours softened) so the two kits read clearly different but still as one team.
+// Palette texture for (hero, team, kit). The palette is an 8x8 grid of tiles; the tiles that carry the costume colour (hero.teams[kit]) take the team hue.
+// team -1 keeps the outfit's own colours (the locker shows an outfit exactly as the artist painted it).
+export const skinCount = (id) => heroById.get(id)?.skins || 1;
+const skinOf = (hero, kit) => Math.min(Math.max(0, kit | 0), (hero.skins || 1) - 1);
 export function palette(id, team, kit = 0) {
-  const hero = heroById.get(id), real = kit === 1 && hero.alt, key = `${id}|${team}|${kit}`; let p = palCache.get(key);
-  if (!p) palCache.set(key, p = loadImage(real ? id + '_b' : id).then((im) => {
+  const hero = heroById.get(id); kit = skinOf(hero, kit); const key = `${id}|${team}|${kit}`; let p = palCache.get(key);
+  if (!p) palCache.set(key, p = loadImage(kit ? `${id}_${kit}` : id).then((im) => {
     const S = im.width, T = S / 8, cv = document.createElement('canvas'); cv.width = cv.height = S; const cx = cv.getContext('2d', { willReadFrequently: true }); cx.drawImage(im, 0, 0);
-    const teamTiles = new Set(hero.team), generated = kit === 1 && !hero.alt;
-    if (team >= 0 && hero.team.length) {
-      const base = cx.getImageData(Math.floor((hero.team[0] % 8) * T + T * 0.3), Math.floor((Math.floor(hero.team[0] / 8) + 0.5) * T), 1, 1).data, bh = rgb2hsv(base[0] / 255, base[1] / 255, base[2] / 255)[0], th = TEAM_STYLE[team & 1].hue;
+    const tiles = hero.teams?.[kit] || hero.team, teamTiles = new Set(tiles);
+    if (team >= 0 && tiles.length) {
+      const base = cx.getImageData(Math.floor((tiles[0] % 8) * T + T * 0.3), Math.floor((Math.floor(tiles[0] / 8) + 0.5) * T), 1, 1).data, bh = rgb2hsv(base[0] / 255, base[1] / 255, base[2] / 255)[0], th = TEAM_STYLE[team & 1].hue;
       for (let ti = 0; ti < 64; ti++) {
-        const mine = teamTiles.has(ti); if (!mine && !generated) continue;
+        if (!teamTiles.has(ti)) continue;
         const x0 = (ti % 8) * T, y0 = Math.floor(ti / 8) * T, img = cx.getImageData(x0, y0, T, T), d = img.data;
         for (let i = 0; i < d.length; i += 4) {
           const [h, s, v] = rgb2hsv(d[i] / 255, d[i + 1] / 255, d[i + 2] / 255);
           let r, g, b;
-          if (mine) { const dh = ((h - bh + 540) % 360) - 180; [r, g, b] = hsv2rgb(th + dh * 0.08, s < 0.3 ? s : Math.min(1, Math.max(s, 0.55)), generated ? v * 0.62 : v); }
-          else if (s > 0.35 && v > 0.3 && !isSkin(h, s, v)) [r, g, b] = hsv2rgb(h, s * 0.5, Math.min(1, v * 1.12)); // generated kit: soften the other costume colours
-          else continue;
+          const dh = ((h - bh + 540) % 360) - 180; [r, g, b] = hsv2rgb(th + dh * 0.08, s < 0.3 ? s : Math.min(1, Math.max(s, 0.55)), v);
           d[i] = r; d[i + 1] = g; d[i + 2] = b;
         }
         cx.putImageData(img, x0, y0);
@@ -65,6 +64,11 @@ export function palette(id, team, kit = 0) {
 }
 
 
+// Textures that belong to a single material (the Marksman's ghillie foliage and face net, the Action Figure's faces): shown as painted, never team-tinted.
+const extraCache = new Map();
+const extraTexture = (file) => { let p = extraCache.get(file); if (!p) extraCache.set(file, p = loadImage(file).then((im) => { const t = new THREE.Texture(im); t.flipY = false; t.colorSpace = THREE.SRGBColorSpace; t.needsUpdate = true; return t; })); return p; };
+
+
 // ---------------------------------------------------------------- animation
 const UPPER = /^(spine|chest|head|upperarm|lowerarm|wrist|hand)/;
 const LOCO = ['Idle_A', 'Walking_A', 'Running_A', 'Walking_Backwards', 'Running_Strafe_Left', 'Running_Strafe_Right'];
@@ -72,6 +76,18 @@ const FULL = ['Death_A', 'Death_B', 'Lie_Idle', 'Lie_StandUp', 'Hit_B', 'Dodge_F
 const sm = (cur, tgt, k, dt) => cur + (tgt - cur) * Math.min(1, k * dt);
 const smoothstep = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 const clamp = (x, a, b) => (x < a ? a : x > b ? b : x);
+
+const BASE_HIPS = 0.406; // hips height of the rig the shared clips were authored on
+function fitClips(clips, rig) { // big heroes keep the same bones but taller offsets: stretch the clips' bone positions to match, or they squash into the small rig's pose
+  const hips = rig.getObjectByName('hips'), r = hips ? hips.position.y / BASE_HIPS : 1;
+  if (Math.abs(r - 1) < 0.03) return clips;
+  const out = new Map();
+  for (const [n, c] of clips) out.set(n, new THREE.AnimationClip(n, c.duration, c.tracks.map((t) => {
+    if (!/\.position$/.test(t.name)) return t;
+    const k = t.clone(); for (let i = 0; i < k.values.length; i++) k.values[i] *= r; return k;
+  })));
+  return out;
+}
 
 function createAnimator(rig, clips) {
   const mixer = new THREE.AnimationMixer(rig), base = new Map(), over = [], upperClips = new Map();
@@ -159,26 +175,38 @@ function createAnimator(rig, clips) {
   return api;
 }
 
+// The roster's h is a build-time estimate that is far off for a few heroes (Paladin, Superhero, Skeleton Rogue read 3.3+ but stand about 2.3 tall), so the standing height is measured once per hero from the real posed mesh.
+const heightCache = new Map(), _box = new THREE.Box3(), _size = new THREE.Vector3();
+function heightOf(id, rig, A) {
+  let h = heightCache.get(id);
+  if (!h) { A.update(0, { alive: true }); rig.updateWorldMatrix(true, true); h = _box.setFromObject(rig).getSize(_size).y / rig.scale.y; if (!(h > 0.5)) h = heroById.get(id).h; heightCache.set(id, h); }
+  return h;
+}
+
 // ---------------------------------------------------------------- hero
 export function createHero({ hero, team = 0, kit = 0, scale = 5.4 } = {}) {
   const info = typeof hero === 'string' ? heroById.get(hero) : hero, root = new THREE.Group(), holder = new THREE.Group(); root.add(holder);
   const R = { root, holder, hero: info, team, quality: 1, ready: false, hands: { l: null, r: null }, mesh: null, anim: null, uniforms: {} };
   const waiters = []; R.whenReady = (fn) => { if (R.ready) fn(R); else waiters.push(fn); };
   let ghost = false, disposed = false, A = null;
-  R.materials = () => (R.mesh ? [R.mesh.material] : []);
+  let mats = [];
+  R.materials = () => mats;
   R.setQuality = (q) => { R.quality = q; };
   R.setLod = R.setDetail = R.setSkin = () => {};
   R.gearEvent = () => {};
-  R.setGhost = (on) => { ghost = on; const m = R.mesh?.material; if (m) { m.transparent = on; m.opacity = on ? 0.4 : 1; m.depthWrite = !on; } };
+  R.setGhost = (on) => { ghost = on; for (const m of mats) { m.transparent = on; m.opacity = on ? 0.4 : 1; m.depthWrite = !on; } };
   R.setTeam = async (t) => { R.team = t; if (!R.mesh) return; const tex = await palette(info.id, t, kit); if (!disposed) { R.mesh.material.map = tex; R.mesh.material.needsUpdate = true; } };
-  R.dispose = () => { disposed = true; A?.dispose(); R.mesh?.material.dispose(); root.parent?.remove(root); };
-  Promise.all([loadHero(info.id), loadKayKit(), palette(info.id, team, kit)]).then(([g, clips, tex]) => {
+  R.dispose = () => { disposed = true; A?.dispose(); for (const m of mats) m.dispose(); root.parent?.remove(root); };
+  const outfit = skinOf(info, kit), extras = Object.entries(info.extra || {});
+  R.kit = outfit;
+  Promise.all([loadHero(info.id), loadKayKit(), palette(info.id, team, outfit), Promise.all(extras.map(([, list]) => extraTexture(list[outfit])))]).then(([g, clips, tex, extraTex]) => {
     if (disposed) return;
     const rig = skClone(g.scene); rig.scale.setScalar(scale); holder.add(rig);
-    rig.traverse((o) => { if (o.isSkinnedMesh) R.mesh = o; if (o.isBone) { if (/^handslot.?r$/i.test(o.name)) R.hands.r = o; else if (/^handslot.?l$/i.test(o.name)) R.hands.l = o; } });
-    const mat = new THREE.MeshStandardMaterial({ map: tex, roughness: 0.9, metalness: 0 });
-    rig.traverse((o) => { if (o.isMesh) { o.frustumCulled = false; o.castShadow = true; o.receiveShadow = true; o.material = mat; } }); // bone-parented props share the palette
-    A = createAnimator(rig, clips); R.rig = rig; R.height = info.h * scale;
+    rig.traverse((o) => { if (o.isBone) { if (/^handslot.?r$/i.test(o.name)) R.hands.r = o; else if (/^handslot.?l$/i.test(o.name)) R.hands.l = o; } });
+    const mat = new THREE.MeshStandardMaterial({ map: tex, roughness: 0.9, metalness: 0 }), own = new Map(extras.map(([name], i) => [name, new THREE.MeshStandardMaterial({ map: extraTex[i], roughness: 0.9, metalness: 0, side: THREE.DoubleSide, alphaTest: 0.5 })]));
+    mats = [mat, ...own.values()];
+    rig.traverse((o) => { if (o.isMesh) { o.frustumCulled = false; o.castShadow = true; o.receiveShadow = true; o.material = own.get(o.material.name) || mat; if (o.isSkinnedMesh && o.material === mat) R.mesh = o; } }); // each part wears its own texture; bone-parented props share the palette
+    A = createAnimator(rig, fitClips(clips, rig)); R.rig = rig; R.height = heightOf(info.id, rig, A) * scale;
     R.anim = { has: A.has, stopAll: A.stopAll, setDeath: A.setDeath, hit: A.hit, release: A.release, event: A.event, play: A.play, dispose: A.dispose };
     R.ready = true; if (ghost) R.setGhost(true); for (const fn of waiters.splice(0)) fn(R);
   }).catch((e) => console.warn('hero failed', info.id, e));

@@ -55,9 +55,9 @@ body.v3d .snd:active { transform: scale(var(--u, 1)); }
 body.v3d .snd { opacity: .28; transition: opacity .2s, border-color .15s, background .15s; }
 body.v3d .snd:hover, body.v3d .snd:focus-visible, body.v3d .snd.open { opacity: 1; }
 body.fe-on .snd { display: none; }
-.setov.menu [data-a=restart], .setov.menu [data-a=leave] { display: none; }
+.setov.inmenu [data-a=restart], .setov.inmenu [data-a=leave] { display: none; }
 /* settings card: the same dark glass, pill buttons and cyan accent as the court-object picker (props.html) */
-.setov { position: absolute; inset: 0; z-index: 30; display: grid; place-items: center; background: #05080f99; backdrop-filter: blur(5px); font-family: Rajdhani, system-ui, sans-serif; color: #eaf2ff; }
+.setov { position: fixed; inset: 0; z-index: 30; display: grid; place-items: center; background: #05080f99; backdrop-filter: blur(5px); font-family: Rajdhani, system-ui, sans-serif; color: #eaf2ff; }
 .setov[hidden] { display: none; }
 .setcard { width: 440px; max-width: 92vw; background: #0f1727f2; border: 2px solid #26324a; border-radius: 22px; padding: 16px 20px 18px; display: grid; gap: 14px; transform: scale(var(--u, 1)); box-shadow: 0 18px 50px #000a; }
 .sethead { display: flex; align-items: center; justify-content: space-between; font-weight: 700; font-size: 26px; letter-spacing: .06em; }
@@ -160,7 +160,7 @@ body.v3d #game { position: absolute; inset: 0; width: 100%; height: 100%; border
   <span>You are <b style="color:var(--a)">cyan</b> (bottom). Score in the top goal. 4v4 with bots.</span>
 </div>
 <div class="bar">
-  <span><b>Click</b> = light toss · <b>hold click</b> = charge a much harder throw · <kbd>WASD</kbd> thrust · <kbd>Mouse</kbd> aim · <kbd>Space</kbd> boost (ram = short stun; bots show a yellow ring and stare for a moment before they rush, so you can block or sidestep) · <kbd>E</kbd> or <b>right-click</b> = BLOCK (time it right and the attacker is stunned instead; a hard disc is parried back) · <kbd>Shift</kbd> brake</span>
+  <span><b>Click</b> = light toss · <b>hold click</b> = charge a much harder throw · <kbd>WASD</kbd> thrust · <kbd>Mouse</kbd> aim · <kbd>Space</kbd> boost (ram = short stun; bots show a yellow ring and stare for a moment before they rush, so you can sidestep)</span>
 </div>
 <div class="bar">
   <button id="lay" class="on">Layout: full Echo (71 blocks)</button>
@@ -267,23 +267,26 @@ for (const s of [-1, 1]) {
 }
 const BARR = A.barriers.map((b) => { const p = Tb(b.top), bb0 = bbox(p), bb = [-4.6, bb0[1], 4.6, bb0[3]]; return { poly: [[bb[0], bb[1]], [bb[2], bb[1]], [bb[2], bb[3]], [bb[0], bb[3]]], t: b.t, bb }; }); // the goal field is wider than the goal (half-width 2.75) so nothing slips around its sides
 let GW = 2.75; // goal half-width: real Echo is 1.65. Widened because one defender body covers most of a real-size goal in 2D; bots still score ~1.3/min
-const POSTS = [[-GW, -GY], [GW, -GY], [-GW, GY], [GW, GY]];
-const setGoalW = (w) => { GW = w; POSTS[0][0] = -w; POSTS[1][0] = w; POSTS[2][0] = -w; POSTS[3][0] = w; };
+const POST_W = 1.2, POST_D = 1.3; // the same footprint the 3D goal posts stand on, so the disc meets a solid pillar exactly where one is drawn
+const POSTS = [];
+const setGoalW = (w) => { GW = w; POSTS.length = 0; for (const s of [-1, 1]) for (const k of [-1, 1]) { const x0 = k * GW, x1 = k * (GW + POST_W), b = rect(Math.min(x0, x1), s * GY - POST_D / 2, Math.max(x0, x1), s * GY + POST_D / 2); b.key = 'post'; POSTS.push(b); } };
+setGoalW(GW);
 const FIELDS = [...BARR, ...GATES];
 WALLS.forEach((b, i) => (b.key = 'wall' + i)); GATES.forEach((b, i) => (b.key = 'gate' + i)); BARR.forEach((b, i) => (b.key = 'goalfield' + i));
 const LANES = [[-1, 10.2, 21.8], [1, 10.2, 21.8]].map(([s, a, b]) => [s * b, s * a]).map(([y0, y1]) => [Math.min(y0, y1), Math.max(y0, y1)]);
 const TUBE_X = [-2.66, -0.01, 2.63];
 
-const SP = { thrust: 20, accel: 95, coast: 80, cap: 9.2, capHold: 7.6, dive: 14, boostT: 0.34, boostCd: 1.1, drag: 1.3, brake: 6, pr: 0.7, dr: 0.4, slide: 6.5 };
+const SP = { thrust: 20, accel: 95, coast: 80, cap: 9.2, capHold: 7.6, dive: 14, boostT: 0.34, boostCd: 1.1, drag: 1.3, pr: 0.7, dr: 0.4, slide: 6.5 };
 const CFG = { // every tunable the Monte Carlo lab flips
   stun: 0.8, // helpless time: long enough to loosen a nearby player and make space
   counterStun: 1.0, // the attacker's stun when you block in time
   imm: 0.5, // stun immunity after waking up, so nobody gets chain-stunned
+  diveRecHit: 0.12, // the same beat after a dive that tackled someone or caught the disc: a quick hop back up
   diveRec: 0.45, // after a dive lands: a beat sliding and getting back up, when you can't move or throw
   diveReach: 1.1, // a diving player can snatch a loose disc this much farther away
   faceDot: 0.3, // a fast disc only stuns someone it hits from outside this view cone (1 = dead ahead)
   faceDeflect: true, // a foe who faces a fast disc knocks it away instead of catching it
-  discStunSpeed: 26, blockT: 0.45, blockCd: 1.6, block: true,
+  discStunSpeed: 26, blockT: 0.45, blockCd: 1.6, block: false,
   wallRest: 0.38, // every wall, block and field bounce keeps 38% of the disc's speed
   tunnels: true, gates: true, lanes: true,
   boostCd: 2.2, // seconds before you can boost (and so ram) again
@@ -317,6 +320,8 @@ const cam = { x: 0, y: 28 };
 let V3 = null; // set by ?view=3d once arena3d.js has loaded
 let MENU = /[?&]view=3d/.test(location.search) && !/[?&](play|at|cheer)(=|&|$)/.test(location.search); // the front end runs an all-bot attract match behind the menus; debug links skip it
 let PICK = { hero: 'protagonist-a', kit: 0 }; // the player's hero and outfit
+let TRAIN = null; // the training room (null in a match): { bots: [{ id, team, role, lvl, slot }], nid }
+let REEL = null, TS = 1; // the home-screen highlight reel, and its slow-motion factor
 let ZN = null, ZEV = 0; // the home-zone rule: per area, a countdown (t) and whether pushed-out players are locked out (lock)
 const mkZN = () => ({ A: { t: 0, lock: false }, B: { t: 0, lock: false }, ev: { id: ZEV, T: 'A' } });
 let P = [], disc = null, G = null, audio = null, AUTO = false; // AUTO: the lab drives the "human" with a bot
@@ -325,9 +330,9 @@ const sfx = (name, x, y, v) => { if (audio && !MENU) audio.play(name, x, y, v); 
 function wakeAudio() { if (!audio) audio = window.__audio = createAudio(); audio.unlock(); }
 
 function mkPlayer(team, role, slot, human) {
-  return { team, role, slot, human, x: 0, y: 0, vx: 0, vy: 0, r: SP.pr, inx: 0, iny: 0, aimx: 0, aimy: -1, brake: false, boostReq: false, boostCd: 0, boostT: 0, recT: 0, dvx: 0, dvy: -1, persona: null, lock: null, pushT: 0, stun: 0, imm: 0, blockT: 0, blockCd: 0, blockReq: false, threatT: 0, react: (0.12 + Math.random() * 0.18) * (1 - CFG.skillUp), skill: Math.min(1, 0.5 + Math.random() * 0.45 + CFG.skillUp), skillRoll: true, aggr: 0.3 + Math.random() * 0.5, dodgePref: Math.random() < 0.85, ramWait: 0, windT: 0, windV: null, ramGo: true, chaseGo: true, holdT: 0, planT: 0, pass: null, spot: null, spotT: 0, shootSet: false, grabCd: 0, charging: false, charge: 0, chargeGoal: 0.7, throwReq: false, shootDelay: 0, noise: 0 };
+  return { team, role, slot, human, x: 0, y: 0, vx: 0, vy: 0, r: SP.pr, inx: 0, iny: 0, aimx: 0, aimy: -1, boostReq: false, boostCd: 0, boostT: 0, recT: 0, dvx: 0, dvy: -1, persona: null, lock: null, pushT: 0, stun: 0, imm: 0, blockT: 0, blockCd: 0, blockReq: false, threatT: 0, react: (0.12 + Math.random() * 0.18) * (1 - CFG.skillUp), skill: Math.min(1, 0.5 + Math.random() * 0.45 + CFG.skillUp), skillRoll: true, aggr: 0.3 + Math.random() * 0.5, dodgePref: Math.random() < 0.85, ramWait: 0, windT: 0, windV: null, ramGo: true, chaseGo: true, holdT: 0, planT: 0, pass: null, spot: null, spotT: 0, shootSet: false, grabCd: 0, charging: false, charge: 0, chargeGoal: 0.7, throwReq: false, shootDelay: 0, noise: 0 };
 }
-function spawnOf(p) { const n = P.filter((q) => q.team === p.team).length; return [(p.slot - (n - 1) / 2) * 2.65, p.team === 'A' ? 37.6 : -37.6]; }
+function spawnOf(p) { if (TRAIN) return p.human ? [0, 24] : p.role === 'goalie' ? [0, p.team === 'A' ? 37.6 : -37.6] : [(p.slot - 1.5) * 5, p.team === 'A' ? 26 : -26]; const n = P.filter((q) => q.team === p.team).length; return [(p.slot - (n - 1) / 2) * 2.65, p.team === 'A' ? 37.6 : -37.6]; }
 function resetPlayers() {
   P.forEach((p) => {
     const down = p.team === 'A'; // A (cyan) starts at the bottom
@@ -335,6 +340,7 @@ function resetPlayers() {
   });
 }
 function newGame() {
+  if (TRAIN) { newTraining(); return; }
   P = [];
   for (const t of ['A', 'B']) for (let i = 0; i < CFG.teamSize; i++) P.push(mkPlayer(t, i === 0 ? 'goalie' : t === 'A' && i === 1 && !MENU ? 'human' : 'striker', i, t === 'A' && i === 1 && !MENU));
   if (!MENU) P.unshift(P.splice(P.findIndex((p) => p.human), 1)[0]); // the input handlers and camera read the human as P[0]
@@ -347,6 +353,59 @@ function newGame() {
   ZN = mkZN(); resetPlayers(); cam.x = 0; cam.y = 28; rpNew();
 }
 
+// ---------------------------------------------------------------- training room: an empty arena, a disc on demand, and practice bots that each play one role at one level
+const TLEVELS = { rookie: { react: 0.5, skill: 0.3, aggr: 0.2 }, regular: { react: 0.3, skill: 0.55, aggr: 0.45 }, pro: { react: 0.16, skill: 0.85, aggr: 0.7 }, legend: { react: 0.08, skill: 0.98, aggr: 0.9 } };
+function mkTrainBot(b) {
+  const p = mkPlayer(b.team, b.role === 'goalie' ? 'goalie' : 'striker', b.slot, false), L = TLEVELS[b.lvl] || TLEVELS.regular;
+  p.react = L.react; p.skill = L.skill; p.aggr = L.aggr; p.persona = b.role === 'goalie' ? null : b.role === 'shadow' ? 'lurker' : 'hunter'; p.train = b; p.trT = 0; return p;
+}
+function trainDisc() { // a fresh disc appears in the player's hands and the old one is gone
+  if (!TRAIN) return; const h = P[0];
+  disc.frozen = false; disc.vx = disc.vy = 0; disc.thrower = null; disc.throwT = 9; disc.bank = 0; disc.kind = 'free'; disc.trail.length = 0; disc.holder = h; disc.lastTeam = h.team; disc.x = h.x; disc.y = h.y; disc.fromX = h.x; disc.fromY = h.y;
+  h.charging = false; h.charge = 0; h.throwReq = false; h.stun = 0; h.grabCd = 0;
+  for (const p of P) if (p.train) { p.trT = 0; p.charging = false; p.charge = 0; p.windT = 0; }
+  G.mode = 'play'; G.msg = ''; G.msgT = 0; G.rep = null; G.discPop = 0.5; ZN = mkZN(); sfx('grab', h.x, h.y);
+}
+function newTraining() {
+  P = [mkPlayer('A', 'human', 1, true)]; P[0].persona = 'flanker';
+  for (const b of TRAIN.bots) P.push(mkTrainBot(b));
+  disc = { x: 0, y: 0, vx: 0, vy: 0, r: SP.dr, holder: null, lastTeam: null, thrower: null, throwT: 9, fromX: 0, fromY: 0, trail: [], bank: 0 };
+  G = { mode: 'play', t: 0, score: { A: 0, B: 0 }, msg: '', msgT: 0, clock: 0, next: null };
+  ZN = mkZN(); resetPlayers(); cam.x = 0; cam.y = 28; RP = null; trainDisc();
+}
+function trainAdd(o, id) {
+  if (!TRAIN || P.length >= 8) return null;
+  const team = o.team === 'A' ? 'A' : 'B', taken = new Set(P.filter((q) => q.team === team).map((q) => q.slot)), slot = o.role === 'goalie' ? 0 : [1, 2, 3].find((s) => !taken.has(s));
+  if (slot == null || taken.has(slot)) return null;
+  const b = { id: id || TRAIN.nid++, team, role: o.role, lvl: o.lvl, slot }; TRAIN.bots.push(b);
+  const p = mkTrainBot(b); [p.x, p.y] = spawnOf(p); p.aimy = team === 'A' ? -1 : 1; P.push(p); return b;
+}
+function trainRemove(id) {
+  if (!TRAIN) return; const i = P.findIndex((q) => q.train && q.train.id === id); if (i < 0) return;
+  if (disc.holder === P[i]) { disc.holder = null; disc.vx = disc.vy = 0; disc.throwT = 9; }
+  P.splice(i, 1); TRAIN.bots = TRAIN.bots.filter((b) => b.id !== id);
+}
+function trainSet(id, o) { // change a bot's role, level or side without losing its place in the list
+  const b = TRAIN && TRAIN.bots.find((x) => x.id === id); if (!b) return false; const n = { team: b.team, role: b.role, lvl: b.lvl, ...o };
+  if (n.team === b.team && (n.role === b.role)) { b.lvl = n.lvl; const q = P.find((p) => p.train === b), L = TLEVELS[b.lvl]; q.react = L.react; q.skill = L.skill; q.aggr = L.aggr; return true; }
+  const keep = TRAIN.bots.indexOf(b); trainRemove(id); const nb = trainAdd(n, id); if (!nb) { trainAdd(b, id); return false; }
+  TRAIN.bots.splice(keep, 0, TRAIN.bots.pop()); return true;
+}
+// a practice bot that steals the disc stops for a second, looks at you, then hands it back with an easy pass; a SHADOW bot sags back toward its goal and only pounces when you come close
+function trainBot(p, dt, ownY) {
+  if (disc.holder === p) {
+    const h = P[0]; p.charging = false; aimAt(p, h.x, h.y);
+    if (p.role === 'goalie' && Math.abs(p.y) > 29.4) { p.trT = 0; steer(p, 0, ownY - Math.sign(ownY) * 9, 9); aimAt(p, h.x, h.y); return true; } // step out in front of the goal's force field first, or the pass bounces straight back
+    p.trT += dt; p.inx = p.iny = 0;
+    if (p.trT >= 1) { aimLead(p, h.x, h.y, throwSpeed(0.25)); p.charge = 0.25; p.throwReq = true; p.trT = 0; }
+    return true;
+  }
+  p.trT = 0; const holder = disc.holder;
+  if (p.persona !== 'lurker' || p.role === 'goalie') return false;
+  if (holder && holder.team !== p.team) { p.act = 'shadow'; const [ux, uy] = norm(-holder.x, ownY - holder.y); steer(p, holder.x + ux * 8, holder.y + uy * 8, 9); aimAt(p, holder.x, holder.y); if (Math.hypot(holder.x - p.x, holder.y - p.y) < 5.5) ramTarget(p, holder); return true; }
+  if (!holder && (Math.hypot(disc.x - p.x, disc.y - p.y) > 10 || disc.lastTeam === p.team)) { p.act = 'hang'; steer(p, disc.x * 0.5, disc.y + (ownY - disc.y) * 0.45, 8); aimAt(p, disc.x, disc.y); return true; }
+  return false;
+}
 // ---------------------------------------------------------------- physics
 const bounce = (e, h, rest) => { e.x += h[0] * h[2]; e.y += h[1] * h[2]; const vn = e.vx * h[0] + e.vy * h[1]; if (vn < 0) { e.vx -= (1 + rest) * vn * h[0]; e.vy -= (1 + rest) * vn * h[1]; return -vn; } return 0; };
 function solids(list, e, rest, isDisc) {
@@ -367,7 +426,7 @@ function collideStatic(e, rest, isDisc) {
   if (isDisc) {
     hit = Math.max(hit, solids(BARR, e, rest, true));
     if (CFG.tunnels && CFG.gates) hit = Math.max(hit, solids(GATES, e, rest, true));
-    for (const [px, py] of POSTS) { const d = Math.hypot(e.x - px, e.y - py), rr = e.r + 0.2; if (d < rr) hit = Math.max(hit, bounce(e, [...norm(e.x - px, e.y - py).slice(0, 2), rr - d], 0.8)); }
+    hit = Math.max(hit, solids(POSTS, e, 0.8, true));
   }
   return hit;
 }
@@ -423,7 +482,7 @@ function zoneFire(T) {
 function stunPlayer(v, dur, kx, ky, kind) {
   if (v.stun > 0 || v.imm > 0 || (kind === 'ram' && atHome(v))) return false; const wasHolder = disc.holder === v; v.stun = dur; v.charging = false; v.charge = 0; v.grabCd = dur; v.blockT = 0; v.boostT = 0; v.recT = 0;
   if (disc.holder === v) { disc.holder = null; disc.vx = v.vx + kx * 3 + (Math.random() - 0.5) * 3; disc.vy = v.vy + ky * 3 + (Math.random() - 0.5) * 3; disc.throwT = 9; if (ST) { ST.drops++; ST.lastRel = 'stun'; } }
-  v.vx += kx * 3; v.vy += ky * 3; sfx(kind === 'disc' ? 'discHit' : kind === 'counter' ? 'counter' : 'stun', v.x, v.y);
+  v.vx = v.vy = 0; sfx(kind === 'disc' ? 'discHit' : kind === 'counter' ? 'counter' : 'stun', v.x, v.y);
   if (ST) { ST.stuns[kind] = (ST.stuns[kind] || 0) + 1; if (wasHolder) ST.holderStuns++; }
   return true;
 }
@@ -450,7 +509,8 @@ function controls(p, dt) {
     p.inx = (keys.has('d') || keys.has('arrowright') ? 1 : 0) - (keys.has('a') || keys.has('arrowleft') ? 1 : 0);
     p.iny = (keys.has('s') || keys.has('arrowdown') ? 1 : 0) - (keys.has('w') || keys.has('arrowup') ? 1 : 0);
     if (p.inx && p.iny) { p.inx *= 0.7071; p.iny *= 0.7071; }
-    repick(); const [ax, ay] = norm(mouse.x - p.x, mouse.y - p.y); p.aimx = ax; p.aimy = ay; p.brake = keys.has('shift');
+    repick(); const [ax, ay] = norm(mouse.x - p.x, mouse.y - p.y); p.aimx = ax; p.aimy = ay;
+  } else if (G.mode === 'play' && p.script) { p.script(p, dt); // the highlight reel drives its actors directly
   } else if (G.mode === 'play') { ai(p, dt); botBlock(p, dt); const k = 1 - Math.exp(-14 * dt); p.sx = (p.sx || 0) + (p.inx - (p.sx || 0)) * k; p.sy = (p.sy || 0) + (p.iny - (p.sy || 0)) * k; p.inx = p.sx; p.iny = p.sy; } else { p.inx = p.iny = 0; p.sx = p.sy = 0; } // bots ease their stick like a thumb would, so a re-plan never snaps their heading
   if (p.stun > 0 || G.mode !== 'play') { p.charging = false; p.charge = 0; p.throwReq = false; p.boostReq = false; p.blockReq = false; return; }
   if (p.boostT > 0 || p.recT > 0) { p.charging = false; p.charge = 0; p.throwReq = false; p.blockReq = false; p.boostReq = false; p.windT = 0; return; } // mid-dive: committed, nothing else works
@@ -467,9 +527,10 @@ function controls(p, dt) {
 
 function movePlayer(p, dt) {
   p.ox = p.x; p.oy = p.y;
-  p.boostCd = Math.max(0, p.boostCd - dt); { const air = p.boostT > 0; p.boostT = Math.max(0, p.boostT - dt); if (air && p.boostT <= 0) p.recT = CFG.diveRec; p.recT = Math.max(0, p.recT - dt); } p.grabCd = Math.max(0, p.grabCd - dt); p.blockT = Math.max(0, p.blockT - dt);   p.blockCd = Math.max(0, p.blockCd - dt); p.imm = Math.max(0, p.imm - dt); p.ramWait = Math.max(0, p.ramWait - dt);
+  p.boostCd = Math.max(0, p.boostCd - dt); { const air = p.boostT > 0; p.boostT = Math.max(0, p.boostT - dt); if (air && p.boostT <= 0) { p.recMax = p.diveHit ? CFG.diveRecHit : CFG.diveRec; p.recT = p.recMax; p.diveHit = false; } p.recT = Math.max(0, p.recT - dt); } p.grabCd = Math.max(0, p.grabCd - dt); p.blockT = Math.max(0, p.blockT - dt);   p.blockCd = Math.max(0, p.blockCd - dt); p.imm = Math.max(0, p.imm - dt); p.ramWait = Math.max(0, p.ramWait - dt);
   const wasStunned = p.stun > 0; p.stun = Math.max(0, p.stun - dt); if (wasStunned && p.stun <= 0) p.imm = CFG.imm;
   const live = p.stun <= 0 && G.mode === 'play' && p.blockT <= 0 && p.boostT <= 0 && p.recT <= 0, cap = disc.holder === p ? SP.capHold : SP.cap;
+  if (p.stun > 0 && p.pushT <= 0) p.vx = p.vy = 0; // a stunned player stays put (only the zone wave carries one away)
   if (p.blockT > 0) { const f = Math.exp(-2 * dt); p.vx *= f; p.vy *= f; }
   if (p.recT > 0) { const f = Math.exp(-SP.slide * dt); p.vx *= f; p.vy *= f; } // skidding along the floor after the leap
   if ((G.mode === 'goal' || G.mode === 'report' || G.mode === 'final') && p.stun <= 0) { const f = Math.exp(-9 * dt); p.vx *= f; p.vy *= f; p.boostT = Math.min(p.boostT, 0.01); } // after a goal everyone plants their feet (and dances), no sliding
@@ -482,8 +543,7 @@ function movePlayer(p, dt) {
       const nvx = p.vx + p.inx * SP.thrust * dt, nvy = p.vy + p.iny * SP.thrust * dt, ns = Math.hypot(nvx, nvy);
       if (ns > os) { const k = os / ns; p.vx = nvx * k; p.vy = nvy * k; } else { p.vx = nvx; p.vy = nvy; }
     }
-    if (p.brake) { const f = Math.exp(-SP.brake * dt); p.vx *= f; p.vy *= f; }
-  }
+    }
   const sp = Math.hypot(p.vx, p.vy);
   if (sp > cap && p.boostT <= 0) { const ns = cap + (sp - cap) * Math.exp(-SP.drag * dt); p.vx *= ns / sp; p.vy *= ns / sp; }
   if (inLane(p) && Math.abs(p.vy) > 1) p.vy += Math.sign(p.vy) * 9 * dt;
@@ -502,8 +562,7 @@ function collidePlayers() {
     if (rv < 0) { const j2 = -(1.6) * rv / 2; a.vx -= j2 * nx; a.vy -= j2 * ny; b.vx += j2 * nx; b.vy += j2 * ny; }
     if (a.team !== b.team) {
       const ram = (att, def, ax, ay) => {
-        if (def.blockT > 0) { if (stunPlayer(att, CFG.counterStun, ax, ay, 'counter') && ST) ST.counters++; }
-        else stunPlayer(def, CFG.stun, -ax, -ay, 'ram');
+        if (stunPlayer(def, CFG.stun, -ax, -ay, 'ram')) { att.diveHit = true; att.boostT = Math.min(att.boostT, 0.05); } // a dive that lands a tackle pops straight back up
       };
       if (a.boostT > 0 && b.boostT <= 0) ram(a, b, -nx, -ny);
       else if (b.boostT > 0 && a.boostT <= 0) ram(b, a, nx, ny);
@@ -533,7 +592,7 @@ function mkReport(team, pts, far, own) {
 
 function scoreGoal(side, cx = 0) { // side +1: disc went through the bottom goal (orange scores); -1: top goal (cyan scores); cx: where on the line it crossed
   const team = side < 0 ? 'A' : 'B', gy = side * BUBBLE_Y, own = !!disc.lastTeam && disc.lastTeam !== team, far = !own && Math.hypot(disc.fromX, disc.fromY - gy) > BUBBLE, pts = far ? 3 : 2; // the goal counts from either side, and an own goal still scores for the other team
-  G.score[team] += pts; G.mode = 'goal'; G.t = AUTO ? 3.4 : 5; G.msg = `${team === 'A' ? 'CYAN' : 'ORANGE'} +${pts}${far ? ' LONG SHOT' : own ? ' OWN GOAL' : ''}`; G.msgT = G.t; G.next = side; G.rep = RP ? mkReport(team, pts, far, own) : null; sfx('goal', 0, side * GY, pts);
+  G.score[team] += pts; G.mode = 'goal'; G.t = AUTO ? 3.4 : TRAIN ? 2.6 : 5; G.msg = `${team === 'A' ? 'CYAN' : 'ORANGE'} +${pts}${far ? ' LONG SHOT' : own ? ' OWN GOAL' : ''}`; G.msgT = G.t; G.next = side; G.rep = RP ? mkReport(team, pts, far, own) : null; sfx('goal', 0, side * GY, pts);
   if (ST) { ST.goals++; ST.goalPts += pts; ST.goalsBy[team]++; if (far) ST.longGoals++; if (disc.bank > 0) ST.bankGoals++; ST.goalTimes.push(ST.playT); }
   disc.holder = null; disc.vx = disc.vy = 0; disc.x = cx; disc.y = side * GY; disc.frozen = true; // the disc stops dead on the line where it scored and stays put until the next round
 }
@@ -582,6 +641,7 @@ function moveDisc(dt) {
       if (sp > CFG.discStunSpeed && facing && p.team !== disc.lastTeam && p.boostT <= 0 && CFG.faceDeflect) { // looking at a fast enemy disc lets you knock it away, but not hold it
         const vn = disc.vx * nx + disc.vy * ny; if (vn < 0) { disc.vx -= 1.7 * vn * nx; disc.vy -= 1.7 * vn * ny; } disc.lastTeam = null; disc.thrower = null; p.grabCd = 0.25; sfx('parry', p.x, p.y); continue;
       }
+      if (p.boostT > 0) { p.diveHit = true; p.boostT = Math.min(p.boostT, 0.05); } // a dive that snags the disc pops straight back up
       disc.holder = p; disc.lastTeam = p.team; disc.thrower = null; p.charge = 0; p.imm = Math.max(p.imm, CFG.grabImm); sfx('grab', p.x, p.y); rpTouch(p);
       if (ST) {
         ST.grabs++; { let nr = 99; for (const q of P) if (q.team !== p.team) nr = Math.min(nr, Math.hypot(q.x - p.x, q.y - p.y)); ST.grabNear.push(nr); }
@@ -595,7 +655,21 @@ function moveDisc(dt) {
 }
 
 // ---------------------------------------------------------------- bots
+// bots look a few metres ahead and bend wide around anything solid, keeping the same side until the straight line is clear again (no wall-hugging, no flip-flopping)
+function rayClear(x, y, a, len, r) { const c = Math.cos(a), s = Math.sin(a); for (let d = 0.9; d <= len + 0.01; d += 0.9) if (!reelFree(x + c * d, y + s * d, r)) return false; return true; }
+function detour(p, tx, ty) {
+  const dx = tx - p.x, dy = ty - p.y, d = Math.hypot(dx, dy); if (d < 1.6 || p.boostT > 0 || p.recT > 0) return [tx, ty];
+  const a0 = Math.atan2(dy, dx), len = Math.min(d, 7), r = p.r + 0.45;
+  if (p.dvT === undefined || G.clock - p.dvT > 0.12 || G.clock < p.dvT) {
+    p.dvT = G.clock;
+    if (rayClear(p.x, p.y, a0, len, r)) p.dvO = 0;
+    else { const first = p.dvO > 0 ? 1 : p.dvO < 0 ? -1 : (p.vx * -dy + p.vy * dx) >= 0 ? 1 : -1; let pick = null; for (let o = 0.3; o <= 2.1 && pick === null; o += 0.3) for (const sg of [first, -first]) if (rayClear(p.x, p.y, a0 + sg * o, len, r)) { pick = sg * o; break; } p.dvO = pick === null ? 0 : pick; }
+  }
+  if (!p.dvO) return [tx, ty];
+  const a = a0 + p.dvO; return [p.x + Math.cos(a) * len, p.y + Math.sin(a) * len];
+}
 function steer(p, tx, ty, maxV = 9, k = 2.4) {
+  [tx, ty] = detour(p, tx, ty);
   const dx = tx - p.x, dy = ty - p.y, d = Math.hypot(dx, dy) || 1, sv = Math.min(maxV, d * k), dvx = (dx / d) * sv - p.vx, dvy = (dy / d) * sv - p.vy, m = Math.hypot(dvx, dvy);
   if (m < 0.2) { p.inx = p.iny = 0; return; } const f = Math.min(1, m / 3); p.inx = (dvx / m) * f; p.iny = (dvy / m) * f;
 }
@@ -615,8 +689,9 @@ function shoot(p, gx, gy, minCharge, noise = p.noise, kind = 'shot') { // hold t
   if (p.charge >= minCharge) { p.throwReq = true; p.kind = kind; }
 }
 function ai(p, dt) {
-  p.boostReq = false; p.brake = false;
+  p.boostReq = false;
   if (p.role !== 'goalie' || !disc.holder || disc.holder !== p) { const T = zoneOf(p); if (T) { zoneAI(p, T); return; } }  const holder = disc.holder, atkY = p.team === 'A' ? -GY : GY, ownY = -atkY, dirY = Math.sign(atkY);
+  if (p.train && trainBot(p, dt, ownY)) return;
   if (p.role === 'goalie') {
     const ownDisc = Math.abs(disc.y - ownY) < 17, dsp = Math.hypot(disc.vx, disc.vy);
     // where a free disc heading for our goal will cross a line 3 m in front of it
@@ -944,6 +1019,35 @@ function holderAI(p, dt, atkY, dirY) {
 }
 
 // ---------------------------------------------------------------- flow
+// the highlight reel stages a moment: everyone to their marks, the disc where the shot needs it, the score as it would stand
+function reelStage(s) {
+  ZN = mkZN(); G.mode = 'play'; G.t = 0; G.msg = ''; G.msgT = 0; G.rep = null; G.discPop = 0; G.score.A = s.score[0]; G.score.B = s.score[1];
+  for (const p of P) {
+    const [x, y] = s.pos[p.team][p.slot]; p.x = p.ox = x; p.y = p.oy = y; p.vx = p.vy = 0; p.inx = p.iny = 0; p.sx = p.sy = 0; p.stun = 0; p.imm = 0; p.lock = null; p.pushT = 0; p.blockT = 0; p.boostCd = 0; p.boostT = 0; p.recT = 0; p.grabCd = 0; p.charging = false; p.charge = 0; p.throwReq = false; p.boostReq = false; p.windT = 0; p.diveHit = false; p.tpT = 0;
+    p.aimx = 0; p.aimy = p.team === 'A' ? -1 : 1; p.script = null; p.R = null;
+  }
+  disc.frozen = false; disc.trail.length = 0; disc.vx = disc.vy = 0; disc.thrower = null; disc.throwT = 9; disc.bank = 0; disc.kind = 'free';
+  if (s.holder) { const h = P.find((p) => p.team === s.holder[0] && p.slot === s.holder[1]); disc.holder = h; disc.lastTeam = h.team; disc.x = h.x; disc.y = h.y; disc.fromX = h.x; disc.fromY = h.y; h.imm = CFG.grabImm; }
+  else { disc.holder = null; disc.x = s.disc.x; disc.y = s.disc.y; disc.vx = s.disc.vx || 0; disc.vy = s.disc.vy || 0; disc.lastTeam = s.disc.team || null; disc.fromX = disc.x; disc.fromY = disc.y; }
+}
+// flies a ghost disc through the real walls, posts and lanes (players ignored); the highlight reel uses it to find aims that score or bank
+function reelProbe(x, y, vx, vy, maxT = 3.2) {
+  const e = { x, y, vx, vy, r: disc.r }, h = 1 / 240, path = []; let bank = 0;
+  for (let k = 0, n = Math.round(maxT / h); k < n; k++) {
+    const py = e.y; if (inLane(e) && Math.abs(e.vy) > 2) e.vy += Math.sign(e.vy) * 6 * h;
+    const f = Math.exp(-0.03 * h); e.vx *= f; e.vy *= f; e.x += e.vx * h; e.y += e.vy * h;
+    for (const s of [-1, 1]) { const gy = s * GY; if ((py - gy) * (e.y - gy) < 0) { const tt = (gy - py) / (e.y - py), gx = e.x - e.vx * h * (1 - tt); if (Math.abs(gx) < GW - 0.1) return { goal: s, t: k * h, bank, gx, path }; } }
+    if (collideStatic(e, CFG.wallRest, true) > 3) bank++;
+    if (k % 6 === 0) path.push(e.x, e.y);
+  }
+  return { goal: 0, t: maxT, bank, path };
+}
+function reelFree(x, y, r) { // can a player's body stand here? (the outline and every block a runner can hit)
+  if (hitContainer(OUT, x, y, r)) return false;
+  for (const list of CFG.tunnels ? [BLK, WALLS] : [BLK]) for (const b of list) { if (x < b.bb[0] - r || x > b.bb[2] + r || y < b.bb[1] - r || y > b.bb[3] + r) continue; if (hitSolid(b.poly, x, y, r)) return false; }
+  return true;
+}
+const reelApi = { probe: reelProbe, free: reelFree, SP, CFG, get GW() { return GW; }, get P() { return P; }, get disc() { return disc; }, get G() { return G; }, GY, BUBBLE_Y, stage: reelStage, setTS(v) { TS = v; }, throwSpeed, norm, atHome };
 function resetRound(side) {
   ZN = mkZN(); resetPlayers(); disc.holder = null; disc.frozen = false; disc.vx = disc.vy = 0; disc.trail.length = 0;
   disc.x = G.discTo ? G.discTo[0] : side == null ? 0 : (Math.random() - 0.5) * 6; disc.y = G.discTo ? G.discTo[1] : side == null ? 0 : side * 16; disc.lastTeam = null; disc.thrower = null; G.discTo = null; G.rep = null;
@@ -969,10 +1073,11 @@ function glideStep(dt) {
   disc.x = G.dgx + (G.discTo[0] - G.dgx) * e; disc.y = G.dgy + (G.discTo[1] - G.dgy) * e;
 }
 function stepSim(dt) {
-  G.clock += dt; if (G.msgT > 0) G.msgT -= dt;
+  if (REEL && MENU) REEL.update(dt); else if (TS !== 1) TS = 1;
+  G.clock += dt; if (G.msgT > 0) G.msgT -= dt; if (G.discPop > 0 && G.mode !== 'glide') G.discPop -= dt;
   if (G.mode === 'count') { G.t -= dt; if (G.t <= 0) { G.mode = 'play'; G.msg = 'GO!'; G.msgT = 0.7; for (const p of P) { const s = p.team === 'A' ? -1 : 1; p.vy = s * 10; } } }
   else if (G.mode === 'final') return; // the match is over: the winners dance until the result card sends you on
-  else if (G.mode === 'goal') { G.t -= dt; if (G.t <= 0) { if (CFG.target && !AUTO && Math.max(G.score.A, G.score.B) >= CFG.target) { G.mode = 'final'; G.t = 0; G.rep = null; G.msgT = 0; } else if (MENU && Math.max(G.score.A, G.score.B) >= 9) { G.score.A = G.score.B = 0; resetRound(G.next); } else if (G.rep) { G.mode = 'report'; G.t = REPORT_T; G.rt = 0; } else resetRound(G.next); } }
+  else if (G.mode === 'goal') { G.t -= dt; if (G.t <= 0) { if (TRAIN) trainDisc(); else if (CFG.target && !AUTO && Math.max(G.score.A, G.score.B) >= CFG.target) { G.mode = 'final'; G.t = 0; G.rep = null; G.msgT = 0; } else if (MENU && Math.max(G.score.A, G.score.B) >= 9) { G.score.A = G.score.B = 0; resetRound(G.next); } else if (G.rep) { G.mode = 'report'; G.t = REPORT_T; G.rt = 0; } else resetRound(G.next); } }
   else if (G.mode === 'report') { G.t -= dt; G.rt += dt; if (G.t <= 0) startGlide(); }
   else if (G.mode === 'glide') { G.t -= dt; if (G.t <= 0) { resetRound(G.next); return; } glideStep(dt); return; }
   const n = 4, h = dt / n;
@@ -1181,7 +1286,7 @@ function hud(dk) {
   }
   if (v3 && V3.project && (G.mode === 'play' || G.mode === 'count')) { // the three abilities are tiny pips on the ground right under the hero's feet; nothing else sits on the screen
     const [fx, fy] = V3.project(hu.x, 0, hu.y), [ox] = V3.project(hu.x + 1, 0, hu.y), ppm = Math.abs(ox - fx) * W, s = Math.max(0.7, Math.min(1.5, ppm / 34)), cx = fx * W, cy = fy * H + ppm * 1.55;
-    const holding = disc.holder === hu, pips = [['DIVE', 1 - hu.boostCd / CFG.boostCd, hu.boostCd <= 0, '#3ddc6a'], ['THROW', holding ? Math.max(hu.charge, 0.001) : 0, holding, '#ffd23f'], ['BLOCK', 1 - hu.blockCd / CFG.blockCd, hu.blockCd <= 0, '#9b86ff']];
+    const holding = disc.holder === hu, pips = [['DIVE', 1 - hu.boostCd / CFG.boostCd, hu.boostCd <= 0, '#3ddc6a'], ['THROW', holding ? Math.max(hu.charge, 0.001) : 0, holding, '#ffd23f']];
     pips.forEach(([lab, v, ready, c], i) => {
       const x = cx + (i - 1) * 30 * s, w = 24 * s, h = 5 * s, show = lab !== 'THROW' || holding; if (!show) return;
       ctx.globalAlpha = ready ? 0.95 : 0.55; ctx.fillStyle = '#0a1018'; ctx.beginPath(); ctx.roundRect(x - w / 2 - 1.5, cy - 1.5, w + 3, h + 3, h); ctx.fill();
@@ -1204,9 +1309,9 @@ function hud(dk) {
 const toWorld = (e) => { if (V3) { mouse.cx = e.clientX; mouse.cy = e.clientY; repick(); return; } const r = cv.getBoundingClientRect(); mouse.x = cam.x + (e.clientX - r.left - r.width / 2) / zoom; mouse.y = cam.y + (e.clientY - r.top - r.height / 2) / zoom * (H / r.height); };
 addEventListener('mousemove', toWorld); // on the whole window, so no strip of the screen ever stops the hero from following the cursor
 cv.addEventListener('contextmenu', (e) => e.preventDefault());
-cv.addEventListener('mousedown', (e) => { cv.focus(); toWorld(e); wakeAudio(); e.preventDefault(); skipReport(); const p = P[0]; if (e.button === 2) { if (G.mode === 'play') p.blockReq = true; return; } mouse.down = true; if (G.mode === 'play' && p.stun <= 0) p.charging = true; });
+cv.addEventListener('mousedown', (e) => { cv.focus(); toWorld(e); wakeAudio(); e.preventDefault(); skipReport(); const p = P[0]; if (e.button === 2) return; mouse.down = true; if (G.mode === 'play' && p.stun <= 0) p.charging = true; });
 addEventListener('mouseup', () => { if (!mouse.down) return; mouse.down = false; const p = P[0]; if (p.charging) { if (disc.holder === p) p.throwReq = true; else { p.charging = false; p.charge = 0; } } });
-addEventListener('keydown', (e) => { const k = e.key.toLowerCase(); const typing = /^(input|textarea|select)$/i.test(document.activeElement?.tagName || ''); if (MENU || typing || (!V3 && document.activeElement !== cv)) return; if (k === ' ') { if (!e.repeat) P[0].boostReq = true; skipReport(); e.preventDefault(); } if (k === 'e' && !e.repeat) P[0].blockReq = true; if (k.startsWith('arrow')) e.preventDefault(); keys.add(k); });
+addEventListener('keydown', (e) => { const k = e.key.toLowerCase(); const typing = /^(input|textarea|select)$/i.test(document.activeElement?.tagName || ''); if (MENU || typing || (!V3 && document.activeElement !== cv)) return; if (k === 'r' && TRAIN) { if (!e.repeat) trainDisc(); return; } if (k === ' ') { if (!e.repeat) P[0].boostReq = true; skipReport(); e.preventDefault(); } if (k.startsWith('arrow')) e.preventDefault(); keys.add(k); });
 addEventListener('keyup', (e) => keys.delete(e.key.toLowerCase()));
 cv.addEventListener('blur', () => keys.clear());
 $('#zoom').oninput = (e) => (zoom = +e.target.value);
@@ -1214,7 +1319,7 @@ $('#restart').onclick = () => { newGame(); };
 $('#lay').onclick = (e) => { layIdx = (layIdx + 1) % LAYOUTS.length; BLK = LAYOUTS[layIdx][2]; e.target.textContent = layLabel(); e.target.className = layIdx ? '' : 'on'; newGame(); };
 $('#theme').onclick = (e) => { const d = isDark(); document.documentElement.dataset.theme = d ? 'light' : 'dark'; e.target.textContent = d ? 'Dark page' : 'Light page'; drawExplorer(); };
 addEventListener('resize', () => { resize(); if (!document.body.classList.contains('v3d')) drawExplorer(); });
-const flow = window.__flow = { get MENU() { return MENU; }, get G() { return G; }, get CFG() { return CFG; }, get PICK() { return PICK; }, get audio() { return audio; }, startMatch(o) { MENU = false; PAUSED = false; PICK = { hero: o.hero, kit: o.kit }; CFG.target = o.target; CFG.skillUp = o.skill; newGame(); cv.focus(); }, goHome() { MENU = true; PAUSED = false; CFG.target = 0; CFG.skillUp = 0; keys.clear(); newGame(); }, restart() { newGame(); cv.focus(); }, wake: wakeAudio };
+const flow = window.__flow = { get MENU() { return MENU; }, get G() { return G; }, get CFG() { return CFG; }, get PICK() { return PICK; }, get audio() { return audio; }, get TRAIN() { return TRAIN; }, startTraining(o) { MENU = false; PAUSED = false; PICK = { hero: o.hero, kit: o.kit }; CFG.target = 0; CFG.skillUp = 0; TRAIN = { bots: [], nid: 1 }; newGame(); cv.focus(); }, train: { summon: trainDisc, add: (o) => trainAdd(o), set: trainSet, remove: trainRemove, get bots() { return TRAIN ? TRAIN.bots : []; } }, startMatch(o) { MENU = false; PAUSED = false; TRAIN = null; PICK = { hero: o.hero, kit: o.kit }; CFG.target = o.target; CFG.skillUp = o.skill; newGame(); cv.focus(); }, goHome() { MENU = true; PAUSED = false; TRAIN = null; CFG.target = 0; CFG.skillUp = 0; keys.clear(); newGame(); }, restart() { newGame(); cv.focus(); }, wake: wakeAudio };
 { // settings: a gear button opens a pause card (sound and music switches + levels, resume, restart, leave); any first click, tap or key press also unlocks the browser's audio and starts the music
   const ICON = { gear: '<svg viewBox="0 0 24 24"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg>', vol: '<svg viewBox="0 0 24 24"><path d="M11 5 6 9H2v6h4l5 4V5z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M19 5a10 10 0 0 1 0 14"/></svg>', note: '<svg viewBox="0 0 24 24"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>', x: '<svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg>' };
   const A = () => audio || (audio = window.__audio = createAudio());
@@ -1233,7 +1338,7 @@ const flow = window.__flow = { get MENU() { return MENU; }, get G() { return G; 
     rg.oninput = () => { A().setting(r.vol, rg.value / 100); if (rg.value > 0 && !A().settings[r.on]) A().setting(r.on, true); refresh(); };
     rg.onchange = () => { if (r.on === 'sfxOn') blip(); }; // let go of the slider and you hear the new level
   }
-  const open = (yes) => { if (yes === !ov.hidden) return; ov.hidden = !yes; gear.classList.toggle('open', yes); PAUSED = yes && !MENU; ov.classList.toggle('menu', MENU); if (yes) { keys.clear(); refresh(); ov.querySelector('.setbtns .on').focus(); } else cv.focus(); };
+  const open = (yes) => { if (yes === !ov.hidden) return; ov.hidden = !yes; gear.classList.toggle('open', yes); PAUSED = yes && !MENU; ov.classList.toggle('inmenu', MENU); if (yes) { keys.clear(); refresh(); ov.querySelector('.setbtns .on').focus(); } else cv.focus(); };
   gear.onclick = () => open(ov.hidden);
   ov.onclick = (e) => { if (e.target === ov) open(false); const a = e.target.closest?.('[data-a]')?.dataset.a; if (a === 'resume') open(false); else if (a === 'restart') { newGame(); open(false); } else if (a === 'leave') { open(false); flow.goHome(); } };
   ov.addEventListener('keydown', (e) => { if (e.key === 'Escape') open(false); e.stopPropagation(); }); // while the card is open no key reaches the game (a space on a focused button must press it, not boost)
@@ -1248,7 +1353,7 @@ let last = performance.now(), vis = true, PAUSED = false; // PAUSED: the setting
 function frame(now) {
   requestAnimationFrame(frame); // scheduled first so one bad frame can never freeze the game
   try {
-    const dt = Math.min(1 / 30, (now - last) / 1000); last = now; if (!PAUSED) stepSim(dt); draw(now / 1000);
+    const dt = Math.min(1 / 30, (now - last) / 1000); last = now; if (!PAUSED) stepSim(dt * TS); draw(now / 1000);
     if (audio && audio.ready) { const h = P[0]; audio.update(dt, { discX: disc.x, discY: disc.y, discSpeed: Math.hypot(disc.vx, disc.vy), hx: h.x, hy: h.y, play: G.mode === 'play' }); }
   } catch (e) { if (!frame.err) { frame.err = 1; console.error('frame error', e); } }
 }
@@ -1258,8 +1363,9 @@ if (new URLSearchParams(location.search).get('view') === '3d') {
   document.querySelectorAll('.wrap > *').forEach((e) => { if (!e.contains(cv)) e.style.display = 'none'; }); // the 3D view is full-screen; the article behind it is not needed
   resize();
   import('./arena3d.js').then((m) => {
-    V3 = m.start({ SP, CFG, XS, HW, OUT, get MENU() { return MENU; }, get PICK() { return PICK; }, get ZN() { return ZN; }, WALLS, GATES, BARR, TW, LANES, GY, BUBBLE, BUBBLE_Y, get GW() { return GW; }, get P() { return P; }, get disc() { return disc; }, get G() { return G; }, get BLK() { return BLK; } }, cv.parentElement);
+    V3 = m.start({ SP, CFG, XS, HW, OUT, get MENU() { return MENU; }, get PICK() { return PICK; }, get ZN() { return ZN; }, WALLS, GATES, BARR, TW, LANES, GY, BUBBLE, BUBBLE_Y, get GW() { return GW; }, get P() { return P; }, get disc() { return disc; }, get G() { return G; }, get BLK() { return BLK; }, get TS() { return TS; }, reelCam: () => (REEL && MENU ? REEL.cam : null) }, cv.parentElement);
     window.__v3 = V3; resize(); cv.focus();
+    import('./reel.js').then((r) => { REEL = r.createReel(reelApi); window.__reel = REEL; }).catch((e) => console.error('reel failed', e));
     import('./frontend.js').then((f) => f.mountFrontEnd(flow, cv.parentElement)).catch((e) => console.error('front end failed', e));
   }).catch((e) => console.error('3D view failed', e));
 }
@@ -1341,7 +1447,7 @@ function losLab(blocks, tunnels, N = 5000) {
   return { los: +(clear / tot).toFixed(3), losBins: bins.map((b) => ({ range: `${b.a}-${b.b} m`, clear: +(b.c / Math.max(1, b.t)).toFixed(3) })), goalSight: +(goalC / Math.max(1, goalT)).toFixed(3), blockedPairs, detour: +(ratioSum / Math.max(1, blockedPairs - unreach)).toFixed(3), easyFlank: +(flank / Math.max(1, blockedPairs)).toFixed(3), unreachable: unreach };
 }
 
-window.__game = { lab: { setGoalW, CFG, SLICE, ALL, LAYOUTS, TW, runGames, metricsOf, losLab, groups }, sim(sec) { for (let i = 0; i < sec * 60; i++) stepSim(1 / 60); return { score: G.score, mode: G.mode, nan: P.some((p) => !isFinite(p.x + p.y + p.vx + p.vy)) || !isFinite(disc.x + disc.y), blocks: BLK.length, dishold: !!disc.holder }; }, get V3() { return V3; }, get ALL() { return ALL; }, get OUT() { return OUT; }, get BLK() { return BLK; }, get FIELDS() { return FIELDS; }, get P() { return P; }, get disc() { return disc; }, get G() { return G; }, get ZN() { return ZN; }, newGame };
+window.__game = { stage: reelStage, api: reelApi, lab: { setGoalW, CFG, SLICE, ALL, LAYOUTS, TW, runGames, metricsOf, losLab, groups }, sim(sec) { for (let i = 0; i < sec * 60; i++) stepSim(1 / 60); return { score: G.score, mode: G.mode, nan: P.some((p) => !isFinite(p.x + p.y + p.vx + p.vy)) || !isFinite(disc.x + disc.y), blocks: BLK.length, dishold: !!disc.holder }; }, get V3() { return V3; }, get ALL() { return ALL; }, get OUT() { return OUT; }, get BLK() { return BLK; }, get FIELDS() { return FIELDS; }, get P() { return P; }, get disc() { return disc; }, get G() { return G; }, get ZN() { return ZN; }, newGame };
 </script>
 </body>
 </html>
