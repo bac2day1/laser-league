@@ -246,7 +246,7 @@ export function createReel(api) {
       tracks: { A0: [noGuard, wait(14)], A1: [wait(1.1), shoot({ c: 0.5, bank: 1 })], B0: [save('A1', { lead: 0.6 }), wait(0.4), upright, go([1, -32], { v: 6, max: 2.5 }), pass('B1', [4, -14], { c: 0.45, wait: 3 })], B1: [until(holds('B1'), 8), go([-6, 6], { v: 7.4, max: 3.5 }), shoot({ c: 0.95, bankMax: 1, wait: 6 })] } },
     { name: 'zone', cap: ['ENERGY WAVE', 'Camp their zone and get blasted out'], dur: 18, score: [3, 3], holder: ['B', 2],
       pos: form({ A: [null, [-5, -30], [5, -30], [0, 12]], B: [[-3, -34.5], [13, -14], [0, -29], [-12, -10]] }),
-      tracks: { B2: [until(() => getP('A1').stun > 0 || getP('B1').stun > 0 ? false : false, 3.9), wait(0.9), pass('B1', [13, -14], { c: 0.3, wait: 4 })], B1: [wait(4.5), shoot({ c: 1, bankMax: 3, wait: 6 })] } },
+      tracks: { B2: [wait(4.8), pass('B1', [13, -14], { c: 0.3, wait: 4 })], B1: [wait(6.3), go([12, 8], { v: 7.4, max: 3 }), shoot({ c: 0.7, bankMax: 1, wait: 6 })], A0: [noGuard, wait(14)] } },
     { name: 'triangle', cap: ['TRIANGLE', 'Three touches, one goal'], dur: 15, score: [1, 1], holder: ['A', 1],
       pos: form({ A: [null, [-9, -16], [9, -18], [0, -26]], B: [null, [4, -12], [-12, -26], [12, -8]] }),
       tracks: { A1: [wait(0.6), pass('A3', [0, -26], { c: 0.3 })], A3: [pass('A2', [9, -18], { c: 0.3, wait: 4 })], A2: [shoot({ c: 0.8, wait: 6 })] } },
@@ -256,7 +256,7 @@ export function createReel(api) {
     { name: 'sidestep', cap: ['SIDESTEP', 'He dives. She is already gone'], dur: 16, score: [5, 5], holder: ['A', 1],
       pos: form({ A: [null, [-5, 17], [8, 12], [0, 24]], B: [null, [-2, -1], [9, -12], [-9, -14]] }),
       tracks: {
-        A1: [go([-5, 0], { v: 7.4, until: () => getP('B1').boostT > 0 }), dive((A) => [A.p.x + 7 * (A.M.sx), A.p.y]), upright, shoot({ c: 0.85, wait: 4 })],
+        A1: [go([-5, 0], { v: 7.4, until: (A) => getP(wid(A.M, 'B1')).boostT > 0 }), dive((A) => [A.p.x + 7 * (A.M.sx), A.p.y]), upright, shoot({ c: 0.85, wait: 4 })],
         B1: [wait(0.5), shove('A1', { range: 6.5, lead: 0.2 })],
       } },
     { name: 'catch', cap: ['FLYING CATCH', 'Snatched out of the air'], dur: 15, score: [6, 5], holder: ['A', 2],
