@@ -1076,10 +1076,14 @@ function drawReport() { // the drive report: who carried, how the drive built, h
       icon(k, gx + 7, py + 14, 5.2, c, { ax: 1, ay: 0 }); txt(ns, gx + 22, py + 21, 19, '#f2f7ff'); txt(lab, px + pw / 2, py + 32, 10, '#8996ae', 'center'); });
   }
   // the play: where the disc went on a tiny court (cyan end at the bottom, like the real one). A solid line is a player carrying the disc; a dashed line is a pass or a loose disc in flight
-  { const cx0 = lx + cwid / 2, cy0 = ly + chgt / 2 - 6, S = 2.6, X = (x) => cx0 + x * S, Y = (y) => cy0 + y * S, rv = prog(0.3, 1.6);
-    ctx.fillStyle = '#0a111d'; ctx.beginPath(); ctx.roundRect(lx, cy0 - chgt / 2, cwid, chgt, 16); ctx.fill(); ctx.strokeStyle = '#26324a'; ctx.lineWidth = 2; ctx.stroke();
-    ctx.beginPath(); ctx.moveTo(lx + 4, cy0); ctx.lineTo(lx + cwid - 4, cy0); ctx.stroke();
-    for (const s of [-1, 1]) { const tc = s < 0 ? C.b : C.a; ctx.strokeStyle = tc; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(X(-GW), Y(s * 36)); ctx.lineTo(X(GW), Y(s * 36)); ctx.stroke(); ctx.setLineDash([3, 4]); ctx.lineWidth = 1; ctx.globalAlpha = a * 0.5; ctx.beginPath(); ctx.arc(X(0), Y(s * BUBBLE_Y), BUBBLE * S, s < 0 ? 0 : Math.PI, s < 0 ? Math.PI : 7); ctx.stroke(); ctx.setLineDash([]); ctx.globalAlpha = a; }
+  { const cx0 = lx + cwid / 2, cy0 = ly + chgt / 2 - 6, S = 2.5, X = (x) => cx0 + x * S, Y = (y) => cy0 + y * S, rv = prog(0.3, 1.6), outline = () => { ctx.beginPath(); OUT.forEach(([x, y], i) => (i ? ctx.lineTo(X(x), Y(y)) : ctx.moveTo(X(x), Y(y)))); ctx.closePath(); };
+    outline(); ctx.fillStyle = '#0a111d'; ctx.fill(); ctx.strokeStyle = '#26324a'; ctx.lineWidth = 2; ctx.lineJoin = 'round'; ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(X(-19.9), Y(0)); ctx.lineTo(X(19.9), Y(0)); ctx.stroke();
+    // the 3-point line is the real one: a circle around each goal, drawn only where it is inside the court
+    ctx.save(); outline(); ctx.clip();
+    for (const s of [-1, 1]) { const tc = s < 0 ? C.b : C.a; ctx.globalAlpha = a * 0.16; ctx.fillStyle = tc; ctx.beginPath(); ctx.arc(X(0), Y(s * BUBBLE_Y), BUBBLE * S, 0, Math.PI * 2); ctx.fill(); ctx.globalAlpha = a * 0.75; ctx.strokeStyle = tc; ctx.lineWidth = 1.5; ctx.setLineDash([4, 3.5]); ctx.stroke(); ctx.setLineDash([]); }
+    ctx.restore(); ctx.globalAlpha = a;
+    for (const s of [-1, 1]) { ctx.strokeStyle = s < 0 ? C.b : C.a; ctx.lineWidth = 4; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(X(-GW), Y(s * 36)); ctx.lineTo(X(GW), Y(s * 36)); ctx.stroke(); }
     const pts = r.path, n = Math.max(1, Math.floor((pts.length - 1) * rv)); ctx.lineCap = 'round'; ctx.lineJoin = 'round';
     let key = null; const flush = () => { if (key !== null) ctx.stroke(); ctx.setLineDash([]); };
     for (let i = 1; i <= n && i < pts.length; i++) { // runs of the same kind (carried or in flight, same team colour) are stroked as one line so the dashes stay even
@@ -1091,7 +1095,7 @@ function drawReport() { // the drive report: who carried, how the drive built, h
     { const evs = (r.ev || []), shown = Math.ceil(evs.length * rv); evs.forEach((e, i) => { if (i >= shown) return; const own = e.team === r.team; ctx.globalAlpha = a * (own ? 1 : 0.7); icon(e.k, X(e.x), Y(e.y), own ? 4.4 : 3.8, e.team === 'A' ? C.a : C.b, e); }); ctx.globalAlpha = a; }
     const st = pts[0], en = pts[Math.min(n, pts.length - 1)]; ctx.strokeStyle = '#8996ae'; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.arc(X(st[0]), Y(st[1]), 3.4, 0, 7); ctx.stroke();
     ctx.fillStyle = '#ffd23f'; ctx.beginPath(); ctx.arc(X(en[0]), Y(en[1]), rv >= 1 ? 5 : 3.6, 0, 7); ctx.fill();
-    txt('THE PLAY', lx + cwid / 2, cy0 + chgt / 2 + 20, 13, '#8996ae', 'center');
+    txt('THE PLAY', lx + cwid / 2, cy0 + 40 * S + 22, 13, '#8996ae', 'center');
   }
   { const ly2 = y0 + ch - 20; ctx.strokeStyle = '#8996ae'; ctx.lineCap = 'round'; ctx.lineWidth = 3.4; ctx.beginPath(); ctx.moveTo(rx, ly2 - 4); ctx.lineTo(rx + 22, ly2 - 4); ctx.stroke(); txt('CARRIED', rx + 30, ly2, 13, '#8996ae');
     ctx.lineWidth = 2; ctx.setLineDash([5, 4]); ctx.beginPath(); ctx.moveTo(rx + 100, ly2 - 4); ctx.lineTo(rx + 122, ly2 - 4); ctx.stroke(); ctx.setLineDash([]); txt('PASSED', rx + 130, ly2, 13, '#8996ae'); }
@@ -1265,7 +1269,7 @@ function losLab(blocks, tunnels, N = 5000) {
   return { los: +(clear / tot).toFixed(3), losBins: bins.map((b) => ({ range: `${b.a}-${b.b} m`, clear: +(b.c / Math.max(1, b.t)).toFixed(3) })), goalSight: +(goalC / Math.max(1, goalT)).toFixed(3), blockedPairs, detour: +(ratioSum / Math.max(1, blockedPairs - unreach)).toFixed(3), easyFlank: +(flank / Math.max(1, blockedPairs)).toFixed(3), unreachable: unreach };
 }
 
-window.__game = { lab: { setGoalW, CFG, SLICE, ALL, LAYOUTS, TW, runGames, metricsOf, losLab, groups }, sim(sec) { for (let i = 0; i < sec * 60; i++) stepSim(1 / 60); return { score: G.score, mode: G.mode, nan: P.some((p) => !isFinite(p.x + p.y + p.vx + p.vy)) || !isFinite(disc.x + disc.y), blocks: BLK.length, dishold: !!disc.holder }; }, get V3() { return V3; }, get ALL() { return ALL; }, get BLK() { return BLK; }, get FIELDS() { return FIELDS; }, get P() { return P; }, get disc() { return disc; }, get G() { return G; }, newGame };
+window.__game = { lab: { setGoalW, CFG, SLICE, ALL, LAYOUTS, TW, runGames, metricsOf, losLab, groups }, sim(sec) { for (let i = 0; i < sec * 60; i++) stepSim(1 / 60); return { score: G.score, mode: G.mode, nan: P.some((p) => !isFinite(p.x + p.y + p.vx + p.vy)) || !isFinite(disc.x + disc.y), blocks: BLK.length, dishold: !!disc.holder }; }, get V3() { return V3; }, get ALL() { return ALL; }, get OUT() { return OUT; }, get BLK() { return BLK; }, get FIELDS() { return FIELDS; }, get P() { return P; }, get disc() { return disc; }, get G() { return G; }, newGame };
 </script>
 </body>
 </html>
