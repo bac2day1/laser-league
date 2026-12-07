@@ -443,9 +443,10 @@ function collidePlayers() {
 
 // per-drive stats for the score report (off in the lab, which only needs the sim)
 let RP = null;
-function rpNew() { RP = AUTO ? null : { t: 0, acc: 0, pacc: 0, poss: P.map(() => 0), throws: P.map(() => 0), passes: P.map(() => 0), tl: [], path: [], chain: [], bounces: 0, last: -1, prev: -1 }; }
-function rpTouch(p) { if (!RP) return; const i = P.indexOf(p); if (i === RP.last) return; if (RP.last >= 0 && P[RP.last].team === p.team) { RP.prev = RP.last; RP.passes[RP.last]++; } else RP.prev = -1; RP.last = i; RP.chain.push(i); if (RP.chain.length > 24) RP.chain.shift(); }
-function rpThrow(p) { if (!RP) return; rpTouch(p); RP.throws[P.indexOf(p)]++; }
+function rpNew() { RP = AUTO ? null : { t: 0, acc: 0, pacc: 0, poss: P.map(() => 0), throws: P.map(() => 0), passes: P.map(() => 0), tl: [], path: [], chain: [], ev: [], lastSteal: -9, bounces: 0, last: -1, prev: -1 }; }
+function rpEv(k, p, extra) { RP.ev.push({ k, t: RP.t, x: p.x, y: p.y, team: p.team, ...extra }); if (RP.ev.length > 80) RP.ev.shift(); } // throw, pass (a teammate catches it) or steal (the other team takes it), for the recap map
+function rpTouch(p) { if (!RP) return; const i = P.indexOf(p); if (i === RP.last) return; if (RP.last >= 0 && P[RP.last].team === p.team) { RP.prev = RP.last; RP.passes[RP.last]++; rpEv('pass', p); } else { RP.prev = -1; if (RP.last >= 0 && RP.t - RP.lastSteal >= 0.7) { rpEv('steal', p); RP.lastSteal = RP.t; } } RP.last = i; RP.chain.push(i); if (RP.chain.length > 24) RP.chain.shift(); }
+function rpThrow(p) { if (!RP) return; rpTouch(p); RP.throws[P.indexOf(p)]++; rpEv('throw', p, { ax: p.aimx, ay: p.aimy }); }
 function rpTick(dt) {
   if (!RP) return; RP.t += dt; const h = disc.holder ? P.indexOf(disc.holder) : -1;
   if (h >= 0) RP.poss[h] += dt; RP.pacc += dt;
@@ -457,7 +458,7 @@ function mkReport(team, pts, far, own) {
   for (let k = r.chain.length - 1; k >= 0 && chain.length < 4 && P[r.chain[k]].team === P[sc >= 0 ? sc : 0].team; k--) chain.unshift(r.chain[k]);
   const path = [...r.path, [disc.x, disc.y, team, 0]]; let carried = 0, passed = 0;
   for (let i = 1; i < path.length; i++) { const d = Math.hypot(path[i][0] - path[i - 1][0], path[i][1] - path[i - 1][1]); if (path[i][3]) carried += d; else passed += d; }
-  return { team, pts, far, own, bank: disc.bank > 0, scorer: sc, assist: as, chain, t: r.t, passes: r.passes.reduce((s, v, i) => s + (P[i].team === team ? v : 0), 0), carried, passed, path, bounces: r.bounces, names: P.map(repName), teams: P.map((p) => p.team), score: { ...G.score } };
+  return { team, pts, far, own, bank: disc.bank > 0, scorer: sc, assist: as, chain, t: r.t, passes: r.passes.reduce((s, v, i) => s + (P[i].team === team ? v : 0), 0), carried, passed, path, ev: r.ev.filter((e) => r.t - e.t <= 35), bounces: r.bounces, names: P.map(repName), teams: P.map((p) => p.team), score: { ...G.score } };
 }
 
 function scoreGoal(side, cx = 0) { // side +1: disc went through the bottom goal (orange scores); -1: top goal (cyan scores); cx: where on the line it crossed
@@ -990,8 +991,16 @@ function drawReport() { // the drive report: who carried, how the drive built, h
   const r = G.rep; if (!r || G.mode !== 'report') return;
   const rt = G.rt, prog = (a, b) => { const k = Math.max(0, Math.min(1, (rt - a) / (b - a))); return k * k * (3 - 2 * k); };
   const ein = Math.min(1, rt / 0.5), eo = 1 + 2.2 * Math.pow(ein - 1, 3) + 1.2 * Math.pow(ein - 1, 2), fade = Math.min(1, G.t / 0.5), a = Math.min(1, ein * 1.4) * fade;
-  const col = r.team === 'A' ? C.a : C.b, cw = 640, ch = 352, x0 = Math.round((W - cw) / 2), y0 = Math.round((H - ch) / 2 + (1 - eo) * 46), pad = 30;
+  const col = r.team === 'A' ? C.a : C.b, cw = 640, ch = 392, x0 = Math.round((W - cw) / 2), y0 = Math.round((H - ch) / 2 + (1 - eo) * 46), pad = 30;
   const txt = (s, x, y, size, color, align = 'left', wt = 700) => { ctx.font = `${wt} ${size}px Rajdhani, Fredoka`; ctx.textAlign = align; ctx.fillStyle = color; ctx.fillText(s, x, y); };
+  // one shape per event: an arrowhead for a throw (pointing where it went), a ring for a pass, a four-point star for a steal
+  const icon = (k, x, y, s, color, e) => {
+    ctx.save(); ctx.translate(x, y); ctx.fillStyle = color; ctx.strokeStyle = '#0a111d'; ctx.lineWidth = 1.6; ctx.lineJoin = 'round';
+    if (k === 'throw') { ctx.rotate(e ? Math.atan2(e.ay, e.ax) : 0); ctx.beginPath(); ctx.moveTo(s * 1.1, 0); ctx.lineTo(-s * 0.8, s * 0.85); ctx.lineTo(-s * 0.4, 0); ctx.lineTo(-s * 0.8, -s * 0.85); ctx.closePath(); ctx.stroke(); ctx.fill(); }
+    else if (k === 'pass') { ctx.beginPath(); ctx.arc(0, 0, s * 0.8, 0, 7); ctx.fillStyle = '#0a111d'; ctx.fill(); ctx.strokeStyle = color; ctx.lineWidth = 2.2; ctx.stroke(); }
+    else { ctx.beginPath(); for (let j = 0; j < 8; j++) { const rr = j % 2 ? s * 0.42 : s * 1.3, an = j * Math.PI / 4 - Math.PI / 2; ctx.lineTo(Math.cos(an) * rr, Math.sin(an) * rr); } ctx.closePath(); ctx.stroke(); ctx.fill(); ctx.strokeStyle = '#ffffffcc'; ctx.lineWidth = 1; ctx.stroke(); }
+    ctx.restore();
+  };
   ctx.save(); ctx.globalAlpha = a; ctx.textBaseline = 'alphabetic';
   ctx.fillStyle = '#04070c'; ctx.beginPath(); ctx.roundRect(x0, y0 + 9, cw, ch, 26); ctx.fill();
   ctx.fillStyle = '#111a2af4'; ctx.beginPath(); ctx.roundRect(x0, y0, cw, ch, 26); ctx.fill(); ctx.lineWidth = 3; ctx.strokeStyle = col; ctx.stroke();
@@ -1003,7 +1012,7 @@ function drawReport() { // the drive report: who carried, how the drive built, h
   { const pw = 112, ph = 40, px = x0 + cw - pad - pw, py = y0 + 30; ctx.fillStyle = '#0a111d'; ctx.beginPath(); ctx.roundRect(px, py, pw, ph, ph / 2); ctx.fill(); ctx.strokeStyle = '#26324a'; ctx.lineWidth = 2; ctx.stroke();
     txt(r.score.A, px + 30, py + 29, 28, C.a, 'center'); txt('–', px + pw / 2, py + 27, 20, '#6b7691', 'center'); txt(r.score.B, px + pw - 30, py + 29, 28, C.b, 'center'); }
   // who scored, who set it up
-  const nm = (i) => (i >= 0 ? r.names[i] : '—'), lx = x0 + pad, ly = y0 + 100, cwid = 112, chgt = 196, rx = lx + cwid + 30, rw = cw - pad * 2 - cwid - 30;
+  const nm = (i) => (i >= 0 ? r.names[i] : '—'), lx = x0 + pad, ly = y0 + 100, cwid = 112, chgt = 228, rx = lx + cwid + 30, rw = cw - pad * 2 - cwid - 30;
   txt(r.own ? 'OWN GOAL BY' : 'SCORED BY', rx, ly + 12, 13, '#8996ae'); txt(nm(r.scorer), rx, ly + 42, 32, '#ffd23f');
   if (r.assist >= 0) { ctx.font = '700 32px Rajdhani, Fredoka'; const sw = ctx.measureText(nm(r.scorer)).width; txt('ASSIST', rx + sw + 20, ly + 14, 13, '#8996ae'); txt(nm(r.assist), rx + sw + 20, ly + 38, 22, '#f2f7ff'); }
   // the build-up: the passing chain that ended in the goal
@@ -1020,6 +1029,14 @@ function drawReport() { // the drive report: who carried, how the drive built, h
   // four numbers that matter: how long, how far it was carried, how far it was passed (and how many passes), and the wall bounces
   const k2 = prog(0.4, 1.3), tiles = [['DRIVE TIME', (r.t * k2).toFixed(1) + 's'], ['CARRIED', Math.round(r.carried * k2) + ' m'], [Math.round(r.passes * k2) + ' PASSES', Math.round(r.passed * k2) + ' m'], ['WALL BOUNCES', String(Math.round(r.bounces * k2))]], tw = (rw - 30) / 4, th = 60;
   tiles.forEach(([lab, val], k) => { const tx = rx + k * (tw + 10), ty = ly + 132; ctx.fillStyle = '#1a2436'; ctx.beginPath(); ctx.roundRect(tx, ty, tw, th, 14); ctx.fill(); txt(val, tx + tw / 2, ty + 33, 26, '#f2f7ff', 'center'); txt(lab, tx + tw / 2, ty + 51, 11, '#8996ae', 'center'); });
+  // what happened along the way: throws, passes and steals, counted for each side
+  { const ev = r.ev || [], mine = (k, own) => ev.filter((e) => e.k === k && (e.team === r.team) === own).length, oc = r.team === 'A' ? C.b : C.a,
+      pills = [['throw', mine('throw', true), 'THROWS', col], ['pass', mine('pass', true), 'PASSES', col], ['steal', mine('steal', true), 'OUR STEALS', col], ['steal', mine('steal', false), 'THEIR STEALS', oc]], pw = (rw - 24) / 4, ph = 36;
+    pills.forEach(([k, n, lab, c], i) => { const px = rx + i * (pw + 8), py = ly + 204, on = prog(0.6 + i * 0.12, 1.2 + i * 0.12);
+      ctx.fillStyle = '#1a2436'; ctx.beginPath(); ctx.roundRect(px, py, pw, ph, 12); ctx.fill();
+      const ns = String(Math.round(n * on)); ctx.font = '700 19px Rajdhani, Fredoka'; const nw = ctx.measureText(ns).width, gx = px + pw / 2 - (nw + 22) / 2;
+      icon(k, gx + 7, py + 14, 5.2, c, { ax: 1, ay: 0 }); txt(ns, gx + 22, py + 21, 19, '#f2f7ff'); txt(lab, px + pw / 2, py + 32, 10, '#8996ae', 'center'); });
+  }
   // the play: where the disc went on a tiny court (cyan end at the bottom, like the real one). A solid line is a player carrying the disc; a dashed line is a pass or a loose disc in flight
   { const cx0 = lx + cwid / 2, cy0 = ly + chgt / 2 - 6, S = 2.6, X = (x) => cx0 + x * S, Y = (y) => cy0 + y * S, rv = prog(0.3, 1.6);
     ctx.fillStyle = '#0a111d'; ctx.beginPath(); ctx.roundRect(lx, cy0 - chgt / 2, cwid, chgt, 16); ctx.fill(); ctx.strokeStyle = '#26324a'; ctx.lineWidth = 2; ctx.stroke();
@@ -1033,6 +1050,7 @@ function drawReport() { // the drive report: who carried, how the drive built, h
       ctx.lineTo(X(pts[i][0]), Y(pts[i][1]));
     }
     flush();
+    { const evs = (r.ev || []), shown = Math.ceil(evs.length * rv); evs.forEach((e, i) => { if (i >= shown) return; const own = e.team === r.team; ctx.globalAlpha = a * (own ? 1 : 0.7); icon(e.k, X(e.x), Y(e.y), own ? 4.4 : 3.8, e.team === 'A' ? C.a : C.b, e); }); ctx.globalAlpha = a; }
     const st = pts[0], en = pts[Math.min(n, pts.length - 1)]; ctx.strokeStyle = '#8996ae'; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.arc(X(st[0]), Y(st[1]), 3.4, 0, 7); ctx.stroke();
     ctx.fillStyle = '#ffd23f'; ctx.beginPath(); ctx.arc(X(en[0]), Y(en[1]), rv >= 1 ? 5 : 3.6, 0, 7); ctx.fill();
     txt('THE PLAY', lx + cwid / 2, cy0 + chgt / 2 + 20, 13, '#8996ae', 'center');
