@@ -610,7 +610,7 @@ export function start(sim, host) {
     sbTex.needsUpdate = true;
   };
   const scoreRing = new THREE.Mesh(new THREE.TorusGeometry(1, 0.035, 8, 64).rotateX(Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, depthWrite: false, toneMapped: false, opacity: 0 })); scoreRing.visible = false; scene.add(scoreRing); // freeze-frame shockwave where the disc scored
-  let spinY = 0, handBlend = 0, pSpin = 0; const pEul = new THREE.Euler(), vDir = new THREE.Vector3(); const handV = new THREE.Vector3();
+  let spinY = 0, handBlend = 0, pSpin = 0, pSpinX = 0, pSpinZ = 0; const qWild = new THREE.Quaternion(), qFlat = new THREE.Quaternion(); const pEul = new THREE.Euler(), vDir = new THREE.Vector3(); const handV = new THREE.Vector3();
   // ---- goal party: when the disc scores it becomes a dance-club laser rig. Thin light beams shoot out of it across the arena and bounce off the walls and blocks, flipping colour on the beat
   let partyT = 0, partyFresh = false, dropPend = false; const BORD = [0, 6, 3, 9], BAT = [0, 0.35, 1.1, 1.8]; // which rim beams exist, and when each one switches on after the drop
   const partyDur = 5, DROP = 1.6, PB = 4, MAXB = 5, MAXSEG = PB * MAXB, BEAM_LEN = 190;
@@ -649,7 +649,7 @@ export function start(sim, host) {
   for (const [k, n] of [['aP', 3], ['aQ', 3], ['aC', 3], ['aBB', 2], ['aE', 1], ['aS', 1]]) rbGeo.setAttribute(k, new THREE.BufferAttribute(rb[k], n));
   rbGeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(MAXSEG * 12), 3));
   const rayMat = new THREE.ShaderMaterial({
-    transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, fog: false, uniforms: { uAsp: { value: 1 }, uW: { value: 0.019 } },
+    transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, fog: false, uniforms: { uAsp: { value: 1 }, uW: { value: 0.0105 } },
     vertexShader: `attribute vec3 aP; attribute vec3 aQ; attribute vec3 aC; attribute vec2 aBB; attribute float aE; attribute float aS; uniform float uAsp; uniform float uW;
       varying float vS; varying vec3 vC; varying float vB;
       void main(){
@@ -658,10 +658,11 @@ export function start(sim, host) {
         vec2 n = vec2(-d.y, d.x), off = (n * aS + d * (aE * 2.0 - 1.0) * 0.6) * uW / vec2(uAsp, 1.0);
         vec4 c = aE > 0.5 ? cq : cp; c.xy += off * c.w; vS = aS; vC = aC; vB = mix(aBB.x, aBB.y, aE); gl_Position = c;
       }`,
-    fragmentShader: 'varying float vS; varying vec3 vC; varying float vB; void main(){ float core = exp(-vS * vS * 8.0), halo = exp(-vS * vS * 1.5) * 0.6; gl_FragColor = vec4((vC * (core * 2.6 + halo * 1.2) + vec3(core * 0.4)) * vB, 1.0); }',
+    fragmentShader: 'varying float vS; varying vec3 vC; varying float vB; void main(){ float a = abs(vS), core = 1.0 - smoothstep(0.42, 0.56, a), rim = (1.0 - smoothstep(0.56, 0.9, a)) * 0.22; gl_FragColor = vec4((vC * (core * 2.4 + rim * 1.6) + vec3(core * 0.55)) * vB, 1.0); }',
   });
   const rayMesh = new THREE.Mesh(rbGeo, rayMat); rayMesh.frustumCulled = false; rayMesh.visible = false; scene.add(rayMesh);
-  const hitGlows = Array.from({ length: MAXSEG }, () => { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: 0xffffff, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, opacity: 0 })); s.visible = false; scene.add(s); return s; });
+  const markTex = (() => { const S = 128, c = document.createElement('canvas'); c.width = c.height = S; const g = c.getContext('2d'); g.strokeStyle = '#fff'; g.fillStyle = '#fff'; g.lineWidth = 5; g.beginPath(); g.arc(64, 64, 34, 0, 7); g.stroke(); g.beginPath(); g.arc(64, 64, 9, 0, 7); g.fill(); g.lineWidth = 5; for (let i = 0; i < 4; i++) { const a = i * Math.PI / 2 + Math.PI / 4; g.beginPath(); g.moveTo(64 + Math.cos(a) * 44, 64 + Math.sin(a) * 44); g.lineTo(64 + Math.cos(a) * 60, 64 + Math.sin(a) * 60); g.stroke(); } const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; })(); // a sharp ring, dot and four ticks where a beam lands
+  const hitGlows = Array.from({ length: MAXSEG }, () => { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: markTex, color: 0xffffff, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, opacity: 0 })); s.visible = false; scene.add(s); return s; });
   const haze = new THREE.Mesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: glowTex, color: 0xffffff, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, opacity: 0, toneMapped: false })); haze.visible = false; haze.position.y = 0.12; scene.add(haze);
   const pTmp = new THREE.Color();
   const discHalo = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: 0xffffff, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, opacity: 0.22 })); discHalo.scale.setScalar(1.4); discG.add(discHalo);
@@ -864,8 +865,9 @@ export function start(sim, host) {
     discG.position.set(lerp(disc.x, dtx, handBlend), lerp(discG.position.y || dty, dty, 1 - Math.exp(-dt * (hand ? 40 : 14))), lerp(disc.y, dtz, handBlend));
     if (disc.frozen) { // a scored disc tumbles in place in every direction, faster and faster during the charge, then settles flat and slow
       { const x = G.discPop > 0 ? -G.discPop / 0.5 : 0; discG.scale.setScalar(G.discPop > 0 ? Math.max(0.02, 1 + 2.70158 * x * x * x + 1.70158 * x * x) : 1); }
-      pSpin += dt * (pOn ? (3 + 40 * pCharge * pCharge) * (0.1 + 0.9 * pOut) : 1.2); const A = pOn ? smooth(0.15, 0.9, pAge) * pOut : 0;
-      pEul.set(A * pAge * 2.6, pSpin, A * (pAge * 1.9 + Math.sin(pAge * 0.7) * 2), 'XZY'); discTilt.quaternion.setFromEuler(pEul); discG.rotation.y = 0;
+      const w = pOn ? (3 + 40 * pCharge * pCharge) * (0.1 + 0.9 * pOut) : 1.2, wild = pOn ? smooth(0.1, 0.6, pOut) * smooth(0.15, 0.9, pAge) : 0, wv = Math.min(w, 20); // once the show starts the disc tumbles fast around all three axes at once, then settles flat
+      pSpin += dt * w; pSpinX += dt * wv * 0.78 * wild; pSpinZ += dt * wv * 0.53 * wild;
+      qFlat.setFromAxisAngle(vDir.set(0, 1, 0), pSpin); qWild.setFromEuler(pEul.set(pSpinX, pSpin, pSpinZ, 'XYZ')); discTilt.quaternion.copy(qFlat).slerp(qWild, wild); discG.rotation.y = 0;
     } else {
       discG.rotation.y = held ? (HH ? HH.face : 0) : (spinY = t * 9);
       { const wb = held ? 1 + (HH ? HH.p.charge || 0 : 0) * 1.6 : 0; discTilt.rotation.z = held ? lerp(discTilt.rotation.z, tiltT + Math.cos(t * 5.3) * 0.08 * wb, 1 - Math.exp(-dt * 14)) : 0; discTilt.rotation.x = held ? Math.sin(t * 7.1) * 0.1 * wb : 0; } // a held disc rocks in the hand; a loose one stays flat and steady
@@ -894,10 +896,10 @@ export function start(sim, host) {
           for (let b = 0; b < MAXB && left > 0.3; b++) {
             const [d, nx, ny, kr] = castRay(ox, oy, dx, dy, y, s), tf = s < 0 ? (0.1 - y) / s : 1e9, tc = s > 0 ? (WALL_H - 0.3 - y) / s : 1e9, tr = roofHit(ox, oy, dx, dy, y, s), tv = Math.min(tf, tc, tr), vert = tv < d; // tv: plan distance to the floor, glass roof or tunnel lid
             const len = Math.min(vert ? tv : d, left), ex = ox + dx * len, ey = oy + dy * len, y1 = y + s * len;
-            const p = seg * 12, q = seg * 8, i0 = pw * env * lev * (0.95 + 0.6 * kick), i1 = i0 * 0.97;
+            const p = seg * 12, q = seg * 8, i0 = pw * env * lev * (((bi + kk) & 1) === 0 ? 1 + 0.7 * kick : 0.5 + 0.35 * kick), i1 = i0 * 0.97;
             for (let v = 0; v < 4; v++) { rb.aP.set([ox, y, oy], p + v * 3); rb.aQ.set([ex, y1, ey], p + v * 3); rb.aC.set([pTmp.r, pTmp.g, pTmp.b], p + v * 3); rb.aBB.set([i0, i1], q + v * 2); }
             seg++; left -= len;
-            if (len >= (vert ? tv : d) - 1e-6 && lk > 0.08 && gi < MAXSEG && !(vert && tv === tc)) { const g = hitGlows[gi++]; g.visible = true; g.position.set(ex, y1, ey); g.scale.setScalar(1.1 + 0.7 * kick); g.material.color.copy(pTmp); g.userData.o = Math.min(1, i1 * 0.8); } // a spot of light appears only where a beam really lands on something solid
+            if (len >= (vert ? tv : d) - 1e-6 && lk > 0.08 && gi < MAXSEG && !(vert && tv === tc)) { const g = hitGlows[gi++]; g.visible = true; g.position.set(ex, y1, ey); g.scale.setScalar(0.9 + 0.5 * kick); g.material.rotation = pAge * 1.6 + gi; g.material.color.copy(pTmp); g.userData.o = Math.min(1, i1 * 0.8); } // a spot of light appears only where a beam really lands on something solid
             if (len < (vert ? tv : d) - 1e-6) break;
             if (vert) { s = -s; ox = ex; oy = ey; y = y1; pw *= tv === tr ? 0.7 : 0.9; }
             else { const dn = dx * nx + dy * ny; dx -= 2 * dn * nx; dy -= 2 * dn * ny; ox = ex + dx * 0.03; oy = ey + dy * 0.03; y = y1; pw *= kr; }
@@ -908,12 +910,13 @@ export function start(sim, host) {
         for (let g = gi; g < MAXSEG; g++) hitGlows[g].visible = false;
         for (const key2 of ['aP', 'aQ', 'aC', 'aBB']) rbGeo.attributes[key2].needsUpdate = true;
       } else hitGlows.forEach((g) => { g.visible = false; });
-      if (pOn) { discHalo.scale.setScalar(1.4 + 1.6 * pCharge * pOut + 0.8 * kick * env); pTmp.setHex(pal[pAge < DROP ? 0 : (bi + 1) % pal.length]); hazeD.lerp(pTmp, 1 - Math.exp(-dt * 10)); discHalo.material.color.copy(hazeD); }
+      bloom.strength = mood.bloom * (1 - 0.65 * env); // less bloom while the beams run keeps them sharp
+      if (pOn) { discHalo.scale.setScalar(1.2 + 0.7 * pCharge * pOut + 0.4 * kick * env); pTmp.setHex(pal[pAge < DROP ? 0 : (bi + 1) % pal.length]); hazeD.lerp(pTmp, 1 - Math.exp(-dt * 10)); discHalo.material.color.copy(hazeD); }
       else discHalo.scale.setScalar(disc.frozen ? lerp(discHalo.scale.x, 1.6, 1 - Math.exp(-dt * 3)) : 1.4);
     }
     drawScoreboard(); drawLintels(); for (const h of blockRings) { h.position.y = h.userData.y + Math.sin(t * 1.6 + h.userData.ph) * 0.1; h.rotation.y = t * 0.9 + h.userData.ph; h.children[1].rotation.y = -t * 2.6; }
     discShadow.position.set(discG.position.x, 0.03, discG.position.z); discShadow.scale.setScalar(1 - (discG.position.y - 0.9) * 0.2);
-    { const age = 1.6 - flashT, on = !!disc.frozen && flashT > 0; scoreRing.visible = on; if (on) { scoreRing.position.set(disc.x, 0.08, disc.y); scoreRing.scale.setScalar(0.5 + age * 5); scoreRing.material.opacity = Math.max(0, 1 - age / 1.1); scoreRing.material.color.setHex(lt === 'A' ? CA : lt === 'B' ? CB : 0xffffff); } discHalo.material.opacity = disc.frozen ? 0.5 : 0.22; }
+    { const age = 1.6 - flashT, on = !!disc.frozen && flashT > 0; scoreRing.visible = on; if (on) { scoreRing.position.set(disc.x, 0.08, disc.y); scoreRing.scale.setScalar(0.5 + age * 5); scoreRing.material.opacity = Math.max(0, 1 - age / 1.1); scoreRing.material.color.setHex(lt === 'A' ? CA : lt === 'B' ? CB : 0xffffff); } discHalo.material.opacity = disc.frozen ? (pOn ? 0.16 : 0.4) : 0.22; }
     const tr = disc.trail, spd = Math.hypot(disc.vx, disc.vy), show = !held && spd > 5 && tr.length > 2, wakeShow = show && spd > 30; // the screen only ripples for a truly blistering shot; an ordinary loose disc never distorts the picture
     trail.visible = show;
     if (show) {
