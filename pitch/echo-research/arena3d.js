@@ -866,7 +866,7 @@ export function start(sim, host) {
       if (!air && H.wasAir) puffBurst(p.x, p.y, p.dvx, p.dvy, 12, 3.2, H.p.team);
       H.wasAir = air;
       if (slide && rt > 0.3) { H.acc += dt * 55; while (H.acc >= 1) { H.acc -= 1; puff(p.x - p.dvx * 0.6, p.y - p.dvy * 0.6, 0, 0, 0.5 + Math.random() * 0.5, 0.45, H.p.team); } } else H.acc = 0;
-      const gait = sp > 0.15 ? clamp(0.9 + 0.27 * sp, 0.9, 3.2) : 0.9; // stride loops/s follow the real ground speed: a jog around 2/s, a full sprint around 3/s
+      const rk = clamp((clamp(sp / 6, 0, 1.55) * 0.74 - 0.3) / 0.3, 0, 1), stride = 1.15 + 0.95 * rk * rk * (3 - 2 * rk), gait = sp > 0.15 ? clamp(sp / stride, 0.5, 3.2) : 0.9; // stride loops/s = ground speed / distance one loop covers (about 1.15 walking, 2.1 sprinting), so planted feet don't skate
       R.update(dt * (sim.TS || 1), t, { vx: p.vx, vy: p.vy, face: H.face, speed01: clamp(sp / 6, 0, 1.55) * 0.74, cadence: gait, alive: true, jetting: dive && H.pitch > 0.5, stunned: p.stun > 0, holding: disc.holder === p, charge: p.charge || 0, celebrate: win === p.team, lose: !!win && win !== p.team, dance, danceRate });
       if (p.tpFx) { puffBurst(p.tpFx[0], p.tpFx[1], 0, 0, 14, 4, p.team); puffBurst(p.x, p.y, 0, 0, 14, 4, p.team); p.tpFx = null; } // a reset jump: a puff where they were, and they pop in at their start spot
       { const x = p.tpT > 0 ? 1 - p.tpT / 0.5 - 1 : 0; g.scale.setScalar(p.tpT > 0 ? Math.max(0.02, 1 + 2.70158 * x * x * x + 1.70158 * x * x) : 1); }

@@ -149,7 +149,7 @@ function createAnimator(rig, clips) {
       if (b.w > 0.002) b.a.time = loop ? (S.fullT % b.dur) : Math.min(S.fullT, b.dur - 0.001); // one-shots hold their last pose
     }
     // ---- locomotion blend space over the remaining weight
-    const moveK = smoothstep(0.04, 0.22, sp), runK = smoothstep(0.3, 0.6, sp), L = base;
+    const moveK = smoothstep(0.03, 0.12, sp), runK = smoothstep(0.3, 0.6, sp), L = base;
     S.phase = (S.phase + dt * (i.cadence != null ? i.cadence : clamp(sp / 0.74, 0.35, 1.7) * (sp > 0.04 ? 1 : 0.6))) % 1; // i.cadence: stride loops per second, for games whose top speed outruns the clips
     const dir = { f: Math.max(0, fwd), b: Math.max(0, -fwd), l: Math.max(0, lat), r: Math.max(0, -lat) }, ds = dir.f + dir.b + dir.l + dir.r || 1;
     const idleName = i.stance === 'menu' ? 'Idle_A' : 'Idle_A';
