@@ -352,8 +352,9 @@ function throwDisc(p) {
   p.vx -= p.aimx * (0.6 + c * 1.6); p.vy -= p.aimy * (0.6 + c * 1.6); sfx('throw', p.x, p.y, c); rpThrow(p);
   if (ST) { ST.throws++; ST.kinds[disc.kind] = (ST.kinds[disc.kind] || 0) + 1; const gy = p.team === 'A' ? -GY : GY, gx = -p.x, gd = Math.hypot(gx, gy - p.y) || 1, shot = (p.aimx * gx + p.aimy * (gy - p.y)) / gd > 0.94 && gd < 30; ST.lastRel = shot ? 'shot' : 'pass'; if (shot) ST.shots++; if (sp > CFG.discStunSpeed) ST.hardThrows++; }
 }
+function atHome(v) { return Math.hypot(v.x, v.y - (v.team === 'A' ? BUBBLE_Y : -BUBBLE_Y)) < BUBBLE; } // goalie rule: inside your own 3-point area nobody can ram the disc off you
 function stunPlayer(v, dur, kx, ky, kind) {
-  if (v.stun > 0 || v.imm > 0) return false; const wasHolder = disc.holder === v; v.stun = dur; v.charging = false; v.charge = 0; v.grabCd = dur; v.blockT = 0; v.boostT = 0; v.recT = 0;
+  if (v.stun > 0 || v.imm > 0 || (kind === 'ram' && atHome(v))) return false; const wasHolder = disc.holder === v; v.stun = dur; v.charging = false; v.charge = 0; v.grabCd = dur; v.blockT = 0; v.boostT = 0; v.recT = 0;
   if (disc.holder === v) { disc.holder = null; disc.vx = v.vx + kx * 3 + (Math.random() - 0.5) * 3; disc.vy = v.vy + ky * 3 + (Math.random() - 0.5) * 3; disc.throwT = 9; if (ST) { ST.drops++; ST.lastRel = 'stun'; } }
   v.vx += kx * 3; v.vy += ky * 3; sfx(kind === 'disc' ? 'discHit' : kind === 'counter' ? 'counter' : 'stun', v.x, v.y);
   if (ST) { ST.stuns[kind] = (ST.stuns[kind] || 0) + 1; if (wasHolder) ST.holderStuns++; }
@@ -388,7 +389,7 @@ function controls(p, dt) {
   if (p.boostT > 0 || p.recT > 0) { p.charging = false; p.charge = 0; p.throwReq = false; p.blockReq = false; p.boostReq = false; p.windT = 0; return; } // mid-dive: committed, nothing else works
   if (p.windT > 0) { // bot rush wind-up: plant, stare at the target, then launch; cancelled if the target gets protected
     const v = p.windV; p.windT -= dt; p.vx *= Math.exp(-5 * dt); p.vy *= Math.exp(-5 * dt); p.inx = p.iny = 0;
-    if (!v || v.stun > 0 || v.blockT > 0 || v.imm > 0 || p.blockT > 0) p.windT = 0;
+    if (!v || v.stun > 0 || v.blockT > 0 || v.imm > 0 || p.blockT > 0 || atHome(v)) p.windT = 0;
     else { const [lx, ly] = lungePoint(p, v); aimAt(p, lx, ly); if (p.windT <= 0) p.boostReq = true; }
   }
   if (p.blockReq) { doBlock(p); p.blockReq = false; }
@@ -398,6 +399,7 @@ function controls(p, dt) {
 }
 
 function movePlayer(p, dt) {
+  p.ox = p.x; p.oy = p.y;
   p.boostCd = Math.max(0, p.boostCd - dt); { const air = p.boostT > 0; p.boostT = Math.max(0, p.boostT - dt); if (air && p.boostT <= 0) p.recT = CFG.diveRec; p.recT = Math.max(0, p.recT - dt); } p.grabCd = Math.max(0, p.grabCd - dt); p.blockT = Math.max(0, p.blockT - dt);   p.blockCd = Math.max(0, p.blockCd - dt); p.imm = Math.max(0, p.imm - dt); p.ramWait = Math.max(0, p.ramWait - dt);
   const wasStunned = p.stun > 0; p.stun = Math.max(0, p.stun - dt); if (wasStunned && p.stun <= 0) p.imm = CFG.imm;
   const live = p.stun <= 0 && G.mode === 'play' && p.blockT <= 0 && p.boostT <= 0 && p.recT <= 0, cap = disc.holder === p ? SP.capHold : SP.cap;
@@ -473,7 +475,9 @@ function moveDisc(dt) {
   if (disc.holder) {
     const p = disc.holder, py0 = disc.y, px0 = disc.x; disc.x = p.x + p.aimx * (p.r + disc.r - 0.05); disc.y = p.y + p.aimy * (p.r + disc.r - 0.05); disc.vx = p.vx; disc.vy = p.vy; disc.fromX = p.x; disc.fromY = p.y;
         // carrying the disc through either goal is a score too, your own goal included
-        if (G.mode === 'play') for (const s of [-1, 1]) { const gy = s * GY; if ((py0 - gy) * (disc.y - gy) < 0 && py0 !== disc.y) { const t = (gy - py0) / (disc.y - py0), x = px0 + (disc.x - px0) * t; if (Math.abs(x) < GW - 0.1) { disc.lastTeam = p.team; disc.fromX = x; disc.fromY = gy; scoreGoal(s, x); return; } } }
+        if (G.mode === 'play') for (const s of [-1, 1]) { const gy = s * GY; let x = null; // the disc crossing the line counts, and so does the carrier's own body (backing into your goal with the disc held in front of you)
+          if ((py0 - gy) * (disc.y - gy) < 0 && py0 !== disc.y) x = px0 + (disc.x - px0) * ((gy - py0) / (disc.y - py0)); else if (p.oy != null && (p.oy - gy) * (p.y - gy) < 0 && p.oy !== p.y) x = p.ox + (p.x - p.ox) * ((gy - p.oy) / (p.y - p.oy));
+          if (x != null && Math.abs(x) < GW - 0.1) { disc.lastTeam = p.team; disc.fromX = x; disc.fromY = gy; scoreGoal(s, x); return; } }
     // force fields let the player glide through but deflect a carried disc out of their hands
     if (G.mode === 'play' && fieldHit(disc)) {
       const h = fieldHit(disc); bounce(disc, h, CFG.wallRest);
@@ -536,7 +540,7 @@ function lungePoint(p, v) {
 }
 function ramTarget(p, v) {
   const d = Math.hypot(v.x - p.x, v.y - p.y); if (p.windT <= 0) { const [lx, ly] = lungePoint(p, v); aimAt(p, lx, ly); }
-  if (d < 5.5 && p.boostCd <= 0 && p.ramWait <= 0 && p.windT <= 0 && v.blockT <= 0 && v.imm <= 0) { if (p.ramGo) { p.lungeOff = (Math.random() - 0.5) * 2 * (0.35 + (1 - p.skill) * 1.5); if (CFG.windup > 0) { p.windT = CFG.windup; p.windV = v; if (ST) ST.lunges++; } else p.boostReq = true; } p.ramWait = CFG.ramWait * (0.7 + Math.random() * 0.6); p.ramGo = Math.random() < p.aggr * CFG.aggrScale; }
+  if (d < 5.5 && p.boostCd <= 0 && p.ramWait <= 0 && p.windT <= 0 && v.blockT <= 0 && v.imm <= 0 && !atHome(v)) { if (p.ramGo) { p.lungeOff = (Math.random() - 0.5) * 2 * (0.35 + (1 - p.skill) * 1.5); if (CFG.windup > 0) { p.windT = CFG.windup; p.windV = v; if (ST) ST.lunges++; } else p.boostReq = true; } p.ramWait = CFG.ramWait * (0.7 + Math.random() * 0.6); p.ramGo = Math.random() < p.aggr * CFG.aggrScale; }
 }
 function shoot(p, gx, gy, minCharge, noise = p.noise, kind = 'shot') { // hold the throw until charged, then release
   p.charging = true; aimLead(p, gx + noise, gy, throwSpeed(Math.max(p.charge, minCharge)));
