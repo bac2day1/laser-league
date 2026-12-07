@@ -698,13 +698,12 @@ export function start(sim, host) {
 
   // ------------------------------------------------------------ dust: soft round puffs kicked up by dives and hard landings (no hard shapes)
   const PUFFS = []; window.__puffs = PUFFS; // lab hook: lets tests count live dust/aura puffs
-  for (let i = 0; i < 56; i++) { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: 0xffffff, transparent: true, depthWrite: false, opacity: 0 })); s.visible = false; scene.add(s); PUFFS.push({ s, life: 0, max: 1, vx: 0, vy: 0, vz: 0, size: 1 }); }
+  for (let i = 0; i < 96; i++) { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: 0xffffff, transparent: true, depthWrite: false, opacity: 0 })); s.visible = false; scene.add(s); PUFFS.push({ s, life: 0, max: 1, vx: 0, vy: 0, vz: 0, size: 1 }); }
   let puffI = 0;
   const puff = (x, z, vx, vz, size, life, team, col) => {
     const q = PUFFS[puffI++ % PUFFS.length]; q.life = q.max = life * (0.8 + Math.random() * 0.4); q.vx = vx + (Math.random() - 0.5) * 0.8; q.vz = vz + (Math.random() - 0.5) * 0.8; q.vy = 0.5 + Math.random() * 0.8; q.size = size;
     q.s.position.set(x + (Math.random() - 0.5) * 0.4, 0.2, z + (Math.random() - 0.5) * 0.4); q.s.material.color.setHex(col ?? (team === 'A' ? 0xa8f0ff : 0xffd2a0)); q.s.visible = true;
   };
-  const AURA = { ember: 0xff7a1a, frost: 0x9fe8ff, volt: 0xfff04a, bloom: 0xff7ac8, void: 0x9a6bff, prism: 0 }, auraC = new THREE.Color(); // prism (0) cycles through every hue
   const puffBurst = (x, z, dx, dz, n, speed, team) => { for (let i = 0; i < n; i++) { const a = Math.random() * 6.283, k = 0.4 + Math.random() * 0.6; puff(x, z, Math.cos(a) * speed * k + dx * 1.5, Math.sin(a) * speed * k + dz * 1.5, 0.8 + Math.random() * 0.8, 0.5, team); } };
   const stepPuffs = (dt) => { for (const q of PUFFS) { if (q.life <= 0) continue; q.life -= dt; if (q.life <= 0) { q.s.visible = false; continue; } const u = 1 - q.life / q.max; q.s.position.x += q.vx * dt; q.s.position.z += q.vz * dt; q.s.position.y += q.vy * dt; q.vx *= 0.94; q.vz *= 0.94; q.s.scale.setScalar(q.size * (0.7 + u * 1.5)); q.s.material.opacity = 0.42 * (1 - u) * (1 - u); } };
 
@@ -856,7 +855,7 @@ export function start(sim, host) {
       let dance = null, danceRate = 1, hop = 0, lean = 0;
       if (win) {
         const mine = win === p.team, pool = DANCE_WIN, seg = Math.floor((danceT + H.seed * 0.23) / 1.5), env = Math.min(1, danceT / 0.3);
-        if (mine) { dance = pool[(H.seed + seg * (pool.length - 2)) % pool.length]; danceRate = 0.9 + (H.seed % 4) * 0.12; const pd = sim.PICK?.dance; if (p.human && pd && pd !== 'auto') dance = pd; } else { if (!H.sad) H.sad = SAD[Math.floor(Math.random() * SAD.length)]; dance = H.sad[0]; danceRate = H.sad[1]; }
+        if (mine) { dance = pool[(H.seed + seg * (pool.length - 2)) % pool.length]; danceRate = 0.9 + (H.seed % 4) * 0.12; } else { if (!H.sad) H.sad = SAD[Math.floor(Math.random() * SAD.length)]; dance = H.sad[0]; danceRate = H.sad[1]; }
         const beat = (danceT * 2.13 + H.seed * 0.31) * Math.PI; hop = mine ? env * (0.2 + 0.1 * Math.sin(seg + H.seed)) * Math.abs(Math.sin(beat)) : 0; lean = mine ? env * Math.sin(beat * 0.5) * 0.12 : 0;
         if (mine && seg % 3 === 1) H.spin += dt * (5 + (H.seed % 3)); else H.spin += (Math.round(H.spin / 6.2832) * 6.2832 - H.spin) * (1 - Math.exp(-dt * 8)); // a twirl finishes on a whole turn
       } else { H.sad = null; H.spin += (Math.round(H.spin / 6.2832) * 6.2832 - H.spin) * (1 - Math.exp(-dt * 8)); }
@@ -867,7 +866,7 @@ export function start(sim, host) {
       if (!air && H.wasAir) puffBurst(p.x, p.y, p.dvx, p.dvy, 12, 3.2, H.p.team);
       H.wasAir = air;
       if (slide && rt > 0.3) { H.acc += dt * 55; while (H.acc >= 1) { H.acc -= 1; puff(p.x - p.dvx * 0.6, p.y - p.dvy * 0.6, 0, 0, 0.5 + Math.random() * 0.5, 0.45, H.p.team); } } else H.acc = 0;
-      if (p.human && sim.PICK?.aura && AURA[sim.PICK.aura] !== undefined && sp > 3 && !win) { H.aAcc = (H.aAcc || 0) + dt * (sp > 5 ? 26 : 14); while (H.aAcc >= 1) { H.aAcc -= 1; const col = AURA[sim.PICK.aura] || auraC.setHSL((t * 0.5 + Math.random() * 0.15) % 1, 0.9, 0.62).getHex(); puff(p.x - p.dvx * 0.35, p.y - p.dvy * 0.35, -p.vx * 0.1, -p.vy * 0.1, 0.35 + Math.random() * 0.4, 0.6, p.team, col); } } // your chosen aura: a soft ribbon of coloured light kicked up behind you while you run (the team ring stays, so everyone can still read who is who)
+      if (sp > 4.5 && !win) { H.aAcc = (H.aAcc || 0) + dt * (sp > 6 ? 16 : 9); while (H.aAcc >= 1) { H.aAcc -= 1; puff(p.x - p.dvx * 0.35, p.y - p.dvy * 0.35, -p.vx * 0.1, -p.vy * 0.1, 0.35 + Math.random() * 0.4, 0.6, p.team); } } // a soft ribbon of team-coloured light kicked up behind anyone sprinting, so cyan and orange read at a glance
       const rk = clamp((clamp(sp / 6, 0, 1.55) * 0.74 - 0.3) / 0.3, 0, 1), stride = 1.15 + 0.95 * rk * rk * (3 - 2 * rk), gait = sp > 0.15 ? clamp(sp / stride, 0.5, 3.2) : 0.9; // stride loops/s = ground speed / distance one loop covers (about 1.15 walking, 2.1 sprinting), so planted feet don't skate
       R.update(dt * (sim.TS || 1), t, { vx: p.vx, vy: p.vy, face: H.face, speed01: clamp(sp / 6, 0, 1.55) * 0.74, cadence: gait, alive: true, jetting: dive && H.pitch > 0.5, stunned: p.stun > 0, holding: disc.holder === p, charge: p.charge || 0, celebrate: win === p.team, lose: !!win && win !== p.team, dance, danceRate });
       if (p.tpFx) { puffBurst(p.tpFx[0], p.tpFx[1], 0, 0, 14, 4, p.team); puffBurst(p.x, p.y, 0, 0, 14, 4, p.team); p.tpFx = null; } // a reset jump: a puff where they were, and they pop in at their start spot
