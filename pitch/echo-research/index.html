@@ -461,8 +461,8 @@ function collideStatic(e, rest, isDisc) {
   if (isDisc) {
     hit = Math.max(hit, solids(BARR, e, rest, true));
     if (CFG.tunnels && CFG.gates) hit = Math.max(hit, solids(GATES, e, rest, true));
-    hit = Math.max(hit, solids(POSTS, e, 0.8, true));
   }
+  hit = Math.max(hit, solids(POSTS, e, isDisc ? 0.8 : rest, isDisc));
   return hit;
 }
 const inLane = (e) => CFG.lanes && LANES.some(([a, b]) => Math.abs(e.x) < 4 && e.y > a && e.y < b);
