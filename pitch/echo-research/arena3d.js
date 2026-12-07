@@ -666,7 +666,7 @@ export function start(sim, host) {
   const markTex = (() => { const S = 128, c = document.createElement('canvas'); c.width = c.height = S; const g = c.getContext('2d'); g.strokeStyle = '#fff'; g.fillStyle = '#fff'; g.lineWidth = 5; g.beginPath(); g.arc(64, 64, 34, 0, 7); g.stroke(); g.beginPath(); g.arc(64, 64, 9, 0, 7); g.fill(); g.lineWidth = 5; for (let i = 0; i < 4; i++) { const a = i * Math.PI / 2 + Math.PI / 4; g.beginPath(); g.moveTo(64 + Math.cos(a) * 44, 64 + Math.sin(a) * 44); g.lineTo(64 + Math.cos(a) * 60, 64 + Math.sin(a) * 60); g.stroke(); } const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; })(); // a sharp ring, dot and four ticks where a beam lands
   const hitGlows = Array.from({ length: MAXSEG }, () => { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: markTex, color: 0xffffff, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, opacity: 0 })); s.visible = false; scene.add(s); return s; });
   const haze = new THREE.Mesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: glowTex, color: 0xffffff, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, opacity: 0, toneMapped: false })); haze.visible = false; haze.position.y = 0.12; scene.add(haze);
-  const pTmp = new THREE.Color();
+  const pTmp = new THREE.Color(), vCam = new THREE.Vector3();
   const discHalo = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: 0xffffff, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, opacity: 0.22 })); discHalo.scale.setScalar(1.4); discG.add(discHalo);
   const discShadow = new THREE.Mesh(new THREE.CircleGeometry(0.5, 24), new THREE.MeshBasicMaterial({ color: 0x1d2433, transparent: true, opacity: 0.3, depthWrite: false })); discShadow.rotation.x = -Math.PI / 2; discShadow.position.y = 0.03; scene.add(discShadow);
   const TRAIL = 18, trailPos = new Float32Array(TRAIL * 2 * 3), trailCol = new Float32Array(TRAIL * 2 * 3), trailGeo = new THREE.BufferGeometry();
@@ -895,15 +895,15 @@ export function start(sim, host) {
           if (lk < 0.001) continue;
           vDir.set(Math.cos(k * 0.5236), 0, Math.sin(k * 0.5236)).applyQuaternion(discTilt.quaternion);
           const h = Math.hypot(vDir.x, vDir.z), lev = lk;
-          let ox = disc.x, oy = disc.y, y = y0, dx = h > 1e-3 ? vDir.x / h : 1, dy = h > 1e-3 ? vDir.z / h : 0, s = clamp(vDir.y / Math.max(h, 1e-3), -0.6, 0.6), pw = 1, left = BEAM_LEN; // the slope is limited so a beam travels out across the arena instead of pinging between floor and roof near the disc
+          let ox = disc.x, oy = disc.y, y = y0, dx = h > 1e-3 ? vDir.x / h : 1, dy = h > 1e-3 ? vDir.z / h : 0, s = clamp(vDir.y / Math.max(h, 1e-3), -(y0 - 0.1) / 9, 0.3), pw = 1, left = BEAM_LEN; // beams run nearly level: a downward one meets the floor far from the disc, an upward one sails out over the walls, so every bounce is on something real
           pTmp.setHex(pal[(kk + ci) % pal.length]);
           for (let b = 0; b < MAXB && left > 0.3; b++) {
-            const [d, nx, ny, kr] = castRay(ox, oy, dx, dy, y, s), tf = s < 0 ? (0.1 - y) / s : 1e9, tc = s > 0 ? (WALL_H - 0.3 - y) / s : 1e9, tr = roofHit(ox, oy, dx, dy, y, s), tv = Math.min(tf, tc, tr), vert = tv < d; // tv: plan distance to the floor, glass roof or tunnel lid
+            const [d, nx, ny, kr] = castRay(ox, oy, dx, dy, y, s), tf = s < 0 ? (0.1 - y) / s : 1e9, tc = 1e9, tr = roofHit(ox, oy, dx, dy, y, s), tv = Math.min(tf, tc, tr), vert = tv < d; // tv: plan distance to the floor, glass roof or tunnel lid
             const len = Math.min(vert ? tv : d, left), ex = ox + dx * len, ey = oy + dy * len, y1 = y + s * len;
             const p = seg * 12, q = seg * 8, i0 = pw * env * lev * (((bi + kk) & 1) === 0 ? 1 + 0.7 * kick : 0.5 + 0.35 * kick), i1 = i0 * 0.97;
             for (let v = 0; v < 4; v++) { rb.aP.set([ox, y, oy], p + v * 3); rb.aQ.set([ex, y1, ey], p + v * 3); rb.aC.set([pTmp.r, pTmp.g, pTmp.b], p + v * 3); rb.aBB.set([i0, i1], q + v * 2); rb.aL.set([BEAM_LEN - left, BEAM_LEN - left + len], q + v * 2); }
             seg++; left -= len;
-            if (len >= (vert ? tv : d) - 1e-6 && lk > 0.08 && gi < MAXSEG && !(vert && tv === tc)) { const g = hitGlows[gi++]; g.visible = true; g.position.set(ex, y1, ey); g.scale.setScalar(0.9 + 0.5 * kick); g.material.rotation = pAge * 1.6 + gi; g.material.color.copy(pTmp); g.userData.o = Math.min(1, i1 * 0.8); } // a spot of light appears only where a beam really lands on something solid
+            if (len >= (vert ? tv : d) - 1e-6 && lk > 0.08 && gi < MAXSEG && !(vert && tv === tc)) { const g = hitGlows[gi++]; g.visible = true; g.position.set(ex, y1, ey); g.position.addScaledVector(vCam.subVectors(camera.position, g.position).normalize(), 0.3); g.scale.setScalar(0.9 + 0.5 * kick); g.material.rotation = pAge * 1.6 + gi; g.material.color.copy(pTmp); g.userData.o = Math.min(1, i1 * 0.8); } // a spot of light appears only where a beam really lands on something solid
             if (len < (vert ? tv : d) - 1e-6) break;
             if (vert) { s = -s; ox = ex; oy = ey; y = y1; pw *= tv === tr ? 0.7 : 0.9; }
             else { const dn = dx * nx + dy * ny; dx -= 2 * dn * nx; dy -= 2 * dn * ny; ox = ex + dx * 0.03; oy = ey + dy * 0.03; y = y1; pw *= kr; }
