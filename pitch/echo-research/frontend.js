@@ -19,6 +19,7 @@ const ICON = {
   book: '<svg viewBox="0 0 24 24"><path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2V5z"/><path d="M4 19a2 2 0 0 1 2-2h13"/></svg>',
   back: '<svg viewBox="0 0 24 24"><path d="M15 5 8 12l7 7"/></svg>',
   locker: '<svg viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M12 3v18M7 8h2M15 8h2M9.5 12v2.5M14.5 12v2.5"/></svg>',
+  share: '<svg viewBox="0 0 24 24"><circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="5.5" r="2.5"/><circle cx="18" cy="18.5" r="2.5"/><path d="m8.2 10.8 7.6-4.1M8.2 13.2l7.6 4.1"/></svg>',
 };
 
 // The title: one clean glowing line of wide, flat, monoline capitals in the Tron Legacy manner (the A has no crossbar). Every letter is a single stroke on a 40 x 56 grid.
@@ -174,7 +175,7 @@ export function mountFrontEnd(flow, host) {
         <div class="who"><span class="c">CYAN</span><span class="o">ORANGE</span></div>
         <div class="stats"></div>
         <div class="cfgline"></div>
-        <div class="acts"><button class="b big" data-act="again"><span>REMATCH</span></button><button class="b" data-go="home"><span>HOME</span></button></div>
+        <div class="acts"><button class="b big" data-act="again"><span>REMATCH</span></button><button class="b" data-act="share">${ICON.share}<span>SHARE</span></button><button class="b" data-go="home"><span>HOME</span></button></div>
       </div>
     </section>`;
   host.appendChild(root);
@@ -260,6 +261,7 @@ export function mountFrontEnd(flow, host) {
     const a = t.dataset.act; blip();
     if (a === 'settings') flow.openSettings?.();
     else if (a === 'done') show(lockerFrom);
+    else if (a === 'share') shareResult(t);
     else if (a === 'train') { flow.startTraining({ hero: S.hero, kit: kitOf(S.hero) }); show('play'); }
     else if (a === 'kick' || a === 'again') { flow.startMatch({ hero: S.hero, kit: kitOf(S.hero), target: S.target, skill: S.skill, map: S.map }); show('play'); }
   });
@@ -282,6 +284,16 @@ export function mountFrontEnd(flow, host) {
     $('.stats').innerHTML = [['PASSES', 'pass'], ['STEALS', 'steal'], ['LONG SHOTS', 'long']].map(([n, k]) => `<div><b class="c">${mt[k].A}</b><span>${n}</span><b class="o">${mt[k].B}</b></div>`).join('');
     const lv = LEVELS.find((l) => l.id === flow.CFG.skillUp) || LEVELS[1], mp = flow.maps.find((m) => m.id === flow.MAP);
     $('.cfgline').textContent = `${lv.name} · ${mp ? mp.name : 'CLASSIC'} · FIRST TO ${flow.CFG.target}`;
+    shareText = `${win ? 'I beat' : 'I lost to'} ${lv.name} bots ${sc.A}–${sc.B} on ${mp ? mp.name : 'CLASSIC'} in Laser League. DISC. DIVE. DOMINATE. Think you can do better?`;
+  }
+  let shareText = '';
+  async function shareResult(btn) {
+    const url = location.origin + location.pathname, label = btn.querySelector('span'), done = (m) => { label.textContent = m; setTimeout(() => { label.textContent = 'SHARE'; }, 1800); };
+    try { if (navigator.share) { await navigator.share({ title: 'Laser League', text: shareText, url }); return; } } catch (e) { if (e && e.name === 'AbortError') return; }
+    try { await navigator.clipboard.writeText(`${shareText} ${url}`); done('COPIED'); } catch {
+      const ta = document.createElement('textarea'); ta.value = `${shareText} ${url}`; ta.style.cssText = 'position:fixed;opacity:0'; document.body.appendChild(ta); ta.select();
+      let ok = false; try { ok = document.execCommand('copy'); } catch { /* falls through to the failure label */ } ta.remove(); done(ok ? 'COPIED' : 'COPY FAILED');
+    }
   }
 
   // ---------------------------------------------------------------- keep in step with the game
