@@ -121,7 +121,7 @@ export function start(sim, host) {
   const hemi = new THREE.HemisphereLight(0xeaf1ff, 0x98a3bd, 1); scene.add(hemi);
   const key = new THREE.DirectionalLight(0xfff2e2, 2.6); key.castShadow = true;
   key.shadow.mapSize.set(2048, 2048); key.shadow.bias = -0.0004; key.shadow.normalBias = 0.04;
-  Object.assign(key.shadow.camera, { left: -(HW + 20), right: HW + 20, top: 36, bottom: -36, near: 5, far: 140 });
+  Object.assign(key.shadow.camera, { left: -(HW + 20), right: HW + 20, top: 44, bottom: -44, near: 5, far: 140 });
   scene.add(key, key.target);
   const lA = new THREE.PointLight(CA, 2, 20, 1.6); lA.position.set(0, 5, GY - 3); scene.add(lA);
   const lB = new THREE.PointLight(CB, 2, 20, 1.6); lB.position.set(0, 5, -GY + 3); scene.add(lB);
@@ -554,7 +554,7 @@ export function start(sim, host) {
   const fadeSets = [], footMat = new THREE.MeshStandardMaterial({ color: 0x4a5e92, roughness: 0.28, metalness: 0.85, envMap: tronEnv });
   const MH = 3.95, PW = 1.2, PH = 4.0; // the goal mouth is as tall as the posts, so the score board sits right on top of the opening
   for (const s of [-1, 1]) {
-    const hex = s < 0 ? CB : CA, gy = s * GY, GW = sim.GW, lit = tint(hex, 2.2, 1.7, { transparent: true }), postMat = solid(0x2a3a66, 0x0c1222, { roughness: 0.34, metalness: 0.7, transparent: true }), lintelMat = solid(0x1b2547, 0x080c18, { roughness: 0.4, metalness: 0.6, transparent: true }), cx = GW + PW / 2, postG = new RoundedBoxGeometry(PW, PH, 1.3, 3, 0.3), barF = new THREE.BoxGeometry(0.14, 3.3, 0.05), barS = new THREE.BoxGeometry(0.05, 3.3, 0.14);
+    const hex = s < 0 ? CB : CA, gy = s * GY, GW = sim.GW, lit = tint(hex, 2.2, 1.7, { transparent: true }), postMat = solid(0x2a3a66, 0x0c1222, { roughness: 0.34, metalness: 0.7, transparent: true }), lintelMat = solid(0x1b2547, 0x080c18, { roughness: 0.4, metalness: 0.6, transparent: true }), cx = GW + PW / 2, postG = new RoundedBoxGeometry(PW, PH, 1.3, 3, 0.14), barF = new THREE.BoxGeometry(0.14, 3.3, 0.05), barS = new THREE.BoxGeometry(0.05, 3.3, 0.14);
     for (const x of [-cx, cx]) { // big dark posts with a vertical line of team light on all four faces
       const p = new THREE.Mesh(postG, postMat); p.position.set(x, PH / 2, gy); p.castShadow = true; scene.add(p);
       for (const z of [0.67, -0.67]) { const b = new THREE.Mesh(barF, lit); b.position.set(x, PH / 2, gy + z); scene.add(b); }
@@ -564,7 +564,7 @@ export function start(sim, host) {
     }
     { // the lintel shows both scores and the clock on both faces
       const lc = document.createElement('canvas'); lc.width = 1024; lc.height = 212; const ltex = new THREE.CanvasTexture(lc); ltex.colorSpace = THREE.SRGBColorSpace; ltex.anisotropy = 8;
-      const body = new THREE.Mesh(new RoundedBoxGeometry(GW * 2 + 2.4, 1.9, 1.3, 3, 0.3), lintelMat); body.position.set(0, 4.95, gy); body.castShadow = true; scene.add(body);
+      const body = new THREE.Mesh(new RoundedBoxGeometry(GW * 2 + 2.4, 1.9, 1.3, 3, 0.1), lintelMat); body.position.set(0, 4.95, gy); body.castShadow = true; scene.add(body);
       const face = new THREE.MeshBasicMaterial({ map: ltex, toneMapped: false, transparent: true }); fadeSets.push({ s, v: 1, mats: [postMat, lintelMat, face, lit] }); // the camera sits behind the +Z goal, so its tall board ghosts out whenever someone stands in its shadow
       for (const f of [1, -1]) {
         const p = new THREE.Mesh(new THREE.PlaneGeometry(GW * 2 + 2, 1.55), face); p.position.set(0, 4.95, gy + f * 0.66); if (f < 0) p.rotation.y = Math.PI; scene.add(p);
@@ -688,6 +688,8 @@ export function start(sim, host) {
   const softRingTex = (() => { const S = 128, c = document.createElement('canvas'); c.width = c.height = S; const g = c.getContext('2d'), gr = g.createRadialGradient(S / 2, S / 2, 0, S / 2, S / 2, S / 2);
     for (let i = 0; i <= 16; i++) { const r = i / 16, k = Math.exp(-Math.pow((r - 0.67) / 0.14, 2)); gr.addColorStop(r, `rgba(255,255,255,${(k * 0.9).toFixed(3)})`); }
     g.fillStyle = gr; g.fillRect(0, 0, S, S); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; })();
+  const arcCache = [], arcGeo = (v) => arcCache[v] || (arcCache[v] = new THREE.RingGeometry(1.05, 1.28, 48, 1, Math.PI / 2, -Math.PI * 2 * (v / 48 || 0.001)).rotateX(-Math.PI / 2)), arcMat = { A: basic(CA, 1.5, { side: THREE.DoubleSide }), B: basic(CB, 1.5, { side: THREE.DoubleSide }) }; // charge arcs are built once per step and shared, so charging never allocates
+  for (const k of ['A', 'B']) { const w = new THREE.Mesh(arcGeo(1), arcMat[k]); w.visible = false; scene.add(w); } // hidden, so the warm-up pass compiles the arc shader before play
   const ringGeo = new THREE.PlaneGeometry(2.6, 2.6).rotateX(-Math.PI / 2);
   const markerGeo = new THREE.ConeGeometry(0.28, 0.5, 4).rotateX(Math.PI);
   const crownRing = new THREE.RingGeometry(1.1, 1.42, 48).rotateX(-Math.PI / 2), crownDash = new THREE.RingGeometry(1.62, 1.78, 48, 1, 0, 0.55).rotateX(-Math.PI / 2);
@@ -744,7 +746,7 @@ export function start(sim, host) {
   const stats = { ms: 0, avg: 0 };
   const hazeC = new THREE.Color(0xffffff), hazeD = new THREE.Color(0xffffff);
   let warmed = false, scoreSum = 0, flashT = 0, cheerT = 0, excite = 0.12, flashSide = 0, lastT = 0, waveT = 9, lastDiscY = 0;
-  const trailV = new THREE.Vector3(), wakeV = new THREE.Vector3(), wakeOn = !/[?&]nowake/.test(location.search);
+  const trailV = new THREE.Vector3(), wakeV = new THREE.Vector3(), wakeOn = /[?&]wake\b/.test(location.search); // the screen ripple is opt-in (?wake): its fast wobble read as flicker on every hard throw
   const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
   function render(t, dark) {
     const t0 = performance.now(), dt = clamp(t - lastT, 0, 0.05); lastT = t; renderer.info.reset();
@@ -752,7 +754,8 @@ export function start(sim, host) {
     if (sim.BLK !== blockList) buildBlocks(sim.BLK);
     if (!warmed) { // build every shader once, up front: stun stars, crowns, dust, the score ring and the heat-haze pass all stay hidden until the first dive, steal or goal, and compiling them mid-play freezes or flickers the picture
       warmed = true; const hid = []; scene.traverse((o) => { if (!o.visible) { hid.push(o); o.visible = true; } });
-      wakePass.enabled = true; try { composer.render(0.016); } catch (e) { console.warn('warm-up', e); } wakePass.enabled = false; hid.forEach((o) => { o.visible = false; });
+      const ghosted = []; for (const F of pilFades) for (const [m] of F.mats) { ghosted.push([m, m.opacity]); m.opacity = 0.5; } for (const F of fadeSets) for (const m of F.mats) { ghosted.push([m, m.opacity]); m.opacity = 0.5; } // ghosted pillars and goals cast a different shadow shader
+      wakePass.enabled = true; try { composer.render(0.016); } catch (e) { console.warn('warm-up', e); } wakePass.enabled = false; hid.forEach((o) => { o.visible = false; }); ghosted.forEach(([m, o]) => { m.opacity = o; });
     }
     stepMood(dark, inited ? 1 - Math.exp(-dt * 3) : 1); inited = true;
     fieldU.uT.value = t;
@@ -797,7 +800,7 @@ export function start(sim, host) {
     const dyaw = DBG_AT && DBG_AT[4] ? DBG_AT[4] : 0, dy0 = DBG_AT && DBG_AT[5] ? DBG_AT[5] : 0;
     camera.position.set(camS.x + Math.sin(dyaw) * Math.cos(tilt) * dist, Math.sin(tilt) * dist + dy0, wide || dyaw ? camS.z + Math.cos(dyaw) * Math.cos(tilt) * dist : Math.min(60, camS.z + Math.cos(tilt) * dist)); camera.lookAt(camS.x, dy0, camS.z);
     { const hx = camS.x - camera.position.x, hz = camS.z - camera.position.z, hl = Math.hypot(hx, hz) || 1; seeU.uOn.value = wide || DBG_AT ? 0 : 1; seeU.uFoc.value.set(camS.x, camS.z); seeU.uHF.value.set(hx / hl, hz / hl); }
-    key.position.set(camS.x - 14, 44, camS.z + 20); key.target.position.set(camS.x, 0, camS.z);
+    key.position.set(-14, 44, 20); key.target.position.set(0, 0, 0); // fixed light: a light that slides with the camera makes every shadow edge crawl
 
     // heroes
     // the score show runs on one clock: pAge counts seconds since the disc stopped (0 impact, 1.25 drop). pOut fades everything back to calm over the last 1.4 s
@@ -844,9 +847,9 @@ export function start(sim, host) {
       if (H.marker) { H.marker.position.y = HERO_H + 0.75 + Math.sin(t * 4) * 0.12; H.marker.rotation.y = t * 2; }
       if (p.charging && p.charge > 0.02 && disc.holder === p) { // charge arc around the holder
         const v = Math.round(p.charge * 48);
-        if (v !== H.arcV) { H.arcV = v; if (H.arc) { g.remove(H.arc); H.arc.geometry.dispose(); } H.arc = new THREE.Mesh(new THREE.RingGeometry(1.05, 1.28, 48, 1, Math.PI / 2, -Math.PI * 2 * (v / 48 || 0.001)).rotateX(-Math.PI / 2), basic(0xffd23f, 1.5, { side: THREE.DoubleSide })); H.arc.position.y = 0.08; g.add(H.arc); }
+        if (v !== H.arcV) { H.arcV = v; if (!H.arc) { H.arc = new THREE.Mesh(arcGeo(v), arcMat[p.team]); H.arc.position.y = 0.08; g.add(H.arc); } else H.arc.geometry = arcGeo(v); }
         if (p.human) { const len = 3 + p.charge * 12; aim.visible = true; aim.position.set(p.x, 0.08, p.y); aim.rotation.y = Math.atan2(p.aimx, p.aimy) + Math.PI; aim.scale.set(1, 1, len); }
-      } else if (H.arc) { g.remove(H.arc); H.arc.geometry.dispose(); H.arc = null; H.arcV = -1; if (p.human) aim.visible = false; }
+      } else if (H.arc) { g.remove(H.arc); H.arc = null; H.arcV = -1; if (p.human) aim.visible = false; }
     }
 
     stepPuffs(dt);
