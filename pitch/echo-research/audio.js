@@ -239,8 +239,7 @@ export function createAudio() {
       // calm play is slightly muffled; the filter opens as the action heats up
       musLp.frequency.setTargetAtTime(S.muted ? 400 : 2400 + 14000 * smooth(0.2, 0.8, I) - 1800 * smooth(0, 0.7, st.duck), t, 0.35);
       musBus.gain.setTargetAtTime(S.muted || !S.musOn ? 0 : 0.8 * S.musVol * (1 - 0.6 * smooth(0, 0.7, st.duck)), t, 0.12);
-      crowdGain.gain.setTargetAtTime(S.muted || !S.sfxOn ? 0 : (0.03 + 0.14 * I * I) * S.sfxVol, t, 0.4);
-      crowdFilter.frequency.setTargetAtTime(520 + I * 700, t, 0.5);
+      crowdGain.gain.setTargetAtTime(0, t, 0.2); // no constant crowd hiss; goal roars are separate one-shots
     }
   }
 
