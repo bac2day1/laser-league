@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Laser League · Overnight Report</title>
+<style>
+:root{--bg:#f4f7fc;--card:#fff;--ink:#14203a;--mut:#5d6b86;--acc:#0aa8c4;--org:#e8730c;--line:#d9e1ef}
+[data-theme=dark]{--bg:#0a1120;--card:#101a2e;--ink:#eaf2ff;--mut:#8996ae;--acc:#19e3ff;--org:#ff8a1f;--line:#26324a}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:600 16px/1.45 Rajdhani,system-ui,sans-serif;padding:2rem 1rem}
+main{max-width:980px;margin:auto}
+header{display:flex;justify-content:space-between;align-items:center;gap:1rem;flex-wrap:wrap}
+h1{margin:0;font-size:2rem;letter-spacing:.06em}
+h1 span{color:var(--acc)}
+button{font:inherit;font-weight:700;padding:.4em 1em;border-radius:999px;border:2px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+.sub{color:var(--mut);margin:.3rem 0 1.5rem}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:1rem}
+.card{background:var(--card);border:2px solid var(--line);border-radius:18px;padding:1rem 1.2rem}
+.card h2{margin:0 0 .5rem;font-size:1.1rem;letter-spacing:.1em;color:var(--acc)}
+ul{margin:0;padding-left:1.1rem}li{margin:.25rem 0}
+.tag{display:inline-block;font-size:.75rem;letter-spacing:.1em;padding:.1em .6em;border-radius:999px;background:var(--acc);color:#04121a;margin-right:.4em}
+.tag.todo{background:var(--org);color:#1a0d00}
+.bar{display:flex;align-items:center;gap:.6rem;margin:.35rem 0;font-size:.9rem}
+.bar b{width:7.5rem;font-weight:700}
+.bar i{display:block;height:14px;border-radius:7px;background:var(--acc)}
+.bar i.o{background:var(--org)}
+.bar em{font-style:normal;color:var(--mut)}
+</style>
+</head>
+<body>
+<main>
+<header><h1>LASER <span>LEAGUE</span> · OVERNIGHT REPORT</h1><button id="t">Light / Dark</button></header>
+<p class="sub">DISC. DIVE. DOMINATE. — what changed, what we measured, what's next.</p>
+
+<div class="grid">
+<section class="card"><h2>PLAYER-FACING</h2><ul>
+<li><span class="tag">NEW</span>Legend difficulty ("ten thousand hours")</li>
+<li><span class="tag">NEW</span>3 new courts with a picker: Open Court, Pinball, Fortress (Classic untouched)</li>
+<li><span class="tag">NEW</span>Goal Dance picker in the Hero Locker, previewed live</li>
+<li><span class="tag">NEW</span>End screen: passes / steals / long-shot tally, setup line, Share button</li>
+<li><span class="tag">FIX</span>Cinematic cold-open on the home screen; bots go around obstacles</li>
+<li><span class="tag">FIX</span>Hero headshot above Play: no clipping, cycling moves</li>
+<li><span class="tag">FIX</span>Feet no longer skate at walking speed; backpedal cleaned up</li>
+<li><span class="tag">FIX</span>Disc no longer wobbles while held</li>
+</ul></section>
+
+<section class="card"><h2>BOT TESTS (80 games each, 2 min)</h2>
+<div class="bar"><b>Legend goalie</b><i style="width:218px"></i><em>218</em></div>
+<div class="bar"><b>Pro goalie</b><i class="o" style="width:156px"></i><em>156</em></div>
+<div class="bar"><b>Legend field</b><i style="width:163px"></i><em>163</em></div>
+<div class="bar"><b>Pro field</b><i class="o" style="width:173px"></i><em>173</em></div>
+<div class="bar"><b>Legend v All-Star</b><i style="width:193px"></i><em>193</em></div>
+<div class="bar"><b>All-Star</b><i class="o" style="width:164px"></i><em>164</em></div>
+<ul style="margin-top:.6rem"><li>Legend goalie is clearly better.</li><li>Legend field players are about even with Pro in bot-vs-bot; lowering aggression did not help, so settings were left alone.</li></ul></section>
+
+<section class="card"><h2>STILL OPEN</h2><ul>
+<li><span class="tag todo">TODO</span>Measure jump / dive / bounce-pass animations</li>
+<li><span class="tag todo">TODO</span>Lobby screen polish</li>
+<li><span class="tag todo">TODO</span>Class system and deeper avatar customisation (accessories, auras)</li>
+<li><span class="tag todo">TODO</span>Field-player Legend tuning (needs a new idea, not just parameters)</li>
+<li><span class="tag todo">TODO</span>Slow backward-walk foot match (small, partly a measurement quirk)</li>
+</ul></section>
+</div>
+</main>
+<script>
+const r=document.documentElement;document.getElementById('t').onclick=()=>{r.dataset.theme=r.dataset.theme==='dark'?'light':'dark'};
+</script>
+</body>
+</html>
