@@ -60,6 +60,27 @@ export function start(sim, host) {
       }`,
   });
   wakePass.enabled = false; composer.addPass(wakePass);
+  // the goal shockwave: a colourless ripple of pure distortion that races outward across the floor from where the disc scored. It bends the picture like heat or glass, so it reads as energy leaving the disc, not as a painted ring
+  const shockPass = new ShaderPass({
+    uniforms: { tDiffuse: { value: null }, uVP: { value: new THREE.Matrix4() }, uInv: { value: new THREE.Matrix4() }, uCam: { value: new THREE.Vector3() }, uC: { value: new THREE.Vector2() }, uW0: { value: new THREE.Vector3() }, uW1: { value: new THREE.Vector3() } },
+    vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+    fragmentShader: `uniform sampler2D tDiffuse; uniform mat4 uVP, uInv; uniform vec3 uCam, uW0, uW1; uniform vec2 uC; varying vec2 vUv;
+      vec2 ring(vec3 P, vec3 w, inout float glow) {
+        if (w.z <= 0.0) return vec2(0.0);
+        vec2 d = P.xz - uC; float r = length(d), x = (r - w.x) / w.y, env = exp(-x * x) * w.z;
+        glow += env * exp(-pow(x + 0.7, 2.0) * 2.0);
+        return d / max(r, 0.001) * sin(x * 2.4) * env * 1.1;
+      }
+      void main(){
+        vec4 f = uInv * vec4(vUv * 2.0 - 1.0, 1.0, 1.0); vec3 dir = normalize(f.xyz / f.w - uCam); vec2 uv = vUv; float glow = 0.0;
+        if (dir.y < -0.02) {
+          vec3 P = uCam + dir * ((0.1 - uCam.y) / dir.y); vec2 s = ring(P, uW0, glow) + ring(P, uW1, glow);
+          vec4 q = uVP * vec4(P + vec3(s.x, 0.0, s.y), 1.0); uv = clamp(q.xy / q.w * 0.5 + 0.5, 0.001, 0.999);
+        }
+        vec4 c = texture2D(tDiffuse, uv); c.rgb *= 1.0 + glow * 0.55; gl_FragColor = vec4(c.rgb, 1.0);
+      }`,
+  });
+  shockPass.enabled = false; composer.addPass(shockPass);
   const bloom = new UnrealBloomPass(new THREE.Vector2(512, 512), 0.3, 0.22, 1.1);
   composer.addPass(bloom); composer.addPass(new OutputPass());
 
@@ -616,7 +637,7 @@ export function start(sim, host) {
     x.font = '600 56px Fredoka, sans-serif'; x.fillStyle = '#b9c8e6'; x.fillText(Math.floor(ck / 60) + ':' + String(ck % 60).padStart(2, '0'), 512, 330);
     sbTex.needsUpdate = true;
   };
-  const scoreRing = new THREE.Mesh(new THREE.TorusGeometry(1, 0.035, 8, 64).rotateX(Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, depthWrite: false, toneMapped: false, opacity: 0 })); scoreRing.visible = false; scene.add(scoreRing); // freeze-frame shockwave where the disc scored
+  // (the goal shockwave is the screen-space shockPass further up)
   let spinY = 0, handBlend = 0, pSpin = 0, pSpinX = 0, pSpinZ = 0; const qWild = new THREE.Quaternion(), qFlat = new THREE.Quaternion(); const pEul = new THREE.Euler(), vDir = new THREE.Vector3(); const handV = new THREE.Vector3();
   // ---- goal party: when the disc scores it becomes a dance-club laser rig. Thin light beams shoot out of it across the arena and bounce off the walls and blocks, flipping colour on the beat
   let partyT = 0, partyFresh = false, dropPend = false; const BORD = [0, 6, 3, 9], BAT = [0, 0.35, 1.1, 1.8]; // which rim beams exist, and when each one switches on after the drop
@@ -760,7 +781,7 @@ export function start(sim, host) {
     if (!warmed) { // build every shader once, up front: stun stars, crowns, dust, the score ring and the heat-haze pass all stay hidden until the first dive, steal or goal, and compiling them mid-play freezes or flickers the picture
       warmed = true; const hid = []; scene.traverse((o) => { if (!o.visible) { hid.push(o); o.visible = true; } });
       const ghosted = []; for (const F of pilFades) for (const [m] of F.mats) { ghosted.push([m, m.opacity]); m.opacity = 0.5; } for (const F of fadeSets) for (const m of F.mats) { ghosted.push([m, m.opacity]); m.opacity = 0.5; } // ghosted pillars and goals cast a different shadow shader
-      wakePass.enabled = true; try { composer.render(0.016); } catch (e) { console.warn('warm-up', e); } wakePass.enabled = false; hid.forEach((o) => { o.visible = false; }); ghosted.forEach(([m, o]) => { m.opacity = o; });
+      wakePass.enabled = shockPass.enabled = true; try { composer.render(0.016); } catch (e) { console.warn('warm-up', e); } wakePass.enabled = shockPass.enabled = false; hid.forEach((o) => { o.visible = false; }); ghosted.forEach(([m, o]) => { m.opacity = o; });
     }
     stepMood(dark, inited ? 1 - Math.exp(-dt * 3) : 1); inited = true;
     fieldU.uT.value = t;
@@ -920,7 +941,7 @@ export function start(sim, host) {
     }
     drawScoreboard(); drawLintels(); for (const h of blockRings) { h.position.y = h.userData.y + Math.sin(t * 1.6 + h.userData.ph) * 0.1; h.rotation.y = t * 0.9 + h.userData.ph; h.children[1].rotation.y = -t * 2.6; }
     discShadow.position.set(discG.position.x, 0.03, discG.position.z); discShadow.scale.setScalar(1 - (discG.position.y - 0.9) * 0.2);
-    { const age = 1.6 - flashT, on = !!disc.frozen && flashT > 0; scoreRing.visible = on; if (on) { scoreRing.position.set(disc.x, 0.08, disc.y); scoreRing.scale.setScalar(0.5 + age * 5); scoreRing.material.opacity = Math.max(0, 1 - age / 1.1); scoreRing.material.color.setHex(lt === 'A' ? CA : lt === 'B' ? CB : 0xffffff); } discHalo.material.opacity = disc.frozen ? (pOn ? 0.16 : 0.4) : 0.22; }
+    { discHalo.material.opacity = disc.frozen ? (pOn ? 0.16 : 0.4) : 0.22; }
     const tr = disc.trail, spd = Math.hypot(disc.vx, disc.vy), show = !held && spd > 5 && tr.length > 2, wakeShow = show && spd > 30; // the screen only ripples for a truly blistering shot; an ordinary loose disc never distorts the picture
     trail.visible = show;
     if (show) {
@@ -947,7 +968,7 @@ export function start(sim, host) {
     }
 
     // goal flash
-    const sum = G.score.A + G.score.B; if (sum !== scoreSum) { if (sum > scoreSum && G.mode === 'goal') { flashT = 1.6; partyT = partyDur; partyFresh = true; dropPend = true; flashSide = G.msg.startsWith('CYAN') ? 0 : 1; groundU.uWaveC.value.setHex(flashSide === 0 ? CA : CB); } scoreSum = sum; }
+    const sum = G.score.A + G.score.B; if (sum !== scoreSum) { if (sum > scoreSum && G.mode === 'goal') { flashT = 1.6; partyT = partyDur; partyFresh = true; dropPend = true; flashSide = G.msg.startsWith('CYAN') ? 0 : 1; } scoreSum = sum; }
     beams.forEach((b, i) => { const on = false; b.visible = on; if (on) { b.material.opacity = Math.min(0.8, flashT * 0.7); b.scale.set(1 + (1.6 - flashT) * 0.3, 1, 1 + (1.6 - flashT) * 0.3); } });
     flashT = Math.max(0, flashT - dt); cheerT = Math.max(0, cheerT - dt); if (DBG_CHEER) { cheerT = 4; flashSide = 0; }
     membranes.forEach((m, i) => { m.material.uniforms.uFlash.value = i === flashSide ? 0.5 * Math.max(0, flashT) / 1.6 : 0; });
@@ -959,6 +980,9 @@ export function start(sim, host) {
     crowd.update(t, dt, { cheerSide: flashSide, cheer: Math.min(1, cheerT * 0.9), excite, dim: lerp(1, 0.55, mood.dk), vh: canvas.height });
     for (const d of discs) { d.rotation.y += dt * d.userData.sp; d.rotation.z = Math.sin(t * 0.4 + d.userData.ph) * 0.35; d.rotation.x = 0.5 + Math.cos(t * 0.3 + d.userData.ph) * 0.2; }
 
+    { const age = 1.6 - flashT, on1 = !!disc.frozen && flashT > 0, on2 = waveT < 1.5 && !!disc.frozen, U = shockPass.uniforms; // first ripple at the instant of impact, a bigger one at the drop
+      shockPass.enabled = on1 || on2;
+      if (shockPass.enabled) { camera.updateMatrixWorld(); U.uVP.value.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse); U.uInv.value.copy(U.uVP.value).invert(); U.uCam.value.copy(camera.position); U.uC.value.set(disc.x, disc.y); U.uW0.value.set(1.5 + age * 24, 1.3 + age * 2.2, on1 ? Math.pow(Math.max(0, 1 - age / 1.6), 1.4) : 0); U.uW1.value.set(waveT * 30, 2 + waveT * 3, on2 ? Math.pow(Math.max(0, 1 - waveT / 1.5), 1.2) * 1.15 : 0); } }
     try { composer.render(); } catch (e) { stats.err = (stats.err || 0) + 1; if (stats.err < 3) console.error('render', e); }
     stats.ms = performance.now() - t0; stats.avg = lerp(stats.avg, stats.ms, 0.05);
   }
