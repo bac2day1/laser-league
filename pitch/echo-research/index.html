@@ -200,7 +200,7 @@ const XS = 1.3, HW = 16 * XS; // the field is stretched sideways: the outline an
 const T = (pts) => pts.map(([x, y]) => [y * XS, x]);
 const Tb = (pts) => { const q = pts.map(([x, y]) => [y, x]), sh = ((Math.min(...q.map((a) => a[0])) + Math.max(...q.map((a) => a[0]))) / 2) * (XS - 1); return q.map(([x, y]) => [x + sh, y]); };
 const OUT = T(A.outline);
-const GY = 36.04, BUBBLE = 8.01, BUBBLE_Y = 36.74;
+const GY = 36.04, BUBBLE = 11, BUBBLE_Y = 36.74;
 const footprints = new Map();
 for (const s of A.islands) {
   const poly = Tb(s.top), bb = bbox(poly), key = bb.map((v) => Math.round(v * 5)).join(',');
@@ -857,11 +857,11 @@ function startGlide() { // the defenders who are already close walk calmly back 
   const side = G.next, scorers = side < 0 ? 'A' : 'B';
   for (const p of P) {
     const [sx, sy] = spawnOf(p); p.stun = 0; p.boostT = 0; p.recT = 0; p.blockT = 0;
-    if (p.team === scorers || Math.hypot(sx - p.x, sy - p.y) > BUBBLE * 1.25) { p.tpFx = [p.x, p.y]; p.tpT = 0.5; p.x = sx; p.y = sy; p.vx = p.vy = 0; p.aimx = 0; p.aimy = p.team === 'A' ? -1 : 1; }
+    if (p.team === scorers || Math.hypot(sx - p.x, sy - p.y) > 10 * 1.25) { p.tpFx = [p.x, p.y]; p.tpT = 0.5; p.x = sx; p.y = sy; p.vx = p.vy = 0; p.aimx = 0; p.aimy = p.team === 'A' ? -1 : 1; }
     p.gx = p.x; p.gy = p.y; p.tx = sx; p.ty = sy;
   }
   G.dgx = disc.x; G.dgy = disc.y; G.discTo = [side == null ? 0 : (Math.random() - 0.5) * 6, side == null ? 0 : side * 16];
-  if (Math.hypot(G.discTo[0] - disc.x, G.discTo[1] - disc.y) > BUBBLE * 1.25) { disc.x = G.dgx = G.discTo[0]; disc.y = G.dgy = G.discTo[1]; G.discPop = 0.5; }
+  if (Math.hypot(G.discTo[0] - disc.x, G.discTo[1] - disc.y) > 10 * 1.25) { disc.x = G.dgx = G.discTo[0]; disc.y = G.dgy = G.discTo[1]; G.discPop = 0.5; }
   G.mode = 'glide'; G.t = GLIDE_T; G.msgT = 0;
 }
 function skipReport() { if (G.mode === 'report' && G.rt > 1.2) startGlide(); }
