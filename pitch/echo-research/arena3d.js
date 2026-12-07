@@ -855,7 +855,7 @@ export function start(sim, host) {
       let dance = null, danceRate = 1, hop = 0, lean = 0;
       if (win) {
         const mine = win === p.team, pool = DANCE_WIN, seg = Math.floor((danceT + H.seed * 0.23) / 1.5), env = Math.min(1, danceT / 0.3);
-        if (mine) { dance = pool[(H.seed + seg * (pool.length - 2)) % pool.length]; danceRate = 0.9 + (H.seed % 4) * 0.12; } else { if (!H.sad) H.sad = SAD[Math.floor(Math.random() * SAD.length)]; dance = H.sad[0]; danceRate = H.sad[1]; }
+        if (mine) { dance = pool[(H.seed + seg * (pool.length - 2)) % pool.length]; danceRate = 0.9 + (H.seed % 4) * 0.12; const pd = sim.PICK?.dance; if (p.human && pd && pd !== 'auto') dance = pd; } else { if (!H.sad) H.sad = SAD[Math.floor(Math.random() * SAD.length)]; dance = H.sad[0]; danceRate = H.sad[1]; }
         const beat = (danceT * 2.13 + H.seed * 0.31) * Math.PI; hop = mine ? env * (0.2 + 0.1 * Math.sin(seg + H.seed)) * Math.abs(Math.sin(beat)) : 0; lean = mine ? env * Math.sin(beat * 0.5) * 0.12 : 0;
         if (mine && seg % 3 === 1) H.spin += dt * (5 + (H.seed % 3)); else H.spin += (Math.round(H.spin / 6.2832) * 6.2832 - H.spin) * (1 - Math.exp(-dt * 8)); // a twirl finishes on a whole turn
       } else { H.sad = null; H.spin += (Math.round(H.spin / 6.2832) * 6.2832 - H.spin) * (1 - Math.exp(-dt * 8)); }

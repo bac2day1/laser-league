@@ -84,7 +84,8 @@
 .fe-tr .tb.hot { margin-top: .9em; background: var(--acc); border-color: var(--acc); color: #06121c; font-size: 1.3em; font-weight: 700; }
 .fe-tr .tb.hot:hover { background: #5cf0ff; }
 .fe-tr kbd { font: inherit; font-size: .8em; padding: .05em .55em; border-radius: .5em; background: #06121c33; border: 2px solid #06121c55; }
-.fe-tr .tb.quit { margin-top: 1em; color: var(--mut); font-size: 1em; }
+.fe-tr .tb.quit { margin-top: 1em; color: #c4d2ea; font-size: 1em; }
+.fe-tr .tb.quit:hover { border-color: var(--org); color: #fff; }
 .fe-tr .rows { display: flex; flex-direction: column; gap: .4em; }
 .fe-tr .row { display: flex; gap: .3em; align-items: center; }
 .fe-tr .rp { flex: 1; padding: .35em .2em .3em; font-size: .95em; border-radius: 999px; background: var(--btn); border: 2px solid var(--line); white-space: nowrap; transition: background .12s, border-color .12s; }
@@ -124,13 +125,19 @@
 .fe canvas.fe-hero { position: absolute; z-index: 2; top: 7vh; height: 86vh; right: 3vw; width: 38vw; border: 0; border-radius: 0; background: transparent; opacity: 0; pointer-events: none; transition: opacity .4s; touch-action: none; cursor: grab; }
 .fe canvas.fe-hero:active { cursor: grabbing; }
 .scr.setup.on, .scr.locker.on { pointer-events: none; } /* the full-screen layer must not sit on top of the hero stage, or its drag-to-spin never gets the mouse */
-.setup .card, .locker .card, .locker .skins { pointer-events: auto; }
+.setup .card, .locker .card { pointer-events: auto; }
 .fe[data-s='setup'] canvas.fe-hero { opacity: 1; pointer-events: auto; right: 4vw; }
-.fe[data-s='locker'] canvas.fe-hero { opacity: 1; pointer-events: auto; right: auto; left: 1vw; width: 43vw; top: 16vh; height: 64vh; }
+.fe[data-s='locker'] canvas.fe-hero { opacity: 1; pointer-events: auto; right: auto; left: 1vw; width: 43vw; top: 11vh; height: 56vh; }
 .lk-left { position: absolute; left: 1vw; top: 5vh; width: 43vw; text-align: center; pointer-events: none; }
 .lk-left .nm { font-size: 3em; line-height: .95; letter-spacing: .08em; font-weight: 700; text-shadow: 0 0 .5em #19e3ff55; }
 .lk-left .hint { position: fixed; left: 1vw; width: 43vw; bottom: 2.2vh; margin: 0; color: var(--mut); font-weight: 600; letter-spacing: .2em; font-size: 1em; text-transform: uppercase; }
-.skins { position: absolute; left: 1vw; bottom: 6.5vh; width: 43vw; display: flex; justify-content: center; flex-wrap: wrap; gap: .7em; z-index: 3; }
+.lk-bot { position: absolute; left: 1vw; bottom: 5.5vh; width: 43vw; display: flex; flex-direction: column; align-items: center; gap: .6em; z-index: 3; pointer-events: auto; }
+.skins { display: flex; justify-content: center; flex-wrap: wrap; gap: .7em; }
+.dances { display: flex; justify-content: center; align-items: center; flex-wrap: wrap; gap: .4em; }
+.dances i { font-style: normal; flex-basis: 100%; text-align: center; font-size: .75em; letter-spacing: .25em; color: var(--mut); font-weight: 700; }
+.dances button { padding: .25em .65em; border-radius: 999px; background: var(--glass); border: 2px solid var(--line); font-size: .78em; letter-spacing: .04em; text-transform: uppercase; transition: background .12s, border-color .12s; }
+.dances button:hover { background: var(--hov); border-color: #3a4d72; }
+.dances button.on { background: var(--org); border-color: var(--org); color: #1a0d00; }
 .skins[hidden] { display: none; }
 .skins button { display: flex; align-items: center; gap: .6em; padding: .35em 1.1em .35em .4em; border-radius: 999px; background: var(--glass); border: 2px solid var(--line); font-size: 1.1em; text-transform: uppercase; transition: background .12s, border-color .12s; }
 .skins button:hover { background: var(--hov); border-color: #3a4d72; }
