@@ -105,6 +105,7 @@ export function mountFrontEnd(flow, host) {
     <div class="fe-bar t"></div><div class="fe-bar b"></div><div class="fe-vig"></div><div class="fe-scrim"></div>
     <canvas class="fe-hero"></canvas>
     <div class="fe-live" hidden><i></i><span>LIVE</span><b class="la">0</b><em>–</em><b class="lb">0</b></div>
+    <div class="fe-cap" hidden><b></b><small></small></div>
 
     <section class="scr home" data-n="home">
       <div class="logo">${wordmark()}<div class="sub"><i></i>DISC. DIVE. DOMINATE.</div></div>
@@ -175,6 +176,12 @@ export function mountFrontEnd(flow, host) {
   const stage = createStage($('.fe-hero')), peek = createPeek($('.peek canvas'));
   const hover = createHover();
   const L = { A: $('.fe-live .la'), B: $('.fe-live .lb') };
+  const capEl = $('.fe-cap');
+  addEventListener('reel-cap', (e) => {
+    if (screen !== 'home') return;
+    capEl.hidden = false; capEl.firstElementChild.textContent = e.detail.title; capEl.lastElementChild.textContent = e.detail.sub;
+    capEl.classList.remove('in'); void capEl.offsetWidth; capEl.classList.add('in');
+  });
 
   // ---------------------------------------------------------------- state -> screen
   let screen = '', finT = 0, lockerFrom = 'home';
@@ -186,7 +193,7 @@ export function mountFrontEnd(flow, host) {
     const heroOn = s === 'setup' || s === 'locker'; if (heroOn) { stage.start(); stage.show(S.hero, kitOf(S.hero)); } else stage.stop();
     if (s !== 'locker') hover.detach();
     if (s === 'home') { peek.start(); peek.show(S.hero, kitOf(S.hero)); } else peek.stop();
-    $('.fe-live').hidden = s !== 'home';
+    $('.fe-live').hidden = s !== 'home'; if (s !== 'home') $('.fe-cap').hidden = true;
     if (s === 'final') fillFinal();
     if (s === 'locker') { layoutGrid(); skinChips(); }
     requestAnimationFrame(() => { const f = $('.scr.on .b.big') || $('.scr.on button'); if (s !== 'play' && f) f.focus({ preventScroll: true }); });
