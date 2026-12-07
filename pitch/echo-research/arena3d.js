@@ -283,11 +283,11 @@ export function start(sim, host) {
   // a wall piece fades out when it sits between the camera and the action (nearer than the point the camera follows), so it tears away smoothly instead of blocking the field
   const seeU = { uOn: { value: 0 }, uFoc: { value: new THREE.Vector2() }, uHF: { value: new THREE.Vector2(0, -1) } };
   // measured along the ground (so a wall's height never matters): anything more than a few metres nearer the camera than the followed point is gone, not half-there
-  const SEE_GLSL = 'uniform float uOn; uniform vec2 uFoc; uniform vec2 uHF; float seeFade(vec3 w){ return mix(1.0, smoothstep(-8.0, -3.5, dot(w.xz - uFoc, uHF)), uOn); }';
+  const SEE_GLSL = 'uniform float uOn; uniform vec2 uFoc; uniform vec2 uHF; float seeBehind(vec3 w){ return mix(1.0, smoothstep(-8.0, -3.5, dot(w.xz - uFoc, uHF)), uOn); } float seeFade(vec3 w){ return seeBehind(w) * mix(1.0, smoothstep(6.0, 15.0, distance(w.xz, uFoc)), uOn); }'; // seeFade also clears the walls that stand beside the hero (side walls, pillars); seeBehind only the ones between camera and hero
   const NEAR_GLSL = SEE_GLSL + ' float nearFade(vec3 w, float a, float b){ return smoothstep(a, b, distance(w, cameraPosition)) * seeFade(w); }';
   const wallU = { uT: groundU.uT, uDk: groundU.uDk, uH: { value: WALL_H }, ...seeU };
-  const tearAway = (mat) => { mat.transparent = true; mat.onBeforeCompile = (sh) => { Object.assign(sh.uniforms, seeU); sh.vertexShader = 'varying vec3 vWf;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vWf = (modelMatrix * vec4(transformed, 1.0)).xyz;'); sh.fragmentShader = 'varying vec3 vWf;\n' + SEE_GLSL + '\n' + sh.fragmentShader.replace('#include <dithering_fragment>', '#include <dithering_fragment>\n gl_FragColor.a *= seeFade(vWf);'); }; return mat; };
-  tearAway(skirtMat); tearAway(beamMat); tearAway(railMat);
+  const tearAway = (mat, low) => { mat.transparent = true; mat.onBeforeCompile = (sh) => { Object.assign(sh.uniforms, seeU); sh.vertexShader = 'varying vec3 vWf;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vWf = (modelMatrix * vec4(transformed, 1.0)).xyz;'); sh.fragmentShader = 'varying vec3 vWf;\n' + SEE_GLSL + '\n' + sh.fragmentShader.replace('#include <dithering_fragment>', '#include <dithering_fragment>\n gl_FragColor.a *= ' + (low ? 'seeBehind' : 'seeFade') + '(vWf);'); }; return mat; };
+  tearAway(skirtMat, true); tearAway(beamMat); tearAway(railMat);
   const glassWallMat = new THREE.ShaderMaterial({
     transparent: true, depthWrite: false, side: THREE.DoubleSide, fog: false, uniforms: wallU,
     vertexShader: 'varying vec3 vW; void main(){ vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }',
@@ -573,21 +573,31 @@ export function start(sim, host) {
   let spinY = 0, handBlend = 0, pSpin = 0; const pEul = new THREE.Euler(), vDir = new THREE.Vector3(); const handV = new THREE.Vector3();
   // ---- goal party: when the disc scores it becomes a dance-club laser rig. Thin light beams shoot out of it across the arena and bounce off the walls and blocks, flipping colour on the beat
   let partyT = 0, partyFresh = false, dropPend = false; const BORD = [0, 6, 3, 9, 1, 7, 4, 10], BAT = [0, 0, 0, 0.9, 0.9, 1.9, 1.9, 1.9]; // which rim beams exist, and when each one switches on after the drop
-  const partyDur = 5, DROP = 1.6, PB = 14, MAXB = 4, MAXSEG = PB * MAXB;
-  const rayWalls = []; // every wall edge a beam can bounce off, rebuilt when a party starts
+  const partyDur = 5, DROP = 1.6, PB = 8, MAXB = 12, MAXSEG = PB * MAXB, BEAM_LEN = 190;
+  const rayWalls = []; // every vertical surface a beam can bounce off, with how tall it really is and how much light it throws back
   const buildRayWalls = () => {
     rayWalls.length = 0;
-    const add = (poly) => { for (let i = 0; i < poly.length; i++) { const a = poly[i], b = poly[(i + 1) % poly.length]; rayWalls.push([a[0], a[1], b[0], b[1]]); } };
-    add(OUT); WALLS.forEach((w) => add(w.poly)); sim.BLK.forEach((b) => add(b.poly));
+    const add = (poly, h, k) => { for (let i = 0; i < poly.length; i++) { const a = poly[i], b = poly[(i + 1) % poly.length]; rayWalls.push([a[0], a[1], b[0], b[1], h, k]); } };
+    add(OUT, WALL_H, 0.96); WALLS.forEach((w) => add(w.poly, 3.3, 0.94)); sim.BLK.forEach((b) => add(b.poly, BLOCK_H + 0.2, 0.94));
+    for (const f of [...BARR, ...GATES]) add(f.poly, 3.4, 0.6); // force-field glass: throws back less than metal
   };
-  const castRay = (ox, oy, dx, dy) => { // nearest wall edge along the ray: distance plus the edge's unit normal
-    let best = 1e9, nx = 0, ny = 0;
-    for (const [ax, ay, bx, by] of rayWalls) {
+  // nearest real surface along the ray: a wall edge (only if the beam is at or below the wall's top where it arrives), else null; beams sail over a monolith but not over a tunnel wall
+  const castRay = (ox, oy, dx, dy, y, s) => {
+    let best = 1e9, nx = 0, ny = 0, k = 1;
+    for (const [ax, ay, bx, by, h, kk] of rayWalls) {
       const ex = bx - ax, ey = by - ay, den = dx * ey - dy * ex; if (Math.abs(den) < 1e-9) continue;
       const t = ((ax - ox) * ey - (ay - oy) * ex) / den, u = ((ax - ox) * dy - (ay - oy) * dx) / den;
-      if (t > 0.02 && t < best && u >= 0 && u <= 1) { best = t; const l = Math.hypot(ex, ey) || 1; nx = -ey / l; ny = ex / l; }
+      if (t > 0.02 && t < best && u >= 0 && u <= 1) { const yh = y + s * t; if (yh > h || yh < 0.05) continue; best = t; const l = Math.hypot(ex, ey) || 1; nx = -ey / l; ny = ex / l; k = kk; }
     }
-    return [best, nx, ny];
+    return [best, nx, ny, k];
+  };
+  // the tunnel roofs are real glass lids at ROOF_H over each side lane: a beam crossing that height inside a lane bounces off it
+  const roofHit = (ox, oy, dx, dy, y, s) => {
+    if (Math.abs(s) < 1e-4) return 1e9;
+    const tt = (ROOF_H - y) / s; if (tt <= 0.01) return 1e9;
+    const px = ox + dx * tt, pz = oy + dy * tt;
+    for (const sg of [-1, 1]) { const x0 = sg > 0 ? TW.in + TW.thick : -TW.out, x1 = x0 + TW.out - TW.in - TW.thick; if (px >= x0 && px <= x1 && Math.abs(pz) <= TW.half) return tt; }
+    return 1e9;
   };
   const rb = { aP: new Float32Array(MAXSEG * 12), aQ: new Float32Array(MAXSEG * 12), aC: new Float32Array(MAXSEG * 12), aBB: new Float32Array(MAXSEG * 8), aE: new Float32Array(MAXSEG * 4), aS: new Float32Array(MAXSEG * 4) };
   const rbIdx = new Uint16Array(MAXSEG * 6), rbGeo = new THREE.BufferGeometry();
@@ -633,7 +643,11 @@ export function start(sim, host) {
   const stepPuffs = (dt) => { for (const q of PUFFS) { if (q.life <= 0) continue; q.life -= dt; if (q.life <= 0) { q.s.visible = false; continue; } const u = 1 - q.life / q.max; q.s.position.x += q.vx * dt; q.s.position.z += q.vz * dt; q.s.position.y += q.vy * dt; q.vx *= 0.94; q.vz *= 0.94; q.s.scale.setScalar(q.size * (0.7 + u * 1.5)); q.s.material.opacity = 0.42 * (1 - u) * (1 - u); } };
 
   // ------------------------------------------------------------ heroes
-  const ringGeo = new THREE.RingGeometry(0.8, 0.95, 40).rotateX(-Math.PI / 2);
+  // a soft, out-of-focus ring of team light on the floor (a blurred glow, not a hard line)
+  const softRingTex = (() => { const S = 128, c = document.createElement('canvas'); c.width = c.height = S; const g = c.getContext('2d'), gr = g.createRadialGradient(S / 2, S / 2, 0, S / 2, S / 2, S / 2);
+    for (let i = 0; i <= 16; i++) { const r = i / 16, k = Math.exp(-Math.pow((r - 0.67) / 0.14, 2)); gr.addColorStop(r, `rgba(255,255,255,${(k * 0.9).toFixed(3)})`); }
+    g.fillStyle = gr; g.fillRect(0, 0, S, S); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; })();
+  const ringGeo = new THREE.PlaneGeometry(2.6, 2.6).rotateX(-Math.PI / 2);
   const markerGeo = new THREE.ConeGeometry(0.28, 0.5, 4).rotateX(Math.PI);
   const crownRing = new THREE.RingGeometry(1.12, 1.3, 48).rotateX(-Math.PI / 2), crownDash = new THREE.RingGeometry(1.5, 1.58, 48, 1, 0, 0.5).rotateX(-Math.PI / 2);
   const pillarGeo = new THREE.CylinderGeometry(0.16, 0.5, 9, 20, 1, true).translate(0, 4.5, 0); { const c = new Float32Array(pillarGeo.attributes.position.count * 3); for (let i = 0; i < c.length / 3; i++) { const k = 1 - pillarGeo.attributes.position.getY(i) / 9; c[i * 3] = c[i * 3 + 1] = c[i * 3 + 2] = k * k; } pillarGeo.setAttribute('color', new THREE.BufferAttribute(c, 3)); } // fades to nothing at the top
@@ -654,7 +668,7 @@ export function start(sim, host) {
     heroes = []; lastP = sim.P; const n = { A: 0, B: 0 };
     for (const p of sim.P) {
       const id = ROSTER[p.team][n[p.team]++ % 4], R = createHero({ hero: id, team: p.team === 'A' ? 0 : 1, scale: 1 }), g = new THREE.Group(); g.add(R.root); scene.add(g);
-      const hex = teamHex(p.team), ring = new THREE.Mesh(ringGeo, addMat(hex, 0.85, 1.4)); ring.position.y = 0.05; g.add(ring);
+      const hex = teamHex(p.team), ringM = addMat(hex, 0.5, 1.5); ringM.map = softRingTex; const ring = new THREE.Mesh(ringGeo, ringM); ring.position.y = 0.05; g.add(ring);
       const shadow = new THREE.Mesh(new THREE.CircleGeometry(0.85, 24).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0x1d2433, transparent: true, opacity: 0.22, depthWrite: false })); shadow.position.y = 0.03; g.add(shadow);
       const aura = new THREE.Mesh(new THREE.CircleGeometry(1.5, 32).rotateX(-Math.PI / 2), addMat(hex, 0.12, 1.0)); aura.position.y = 0.04; g.add(aura);
       const bubble = new THREE.Mesh(new THREE.SphereGeometry(1, 28, 18), bubbleMat); bubble.visible = false; bubble.position.y = 1; g.add(bubble);
@@ -722,8 +736,8 @@ export function start(sim, host) {
     const { disc, G } = sim, hu = sim.P[0];
 
     // camera
-    // heroes keep the same size on screen whatever the window or resolution: the camera frames a fixed number of metres per screen pixel (limited so a tiny window still shows enough arena and a huge one is not unfairly wide)
-    const vis = Math.max(clamp(vpH * 0.0276, 15, 34), 26 / camera.aspect), camDist = vis / (2 * Math.tan(THREE.MathUtils.degToRad(20))) * (camS.d / 34), lead = clamp(vis / 24.8, 0.6, 1.4);
+    // every screen frames the same 27 m of arena height, so bigger or sharper screens simply show heroes larger (only a very narrow window widens the view to keep the sides in sight)
+    const vis = Math.max(27, 26 / camera.aspect), camDist = vis / (2 * Math.tan(THREE.MathUtils.degToRad(20))) * (camS.d / 34), lead = clamp(vis / 24.8, 0.6, 1.4);
     const wide = view === 1, tx = DBG_AT ? DBG_AT[0] : wide ? 0 : clamp(hu.x * 0.9 + hu.vx * 0.2, -9 - SHIFT * 0.8, 9 + SHIFT * 0.8), tz = DBG_AT ? DBG_AT[1] : wide ? 0 : clamp(hu.y - 4 * lead + hu.vy * 0.25 * lead, -29, 33), dist = DBG_AT ? DBG_AT[2] : wide ? 98 : camDist, tilt = DBG_AT && DBG_AT[3] ? DBG_AT[3] : wide ? 1.2 : 0.8;
     const k = 1 - Math.exp(-dt * (wide ? 3 : 5)); camS.x += (tx - camS.x) * k; camS.z += (tz - camS.z) * k; camS.d += (camS.tD - camS.d) * (1 - Math.exp(-dt * 6));
     camera.fov = wide ? 38 : 40; camera.updateProjectionMatrix();
@@ -769,7 +783,7 @@ export function start(sim, host) {
       { const x = p.tpT > 0 ? 1 - p.tpT / 0.5 - 1 : 0; g.scale.setScalar(p.tpT > 0 ? Math.max(0.02, 1 + 2.70158 * x * x * x + 1.70158 * x * x) : 1); }
       { // everyone who isn't holding the disc wears a clear ring in their team colour; the carrier trades it for a gold crown ring, chevron and light pillar that nobody can miss
         const carrier = disc.holder === p;
-        H.ring.material.opacity = p.stun > 0 ? 0.3 : carrier ? 0.35 : p.human ? 1 : 0.85; H.aura.visible = false;
+        H.ring.material.opacity = p.stun > 0 ? 0.15 : carrier ? 0.15 : p.human ? 0.55 : 0.4; H.aura.visible = false;
         H.crown.visible = carrier; if (carrier) { const pu = 0.5 + 0.5 * Math.sin(t * 6); H.dashes.rotation.y = t * 2.2; H.crown.children[0].scale.setScalar(1 + 0.06 * pu); H.chev.position.y = HERO_H + 0.55 + Math.sin(t * 5) * 0.1; H.chev.rotation.y = t * 2.4; H.crown.children[3].material.opacity = 0.28 + 0.14 * pu; H.crown.children[3].scale.set(1, 1, 1); }
       }
       H.stars.visible = p.stun > 0; if (p.stun > 0) H.stars.children.forEach((s, i) => { const a = t * 6 + i * 2.09; s.position.set(Math.cos(a) * 0.55, HERO_H + 0.25 + Math.sin(t * 9 + i) * 0.06, Math.sin(a) * 0.55); });
@@ -785,8 +799,7 @@ export function start(sim, host) {
     stepPuffs(dt);
     // disc
     // disc: gripped in the holder's hand while held, then eases out of the hand when thrown
-    const rise = pOn ? 1.6 * (() => { const x = clamp(pAge / 0.55, 0, 1) - 1; return 1 + 2.7 * x * x * x + 1.7 * x * x; })() : 0, lift = disc.frozen ? 0.28 + rise * pOut : 0; // the disc floats up with a little overshoot, then settles to a calm hover
-    const held = !!disc.holder, dy = held ? 1.15 : 0.95 + lift;
+    const held = !!disc.holder, dy = held ? 1.15 : 0.95; // a scored disc stays exactly where it stopped, at its normal height, and spins in place
     let dtx = disc.x, dty = dy, dtz = disc.y, tiltT = 0;
     const HH = held ? heroes.find((h) => h.p === disc.holder) : null, hand = HH && HH.R.hands.r;
     if (hand) {
@@ -824,18 +837,18 @@ export function start(sim, host) {
           if (lk < 0.001) continue;
           vDir.set(Math.cos(k * 0.5236), 0, Math.sin(k * 0.5236)).applyQuaternion(discTilt.quaternion);
           const h = Math.hypot(vDir.x, vDir.z), lev = lk;
-          let ox = disc.x, oy = disc.y, y = y0, dx = h > 1e-3 ? vDir.x / h : 1, dy = h > 1e-3 ? vDir.z / h : 0, s = vDir.y / Math.max(h, 1e-3), pw = 1, left = 70;
+          let ox = disc.x, oy = disc.y, y = y0, dx = h > 1e-3 ? vDir.x / h : 1, dy = h > 1e-3 ? vDir.z / h : 0, s = clamp(vDir.y / Math.max(h, 1e-3), -0.6, 0.6), pw = 1, left = BEAM_LEN; // the slope is limited so a beam travels out across the arena instead of pinging between floor and roof near the disc
           pTmp.setHex(pal[(kk + ci) % pal.length]);
           for (let b = 0; b < MAXB && left > 0.3; b++) {
-            const [d, nx, ny] = castRay(ox, oy, dx, dy), tv = s > 0 ? (WALL_H - 0.3 - y) / s : s < 0 ? (0.1 - y) / s : 1e9, vert = tv < d, len = Math.min(vert ? tv : d, left), ex = ox + dx * len, ey = oy + dy * len, y1 = y + s * len;
-            const p = seg * 12, q = seg * 8, i0 = pw * env * lev * (0.75 + 0.35 * kick), i1 = i0 * 0.9;
+            const [d, nx, ny, kr] = castRay(ox, oy, dx, dy, y, s), tf = s < 0 ? (0.1 - y) / s : 1e9, tc = s > 0 ? (WALL_H - 0.3 - y) / s : 1e9, tr = roofHit(ox, oy, dx, dy, y, s), tv = Math.min(tf, tc, tr), vert = tv < d; // tv: plan distance to the floor, glass roof or tunnel lid
+            const len = Math.min(vert ? tv : d, left), ex = ox + dx * len, ey = oy + dy * len, y1 = y + s * len;
+            const p = seg * 12, q = seg * 8, i0 = pw * env * lev * (0.75 + 0.35 * kick), i1 = i0 * 0.97;
             for (let v = 0; v < 4; v++) { rb.aP.set([ox, y, oy], p + v * 3); rb.aQ.set([ex, y1, ey], p + v * 3); rb.aC.set([pTmp.r, pTmp.g, pTmp.b], p + v * 3); rb.aBB.set([i0, i1], q + v * 2); }
             seg++; left -= len;
-            if (lk > 0.08 && gi < MAXSEG) { const g = hitGlows[gi++]; g.visible = true; g.position.set(ex, y1, ey); g.scale.setScalar(1.1 + 0.7 * kick); g.material.color.copy(pTmp); g.userData.o = Math.min(1, i1 * 0.8); }
-            if (vert) { s = -s; ox = ex; oy = ey; y = y1; }
-            else if (len >= d) { const dn = dx * nx + dy * ny; dx -= 2 * dn * nx; dy -= 2 * dn * ny; ox = ex + dx * 0.03; oy = ey + dy * 0.03; y = y1; }
-            else break;
-            pw *= 0.88;
+            if (len >= (vert ? tv : d) - 1e-6 && lk > 0.08 && gi < MAXSEG && !(vert && tv === tc)) { const g = hitGlows[gi++]; g.visible = true; g.position.set(ex, y1, ey); g.scale.setScalar(1.1 + 0.7 * kick); g.material.color.copy(pTmp); g.userData.o = Math.min(1, i1 * 0.8); } // a spot of light appears only where a beam really lands on something solid
+            if (len < (vert ? tv : d) - 1e-6) break;
+            if (vert) { s = -s; ox = ex; oy = ey; y = y1; pw *= tv === tr ? 0.7 : 0.9; }
+            else { const dn = dx * nx + dy * ny; dx -= 2 * dn * nx; dy -= 2 * dn * ny; ox = ex + dx * 0.03; oy = ey + dy * 0.03; y = y1; pw *= kr; }
           }
         }
         for (let s = seg; s < MAXSEG; s++) { const p = s * 12; rb.aBB.fill(0, s * 8, s * 8 + 8); rb.aP.fill(0, p, p + 12); rb.aQ.fill(0, p, p + 12); }

@@ -1,0 +1,431 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Court objects &amp; goals: pick your favourites</title>
+<script type="importmap">
+{ "imports": { "three": "/node_modules/three/build/three.module.js", "three/examples/jsm/": "/node_modules/three/examples/jsm/" } }
+</script>
+<style>
+@font-face { font-family: 'Rajdhani'; src: url('/assets/fonts/rajdhani-600.woff2') format('woff2'); font-weight: 600; }
+@font-face { font-family: 'Rajdhani'; src: url('/assets/fonts/rajdhani-700.woff2') format('woff2'); font-weight: 700; }
+:root { --bg: #05080f; --card: #0f1727; --line: #26324a; --ink: #eaf2ff; --mut: #8996ae; --acc: #19e3ff; }
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; background: var(--bg); color: var(--ink); font-family: Rajdhani, system-ui, sans-serif; overflow: hidden; }
+canvas#c { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
+.bar { position: fixed; top: 10px; left: 10px; right: 10px; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; z-index: 5; pointer-events: none; }
+.bar > * { pointer-events: auto; }
+.title { font-weight: 700; font-size: 20px; letter-spacing: .04em; padding: 8px 16px; background: #0f1727d9; border: 2px solid var(--line); border-radius: 999px; backdrop-filter: blur(6px); }
+.grp { display: flex; gap: 6px; padding: 5px; background: #0f1727d9; border: 2px solid var(--line); border-radius: 999px; backdrop-filter: blur(6px); }
+button { font: 700 15px Rajdhani, sans-serif; letter-spacing: .05em; color: var(--ink); background: #1a2436; border: 2px solid transparent; border-radius: 999px; padding: 6px 14px; cursor: pointer; }
+button:hover { background: #24324c; }
+button.on { background: var(--acc); color: #06121c; border-color: #fff3; }
+.dot { width: 14px; height: 14px; border-radius: 50%; display: inline-block; vertical-align: -2px; margin-right: 6px; }
+#labels { position: fixed; inset: 0; pointer-events: none; z-index: 3; overflow: hidden; }
+.lab { position: absolute; transform: translate(-50%, -100%); pointer-events: auto; cursor: pointer; display: flex; align-items: center; gap: 6px; padding: 3px 12px 3px 4px; background: #0b1220e6; border: 2px solid var(--line); border-radius: 999px; font-weight: 700; font-size: 14px; letter-spacing: .04em; white-space: nowrap; transition: opacity .2s, border-color .15s; }
+.lab:hover, .lab.sel { border-color: var(--acc); }
+.lab b { display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: var(--acc); color: #06121c; font-size: 14px; }
+.lab.fav::after { content: '★'; color: #ffd23f; margin-left: 2px; }
+.lab.dim { opacity: 0; pointer-events: none; }
+#info { position: fixed; left: 10px; right: 10px; bottom: 10px; z-index: 5; display: none; justify-content: center; pointer-events: none; }
+#info .card { pointer-events: auto; width: min(760px, 100%); background: #0f1727f2; border: 2px solid var(--line); border-radius: 22px; padding: 14px 18px; backdrop-filter: blur(8px); display: grid; grid-template-columns: 1fr auto; gap: 6px 14px; align-items: start; }
+#info h2 { margin: 0; font-size: 24px; letter-spacing: .03em; }
+#info h2 small { color: var(--mut); font-size: 14px; margin-left: 8px; }
+#info ul { margin: 4px 0 0; padding-left: 18px; color: #cfe0ff; font-size: 16px; line-height: 1.3; grid-column: 1 / 3; }
+#info .btns { display: flex; gap: 6px; }
+#favs { position: fixed; right: 10px; bottom: 10px; z-index: 4; padding: 6px 14px; background: #0f1727d9; border: 2px solid var(--line); border-radius: 999px; font-weight: 700; font-size: 15px; color: #ffd23f; display: none; }
+#hint { position: fixed; left: 50%; bottom: 14px; transform: translateX(-50%); z-index: 2; color: var(--mut); font-weight: 600; font-size: 15px; letter-spacing: .04em; pointer-events: none; transition: opacity .3s; text-align: center; }
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="labels"></div>
+<div class="bar">
+  <div class="title">COURT OBJECTS</div>
+  <div class="grp" id="tabs"><button data-t="p" class="on">PILLARS · 12</button><button data-t="g">GOALS · 6</button></div>
+  <div class="grp" id="themes"></div>
+  <div class="grp"><button id="hero" class="on">SCALE HERO</button><button id="spin">AUTO-TURN</button><button id="home">OVERVIEW</button></div>
+</div>
+<div id="hint">Drag to turn · scroll to zoom · tap a number to fly in</div>
+<div id="info"><div class="card"><h2 id="iname"></h2><div class="btns"><button id="ifav">★ FAVOURITE</button><button id="iclose">BACK</button></div><ul id="ibul"></ul></div></div>
+<div id="favs"></div>
+
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
+import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
+import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
+import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
+import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
+import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
+
+const $ = (s) => document.querySelector(s);
+const PI = Math.PI, TAU = PI * 2;
+const renderer = new THREE.WebGLRenderer({ canvas: $('#c'), antialias: true, powerPreference: 'high-performance' });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x05080f);
+scene.fog = new THREE.Fog(0x05080f, 46, 100);
+scene.environment = new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(), 0.04).texture;
+scene.environmentIntensity = 0.35;
+const camera = new THREE.PerspectiveCamera(40, 1, 0.1, 200);
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true; controls.dampingFactor = 0.08; controls.maxPolarAngle = PI * 0.49; controls.minDistance = 3; controls.maxDistance = 60;
+controls.autoRotateSpeed = 1.1;
+
+const composer = new EffectComposer(renderer);
+composer.addPass(new RenderPass(scene, camera));
+const bloom = new UnrealBloomPass(new THREE.Vector2(512, 512), 0.34, 0.5, 1.0);
+composer.addPass(bloom);
+composer.addPass(new OutputPass());
+
+// lights: a soft key plus a cyan and an orange rim, like the real arena
+scene.add(new THREE.HemisphereLight(0x8fb4ff, 0x0a0f1c, 0.7));
+const key = new THREE.DirectionalLight(0xffffff, 2.0); key.position.set(6, 14, 10); scene.add(key);
+const rimA = new THREE.PointLight(0x19e3ff, 5, 40, 1.6); rimA.position.set(-16, 6, 6); scene.add(rimA);
+const rimB = new THREE.PointLight(0xff8a1f, 5, 40, 1.6); rimB.position.set(16, 6, -6); scene.add(rimB);
+
+/* ---------- colours that every object shares, so one tap re-tints everything ---------- */
+const THEMES = [
+  { id: 'cyan', name: 'CYAN TEAM', a: 0x19e3ff, b: 0xff8a1f },
+  { id: 'orange', name: 'ORANGE TEAM', a: 0xff8a1f, b: 0x19e3ff },
+  { id: 'violet', name: 'NEUTRAL', a: 0x9a7bff, b: 0xffd23f },
+];
+const ACC = new THREE.Color(), ACC2 = new THREE.Color();
+const neons = [], tints = [];
+function N(which = 'a', k = 2, opts = {}) { const m = new THREE.MeshBasicMaterial({ color: 0xffffff, toneMapped: false }); Object.assign(m, opts); m.userData = { which, k }; neons.push(m); return m; }
+function recolor(th) {
+  ACC.set(th.a); ACC2.set(th.b);
+  for (const m of neons) m.color.copy(m.userData.which === 'a' ? ACC : ACC2).multiplyScalar(m.userData.k);
+  for (const m of tints) m.color.copy(ACC);
+  rimA.color.copy(ACC); rimB.color.copy(ACC2);
+  document.documentElement.style.setProperty('--acc', '#' + ACC.getHexString());
+}
+const MAT = {
+  dark: new THREE.MeshStandardMaterial({ color: 0x101828, roughness: 0.5, metalness: 0.35 }),
+  mid: new THREE.MeshStandardMaterial({ color: 0x22345a, roughness: 0.42, metalness: 0.25 }),
+  steel: new THREE.MeshStandardMaterial({ color: 0x4a6194, roughness: 0.3, metalness: 0.5 }),
+  glass: new THREE.MeshStandardMaterial({ color: 0x9fe8ff, roughness: 0.05, metalness: 0, transparent: true, opacity: 0.16, depthWrite: false }),
+  hero: new THREE.MeshStandardMaterial({ color: 0x4fd6e8, roughness: 0.6 }),
+  heroSkin: new THREE.MeshStandardMaterial({ color: 0xf0b48c, roughness: 0.7 }),
+};
+
+/* ---------- little builders ---------- */
+const rb = (w, h, d, r = 0.08) => new RoundedBoxGeometry(w, h, d, 3, r);
+const cyl = (rt, rb_, h, seg = 24, open = false) => new THREE.CylinderGeometry(rt, rb_, h, seg, 1, open);
+const tor = (R, t, seg = 56) => new THREE.TorusGeometry(R, t, 12, seg);
+const mesh = (geo, mat, x = 0, y = 0, z = 0) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); return m; };
+const group = (...kids) => { const g = new THREE.Group(); kids.forEach((k) => k && g.add(k)); return g; };
+
+const glowTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d'); const g = x.createRadialGradient(64, 64, 0, 64, 64, 64); g.addColorStop(0, '#fff'); g.addColorStop(0.35, '#fff6'); g.addColorStop(1, '#fff0'); x.fillStyle = g; x.fillRect(0, 0, 128, 128); return new THREE.CanvasTexture(c); })();
+function decal(r, alpha = 0.2) { const m = new THREE.MeshBasicMaterial({ map: glowTex, transparent: true, opacity: alpha, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false }); tints.push(m); const d = mesh(new THREE.PlaneGeometry(r * 2, r * 2), m, 0, 0.03, 0); d.rotation.x = -PI / 2; return d; }
+function pad(r = 1.5) {
+  const ring = mesh(tor(r * 0.94, 0.035, 64), N('a', 1.8), 0, 0.14, 0); ring.rotation.x = PI / 2;
+  return group(mesh(cyl(r, r * 1.05, 0.12, 40), MAT.dark, 0, 0.06, 0), ring, decal(r * 2.1));
+}
+
+/* shaders: swirling, flickering energy that follows the colour choice */
+const VS = 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }';
+const shaders = [];
+function SH(frag, side = THREE.DoubleSide) {
+  const m = new THREE.ShaderMaterial({ uniforms: { uT: { value: 0 }, uAcc: { value: ACC }, uAcc2: { value: ACC2 } }, vertexShader: VS, fragmentShader: 'uniform float uT; uniform vec3 uAcc; uniform vec3 uAcc2; varying vec2 vUv;\n' + frag, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side });
+  shaders.push(m); return m;
+}
+const F_PORTAL = `void main(){ vec2 p = (vUv - .5) * 2.; float r = length(p), a = atan(p.y, p.x);
+  float v = sin(a * 4. + r * 9. - uT * 2.6 + sin(r * 5. - uT) * 2.2) * .5 + .5;
+  float w = sin(a * 7. - r * 14. + uT * 3.1) * .5 + .5;
+  vec3 c = mix(uAcc, uAcc2, smoothstep(.6, 1., r) * .5) * (.12 + .7 * v * (.4 + .6 * w)) + uAcc * exp(-r * 6.) * .5;
+  float al = (1. - smoothstep(.86, 1., r)) * (.35 + .4 * v); gl_FragColor = vec4(c * 1.2, al); }`;
+const F_HEX = `float hexD(vec2 p){ p = abs(p); return max(dot(p, normalize(vec2(1., 1.73))), p.x); }
+vec4 hexC(vec2 uv){ vec2 r = vec2(1., 1.73), h = r * .5; vec2 a = mod(uv, r) - h, b = mod(uv - h, r) - h; vec2 g = dot(a, a) < dot(b, b) ? a : b; return vec4(0., .5 - hexD(g), uv - g); }
+float hash(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+void main(){ vec4 h = hexC(vUv * vec2(9., 5.2)); float id = hash(h.zw);
+  float fl = smoothstep(.6, 1., sin(uT * 1.7 + id * 40.) * .5 + .5);
+  float edge = 1. - smoothstep(0., .08, h.y);
+  float sweep = smoothstep(.9, 1., sin(vUv.x * 6. - uT * 1.4) * .5 + .5);
+  vec3 c = uAcc * (edge * 1.6 + fl * .5 + sweep * .25 + .05); float al = clamp(edge * .95 + fl * .3 + sweep * .12 + .06, 0., 1.);
+  float vig = smoothstep(0., .06, vUv.x) * smoothstep(0., .06, 1. - vUv.x) * smoothstep(0., .04, 1. - vUv.y);
+  gl_FragColor = vec4(c * 1.6, al * vig); }`;
+const F_NET = `void main(){ float gx = abs(fract(vUv.x * 30.) - .5), gy = abs(fract(vUv.y * 14. - uT * .25) - .5);
+  float line = max(1. - smoothstep(0., .06, gx), (1. - smoothstep(0., .05, gy)) * .7);
+  float pulse = smoothstep(.85, 1., sin(vUv.y * 9. + vUv.x * 3. - uT * 2.4) * .5 + .5);
+  float fade = smoothstep(0., .5, vUv.y) * .8 + .2;
+  vec3 c = uAcc * (line * 1.5 + pulse * .6 + .08) * fade; gl_FragColor = vec4(c * 1.5, clamp(line * .8 + pulse * .25 + .07, 0., 1.)); }`;
+const F_CURTAIN = `void main(){ float lines = smoothstep(.45, .5, abs(fract(vUv.x * 42.) - .5)); float scan = smoothstep(.93, 1., sin(vUv.y * 6. - uT * 2.2) * .5 + .5);
+  float up = pow(clamp(1. - vUv.y, 0., 1.), 1.6); vec3 c = uAcc * (up * 1.1 + scan * .8 + (1. - lines) * .1); gl_FragColor = vec4(c * 1.5, clamp(up * .55 + scan * .3 + .05, 0., 1.)); }`;
+const F_LIQUID = `void main(){ float v = sin(vUv.x * 25.13 + uT * 1.8 + sin(vUv.y * 9. - uT * 2.6) * 1.8) * .5 + .5; float w = sin(vUv.x * 12.56 - uT * 1.1 + vUv.y * 14.) * .5 + .5;
+  float top = smoothstep(.98, .86, vUv.y); vec3 c = mix(uAcc, vec3(1.), pow(v * w, 3.) * .6) * (.35 + .75 * v) * top; gl_FragColor = vec4(c * 1.6, .85 * top); }`;
+const F_CHEV = `void main(){ vec2 p = vec2(abs(vUv.x - .5), vUv.y); float d = fract(p.y * 4. + p.x * 1.4 - uT * .8); float c = smoothstep(.0, .06, d) * (1. - smoothstep(.22, .3, d));
+  float fade = smoothstep(.0, .25, vUv.y) * (1. - smoothstep(.75, 1., vUv.y)); gl_FragColor = vec4(uAcc * c * 1.7, c * .9 * fade); }`;
+
+/* ---------- 12 PILLARS ---------- */
+const PILLARS = [];
+const add = (arr, name, tag, bullets, build) => arr.push({ name, tag, bullets, build });
+
+add(PILLARS, 'ENERGY OBELISK', 'classic', ['Tall square tower with a glowing seam down every face', 'A floating gem and a tilted ring turn slowly on top', 'Reads from far away, easy to bank a disc off'], () => {
+  const g = group(pad(1.5), mesh(rb(1.9, 0.4, 1.9, 0.1), MAT.dark, 0, 0.32, 0));
+  const body = mesh(cyl(0.55, 0.9, 3.1, 4), MAT.mid, 0, 1.75, 0); body.rotation.y = PI / 4; g.add(body);
+  for (let k = 0; k < 4; k++) { const f = new THREE.Group(); f.rotation.y = k * PI / 2; const s = mesh(new THREE.BoxGeometry(0.09, 2.5, 0.03), N('a', 2.2), 0, 1.85, 0.52); s.rotation.x = -0.0797; f.add(s); for (const y of [1.0, 2.7]) { const t = mesh(new THREE.BoxGeometry(0.42, 0.05, 0.03), N('b', 1.8), 0, y, 0.5 - (y - 1.75) * 0.08); t.rotation.x = -0.0797; f.add(t); } g.add(f); }
+  const gem = mesh(new THREE.OctahedronGeometry(0.42), N('b', 2.4), 0, 4.0, 0), ring = mesh(tor(0.78, 0.035), N('a', 2), 0, 4.0, 0); g.add(gem, ring);
+  return { g, tick: (t) => { gem.rotation.y = t; gem.position.y = ring.position.y = 4 + Math.sin(t * 1.6) * 0.1; ring.rotation.x = t * 0.7; ring.rotation.y = t * 0.4; } };
+});
+
+add(PILLARS, 'TESLA PYLON', 'alive', ['Slim tower with three spinning rings', 'Crackling arcs leap from the top orb to the ring', 'Feels dangerous, gives the court a pulse'], () => {
+  const g = group(pad(1.3), mesh(cyl(0.95, 1.15, 0.3, 8), MAT.dark, 0, 0.27, 0), mesh(cyl(0.17, 0.3, 3.0, 12), MAT.steel, 0, 1.7, 0));
+  const rings = [[0.8, 1.2], [0.62, 1.9], [0.44, 2.6]].map(([R, y], i) => { const r = mesh(tor(R, 0.055), N(i === 1 ? 'b' : 'a', 2), 0, y, 0); r.rotation.x = PI / 2; g.add(r); return r; });
+  const orb = mesh(new THREE.SphereGeometry(0.28, 24, 16), N('b', 2.6), 0, 3.3, 0); g.add(orb);
+  const arcs = [0, 1, 2].map(() => { const l = new THREE.Line(new THREE.BufferGeometry().setFromPoints(Array.from({ length: 9 }, () => new THREE.Vector3())), new THREE.LineBasicMaterial({ color: 0xffffff, toneMapped: false })); neons.push(l.material); l.material.userData = { which: 'a', k: 2.6 }; g.add(l); return l; });
+  return { g, tick: (t) => {
+    rings.forEach((r, i) => { r.rotation.z = t * (i % 2 ? -1.3 : 1.1); r.rotation.x = PI / 2 + Math.sin(t * 1.1 + i) * 0.18; });
+    arcs.forEach((l, k) => { const a = t * 2 + k * 2.1, R = 0.8, tx = Math.cos(a) * R, tz = Math.sin(a) * R, ty = 1.2 + k * 0.7, pos = l.geometry.attributes.position;
+      for (let i = 0; i < 9; i++) { const u = i / 8, j = i === 0 || i === 8 ? 0 : 0.14; pos.setXYZ(i, tx * u + (Math.random() - 0.5) * j, 3.3 + (ty - 3.3) * u + (Math.random() - 0.5) * j, tz * u + (Math.random() - 0.5) * j); }
+      pos.needsUpdate = true; l.visible = Math.sin(t * 9 + k * 3) > -0.5; });
+    orb.scale.setScalar(1 + Math.sin(t * 7) * 0.08); } };
+});
+
+add(PILLARS, 'HEX REACTOR', 'glass', ['Six-sided base, glass tube, glowing core', 'Light bands ride up the tube like a coolant loop', 'Looks like it powers the force fields'], () => {
+  const g = group(pad(1.5), mesh(cyl(1.15, 1.3, 0.45, 6), MAT.dark, 0, 0.34, 0), mesh(cyl(0.95, 1.05, 0.3, 6), MAT.mid, 0, 3.3, 0), mesh(cyl(0.7, 0.7, 2.6, 28, true), MAT.glass, 0, 1.9, 0));
+  const core = mesh(cyl(0.26, 0.26, 2.5, 16), N('a', 2.1), 0, 1.9, 0); g.add(core);
+  for (let k = 0; k < 6; k++) { const a = k * TAU / 6 + PI / 6; g.add(mesh(rb(0.1, 2.8, 0.1, 0.03), MAT.steel, Math.cos(a) * 0.74, 1.9, Math.sin(a) * 0.74)); }
+  const bands = [0, 1, 2].map((i) => { const b = mesh(tor(0.52, 0.05), N('b', 2), 0, 0, 0); b.rotation.x = PI / 2; g.add(b); return b; });
+  g.add(mesh(new THREE.SphereGeometry(0.22, 16, 12), N('b', 2.4), 0, 3.6, 0));
+  return { g, tick: (t) => { bands.forEach((b, i) => { const u = (t * 0.45 + i / 3) % 1; b.position.y = 0.75 + u * 2.3; b.scale.setScalar(0.8 + Math.sin(u * PI) * 0.4); }); core.scale.set(1 + Math.sin(t * 5) * 0.06, 1, 1 + Math.sin(t * 5) * 0.06); } };
+});
+
+add(PILLARS, 'CRYSTAL SHARD', 'organic', ['A big faceted crystal floating over a glowing pad', 'Three tiny shards orbit it', 'Softer, more magical, breaks up the hard tech look'], () => {
+  const g = group(pad(1.4), mesh(cyl(1.0, 1.2, 0.3, 6), MAT.dark, 0, 0.27, 0));
+  const shardMat = new THREE.MeshStandardMaterial({ color: 0x103040, roughness: 0.15, metalness: 0.2, flatShading: true, transparent: true, opacity: 0.85 });
+  const shard = mesh(new THREE.OctahedronGeometry(0.8), shardMat, 0, 2.3, 0); shard.scale.set(0.75, 2.0, 0.75);
+  const heart = mesh(new THREE.OctahedronGeometry(0.5), N('a', 2.2), 0, 2.3, 0); heart.scale.set(0.5, 1.4, 0.5);
+  const orbit = new THREE.Group(); const small = [0, 1, 2].map((i) => { const s = mesh(new THREE.OctahedronGeometry(0.2), N('b', 2.2), Math.cos(i * TAU / 3) * 1.15, 0, Math.sin(i * TAU / 3) * 1.15); orbit.add(s); return s; }); orbit.position.y = 2.3;
+  g.add(shard, heart, orbit);
+  return { g, tick: (t) => { shard.rotation.y = heart.rotation.y = t * 0.6; shard.position.y = heart.position.y = orbit.position.y = 2.3 + Math.sin(t * 1.4) * 0.14; orbit.rotation.y = -t * 0.9; small.forEach((s, i) => { s.position.y = Math.sin(t * 2 + i * 2) * 0.35; s.rotation.y = t * 2; }); } };
+});
+
+add(PILLARS, 'DATA TOWER', 'chunky', ['Four fat slabs that slide and turn against each other', 'A glowing stripe on every slab', 'Most KayKit: chunky rounded blocks'], () => {
+  const g = group(pad(1.4)), slabs = [];
+  for (let i = 0; i < 4; i++) { const s = new THREE.Group(); s.add(mesh(rb(1.55, 0.55, 1.55, 0.14), i % 2 ? MAT.steel : MAT.mid, 0, 0, 0), mesh(new THREE.BoxGeometry(1.2, 0.07, 0.05), N(i % 2 ? 'b' : 'a', 2.1), 0, 0, 0.79)); s.position.y = 0.45 + i * 0.68; g.add(s); slabs.push(s); }
+  const top = mesh(rb(0.5, 0.5, 0.5, 0.1), N('b', 2.2), 0, 3.5, 0); g.add(top);
+  return { g, tick: (t) => { slabs.forEach((s, i) => { s.rotation.y = Math.sin(t * 0.7 + i * 1.3) * 0.5; }); top.rotation.y = t; top.rotation.x = t * 0.6; top.position.y = 3.5 + Math.sin(t * 1.8) * 0.08; } };
+});
+
+add(PILLARS, 'GYRO SPHERE', 'kinetic', ['A glass orb with a bright core inside three gimbal rings', 'Each ring spins on its own axis', 'Looks expensive, tells you it is a moving machine'], () => {
+  const g = group(pad(1.3), mesh(cyl(0.7, 1.0, 0.85, 8), MAT.mid, 0, 0.55, 0), mesh(cyl(0.45, 0.6, 0.35, 8), MAT.steel, 0, 1.1, 0));
+  const ball = mesh(new THREE.SphereGeometry(0.62, 32, 20), MAT.glass, 0, 2.15, 0), core = mesh(new THREE.SphereGeometry(0.3, 20, 14), N('a', 2.6), 0, 2.15, 0); g.add(ball, core);
+  const rings = [0.82, 0.98, 1.14].map((R, i) => { const r = mesh(tor(R, 0.05), N(i === 1 ? 'b' : 'a', 2), 0, 2.15, 0); g.add(r); return r; });
+  return { g, tick: (t) => { rings[0].rotation.x = t * 1.1; rings[1].rotation.y = t * 0.9; rings[1].rotation.x = PI / 2; rings[2].rotation.z = -t * 0.7; rings[2].rotation.x = t * 0.5; core.scale.setScalar(1 + Math.sin(t * 3) * 0.1); } };
+});
+
+add(PILLARS, 'CAPACITOR DRUM', 'industrial', ['Wide squat drum, energy bands light up one after another', 'Vented lid with a glowing hatch', 'Short and heavy, so it never hides the field'], () => {
+  const g = group(pad(1.5), mesh(cyl(1.1, 1.22, 1.9, 24), MAT.mid, 0, 1.05, 0), mesh(cyl(0.95, 1.05, 0.25, 24), MAT.dark, 0, 2.1, 0));
+  const bands = [0.5, 0.95, 1.4, 1.85].map((y) => { const m = N('a', 2); const b = mesh(cyl(1.13, 1.13, 0.1, 24), m, 0, y, 0); g.add(b); return { b, m }; });
+  const hatch = mesh(cyl(0.5, 0.5, 0.06, 24), N('b', 2.3), 0, 2.26, 0); g.add(hatch);
+  for (let k = 0; k < 4; k++) { const a = k * PI / 2 + PI / 4; const v = mesh(rb(0.5, 0.1, 0.12, 0.03), MAT.steel, Math.cos(a) * 0.8, 2.25, Math.sin(a) * 0.8); v.rotation.y = -a; g.add(v); }
+  return { g, tick: (t) => { bands.forEach(({ m }, i) => { const u = (Math.sin(t * 3 - i * 0.9) * 0.5 + 0.5); m.color.copy(ACC).multiplyScalar(0.5 + u * 2.2); }); hatch.scale.setScalar(1 + Math.sin(t * 5) * 0.06); } };
+});
+
+function twist(h, turns, taper) { return (x, y, z) => { const u = y / h + 0.5, s = 1 - taper * u, a = turns * u; const px = x * s, pz = z * s; return [px * Math.cos(a) - pz * Math.sin(a), y, px * Math.sin(a) + pz * Math.cos(a)]; }; }
+add(PILLARS, 'TWISTED SPIRE', 'sculpt', ['A tall prism that twists as it rises', 'Four neon threads spiral up the corners', 'The one that looks designed, not built'], () => {
+  const H = 3.4, f = twist(H, 1.3, 0.5), geo = new THREE.BoxGeometry(1, H, 1, 1, 28, 1), p = geo.attributes.position;
+  for (let i = 0; i < p.count; i++) { const r = f(p.getX(i), p.getY(i), p.getZ(i)); p.setXYZ(i, r[0], r[1], r[2]); }
+  geo.computeVertexNormals();
+  const g = group(pad(1.4), mesh(rb(1.6, 0.3, 1.6, 0.1), MAT.dark, 0, 0.27, 0));
+  const body = mesh(geo, MAT.mid, 0, H / 2 + 0.42, 0); body.material = MAT.mid; g.add(body);
+  for (let k = 0; k < 4; k++) { const cx = k < 2 ? 0.5 : -0.5, cz = k % 2 ? 0.5 : -0.5, pts = []; for (let i = 0; i <= 40; i++) { const y = -H / 2 + H * i / 40, r = f(cx, y, cz); pts.push(new THREE.Vector3(r[0], y + H / 2 + 0.42, r[2])); } g.add(mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 60, 0.04, 6), N(k % 2 ? 'b' : 'a', 2.2), 0, 0, 0)); }
+  const gem = mesh(new THREE.OctahedronGeometry(0.3), N('b', 2.4), 0, H + 0.9, 0); g.add(gem);
+  return { g, tick: (t) => { body.rotation.y = 0; gem.rotation.y = t * 1.4; gem.position.y = H + 0.9 + Math.sin(t * 2) * 0.08; } };
+});
+
+add(PILLARS, 'VOXEL FOUNTAIN', 'playful', ['A stream of little glowing cubes spirals up from the pedestal', 'Cubes shrink and fade as they rise', 'Fun, toy-like and very KayKit'], () => {
+  const g = group(pad(1.3), mesh(cyl(0.8, 1.0, 0.55, 6), MAT.mid, 0, 0.4, 0), mesh(cyl(0.55, 0.7, 0.25, 6), MAT.steel, 0, 0.8, 0));
+  const NUM = 46, inst = new THREE.InstancedMesh(new THREE.BoxGeometry(0.2, 0.2, 0.2), N('a', 2.2), NUM), dummy = new THREE.Object3D(); g.add(inst);
+  const seeds = Array.from({ length: NUM }, (_, i) => ({ o: i / NUM, r: 0.25 + Math.random() * 0.25, s: 0.7 + Math.random() * 0.6 }));
+  const crown = mesh(new THREE.OctahedronGeometry(0.22), N('b', 2.4), 0, 3.6, 0); g.add(crown);
+  return { g, tick: (t) => { seeds.forEach((s, i) => { const u = (t * 0.28 * s.s + s.o) % 1, a = u * 11 + i, R = s.r + Math.sin(u * PI) * 0.45; dummy.position.set(Math.cos(a) * R, 1.0 + u * 2.6, Math.sin(a) * R); dummy.rotation.set(u * 6, a, u * 4); dummy.scale.setScalar(Math.sin(u * PI) * 1.1 + 0.05); dummy.updateMatrix(); inst.setMatrixAt(i, dummy.matrix); }); inst.instanceMatrix.needsUpdate = true; crown.rotation.y = t * 1.6; crown.position.y = 3.6 + Math.sin(t * 2) * 0.1; } };
+});
+
+add(PILLARS, 'PLASMA TANK', 'glass', ['A capsule of swirling liquid light between two metal caps', 'The plasma flows and flickers on its own', 'Gorgeous up close, glows like a lantern'], () => {
+  const g = group(pad(1.3), mesh(cyl(0.88, 0.95, 0.3, 24), MAT.steel, 0, 0.27, 0), mesh(cyl(0.88, 0.8, 0.3, 24), MAT.steel, 0, 3.0, 0), mesh(cyl(0.72, 0.72, 2.5, 28, true), MAT.glass, 0, 1.65, 0));
+  g.add(mesh(cyl(0.64, 0.64, 2.4, 40, true), SH(F_LIQUID, THREE.DoubleSide), 0, 1.65, 0), mesh(cyl(0.12, 0.12, 2.4, 10), N('b', 1.8), 0, 1.65, 0));
+  for (let k = 0; k < 4; k++) { const a = k * PI / 2 + PI / 4; g.add(mesh(rb(0.09, 2.6, 0.09, 0.03), MAT.mid, Math.cos(a) * 0.8, 1.65, Math.sin(a) * 0.8)); }
+  g.add(mesh(new THREE.SphereGeometry(0.16, 14, 10), N('a', 2.4), 0, 3.28, 0));
+  return { g, tick: () => {} };
+});
+
+add(PILLARS, 'BUMPER DOME', 'gameplay', ['A chunky pinball-style dome with a glowing belt', 'The belt flashes and sends a ripple across the floor', 'Short, friendly, and obviously something to bounce off'], () => {
+  const g = group(pad(1.7), mesh(cyl(1.35, 1.5, 0.4, 28), MAT.dark, 0, 0.32, 0));
+  const dome = mesh(new THREE.SphereGeometry(1.1, 36, 16, 0, TAU, 0, PI / 2), MAT.mid, 0, 0.5, 0); dome.scale.y = 0.85; g.add(dome);
+  const belt = mesh(tor(1.1, 0.1, 48), N('a', 2.2), 0, 0.55, 0); belt.rotation.x = PI / 2; g.add(belt);
+  const gem = mesh(new THREE.OctahedronGeometry(0.3), N('b', 2.4), 0, 1.7, 0); gem.scale.y = 1.4; g.add(gem);
+  const ripples = [0, 1].map(() => { const m = N('a', 1.8, { transparent: true, opacity: 1 }); const r = mesh(tor(1, 0.03, 64), m, 0, 0.16, 0); r.rotation.x = PI / 2; g.add(r); return { r, m }; });
+  return { g, tick: (t) => { const pulse = Math.pow(Math.max(0, Math.sin(t * 2.2)), 6); belt.material.color.copy(ACC).multiplyScalar(1.6 + pulse * 2.4); gem.rotation.y = t * 1.6; gem.position.y = 1.7 + Math.sin(t * 2) * 0.07;
+    ripples.forEach(({ r, m }, i) => { const u = (t * 0.5 + i * 0.5) % 1; r.scale.setScalar(1.3 + u * 1.8); m.opacity = (1 - u) * 0.8; }); } };
+});
+
+add(PILLARS, 'BEACON', 'landmark', ['A lighthouse-style tower with a sweeping beam', 'Glowing bands climb the shaft', 'Gives players a landmark to read the court by'], () => {
+  const g = group(pad(1.3), mesh(rb(1.4, 0.45, 1.4, 0.12), MAT.dark, 0, 0.35, 0), mesh(cyl(0.35, 0.62, 2.5, 10), MAT.mid, 0, 1.7, 0));
+  [1.2, 1.9, 2.6].forEach((y, i) => g.add(mesh(cyl(0.5 - i * 0.07, 0.5 - i * 0.07, 0.08, 10), N(i === 1 ? 'b' : 'a', 2), 0, y, 0)));
+  g.add(mesh(cyl(0.5, 0.42, 0.18, 10), MAT.steel, 0, 3.0, 0), mesh(cyl(0.42, 0.42, 0.55, 14, true), MAT.glass, 0, 3.35, 0), mesh(cyl(0.2, 0.2, 0.5, 12), N('b', 2.6), 0, 3.35, 0), mesh(cyl(0.5, 0.2, 0.2, 10), MAT.steel, 0, 3.72, 0));
+  const beam = new THREE.Group();
+  const cm = N('a', 0.7, { transparent: true, opacity: 0.45, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide });
+  [0, PI].forEach((a) => { const c = mesh(new THREE.ConeGeometry(0.4, 4.2, 20, 1, true), cm, 0, 0, 0); c.rotation.z = -PI / 2; c.position.x = 2.1; const pv = new THREE.Group(); pv.add(c); pv.rotation.y = a; beam.add(pv); });
+  beam.position.y = 3.35; g.add(beam);
+  return { g, tick: (t) => { beam.rotation.y = t * 1.4; } };
+});
+
+/* ---------- 6 GOALS (mouth faces the camera, 5.5 wide) ---------- */
+const GOALS = [];
+const GW = 2.75;
+function archPts(n = 60, h0 = 1.0, sy = 0.9) { const pts = []; pts.push(new THREE.Vector3(-GW, 0, 0)); pts.push(new THREE.Vector3(-GW, h0 * sy, 0)); for (let i = 1; i < n; i++) { const a = PI - PI * i / n; pts.push(new THREE.Vector3(Math.cos(a) * GW, (h0 + Math.sin(a) * GW) * sy, 0)); } pts.push(new THREE.Vector3(GW, h0 * sy, 0)); pts.push(new THREE.Vector3(GW, 0, 0)); return pts; }
+function archShape(h0 = 1.0, sy = 0.9) { const s = new THREE.Shape(); s.moveTo(-GW, 0); s.lineTo(-GW, h0 * sy); for (let i = 0; i <= 60; i++) { const a = PI - PI * i / 60; s.lineTo(Math.cos(a) * GW, (h0 + Math.sin(a) * GW) * sy); } s.lineTo(GW, 0); s.closePath(); return s; }
+const floorGoalLine = (g, z = 0) => { g.add(mesh(rb(GW * 2 + 0.6, 0.12, 0.3, 0.04), MAT.dark, 0, 0.06, z), mesh(new THREE.BoxGeometry(GW * 2, 0.05, 0.08), N('a', 2.2), 0, 0.13, z)); };
+
+add(GOALS, 'PORTAL RING', 'epic', ['A giant glowing ring with a swirling energy vortex inside', 'The disc visibly gets swallowed by the portal', 'Most dramatic: you can see it from the far end of the court'], () => {
+  const g = new THREE.Group(), R = 1.75;
+  const ring = mesh(tor(R, 0.2, 80), MAT.mid, 0, 1.85, 0), inner = mesh(tor(R - 0.2, 0.05, 80), N('a', 2.4), 0, 1.85, 0), outer = mesh(tor(R + 0.18, 0.035, 80), N('b', 2), 0, 1.85, 0);
+  const sw = new THREE.Group(); sw.scale.x = 1.55; sw.add(ring, inner, outer); sw.add(mesh(new THREE.CircleGeometry(R - 0.2, 64), SH(F_PORTAL), 0, 1.85, 0.0)); g.add(sw);
+  for (const s of [-1, 1]) { g.add(mesh(rb(0.8, 1.3, 1.0, 0.16), MAT.dark, s * (GW + 0.55), 0.65, -0.1), mesh(rb(0.5, 0.12, 0.7, 0.04), N('a', 2.2), s * (GW + 0.55), 1.34, -0.1)); }
+  floorGoalLine(g, 0.2);
+  const dec = decal(4.5, 0.4); dec.position.z = 0.6; g.add(dec);
+  return { g, tick: (t) => { outer.rotation.z = t * 0.2; } };
+});
+
+add(GOALS, 'HEX SHIELD GATE', 'tech', ['Two six-sided pylons holding a honeycomb force screen', 'Cells flicker and a bright sweep rolls across', 'Matches the hex floor, so it feels like part of the arena'], () => {
+  const g = new THREE.Group();
+  for (const s of [-1, 1]) { g.add(mesh(cyl(0.55, 0.65, 3.6, 6), MAT.mid, s * (GW + 0.3), 1.8, 0), mesh(cyl(0.62, 0.62, 0.2, 6), N('a', 2.1), s * (GW + 0.3), 3.65, 0), mesh(cyl(0.45, 0.45, 0.1, 6), N('b', 2.2), s * (GW + 0.3), 1.0, 0)); const orb = mesh(new THREE.SphereGeometry(0.2, 16, 12), N('b', 2.6), s * (GW + 0.3), 3.95, 0); g.add(orb); }
+  g.add(mesh(new THREE.PlaneGeometry(GW * 2, 3.3), SH(F_HEX), 0, 1.78, 0));
+  g.add(mesh(new THREE.BoxGeometry(GW * 2, 0.07, 0.07), N('a', 2.2), 0, 3.43, 0));
+  floorGoalLine(g);
+  return { g, tick: () => {} };
+});
+
+add(GOALS, 'TWIN SPIRES + NET', 'tall', ['Two tall spires joined by a glowing arc, with a plasma net hanging inside', 'Pulses travel down the net when a disc hits', 'Very readable silhouette, lets you see through to the other side'], () => {
+  const g = new THREE.Group(), tips = [];
+  for (const s of [-1, 1]) { const sp = mesh(cyl(0.3, 0.62, 4.1, 4), MAT.mid, s * (GW + 0.25), 2.1, 0); sp.rotation.y = PI / 4; g.add(sp, mesh(rb(1.2, 0.35, 1.2, 0.1), MAT.dark, s * (GW + 0.25), 0.2, 0)); const tip = mesh(new THREE.OctahedronGeometry(0.3), N('b', 2.4), s * (GW + 0.25), 4.45, 0); tip.scale.y = 1.4; g.add(tip); tips.push(tip); g.add(mesh(new THREE.BoxGeometry(0.07, 3.2, 0.03), N('a', 2.1), s * (GW + 0.25), 2.05, 0.35)); }
+  const curve = new THREE.QuadraticBezierCurve3(new THREE.Vector3(-GW - 0.25, 4.45, 0), new THREE.Vector3(0, 5.35, 0), new THREE.Vector3(GW + 0.25, 4.45, 0));
+  g.add(mesh(new THREE.TubeGeometry(curve, 40, 0.07, 8), N('a', 2.3), 0, 0, 0));
+  g.add(mesh(new THREE.PlaneGeometry(GW * 2, 3.4), SH(F_NET), 0, 1.75, 0));
+  floorGoalLine(g);
+  return { g, tick: (t) => { tips.forEach((m, i) => { m.rotation.y = t * 1.5 * (i ? -1 : 1); }); } };
+});
+
+add(GOALS, 'DISC DOCK ARCH', 'iconic', ['A heavy arch with a glowing disc emblem at the top', 'A curtain of light fills the opening and the floor rings point to it', 'The disc is the hero, so the goal is shaped like its dock'], () => {
+  const g = new THREE.Group(), pts = archPts();
+  g.add(mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 120, 0.3, 12), MAT.mid, 0, 0, -0.05));
+  g.add(mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts.map((p) => new THREE.Vector3(p.x * 0.96, p.y * 0.985, 0.26))), 120, 0.055, 8), N('a', 2.3), 0, 0, 0));
+  const cg = new THREE.ShapeGeometry(archShape(1.0, 0.9)), cp = cg.attributes.position, cu = cg.attributes.uv; for (let i = 0; i < cp.count; i++) cu.setXY(i, (cp.getX(i) + GW) / (GW * 2), cp.getY(i) / ((1.0 + GW) * 0.9)); g.add(mesh(cg, SH(F_CURTAIN), 0, 0, 0.02));
+  const top = (1.0 + GW) * 0.9;
+  const emblem = new THREE.Group(); emblem.position.set(0, top + 0.95, 0.05);
+  const d1 = mesh(tor(0.42, 0.06, 40), N('a', 2.5), 0, 0, 0), d2 = mesh(tor(0.25, 0.05, 40), N('b', 2.5), 0, 0, 0); emblem.add(mesh(cyl(0.58, 0.58, 0.22, 32), MAT.dark, 0, 0, 0).rotateX(PI / 2), d1, d2); g.add(emblem);
+  for (let k = 1; k <= 3; k++) { const r = mesh(tor(k * 0.9 + 0.8, 0.03, 80), N('a', 1.2 + (4 - k) * 0.3), 0, 0.05, 0.1); r.rotation.x = PI / 2; r.scale.y = 1; g.add(r); }
+  return { g, tick: (t) => { d1.rotation.z = t * 1.2; d2.rotation.z = -t * 1.8; } };
+});
+
+add(GOALS, 'CHEVRON FUNNEL', 'readable', ['Two low angled walls funnel the disc toward a dark slot', 'Chevrons on the floor run into the goal, so you always know where to aim', 'Echoes the arrows already on the court floor'], () => {
+  const g = new THREE.Group();
+  for (const s of [-1, 1]) { const w = new THREE.Group(); w.add(mesh(rb(3.4, 1.1, 0.4, 0.12), MAT.mid, 0, 0.55, 0), mesh(new THREE.BoxGeometry(3.3, 0.07, 0.07), N('a', 2.2), 0, 1.12, 0.12)); w.position.set(s * (GW + 1.2), 0, 1.9); w.rotation.y = s * -0.58; g.add(w); }
+  g.add(mesh(rb(GW * 2 + 0.8, 3.4, 0.7, 0.18), MAT.dark, 0, 1.7, -0.9), mesh(new THREE.PlaneGeometry(GW * 2 - 0.3, 2.5), SH(F_CURTAIN), 0, 1.6, -0.5));
+  for (const s of [-1, 1]) { g.add(mesh(rb(0.55, 3.0, 0.8, 0.15), MAT.mid, s * (GW + 0.1), 1.5, -0.05), mesh(new THREE.BoxGeometry(0.07, 2.6, 0.04), N('b', 2.2), s * (GW + 0.1), 1.5, 0.37)); }
+  g.add(mesh(new THREE.BoxGeometry(GW * 2, 0.07, 0.07), N('a', 2.2), 0, 3.05, 0.05));
+  const fl = mesh(new THREE.PlaneGeometry(GW * 2, 3.6), SH(F_CHEV), 0, 0.04, 1.8); fl.rotation.x = -PI / 2; g.add(fl);
+  floorGoalLine(g);
+  return { g, tick: () => {} };
+});
+
+add(GOALS, 'SCOREBOARD GATE', 'info', ['A chunky frame with the live score on a glowing lintel', 'Vertical light bars on each post, light curtain in the opening', 'Puts both scores right where your eyes already are'], () => {
+  const g = new THREE.Group();
+  const c = document.createElement('canvas'); c.width = 1024; c.height = 160; const x = c.getContext('2d');
+  const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8;
+  const draw = () => { x.fillStyle = '#070d18'; x.fillRect(0, 0, 1024, 160); x.textAlign = 'center'; x.font = '700 24px Rajdhani'; x.fillStyle = '#19e3ff'; x.fillText('CYAN', 250, 40); x.fillStyle = '#ff8a1f'; x.fillText('ORANGE', 774, 40); x.font = '700 104px Rajdhani'; x.fillStyle = '#19e3ff'; x.fillText('17', 250, 130); x.fillStyle = '#ff8a1f'; x.fillText('20', 774, 130); x.fillStyle = '#8996ae'; x.font = '700 62px Rajdhani'; x.fillText('0:42', 512, 112); x.fillStyle = '#8996ae'; x.font = '700 22px Rajdhani'; x.fillText('ROUND 3', 512, 40); tex.needsUpdate = true; };
+  draw(); document.fonts.ready.then(draw);
+  g.add(mesh(rb(GW * 2 + 1.5, 1.15, 1.0, 0.2), MAT.dark, 0, 3.55, 0));
+  const face = mesh(new THREE.PlaneGeometry(GW * 2 + 0.6, 0.85), new THREE.MeshBasicMaterial({ map: tex, toneMapped: false }), 0, 3.55, 0.51); g.add(face);
+  g.add(mesh(new THREE.BoxGeometry(GW * 2 + 1.3, 0.06, 0.06), N('a', 2.1), 0, 2.93, 0.5));
+  const bars = [];
+  for (const s of [-1, 1]) { g.add(mesh(rb(0.85, 3.0, 1.0, 0.2), MAT.mid, s * (GW + 0.3), 1.5, 0)); const bm = N(s < 0 ? 'a' : 'b', 2.2); const b = mesh(new THREE.BoxGeometry(0.1, 2.5, 0.05), bm, s * (GW + 0.3), 1.5, 0.52); g.add(b); bars.push(bm); const pod = mesh(new THREE.SphereGeometry(0.24, 18, 12), N(s < 0 ? 'a' : 'b', 2.6), s * (GW + 0.3), 3.1, 0.2); g.add(pod); }
+  g.add(mesh(new THREE.PlaneGeometry(GW * 2 - 0.1, 2.9), SH(F_CURTAIN), 0, 1.45, 0.05));
+  floorGoalLine(g);
+  return { g, tick: () => {} };
+});
+
+/* ---------- floor ---------- */
+const floorTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 512; const x = c.getContext('2d'); x.fillStyle = '#0a1020'; x.fillRect(0, 0, 512, 512); x.strokeStyle = '#1b2a48'; x.lineWidth = 3; const s = 64, h = s * Math.sqrt(3) / 2;
+  const hex = (cx, cy) => { x.beginPath(); for (let i = 0; i < 6; i++) { const a = i * PI / 3; x.lineTo(cx + Math.cos(a) * s * 0.5, cy + Math.sin(a) * s * 0.5); } x.closePath(); x.stroke(); };
+  for (let r = -1; r < 8; r++) for (let q = -1; q < 8; q++) hex(q * s * 0.75 + 0, r * h * 1 + (q % 2 ? h / 2 : 0));
+  const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(28, 28 / 1.3); t.anisotropy = 8; t.colorSpace = THREE.SRGBColorSpace; return t; })();
+const floor = mesh(new THREE.PlaneGeometry(160, 160), new THREE.MeshStandardMaterial({ map: floorTex, roughness: 0.4, metalness: 0.3, envMapIntensity: 0.25 }), 0, 0, 0); floor.rotation.x = -PI / 2; scene.add(floor);
+
+/* ---------- scale hero: 2.1 tall, like the real player ---------- */
+function makeHero() {
+  const h = new THREE.Group();
+  h.add(mesh(rb(0.28, 0.72, 0.3, 0.06), MAT.mid, -0.17, 0.36, 0), mesh(rb(0.28, 0.72, 0.3, 0.06), MAT.mid, 0.17, 0.36, 0), mesh(rb(0.82, 0.82, 0.52, 0.16), MAT.hero, 0, 1.12, 0), mesh(new THREE.SphereGeometry(0.4, 20, 14), MAT.heroSkin, 0, 1.72, 0));
+  h.add(mesh(rb(0.2, 0.62, 0.22, 0.06), MAT.hero, -0.56, 1.1, 0), mesh(rb(0.2, 0.62, 0.22, 0.06), MAT.hero, 0.56, 1.1, 0));
+  const ring = mesh(new THREE.TorusGeometry(0.62, 0.03, 8, 40), N('a', 1.2), 0, 0.04, 0); ring.rotation.x = PI / 2; h.add(ring);
+  return h;
+}
+
+/* ---------- layout ---------- */
+const stage = { p: new THREE.Group(), g: new THREE.Group() };
+scene.add(stage.p, stage.g);
+const items = [];
+function lay(list, grp, cols, dx, dz, kind) {
+  list.forEach((d, i) => {
+    const o = d.build(), c = i % cols, r = Math.floor(i / cols), rows = Math.ceil(list.length / cols);
+    const x = (c - (cols - 1) / 2) * dx, z = (r - (rows - 1) / 2) * dz;
+    o.g.position.set(x, 0, z); grp.add(o.g);
+    const hero = makeHero(); hero.position.set(x + (kind === 'p' ? 2.0 : 4.2), 0, z + (kind === 'p' ? 1.1 : 1.0)); hero.rotation.y = -0.5; grp.add(hero);
+    const el = document.createElement('div'); el.className = 'lab'; el.innerHTML = `<b>${i + 1}</b>${d.name}`; $('#labels').appendChild(el);
+    const it = { d, o, hero, el, kind, idx: i, pos: new THREE.Vector3(x, kind === 'p' ? 4.9 : 6.2, z) };
+    el.onclick = () => select(it); items.push(it);
+  });
+}
+lay(PILLARS, stage.p, 4, 6.6, 6.6, 'p');
+lay(GOALS, stage.g, 3, 12.5, 11, 'g');
+
+/* ---------- ui ---------- */
+let tab = 'p', sel = null, home = null, flyT = 1, from = null, to = null, theme = THEMES[0];
+const favs = new Set(JSON.parse(localStorage.getItem('propFavs') || '[]'));
+THEMES.forEach((t) => { const b = document.createElement('button'); b.dataset.id = t.id; b.innerHTML = `<span class="dot" style="background:#${new THREE.Color(t.a).getHexString()}"></span>${t.name}`; b.onclick = () => { theme = t; recolor(t); $('#themes').querySelectorAll('button').forEach((x) => x.classList.toggle('on', x === b)); }; $('#themes').appendChild(b); });
+$('#themes button').classList.add('on'); recolor(theme);
+const favKey = (it) => it.kind + it.idx;
+function renderFavs() { const lst = items.filter((i) => favs.has(favKey(i))).map((i) => (i.kind === 'p' ? 'Pillar ' : 'Goal ') + (i.idx + 1)); const el = $('#favs'); el.style.display = lst.length ? 'block' : 'none'; el.textContent = '★ ' + lst.join(' · '); items.forEach((i) => i.el.classList.toggle('fav', favs.has(favKey(i)))); localStorage.setItem('propFavs', JSON.stringify([...favs])); }
+function setHome() { const p = tab === 'p', halfW = p ? 14.5 : 20, d = Math.max(halfW / (Math.tan(camera.fov * Math.PI / 360) * camera.aspect), p ? 30 : 34) * 1.02; home = { pos: new THREE.Vector3(0, d * 0.62, d * 0.78), tgt: new THREE.Vector3(0, p ? 0.8 : 1.5, 0) }; }
+function fly(pos, tgt) { from = { pos: camera.position.clone(), tgt: controls.target.clone() }; to = { pos, tgt }; flyT = 0; }
+function setTab(t) { tab = t; sel = null; stage.p.visible = t === 'p'; stage.g.visible = t === 'g'; document.querySelectorAll('#tabs button').forEach((b) => b.classList.toggle('on', b.dataset.t === t)); $('#info').style.display = 'none'; showOnly(null); setHome(); fly(home.pos.clone(), home.tgt.clone()); items.forEach((i) => i.el.classList.remove('sel')); $('#hint').style.opacity = 1; }
+function showOnly(it) { const heroOn = $('#hero').classList.contains('on'); items.forEach((i) => { const on = !it || i === it; i.o.g.visible = on; i.hero.visible = on && heroOn; i.el.classList.toggle('dim', !on); }); }
+function select(it) {
+  sel = it; const p = it.o.g.position, k = it.kind === 'p';
+  fly(new THREE.Vector3(p.x + (k ? 3 : 2.5), k ? 4.4 : 4.6, p.z + (k ? 10.5 : 12)), new THREE.Vector3(p.x, k ? 1.9 : 1.8, p.z));
+  $('#iname').innerHTML = `${it.idx + 1} · ${it.d.name}<small>${it.d.tag.toUpperCase()}</small>`;
+  $('#ibul').innerHTML = it.d.bullets.map((b) => `<li>${b}</li>`).join(''); $('#info').style.display = 'flex'; $('#hint').style.opacity = 0;
+  showOnly(it); items.forEach((i) => i.el.classList.toggle('sel', i === it)); $('#ifav').classList.toggle('on', favs.has(favKey(it)));
+}
+$('#ifav').onclick = () => { if (!sel) return; const k = favKey(sel); favs.has(k) ? favs.delete(k) : favs.add(k); $('#ifav').classList.toggle('on', favs.has(k)); renderFavs(); };
+$('#iclose').onclick = () => { sel = null; $('#info').style.display = 'none'; showOnly(null); items.forEach((i) => i.el.classList.remove('sel')); fly(home.pos.clone(), home.tgt.clone()); };
+$('#home').onclick = $('#iclose').onclick;
+$('#tabs').onclick = (e) => { const t = e.target.dataset && e.target.dataset.t; if (t && t !== tab) setTab(t); };
+$('#hero').onclick = (e) => { e.target.classList.toggle('on'); showOnly(sel); };
+$('#spin').onclick = (e) => { e.target.classList.toggle('on'); controls.autoRotate = e.target.classList.contains('on'); };
+renderFavs(); setHome(); camera.position.copy(home.pos); controls.target.copy(home.tgt); stage.g.visible = false;
+
+function resize() { const w = innerWidth, h = innerHeight; renderer.setSize(w, h, false); composer.setSize(w, h); bloom.resolution.set(w, h); camera.aspect = w / h; camera.updateProjectionMatrix(); if (home && !sel && flyT >= 1) { setHome(); camera.position.copy(home.pos); controls.target.copy(home.tgt); } }
+addEventListener('resize', resize); resize();
+
+let last = performance.now(); const el0 = last, v = new THREE.Vector3(), ease = (u) => u * u * (3 - 2 * u);
+renderer.setAnimationLoop(() => {
+  const now = performance.now(), dt = Math.min((now - last) / 1000, 0.05), t = (now - el0) / 1000; last = now;
+  if (flyT < 1) { flyT = Math.min(1, flyT + dt / 1.1); const e = ease(flyT); camera.position.lerpVectors(from.pos, to.pos, e); controls.target.lerpVectors(from.tgt, to.tgt, e); }
+  shaders.forEach((m) => { m.uniforms.uT.value = t; });
+  for (const it of items) { if (it.kind === tab) it.o.tick(t, dt); }
+  controls.update();
+  composer.render();
+  const w = innerWidth, h = innerHeight;
+  for (const it of items) { const show = it.kind === tab; it.el.style.display = show ? 'flex' : 'none'; if (!show) continue; v.copy(it.pos).project(camera); const vis = v.z < 1 && Math.abs(v.x) < 1.15 && Math.abs(v.y) < 1.15; it.el.style.visibility = vis ? 'visible' : 'hidden'; it.el.style.left = ((v.x * 0.5 + 0.5) * w) + 'px'; it.el.style.top = ((-v.y * 0.5 + 0.5) * h) + 'px'; }
+});
+window.__props = { THREE, scene, camera, controls, items, select, setTab, snap: () => { if (to) { flyT = 1; camera.position.copy(to.pos); controls.target.copy(to.tgt); } } };
+</script>
+</body>
+</html>

@@ -9,6 +9,8 @@
 </script>
 <style>
 @font-face { font-family: 'Fredoka'; src: url('/assets/fonts/fredoka.woff2') format('woff2'); font-weight: 300 700; }
+@font-face { font-family: 'Rajdhani'; src: url('/assets/fonts/rajdhani-600.woff2') format('woff2'); font-weight: 600; }
+@font-face { font-family: 'Rajdhani'; src: url('/assets/fonts/rajdhani-700.woff2') format('woff2'); font-weight: 700; }
 :root { --bg: #eef2f8; --card: #fff; --line: #d3dae8; --ink: #1d2433; --mute: #6b7691; --a: #12b8e6; --b: #ff8a1f; --ok: #2fb344; --warn: #e8590c; --shadow: rgba(30, 40, 70, .14); }
 [data-theme='dark'] { --bg: #0b0f16; --card: #141a25; --line: #2b3548; --ink: #eaf2ff; --mute: #8996ae; --shadow: rgba(0, 0, 0, .5); }
 * { box-sizing: border-box; }
@@ -43,9 +45,9 @@ kbd { background: var(--bg); border: 2px solid var(--line); border-bottom-width:
 /* ?view=3d: the 3D arena fills the window; the 2D canvas turns into a transparent HUD + input layer on top */
 body.v3d { overflow: hidden; }
 body.v3d .stage { position: fixed; inset: 0; z-index: 20; background: var(--bg); }
-body.v3d .stage canvas.gl3d { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; border-radius: 0; }
-.snd { position: absolute; right: 14px; bottom: 14px; z-index: 5; font: 600 14px Fredoka, system-ui, sans-serif; padding: 8px 18px; border-radius: 999px; border: 2px solid var(--line); background: var(--card); color: var(--ink); cursor: pointer; box-shadow: 0 3px 0 var(--line); }
-body.v3d .snd { right: 150px; }
+body.v3d .stage canvas.gl3d { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; border-radius: 0; pointer-events: none; }
+.snd { position: absolute; right: 14px; bottom: 14px; z-index: 5; font: 700 15px Rajdhani, Fredoka, system-ui, sans-serif; padding: 8px 18px; border-radius: 999px; border: 2px solid var(--line); background: var(--card); color: var(--ink); cursor: pointer; box-shadow: 0 3px 0 var(--line); }
+body.v3d .snd { bottom: auto; top: calc(14px * var(--u, 1)); right: calc(var(--mm, 120px) * var(--u, 1)); transform: scale(var(--u, 1)); transform-origin: top right; }
 body.v3d #game { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; border-radius: 0; background: transparent; }
 @media (max-width: 640px) { .row { grid-template-columns: 1fr; } .row > div:first-child { border-right: 0; padding-bottom: 0; } }
 </style>
@@ -447,13 +449,15 @@ function rpThrow(p) { if (!RP) return; rpTouch(p); RP.throws[P.indexOf(p)]++; }
 function rpTick(dt) {
   if (!RP) return; RP.t += dt; const h = disc.holder ? P.indexOf(disc.holder) : -1;
   if (h >= 0) RP.poss[h] += dt; RP.pacc += dt;
-  if (RP.pacc >= 0.12) { RP.pacc -= 0.12; RP.path.push([disc.x, disc.y, h >= 0 ? P[h].team : disc.lastTeam || '-']); if (RP.path.length > 300) RP.path.shift(); }
+  if (RP.pacc >= 0.12) { RP.pacc -= 0.12; RP.path.push([disc.x, disc.y, h >= 0 ? P[h].team : disc.lastTeam || '-', h >= 0 ? 1 : 0]); if (RP.path.length > 300) RP.path.shift(); } // the 4th value: 1 while a player carries the disc, 0 while it is in flight (a pass or a loose disc)
 }
 const repName = (p) => p.human ? 'YOU' : p.role === 'goalie' ? 'GOALIE' : (p.persona || 'STRIKER').toUpperCase();
 function mkReport(team, pts, far, own) {
   const r = RP, sc = r.last, ok = sc >= 0 && P[sc].team === team, as = ok && r.prev >= 0 && P[r.prev].team === team ? r.prev : -1, chain = [];
   for (let k = r.chain.length - 1; k >= 0 && chain.length < 4 && P[r.chain[k]].team === P[sc >= 0 ? sc : 0].team; k--) chain.unshift(r.chain[k]);
-  return { team, pts, far, own, bank: disc.bank > 0, scorer: sc, assist: as, chain, t: r.t, passes: r.passes.reduce((s, v, i) => s + (P[i].team === team ? v : 0), 0), path: [...r.path, [disc.x, disc.y, team]], bounces: r.bounces, names: P.map(repName), teams: P.map((p) => p.team), score: { ...G.score } };
+  const path = [...r.path, [disc.x, disc.y, team, 0]]; let carried = 0, passed = 0;
+  for (let i = 1; i < path.length; i++) { const d = Math.hypot(path[i][0] - path[i - 1][0], path[i][1] - path[i - 1][1]); if (path[i][3]) carried += d; else passed += d; }
+  return { team, pts, far, own, bank: disc.bank > 0, scorer: sc, assist: as, chain, t: r.t, passes: r.passes.reduce((s, v, i) => s + (P[i].team === team ? v : 0), 0), carried, passed, path, bounces: r.bounces, names: P.map(repName), teams: P.map((p) => p.team), score: { ...G.score } };
 }
 
 function scoreGoal(side, cx = 0) { // side +1: disc went through the bottom goal (orange scores); -1: top goal (cyan scores); cx: where on the line it crossed
@@ -881,17 +885,21 @@ function stepSim(dt) {
 }
 
 // ---------------------------------------------------------------- render
+// the radar is big enough to read on a wide screen; the sound button sits right beside it
+const miniDims = () => { const mh = 300, ms = mh / 82; return { mh, ms, mw: (2 * HW + 2) * ms }; };
 function resize() {
   dpr = Math.min(devicePixelRatio || 1, 2); W = cv.clientWidth;
-  if (document.body.classList.contains('v3d')) { H = cv.clientHeight || innerHeight; cv.width = W * dpr; cv.height = H * dpr; V3?.resize(W, H); return; }
+  if (document.body.classList.contains('v3d')) { cv.style.height = ''; H = cv.clientHeight || innerHeight; cv.width = W * dpr; cv.height = H * dpr; V3?.resize(W, H); const u = uiScale(W, H); document.documentElement.style.setProperty('--u', u.toFixed(3)); document.documentElement.style.setProperty('--mm', Math.round(miniDims().mw + 26) + 'px'); return; } // the flat view pins an inline height; clearing it lets the 3D canvas fill the whole window
   H = Math.max(520, Math.min(780, Math.round(innerHeight * 0.78)));
   cv.width = W * dpr; cv.height = H * dpr; cv.style.height = H + 'px';
 }
 const wx = (x) => W / 2 + (x - cam.x) * zoom, wy = (y) => H / 2 + (y - cam.y) * zoom;
 function poly(g, pts) { g.beginPath(); pts.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y))); g.closePath(); }
+// the camera always frames the same stretch of arena, so heroes are a fixed share of the screen height; the interface follows the same ruler
+const uiScale = (w, h) => Math.max(0.6, Math.min(4, h / 720, w / 1000));
 function draw(t) {
   const dk = isDark(); if (document.body.classList.contains('v3d') && (cv.clientWidth !== W || cv.clientHeight !== H)) resize(); ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-  if (document.body.classList.contains('v3d')) { if (V3) V3.render(t, dk); ctx.clearRect(0, 0, W, H); if (V3) { const u = Math.max(0.5, Math.min(1.5, Math.min(W / 1280, H / 720))), W0 = W, H0 = H; ctx.save(); ctx.scale(u, u); W = W0 / u; H = H0 / u; hud(dk); W = W0; H = H0; ctx.restore(); } if (V3 && /[?&]stats/.test(location.search)) { ctx.fillStyle = dk ? '#fff' : '#111'; ctx.font = '600 13px Fredoka'; ctx.textAlign = 'left'; const i = V3.renderer.info.render; ctx.fillText(`3D cpu ${V3.stats.avg.toFixed(1)} ms · ${i.calls} calls · ${(i.triangles / 1000).toFixed(0)}k tris · ${W}x${H}`, 14, 74); } return; }
+  if (document.body.classList.contains('v3d')) { if (V3) V3.render(t, dk); ctx.clearRect(0, 0, W, H); if (V3) { const u = uiScale(W, H), W0 = W, H0 = H; ctx.save(); ctx.scale(u, u); W = W0 / u; H = H0 / u; try { hud(dk); } catch (e) { if (!draw.warned) { draw.warned = 1; console.error('hud', e); } } finally { W = W0; H = H0; ctx.restore(); } } if (V3 && /[?&]stats/.test(location.search)) { ctx.fillStyle = dk ? '#fff' : '#111'; ctx.font = '600 13px Fredoka'; ctx.textAlign = 'left'; const i = V3.renderer.info.render; ctx.fillText(`3D cpu ${V3.stats.avg.toFixed(1)} ms · ${i.calls} calls · ${(i.triangles / 1000).toFixed(0)}k tris · ${W}x${H}`, 14, 74); } return; }
   ctx.fillStyle = dk ? '#05080d' : '#c9d3e2'; ctx.fillRect(0, 0, W, H);
   const hu = P[0]; const lx = hu.x + hu.vx * 0.3, ly = hu.y + hu.vy * 0.3, vw = W / zoom, vh = H / zoom;
   cam.x += ((vw >= 2 * HW + 2 ? 0 : Math.max(-(HW - vw / 2), Math.min(HW - vw / 2, lx))) - cam.x) * 0.12;
@@ -982,57 +990,66 @@ function drawReport() { // the drive report: who carried, how the drive built, h
   const r = G.rep; if (!r || G.mode !== 'report') return;
   const rt = G.rt, prog = (a, b) => { const k = Math.max(0, Math.min(1, (rt - a) / (b - a))); return k * k * (3 - 2 * k); };
   const ein = Math.min(1, rt / 0.5), eo = 1 + 2.2 * Math.pow(ein - 1, 3) + 1.2 * Math.pow(ein - 1, 2), fade = Math.min(1, G.t / 0.5), a = Math.min(1, ein * 1.4) * fade;
-  const col = r.team === 'A' ? C.a : C.b, cw = 580, ch = 340, x0 = Math.round((W - cw) / 2), y0 = Math.round((H - ch) / 2 + (1 - eo) * 46), pad = 26;
-  const txt = (s, x, y, size, color, align = 'left', wt = 700) => { ctx.font = `${wt} ${size}px Fredoka`; ctx.textAlign = align; ctx.fillStyle = color; ctx.fillText(s, x, y); };
+  const col = r.team === 'A' ? C.a : C.b, cw = 640, ch = 352, x0 = Math.round((W - cw) / 2), y0 = Math.round((H - ch) / 2 + (1 - eo) * 46), pad = 30;
+  const txt = (s, x, y, size, color, align = 'left', wt = 700) => { ctx.font = `${wt} ${size}px Rajdhani, Fredoka`; ctx.textAlign = align; ctx.fillStyle = color; ctx.fillText(s, x, y); };
   ctx.save(); ctx.globalAlpha = a; ctx.textBaseline = 'alphabetic';
-  ctx.fillStyle = '#04070c'; ctx.beginPath(); ctx.roundRect(x0, y0 + 9, cw, ch, 30); ctx.fill();
-  ctx.fillStyle = '#111a2af4'; ctx.beginPath(); ctx.roundRect(x0, y0, cw, ch, 30); ctx.fill(); ctx.lineWidth = 4; ctx.strokeStyle = col; ctx.stroke();
-  // header
-  ctx.fillStyle = col; ctx.beginPath(); ctx.arc(x0 + pad + 30, y0 + 52, 30, 0, 7); ctx.fill(); txt('+' + r.pts, x0 + pad + 30, y0 + 64, 34, '#07121c', 'center');
-  txt((r.team === 'A' ? 'CYAN' : 'ORANGE') + ' SCORES', x0 + pad + 76, y0 + 50, 28, '#f2f7ff');
-  const tags = [r.far && 'LONG SHOT', r.own && 'OWN GOAL', r.bank && 'BANK SHOT'].filter(Boolean); let tx = x0 + pad + 76;
-  for (const g of tags) { ctx.font = '700 12px Fredoka'; const w = ctx.measureText(g).width + 18; ctx.fillStyle = col + '33'; ctx.beginPath(); ctx.roundRect(tx, y0 + 60, w, 20, 10); ctx.fill(); txt(g, tx + w / 2, y0 + 74, 12, col, 'center'); tx += w + 8; }
-  txt(r.score.A, x0 + cw - pad - 92, y0 + 66, 54, C.a, 'center'); txt('–', x0 + cw - pad - 52, y0 + 62, 30, '#8996ae', 'center'); txt(r.score.B, x0 + cw - pad - 12, y0 + 66, 54, C.b, 'center');
+  ctx.fillStyle = '#04070c'; ctx.beginPath(); ctx.roundRect(x0, y0 + 9, cw, ch, 26); ctx.fill();
+  ctx.fillStyle = '#111a2af4'; ctx.beginPath(); ctx.roundRect(x0, y0, cw, ch, 26); ctx.fill(); ctx.lineWidth = 3; ctx.strokeStyle = col; ctx.stroke();
+  // header: points badge, title and tags on the left, the running score as one small capsule on the right
+  ctx.fillStyle = col; ctx.beginPath(); ctx.arc(x0 + pad + 26, y0 + 52, 26, 0, 7); ctx.fill(); txt('+' + r.pts, x0 + pad + 26, y0 + 62, 30, '#07121c', 'center');
+  txt((r.team === 'A' ? 'CYAN' : 'ORANGE') + ' SCORES', x0 + pad + 70, y0 + 50, 30, '#f2f7ff');
+  const tags = [r.far && 'LONG SHOT', r.own && 'OWN GOAL', r.bank && 'BANK SHOT'].filter(Boolean); let tx = x0 + pad + 70;
+  for (const g of tags) { ctx.font = '700 13px Rajdhani, Fredoka'; const w = ctx.measureText(g).width + 18; ctx.fillStyle = col + '33'; ctx.beginPath(); ctx.roundRect(tx, y0 + 58, w, 20, 10); ctx.fill(); txt(g, tx + w / 2, y0 + 73, 13, col, 'center'); tx += w + 8; }
+  { const pw = 112, ph = 40, px = x0 + cw - pad - pw, py = y0 + 30; ctx.fillStyle = '#0a111d'; ctx.beginPath(); ctx.roundRect(px, py, pw, ph, ph / 2); ctx.fill(); ctx.strokeStyle = '#26324a'; ctx.lineWidth = 2; ctx.stroke();
+    txt(r.score.A, px + 30, py + 29, 28, C.a, 'center'); txt('–', px + pw / 2, py + 27, 20, '#6b7691', 'center'); txt(r.score.B, px + pw - 30, py + 29, 28, C.b, 'center'); }
   // who scored, who set it up
-  const nm = (i) => (i >= 0 ? r.names[i] : '—'), lx = x0 + pad, ly = y0 + 108, cwid = 104, chgt = 186, rx = lx + cwid + 30, rw = cw - pad * 2 - cwid - 30;
-  txt(r.own ? 'OWN GOAL BY' : 'SCORED BY', rx, ly + 12, 11, '#8996ae'); txt(nm(r.scorer), rx, ly + 40, 28, '#ffd23f');
-  if (r.assist >= 0) { ctx.font = '700 28px Fredoka'; const sw = ctx.measureText(nm(r.scorer)).width; txt('ASSIST', rx + sw + 18, ly + 14, 11, '#8996ae'); txt(nm(r.assist), rx + sw + 18, ly + 38, 18, '#f2f7ff'); }
+  const nm = (i) => (i >= 0 ? r.names[i] : '—'), lx = x0 + pad, ly = y0 + 100, cwid = 112, chgt = 196, rx = lx + cwid + 30, rw = cw - pad * 2 - cwid - 30;
+  txt(r.own ? 'OWN GOAL BY' : 'SCORED BY', rx, ly + 12, 13, '#8996ae'); txt(nm(r.scorer), rx, ly + 42, 32, '#ffd23f');
+  if (r.assist >= 0) { ctx.font = '700 32px Rajdhani, Fredoka'; const sw = ctx.measureText(nm(r.scorer)).width; txt('ASSIST', rx + sw + 20, ly + 14, 13, '#8996ae'); txt(nm(r.assist), rx + sw + 20, ly + 38, 22, '#f2f7ff'); }
   // the build-up: the passing chain that ended in the goal
-  txt('THE BUILD-UP', rx, ly + 74, 11, '#8996ae');
-  { let px = rx; const py = ly + 84, steps = r.chain.length, show = prog(0.5, 1.5) * steps;
+  txt('THE BUILD-UP', rx, ly + 76, 13, '#8996ae');
+  { let px = rx; const py = ly + 86, steps = r.chain.length, show = prog(0.5, 1.5) * steps;
     r.chain.forEach((i, k) => {
-      if (k > show) return; ctx.font = '700 13px Fredoka'; const w = ctx.measureText(nm(i)).width + 22, last = k === steps - 1, tc = r.teams[i] === 'A' ? C.a : C.b;
+      if (k > show) return; ctx.font = '700 15px Rajdhani, Fredoka'; const w = ctx.measureText(nm(i)).width + 24, last = k === steps - 1, tc = r.teams[i] === 'A' ? C.a : C.b;
       if (px + w > rx + rw) return;
-      ctx.fillStyle = last ? '#ffd23f' : tc + '2e'; ctx.beginPath(); ctx.roundRect(px, py, w, 26, 13); ctx.fill(); if (!last) { ctx.strokeStyle = tc; ctx.lineWidth = 1.6; ctx.stroke(); }
-      txt(nm(i), px + w / 2, py + 18, 13, last ? '#14181f' : '#eaf2ff', 'center'); px += w;
-      if (k < steps - 1) { txt('›', px + 7, py + 19, 16, '#6b7691', 'center'); px += 14; }
+      ctx.fillStyle = last ? '#ffd23f' : tc + '2e'; ctx.beginPath(); ctx.roundRect(px, py, w, 28, 14); ctx.fill(); if (!last) { ctx.strokeStyle = tc; ctx.lineWidth = 1.6; ctx.stroke(); }
+      txt(nm(i), px + w / 2, py + 20, 15, last ? '#14181f' : '#eaf2ff', 'center'); px += w;
+      if (k < steps - 1) { txt('›', px + 7, py + 21, 18, '#6b7691', 'center'); px += 14; }
     });
   }
-  // three numbers that matter
-  const k2 = prog(0.4, 1.3), tiles = [['DRIVE TIME', (r.t * k2).toFixed(1) + 's'], ['PASSES', String(Math.round(r.passes * k2))], ['WALL BOUNCES', String(Math.round(r.bounces * k2))]], tw = (rw - 20) / 3, th = 52;
-  tiles.forEach(([lab, val], k) => { const tx = rx + k * (tw + 10), ty = ly + 130; ctx.fillStyle = '#1a2436'; ctx.beginPath(); ctx.roundRect(tx, ty, tw, th, 14); ctx.fill(); txt(val, tx + tw / 2, ty + 28, 22, '#f2f7ff', 'center'); txt(lab, tx + tw / 2, ty + 44, 9, '#8996ae', 'center'); });
-  // the play: where the disc went, drawn on a tiny court (cyan end at the bottom, like the real one)
-  { const cx0 = lx + cwid / 2, cy0 = ly + chgt / 2 - 6, S = 2.5, X = (x) => cx0 + x * S, Y = (y) => cy0 + y * S, rv = prog(0.3, 1.6);
+  // four numbers that matter: how long, how far it was carried, how far it was passed (and how many passes), and the wall bounces
+  const k2 = prog(0.4, 1.3), tiles = [['DRIVE TIME', (r.t * k2).toFixed(1) + 's'], ['CARRIED', Math.round(r.carried * k2) + ' m'], [Math.round(r.passes * k2) + ' PASSES', Math.round(r.passed * k2) + ' m'], ['WALL BOUNCES', String(Math.round(r.bounces * k2))]], tw = (rw - 30) / 4, th = 60;
+  tiles.forEach(([lab, val], k) => { const tx = rx + k * (tw + 10), ty = ly + 132; ctx.fillStyle = '#1a2436'; ctx.beginPath(); ctx.roundRect(tx, ty, tw, th, 14); ctx.fill(); txt(val, tx + tw / 2, ty + 33, 26, '#f2f7ff', 'center'); txt(lab, tx + tw / 2, ty + 51, 11, '#8996ae', 'center'); });
+  // the play: where the disc went on a tiny court (cyan end at the bottom, like the real one). A solid line is a player carrying the disc; a dashed line is a pass or a loose disc in flight
+  { const cx0 = lx + cwid / 2, cy0 = ly + chgt / 2 - 6, S = 2.6, X = (x) => cx0 + x * S, Y = (y) => cy0 + y * S, rv = prog(0.3, 1.6);
     ctx.fillStyle = '#0a111d'; ctx.beginPath(); ctx.roundRect(lx, cy0 - chgt / 2, cwid, chgt, 16); ctx.fill(); ctx.strokeStyle = '#26324a'; ctx.lineWidth = 2; ctx.stroke();
     ctx.beginPath(); ctx.moveTo(lx + 4, cy0); ctx.lineTo(lx + cwid - 4, cy0); ctx.stroke();
     for (const s of [-1, 1]) { const tc = s < 0 ? C.b : C.a; ctx.strokeStyle = tc; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(X(-GW), Y(s * 36)); ctx.lineTo(X(GW), Y(s * 36)); ctx.stroke(); ctx.setLineDash([3, 4]); ctx.lineWidth = 1; ctx.globalAlpha = a * 0.5; ctx.beginPath(); ctx.arc(X(0), Y(s * BUBBLE_Y), BUBBLE * S, s < 0 ? 0 : Math.PI, s < 0 ? Math.PI : 7); ctx.stroke(); ctx.setLineDash([]); ctx.globalAlpha = a; }
-    const pts = r.path, n = Math.max(1, Math.floor((pts.length - 1) * rv)); ctx.lineWidth = 2.6; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
-    for (let i = 1; i <= n && i < pts.length; i++) { const c = pts[i][2]; ctx.strokeStyle = c === 'A' ? C.a : c === 'B' ? C.b : '#7d8aa6'; ctx.beginPath(); ctx.moveTo(X(pts[i - 1][0]), Y(pts[i - 1][1])); ctx.lineTo(X(pts[i][0]), Y(pts[i][1])); ctx.stroke(); }
+    const pts = r.path, n = Math.max(1, Math.floor((pts.length - 1) * rv)); ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    let key = null; const flush = () => { if (key !== null) ctx.stroke(); ctx.setLineDash([]); };
+    for (let i = 1; i <= n && i < pts.length; i++) { // runs of the same kind (carried or in flight, same team colour) are stroked as one line so the dashes stay even
+      const c = pts[i][2], h = pts[i][3], k = h + c;
+      if (k !== key) { flush(); key = k; ctx.strokeStyle = c === 'A' ? C.a : c === 'B' ? C.b : '#7d8aa6'; ctx.lineWidth = h ? 3.4 : 2; ctx.setLineDash(h ? [] : [5, 4]); ctx.beginPath(); ctx.moveTo(X(pts[i - 1][0]), Y(pts[i - 1][1])); }
+      ctx.lineTo(X(pts[i][0]), Y(pts[i][1]));
+    }
+    flush();
     const st = pts[0], en = pts[Math.min(n, pts.length - 1)]; ctx.strokeStyle = '#8996ae'; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.arc(X(st[0]), Y(st[1]), 3.4, 0, 7); ctx.stroke();
     ctx.fillStyle = '#ffd23f'; ctx.beginPath(); ctx.arc(X(en[0]), Y(en[1]), rv >= 1 ? 5 : 3.6, 0, 7); ctx.fill();
-    txt('THE PLAY', lx + cwid / 2, cy0 + chgt / 2 + 18, 11, '#8996ae', 'center');
+    txt('THE PLAY', lx + cwid / 2, cy0 + chgt / 2 + 20, 13, '#8996ae', 'center');
   }
-  if (rt > 1.2) txt('TAP OR PRESS SPACE TO SKIP', x0 + cw / 2, y0 + ch - 12, 11, '#6b7691', 'center');
-  ctx.fillStyle = col; ctx.fillRect(x0 + 30, y0 + ch - 5, (cw - 60) * Math.max(0, G.t / REPORT_T), 3);
+  { const ly2 = y0 + ch - 20; ctx.strokeStyle = '#8996ae'; ctx.lineCap = 'round'; ctx.lineWidth = 3.4; ctx.beginPath(); ctx.moveTo(rx, ly2 - 4); ctx.lineTo(rx + 22, ly2 - 4); ctx.stroke(); txt('CARRIED', rx + 30, ly2, 13, '#8996ae');
+    ctx.lineWidth = 2; ctx.setLineDash([5, 4]); ctx.beginPath(); ctx.moveTo(rx + 100, ly2 - 4); ctx.lineTo(rx + 122, ly2 - 4); ctx.stroke(); ctx.setLineDash([]); txt('PASSED', rx + 130, ly2, 13, '#8996ae'); }
+  if (rt > 1.2) txt('TAP OR PRESS SPACE TO SKIP', x0 + cw - pad, y0 + ch - 20, 12, '#6b7691', 'right');
+  ctx.fillStyle = col; ctx.fillRect(x0 + 30, y0 + ch - 7, (cw - 60) * Math.max(0, G.t / REPORT_T), 3);
   ctx.restore();
 }
 function hud(dk) {
   const ink = '#eaf2ff', v3 = document.body.classList.contains('v3d') && V3, hu = P[0], sp = Math.hypot(hu.vx, hu.vy);
   if (!v3) { // the flat 2D view has no arena to hold a scoreboard, so it keeps a small corner board
     const card = '#141a25ee'; ctx.fillStyle = card; ctx.beginPath(); ctx.roundRect(12, 12, 150, 40, 14); ctx.fill();
-    ctx.font = '700 26px Fredoka'; ctx.textAlign = 'center'; ctx.fillStyle = C.a; ctx.fillText(G.score.A, 44, 41); ctx.fillStyle = C.b; ctx.fillText(G.score.B, 130, 41);
+    ctx.font = '700 26px Rajdhani, Fredoka'; ctx.textAlign = 'center'; ctx.fillStyle = C.a; ctx.fillText(G.score.A, 44, 41); ctx.fillStyle = C.b; ctx.fillText(G.score.B, 130, 41);
   }
-  if (G.msgT > 0 && !(G.mode === 'goal' && G.t > 3.4)) { const my = H * 0.5; ctx.textAlign = 'center'; ctx.font = '700 54px Fredoka'; ctx.lineWidth = 8; ctx.strokeStyle = '#05080d'; ctx.strokeText(G.msg, W / 2, my); ctx.fillStyle = G.msg.startsWith('ORANGE') ? C.b : G.msg.startsWith('CYAN') ? C.a : ink; ctx.fillText(G.msg, W / 2, my); }
+  if (G.msgT > 0 && !(G.mode === 'goal' && G.t > 3.4)) { const my = H * 0.5; ctx.textAlign = 'center'; ctx.font = '700 50px Rajdhani, Fredoka'; ctx.lineWidth = 7; ctx.strokeStyle = '#05080d'; ctx.strokeText(G.msg, W / 2, my); ctx.fillStyle = G.msg.startsWith('ORANGE') ? C.b : G.msg.startsWith('CYAN') ? C.a : ink; ctx.fillText(G.msg, W / 2, my); }
   if (v3 && V3.project && (G.mode === 'play' || G.mode === 'count')) { // the three abilities are tiny pips on the ground right under the hero's feet; nothing else sits on the screen
     const [fx, fy] = V3.project(hu.x, 0, hu.y), [ox] = V3.project(hu.x + 1, 0, hu.y), ppm = Math.abs(ox - fx) * W, s = Math.max(0.7, Math.min(1.5, ppm / 34)), cx = fx * W, cy = fy * H + ppm * 1.55;
     const holding = disc.holder === hu, pips = [['DIVE', 1 - hu.boostCd / CFG.boostCd, hu.boostCd <= 0, '#3ddc6a'], ['THROW', holding ? Math.max(hu.charge, 0.001) : 0, holding, '#ffd23f'], ['BLOCK', 1 - hu.blockCd / CFG.blockCd, hu.blockCd <= 0, '#9b86ff']];
@@ -1041,10 +1058,10 @@ function hud(dk) {
       ctx.globalAlpha = ready ? 0.95 : 0.55; ctx.fillStyle = '#0a1018'; ctx.beginPath(); ctx.roundRect(x - w / 2 - 1.5, cy - 1.5, w + 3, h + 3, h); ctx.fill();
       ctx.fillStyle = ready ? c : '#8996ae'; if (ready && lab !== 'THROW') { ctx.shadowColor = c; ctx.shadowBlur = 8; } ctx.beginPath(); ctx.roundRect(x - w / 2, cy, Math.max(h, w * Math.max(0, Math.min(1, v))), h, h / 2); ctx.fill(); ctx.shadowBlur = 0; ctx.globalAlpha = 1;
     });
-    if (sp > 0.6) { ctx.globalAlpha = 0.6; ctx.textAlign = 'center'; ctx.font = `600 ${Math.round(10 * s)}px Fredoka`; ctx.fillStyle = '#cfe0ff'; ctx.fillText(sp.toFixed(1), cx, cy + 18 * s); ctx.globalAlpha = 1; }
+    if (sp > 0.6) { ctx.globalAlpha = 0.6; ctx.textAlign = 'center'; ctx.font = `700 ${Math.round(11 * s)}px Rajdhani, Fredoka`; ctx.fillStyle = '#cfe0ff'; ctx.fillText(sp.toFixed(1), cx, cy + 18 * s); ctx.globalAlpha = 1; }
   }
   // minimap: a see-through radar, so it never blocks the court
-  const mh = 168, ms = mh / 82, mw = (2 * HW + 2) * ms, mx = W - mw - 14, my = 14;
+  const { mh, ms, mw } = miniDims(), mx = W - mw - 14, my = 14;
   ctx.save(); ctx.globalAlpha = 0.5; ctx.translate(mx + mw / 2, my + mh / 2); ctx.scale(ms, ms);
   poly(ctx, OUT); ctx.fillStyle = '#16202f'; ctx.fill(); ctx.lineWidth = 0.7; ctx.strokeStyle = '#6f86ad'; ctx.stroke(); for (const b of BLK) { poly(ctx, b.poly); ctx.fillStyle = '#55627a'; ctx.fill(); }
   ctx.fillStyle = C.b; ctx.fillRect(-GW, -GY - 0.5, GW * 2, 1.2); ctx.fillStyle = C.a; ctx.fillRect(-GW, GY - 0.7, GW * 2, 1.2);
@@ -1060,7 +1077,7 @@ addEventListener('mousemove', toWorld); // on the whole window, so no strip of t
 cv.addEventListener('contextmenu', (e) => e.preventDefault());
 cv.addEventListener('mousedown', (e) => { cv.focus(); toWorld(e); wakeAudio(); e.preventDefault(); skipReport(); const p = P[0]; if (e.button === 2) { if (G.mode === 'play') p.blockReq = true; return; } mouse.down = true; if (G.mode === 'play' && p.stun <= 0) p.charging = true; });
 addEventListener('mouseup', () => { if (!mouse.down) return; mouse.down = false; const p = P[0]; if (p.charging) { if (disc.holder === p) p.throwReq = true; else { p.charging = false; p.charge = 0; } } });
-addEventListener('keydown', (e) => { const k = e.key.toLowerCase(); if (document.activeElement !== cv && !['w', 'a', 's', 'd', ' '].includes(k)) return; if (document.activeElement !== cv) return; if (k === ' ') { if (!e.repeat) P[0].boostReq = true; skipReport(); e.preventDefault(); } if (k === 'e' && !e.repeat) P[0].blockReq = true; if (k.startsWith('arrow')) e.preventDefault(); keys.add(k); });
+addEventListener('keydown', (e) => { const k = e.key.toLowerCase(); const typing = /^(input|textarea|select)$/i.test(document.activeElement?.tagName || ''); if (typing || (!V3 && document.activeElement !== cv)) return; if (k === ' ') { if (!e.repeat) P[0].boostReq = true; skipReport(); e.preventDefault(); } if (k === 'e' && !e.repeat) P[0].blockReq = true; if (k.startsWith('arrow')) e.preventDefault(); keys.add(k); });
 addEventListener('keyup', (e) => keys.delete(e.key.toLowerCase()));
 cv.addEventListener('blur', () => keys.clear());
 $('#zoom').oninput = (e) => (zoom = +e.target.value);
@@ -1080,7 +1097,7 @@ addEventListener('resize', () => { resize(); if (!document.body.classList.contai
   sync();
 }
 
-newGame(); resize(); drawExplorer();
+newGame(); resize(); drawExplorer(); document.fonts?.load('700 20px Rajdhani'); document.fonts?.load('600 20px Rajdhani');
 $('#lay').textContent = layLabel();
 let last = performance.now(), vis = true;
 function frame(now) {
