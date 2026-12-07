@@ -62,7 +62,7 @@ export function createCrowd(parent, { CA, CB, VIO }, shift = 0) { // shift = how
         vec4 mv = modelViewMatrix * vec4(position, 1.0); float tw = 0.5 + 0.5 * sin(uT * att.y + att.x);
         float flash = step(0.985 - uExcite * 0.03, h11(floor(uT * 2.0 + att.x * 3.0) + att.x)) * (1.0 - fract(uT * 2.0 + att.x * 3.0));
         float zone = position.z > 6.0 ? 1.0 : position.z < -6.0 ? -1.0 : 0.0;
-        float mine = (zone * (uSide < 0.5 ? 1.0 : -1.0)) > 0.5 ? 1.0 : 0.25;
+        float mine = (zone * (uSide < 0.5 ? 1.0 : -1.0)) > 0.5 ? 1.0 : 0.0;
         float wave = exp(-pow((position.z - uWave) / 6.0, 2.0));
         float b = att.w * (0.55 + 0.45 * tw) * (1.0 + uExcite * 0.5) + flash * 2.6 + uCheer * mine * (0.5 + 0.5 * h11(floor(uT * 7.0) + att.x)) * 1.5 + wave * 1.1;
         float dist = length(mv.xyz); vA = b * exp(-dist * 0.0075) * mix(0.5, 1.0, uDark);

@@ -39,6 +39,8 @@ export function start(sim, host) {
   const camera = new THREE.PerspectiveCamera(40, 1, 0.5, 900);
   const composer = new EffectComposer(renderer);
   composer.addPass(new RenderPass(scene, camera));
+  // a single bad pixel (NaN or Infinity from a stretched bone or an over-bright additive stack) would be smeared over the whole screen by the bloom blur and read as a white flash, so the picture is cleaned before bloom sees it
+  composer.addPass(new ShaderPass({ uniforms: { tDiffuse: { value: null } }, vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }', fragmentShader: 'uniform sampler2D tDiffuse; varying vec2 vUv; void main(){ vec4 c = texture2D(tDiffuse, vUv); if (!(c.r == c.r) || !(c.g == c.g) || !(c.b == c.b)) c = vec4(0.0, 0.0, 0.0, 1.0); gl_FragColor = vec4(clamp(c.rgb, 0.0, 24.0), 1.0); }' }));
   // the disc drags a ripple in the air behind it: a screen-space heat-haze wake bent around the last few trail points
   const WAKE_N = 8;
   const wakePass = new ShaderPass({
@@ -639,26 +641,26 @@ export function start(sim, host) {
     for (const sg of [-1, 1]) { const x0 = sg > 0 ? TW.in + TW.thick : -TW.out, x1 = x0 + TW.out - TW.in - TW.thick; if (px >= x0 && px <= x1 && Math.abs(pz) <= TW.half) return tt; }
     return 1e9;
   };
-  const rb = { aP: new Float32Array(MAXSEG * 12), aQ: new Float32Array(MAXSEG * 12), aC: new Float32Array(MAXSEG * 12), aBB: new Float32Array(MAXSEG * 8), aE: new Float32Array(MAXSEG * 4), aS: new Float32Array(MAXSEG * 4) };
+  const rb = { aP: new Float32Array(MAXSEG * 12), aQ: new Float32Array(MAXSEG * 12), aC: new Float32Array(MAXSEG * 12), aBB: new Float32Array(MAXSEG * 8), aL: new Float32Array(MAXSEG * 8), aE: new Float32Array(MAXSEG * 4), aS: new Float32Array(MAXSEG * 4) };
   const rbIdx = new Uint16Array(MAXSEG * 6), rbGeo = new THREE.BufferGeometry();
   for (let s = 0; s < MAXSEG; s++) {
     for (let v = 0; v < 4; v++) { rb.aE[s * 4 + v] = v >> 1; rb.aS[s * 4 + v] = v & 1 ? 1 : -1; }
     rbIdx.set([s * 4, s * 4 + 1, s * 4 + 2, s * 4 + 1, s * 4 + 3, s * 4 + 2], s * 6);
   }
   rbGeo.setIndex(new THREE.BufferAttribute(rbIdx, 1));
-  for (const [k, n] of [['aP', 3], ['aQ', 3], ['aC', 3], ['aBB', 2], ['aE', 1], ['aS', 1]]) rbGeo.setAttribute(k, new THREE.BufferAttribute(rb[k], n));
+  for (const [k, n] of [['aP', 3], ['aQ', 3], ['aC', 3], ['aBB', 2], ['aL', 2], ['aE', 1], ['aS', 1]]) rbGeo.setAttribute(k, new THREE.BufferAttribute(rb[k], n));
   rbGeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(MAXSEG * 12), 3));
   const rayMat = new THREE.ShaderMaterial({
-    transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, fog: false, uniforms: { uAsp: { value: 1 }, uW: { value: 0.0105 } },
-    vertexShader: `attribute vec3 aP; attribute vec3 aQ; attribute vec3 aC; attribute vec2 aBB; attribute float aE; attribute float aS; uniform float uAsp; uniform float uW;
-      varying float vS; varying vec3 vC; varying float vB;
+    transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, fog: false, uniforms: { uAsp: { value: 1 }, uW: { value: 0.34 }, uT: { value: 0 } },
+    vertexShader: `attribute vec3 aP; attribute vec3 aQ; attribute vec3 aC; attribute vec2 aBB; attribute vec2 aL; attribute float aE; attribute float aS; uniform float uAsp; uniform float uW;
+      varying float vS; varying vec3 vC; varying float vB; varying float vL;
       void main(){
         vec4 cp = projectionMatrix * viewMatrix * vec4(aP, 1.0), cq = projectionMatrix * viewMatrix * vec4(aQ, 1.0);
         vec2 d = (cq.xy / max(cq.w, 0.01) - cp.xy / max(cp.w, 0.01)) * vec2(uAsp, 1.0); float l = length(d); d = l > 1e-5 ? d / l : vec2(1.0, 0.0);
-        vec2 n = vec2(-d.y, d.x), off = (n * aS + d * (aE * 2.0 - 1.0) * 0.6) * uW / vec2(uAsp, 1.0);
-        vec4 c = aE > 0.5 ? cq : cp; c.xy += off * c.w; vS = aS; vC = aC; vB = mix(aBB.x, aBB.y, aE); gl_Position = c;
+        vec2 n = vec2(-d.y, d.x), off = (n * aS + d * (aE * 2.0 - 1.0) * 0.9) * uW * projectionMatrix[1][1] / vec2(uAsp, 1.0); // a fixed width in metres, so a beam is thick near the camera and thins into the distance
+        vec4 c = aE > 0.5 ? cq : cp; c.xy += off; vS = aS; vC = aC; vB = mix(aBB.x, aBB.y, aE); vL = mix(aL.x, aL.y, aE); gl_Position = c;
       }`,
-    fragmentShader: 'varying float vS; varying vec3 vC; varying float vB; void main(){ float a = abs(vS), core = 1.0 - smoothstep(0.42, 0.56, a), rim = (1.0 - smoothstep(0.56, 0.9, a)) * 0.22; gl_FragColor = vec4((vC * (core * 2.4 + rim * 1.6) + vec3(core * 0.55)) * vB, 1.0); }',
+    fragmentShader: 'uniform float uT; varying float vS; varying vec3 vC; varying float vB; varying float vL; void main(){ float a = abs(vS), core = exp(-a * a * 70.0), body = exp(-a * a * 9.0), haze = exp(-a * 2.4) * 0.16, dust = 0.84 + 0.16 * sin(vL * 1.9 - uT * 16.0) * sin(vL * 0.55 + uT * 5.0), edge = 1.0 - smoothstep(0.86, 1.0, a); vec3 hot = mix(vC, vec3(1.0), 0.8); gl_FragColor = vec4(min((vC * (body * 1.5 + haze) + hot * core * 1.7) * vB * dust * edge, vec3(12.0)), 1.0); }',
   });
   const rayMesh = new THREE.Mesh(rbGeo, rayMat); rayMesh.frustumCulled = false; rayMesh.visible = false; scene.add(rayMesh);
   const markTex = (() => { const S = 128, c = document.createElement('canvas'); c.width = c.height = S; const g = c.getContext('2d'); g.strokeStyle = '#fff'; g.fillStyle = '#fff'; g.lineWidth = 5; g.beginPath(); g.arc(64, 64, 34, 0, 7); g.stroke(); g.beginPath(); g.arc(64, 64, 9, 0, 7); g.fill(); g.lineWidth = 5; for (let i = 0; i < 4; i++) { const a = i * Math.PI / 2 + Math.PI / 4; g.beginPath(); g.moveTo(64 + Math.cos(a) * 44, 64 + Math.sin(a) * 44); g.lineTo(64 + Math.cos(a) * 60, 64 + Math.sin(a) * 60); g.stroke(); } const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; })(); // a sharp ring, dot and four ticks where a beam lands
@@ -704,7 +706,7 @@ export function start(sim, host) {
     const tex = new THREE.CanvasTexture(c); tex.flipY = false; tex.colorSpace = THREE.SRGBColorSpace; tex.generateMipmaps = false; tex.minFilter = THREE.LinearFilter;
     m.emissiveMap = tex; m.emissive.set(0xffffff); m.emissiveIntensity = 0.3; m.envMap = heroEnv; m.envMapIntensity = 0.5; m.needsUpdate = true;
   };
-  const DANCE_WIN = ['Cheering', 'Jump_Full_Short', 'Ranged_Magic_Raise', 'Skeletons_Taunt', 'Melee_2H_Attack_Spin', 'Ranged_Magic_Summon', 'Waving'], DANCE_LOSE = ['Waving', 'Skeletons_Taunt', 'Interact', 'Idle_B', 'Cheering'];
+  const DANCE_WIN = ['Cheering', 'Jump_Full_Short', 'Ranged_Magic_Raise', 'Skeletons_Taunt', 'Melee_2H_Attack_Spin', 'Ranged_Magic_Summon', 'Waving'], SAD = [['Idle_B', 0.7], ['Hit_B', 0.45], ['Crouching', 0.5], ['Lie_Idle', 0.8], ['Push_Ups', 0.9], ['Lie_Down', 0.6]]; // the team that conceded sulks: a slumped idle, a slow flinch, a crouch, flopping down, or penalty push-ups
   let heroes = [], lastP = null, danceT = 0;
   const syncHeroes = () => {
     for (const h of heroes) { h.R.dispose(); scene.remove(h.g); }
@@ -740,7 +742,7 @@ export function start(sim, host) {
   const pick = (cx, cy) => { const r = canvas.getBoundingClientRect(); ndc.set(((cx - r.left) / r.width) * 2 - 1, -(((cy - r.top) / r.height) * 2 - 1)); ray.setFromCamera(ndc, camera); return ray.ray.intersectPlane(plane, pt) ? [pt.x, pt.z] : null; };
   let vpH = 900;
   const resize = (w, h) => { vpH = h; renderer.setSize(w, h, false); composer.setSize(w, h); bloom.setSize(w, h); camera.aspect = w / h; camera.updateProjectionMatrix(); };
-  renderer.domElement.addEventListener('webglcontextlost', e => e.preventDefault());
+  renderer.domElement.addEventListener('webglcontextlost', (e) => { e.preventDefault(); stats.lost = (stats.lost || 0) + 1; console.warn('webgl context lost'); });
 
   // ------------------------------------------------------------ per frame
   const stats = { ms: 0, avg: 0 };
@@ -780,8 +782,7 @@ export function start(sim, host) {
       const near = Math.min(Math.abs(dsc.y - GY), Math.abs(dsc.y + GY));
       const prox = clamp(1 - near / 18, 0, 1);
       for (const F of fadeSets) {
-        let want = 1; if (F.s > 0) { const gy = F.s * GY, hit = (o) => o.y > gy - 8 && Math.abs(o.x) < sim.GW + 3.5; if (hit(dsc) || sim.P.some(hit)) want = 0.2; }
-        F.v += (want - F.v) * (1 - Math.exp(-dt * 8)); for (const m of F.mats) m.opacity = F.v;
+        F.v += (1 - F.v) * (1 - Math.exp(-dt * 8)); for (const m of F.mats) m.opacity = F.v; // goals stay solid: they are real structures, never part of the back wall
       }
       for (const g of pulses) { const { dir, off, gy, m } = g.userData, ph = (t * 0.45 + off) % 1; g.position.z = gy + dir * (0.3 + (1 - ph) * 6.5); m.opacity = Math.sin(ph * Math.PI) * (0.05 + prox * 0.2); }
     }
@@ -821,11 +822,11 @@ export function start(sim, host) {
       // goal party: nobody steers any more, everybody dances (a new routine every ~1.5 s, scorers bigger with hops and twirls)
       let dance = null, danceRate = 1, hop = 0, lean = 0;
       if (win) {
-        const mine = win === p.team, pool = mine ? DANCE_WIN : DANCE_LOSE, seg = Math.floor((danceT + H.seed * 0.23) / 1.5), env = Math.min(1, danceT / 0.3);
-        dance = pool[(H.seed + seg * (pool.length - 2)) % pool.length]; danceRate = 0.9 + (H.seed % 4) * 0.12;
-        const beat = (danceT * 2.13 + H.seed * 0.31) * Math.PI; hop = env * (mine ? 0.2 + 0.1 * Math.sin(seg + H.seed) : 0.06) * Math.abs(Math.sin(beat)); lean = env * Math.sin(beat * 0.5) * (mine ? 0.12 : 0.05);
+        const mine = win === p.team, pool = DANCE_WIN, seg = Math.floor((danceT + H.seed * 0.23) / 1.5), env = Math.min(1, danceT / 0.3);
+        if (mine) { dance = pool[(H.seed + seg * (pool.length - 2)) % pool.length]; danceRate = 0.9 + (H.seed % 4) * 0.12; } else { if (!H.sad) H.sad = SAD[Math.floor(Math.random() * SAD.length)]; dance = H.sad[0]; danceRate = H.sad[1]; }
+        const beat = (danceT * 2.13 + H.seed * 0.31) * Math.PI; hop = mine ? env * (0.2 + 0.1 * Math.sin(seg + H.seed)) * Math.abs(Math.sin(beat)) : 0; lean = mine ? env * Math.sin(beat * 0.5) * 0.12 : 0;
         if (mine && seg % 3 === 1) H.spin += dt * (5 + (H.seed % 3)); else H.spin += (Math.round(H.spin / 6.2832) * 6.2832 - H.spin) * (1 - Math.exp(-dt * 8)); // a twirl finishes on a whole turn
-      } else H.spin += (Math.round(H.spin / 6.2832) * 6.2832 - H.spin) * (1 - Math.exp(-dt * 8));
+      } else { H.sad = null; H.spin += (Math.round(H.spin / 6.2832) * 6.2832 - H.spin) * (1 - Math.exp(-dt * 8)); }
       R.root.rotation.set(H.pitch, H.face + H.spin, lean);
       R.root.position.set(-Math.sin(H.face) * 1.0 * sPitch, arcY + 0.3 * sPitch + hop, -Math.cos(H.face) * 1.0 * sPitch);
       H.shadow.scale.setScalar(1 + sPitch * 0.5);
@@ -886,7 +887,7 @@ export function start(sim, host) {
       rayMesh.visible = env > 0.01; haze.visible = false;
       if (rayMesh.visible) {
         if (!rayWalls.length || partyFresh) { buildRayWalls(); partyFresh = false; }
-        rayMat.uniforms.uAsp.value = camera.aspect;
+        rayMat.uniforms.uAsp.value = camera.aspect; rayMat.uniforms.uT.value = t;
         const y0 = discG.position.y;
         let seg = 0, gi = 0;
         for (let kk = 0; kk < BORD.length; kk++) { // light is instant: a beam simply switches on at full length. Like a CD catching a lamp: a few glints, then a few more, then the full fan
@@ -900,7 +901,7 @@ export function start(sim, host) {
             const [d, nx, ny, kr] = castRay(ox, oy, dx, dy, y, s), tf = s < 0 ? (0.1 - y) / s : 1e9, tc = s > 0 ? (WALL_H - 0.3 - y) / s : 1e9, tr = roofHit(ox, oy, dx, dy, y, s), tv = Math.min(tf, tc, tr), vert = tv < d; // tv: plan distance to the floor, glass roof or tunnel lid
             const len = Math.min(vert ? tv : d, left), ex = ox + dx * len, ey = oy + dy * len, y1 = y + s * len;
             const p = seg * 12, q = seg * 8, i0 = pw * env * lev * (((bi + kk) & 1) === 0 ? 1 + 0.7 * kick : 0.5 + 0.35 * kick), i1 = i0 * 0.97;
-            for (let v = 0; v < 4; v++) { rb.aP.set([ox, y, oy], p + v * 3); rb.aQ.set([ex, y1, ey], p + v * 3); rb.aC.set([pTmp.r, pTmp.g, pTmp.b], p + v * 3); rb.aBB.set([i0, i1], q + v * 2); }
+            for (let v = 0; v < 4; v++) { rb.aP.set([ox, y, oy], p + v * 3); rb.aQ.set([ex, y1, ey], p + v * 3); rb.aC.set([pTmp.r, pTmp.g, pTmp.b], p + v * 3); rb.aBB.set([i0, i1], q + v * 2); rb.aL.set([BEAM_LEN - left, BEAM_LEN - left + len], q + v * 2); }
             seg++; left -= len;
             if (len >= (vert ? tv : d) - 1e-6 && lk > 0.08 && gi < MAXSEG && !(vert && tv === tc)) { const g = hitGlows[gi++]; g.visible = true; g.position.set(ex, y1, ey); g.scale.setScalar(0.9 + 0.5 * kick); g.material.rotation = pAge * 1.6 + gi; g.material.color.copy(pTmp); g.userData.o = Math.min(1, i1 * 0.8); } // a spot of light appears only where a beam really lands on something solid
             if (len < (vert ? tv : d) - 1e-6) break;
@@ -911,7 +912,7 @@ export function start(sim, host) {
         for (let s = seg; s < MAXSEG; s++) { const p = s * 12; rb.aBB.fill(0, s * 8, s * 8 + 8); rb.aP.fill(0, p, p + 12); rb.aQ.fill(0, p, p + 12); }
         for (let g = 0; g < gi; g++) { const hg = hitGlows[g]; hg.material.opacity = (hg.userData.o || 0) * clamp((hg.position.distanceTo(camera.position) - 5) / 8, 0, 1); } // a glow never fills the screen when it lands near the camera
         for (let g = gi; g < MAXSEG; g++) hitGlows[g].visible = false;
-        for (const key2 of ['aP', 'aQ', 'aC', 'aBB']) rbGeo.attributes[key2].needsUpdate = true;
+        for (const key2 of ['aP', 'aQ', 'aC', 'aBB', 'aL']) rbGeo.attributes[key2].needsUpdate = true;
       } else hitGlows.forEach((g) => { g.visible = false; });
       bloom.strength = mood.bloom * (1 - 0.65 * env); // less bloom while the beams run keeps them sharp
       if (pOn) { discHalo.scale.setScalar(1.2 + 0.7 * pCharge * pOut + 0.4 * kick * env); pTmp.setHex(pal[pAge < DROP ? 0 : (bi + 1) % pal.length]); hazeD.lerp(pTmp, 1 - Math.exp(-dt * 10)); discHalo.material.color.copy(hazeD); }
@@ -958,7 +959,7 @@ export function start(sim, host) {
     crowd.update(t, dt, { cheerSide: flashSide, cheer: Math.min(1, cheerT * 0.9), excite, dim: lerp(1, 0.55, mood.dk), vh: canvas.height });
     for (const d of discs) { d.rotation.y += dt * d.userData.sp; d.rotation.z = Math.sin(t * 0.4 + d.userData.ph) * 0.35; d.rotation.x = 0.5 + Math.cos(t * 0.3 + d.userData.ph) * 0.2; }
 
-    composer.render();
+    try { composer.render(); } catch (e) { stats.err = (stats.err || 0) + 1; if (stats.err < 3) console.error('render', e); }
     stats.ms = performance.now() - t0; stats.avg = lerp(stats.avg, stats.ms, 0.05);
   }
   const pv = new THREE.Vector3(); const project = (x, y, z) => { pv.set(x, y, z).project(camera); return [(pv.x + 1) / 2, (1 - pv.y) / 2]; }; // world point to 0..1 screen position
