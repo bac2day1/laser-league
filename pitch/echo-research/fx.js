@@ -1,0 +1,200 @@
+// Cosmetic effects shared by the arena and the locker preview, so what you pick is exactly what you get:
+//  - dive trails: soft light glows (fire, frost, rainbow ribbons) and solid pieces (confetti, ice, petals, sparks) that fall, bounce and settle on the floor
+//  - stun objects: the little things that orbit a stunned hero's head (stars, hearts, birds, planets, donuts, notes)
+import * as THREE from 'three';
+
+import { TRAILS, STUNS } from './cosmetics.js';
+export { TRAILS, STUNS };
+
+const TAU = Math.PI * 2;
+const rnd = (a = 1, b) => (b === undefined ? Math.random() * a : a + Math.random() * (b - a));
+const lerp = (a, b, k) => a + (b - a) * k;
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const wrapA = (a) => Math.atan2(Math.sin(a), Math.cos(a));
+
+const makeTex = (draw) => { const S = 128, c = document.createElement('canvas'); c.width = c.height = S; draw(c.getContext('2d'), S); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; };
+const glowTex = () => makeTex((g, S) => { const gr = g.createRadialGradient(S / 2, S / 2, 0, S / 2, S / 2, S / 2); gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.35, 'rgba(255,255,255,.55)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(0, 0, S, S); });
+const glintTex = () => makeTex((g, S) => { // a four-point glint with a soft core
+  g.translate(S / 2, S / 2); const gr = g.createRadialGradient(0, 0, 0, 0, 0, S / 2); gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.3, 'rgba(255,255,255,.55)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
+  g.fillStyle = gr; g.beginPath(); for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4, r = i % 2 ? S * 0.07 : S * 0.5; g.lineTo(Math.cos(a) * r, Math.sin(a) * r); } g.closePath(); g.fill();
+});
+
+// colours are above 1 on purpose: the arena's bloom turns them into light
+const COL = {
+  fire0: [2.2, 1.0, 0.2], fire1: [0.8, 0.07, 0.0], spark: [3.2, 1.9, 0.5],
+  ice0: [0.8, 1.5, 1.9], ice1: [0.15, 0.55, 1.0], ice: [0.9, 1.7, 2.1], icy: [2.0, 2.2, 2.4],
+  volt0: [2.6, 2.3, 0.6], volt1: [1.1, 0.6, 0.05], voltS: [3.0, 2.8, 1.2],
+  gold: [2.4, 2.0, 0.9], gold1: [1.2, 0.8, 0.1], white: [2.4, 2.4, 2.4],
+  void0: [0.7, 0.2, 1.3], void1: [0.12, 0.0, 0.35], voidS: [1.6, 0.9, 2.4],
+  petal: [[1.8, 0.7, 1.1], [2.0, 1.5, 1.7], [1.6, 0.5, 0.95]], pink: [1.5, 0.55, 0.9], pink1: [0.6, 0.1, 0.3],
+  conf: [[2.0, 0.45, 1.05], [2.2, 1.8, 0.3], [0.3, 1.7, 2.1], [0.9, 2.0, 0.5], [1.3, 0.8, 2.2], [2.2, 1.0, 0.25]],
+};
+const pick = (l) => l[(Math.random() * l.length) | 0];
+
+// how many particles per second a trail throws while a hero is diving
+const RATE = { ember: 120, frost: 110, volt: 130, rainbow: 150, confetti: 90, sparkle: 110, bloom: 70, void: 90 };
+
+export function createFX(scene, floorY = 0.04, gain = 1) {
+  const gt = glowTex(), st = glintTex();
+  const GN = 400, glows = [], tmp = new THREE.Color();
+  for (let i = 0; i < GN; i++) {
+    const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: gt, color: 0xffffff, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: 0, toneMapped: false }));
+    s.visible = false; s.frustumCulled = false; scene.add(s);
+    glows.push({ s, life: 0, max: 1, vx: 0, vy: 0, vz: 0, ay: 0, drag: 0, s0: 1, s1: 1, c0: new THREE.Color(), c1: new THREE.Color(), star: false, ph: 0 });
+  }
+  let gi = 0;
+  const glow = (x, y, z, vx, vy, vz, s0, s1, life, c0, c1, ay = 0, drag = 0, star = false) => {
+    const q = glows[gi++ % GN]; q.life = q.max = life; q.vx = vx; q.vy = vy; q.vz = vz; q.ay = ay; q.drag = drag; q.s0 = s0; q.s1 = s1; q.star = star; q.ph = rnd(TAU);
+    q.c0.setRGB(c0[0] * gain, c0[1] * gain, c0[2] * gain); q.c1.setRGB(c1[0] * gain, c1[1] * gain, c1[2] * gain); q.s.material.map = star ? st : gt; q.s.position.set(x, y, z); q.s.visible = true;
+  };
+
+  // solid pieces share one instanced mesh per shape, so a thousand flakes cost two draw calls
+  const KINDS = {
+    quad: { n: 360, geo: new THREE.PlaneGeometry(1, 0.62), restX: -Math.PI / 2, restZ: 0 },
+    shard: { n: 200, geo: new THREE.OctahedronGeometry(0.5, 0).scale(0.45, 1, 0.45), restX: 0, restZ: Math.PI / 2 },
+  };
+  const dummy = new THREE.Object3D(), white = new THREE.Color(1, 1, 1);
+  for (const k in KINDS) {
+    const K = KINDS[k]; K.list = Array.from({ length: K.n }, () => ({ life: 0, max: 1 })); K.i = 0; K.drawn = -1;
+    K.mesh = new THREE.InstancedMesh(K.geo, new THREE.MeshBasicMaterial({ color: 0xffffff, side: THREE.DoubleSide, toneMapped: false }), K.n);
+    K.mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage); K.mesh.frustumCulled = false; K.mesh.count = 1; K.mesh.setColorAt(0, white);
+    dummy.position.set(0, -50, 0); dummy.scale.setScalar(0.0001); dummy.updateMatrix(); K.mesh.setMatrixAt(0, dummy.matrix); scene.add(K.mesh);
+  }
+  const solid = (kind, x, y, z, vx, vy, vz, size, life, col, grav, spin, rest, flutter = 0) => {
+    const K = KINDS[kind], q = K.list[K.i++ % K.n];
+    q.life = q.max = life; q.x = x; q.y = y; q.z = z; q.vx = vx; q.vy = vy; q.vz = vz; q.size = size; q.g = grav; q.rest = rest; q.flutter = flutter; q.t = 0; q.ph = rnd(TAU); q.hits = 0; q.still = false;
+    q.rx = rnd(TAU); q.ry = rnd(TAU); q.rz = rnd(TAU); q.wx = rnd(-spin, spin); q.wy = rnd(-spin, spin); q.wz = rnd(-spin, spin); q.r = col[0] * gain; q.gc = col[1] * gain; q.b = col[2] * gain;
+  };
+
+  function stepSolids(dt) {
+    for (const k in KINDS) {
+      const K = KINDS[k]; let n = 0;
+      for (const q of K.list) {
+        if (q.life <= 0) continue; q.life -= dt; if (q.life <= 0) continue; q.t += dt;
+        if (!q.still) {
+          q.vy -= q.g * dt;
+          if (q.flutter) { q.vx += Math.sin(q.t * 7 + q.ph) * q.flutter * dt; q.vz += Math.cos(q.t * 6 + q.ph) * q.flutter * dt; if (q.vy < -1.3) q.vy = -1.3; }
+          q.x += q.vx * dt; q.y += q.vy * dt; q.z += q.vz * dt; q.rx += q.wx * dt; q.ry += q.wy * dt; q.rz += q.wz * dt;
+          const fl = floorY + q.size * 0.12;
+          if (q.y < fl) { q.y = fl; if (q.vy < 0) { q.vy = -q.vy * q.rest; q.vx *= 0.6; q.vz *= 0.6; q.wx *= 0.5; q.wy *= 0.5; q.wz *= 0.5; q.hits++; if (Math.abs(q.vy) < 0.9 || q.hits > 3) { q.still = true; q.vx = q.vy = q.vz = 0; } } }
+        } else { // landed: lie flat on the floor
+          const e = 1 - Math.exp(-dt * 12); q.rx += wrapA(K.restX - q.rx) * e; q.rz += wrapA(K.restZ - q.rz) * e; q.ry += q.wy * dt * 0.2;
+        }
+        const u = q.t / q.max, sc = q.size * Math.min(1, q.t / 0.05) * clamp(q.life / (q.max * 0.3), 0, 1);
+        dummy.position.set(q.x, q.y, q.z); dummy.rotation.set(q.rx, q.ry, q.rz); dummy.scale.setScalar(sc); dummy.updateMatrix(); K.mesh.setMatrixAt(n, dummy.matrix); tmp.setRGB(q.r, q.gc, q.b); K.mesh.setColorAt(n, tmp); n++;
+      }
+      if (n === 0 && K.drawn === 0) continue;
+      if (n === 0) { dummy.position.set(0, -50, 0); dummy.scale.setScalar(0.0001); dummy.updateMatrix(); K.mesh.setMatrixAt(0, dummy.matrix); K.mesh.setColorAt(0, white); }
+      K.drawn = n; K.mesh.count = Math.max(1, n); K.mesh.instanceMatrix.needsUpdate = true; K.mesh.instanceColor.needsUpdate = true;
+    }
+  }
+  function stepGlows(dt) {
+    for (const q of glows) {
+      if (q.life <= 0) continue; q.life -= dt; if (q.life <= 0) { q.s.visible = false; continue; }
+      const u = 1 - q.life / q.max, f = Math.exp(-q.drag * dt), p = q.s.position;
+      q.vy += q.ay * dt; q.vx *= f; q.vz *= f; if (q.drag) q.vy *= f; p.x += q.vx * dt; p.y += q.vy * dt; p.z += q.vz * dt;
+      const a = Math.min(1, (1 - u) * 2) * Math.min(1, u / 0.08);
+      if (q.star) q.s.scale.setScalar(q.s0 * Math.sin(Math.PI * Math.min(1, u * 1.04)) * (0.82 + 0.18 * Math.sin(u * 40 + q.ph)));
+      else q.s.scale.setScalar(lerp(q.s0, q.s1, u));
+      q.s.material.color.copy(q.c0).lerp(q.c1, u); q.s.material.opacity = a;
+    }
+  }
+
+  // one unit of a trail: (x, z) where it comes from, (dx, dz) the dive direction (particles drift backwards from it), spd scales how fast they fly
+  function emit(id, c, x, z, dx, dz, spd, jit) {
+    const j = () => rnd(-jit, jit), bx = x - dx * 0.35 + j(), by = 0.2 + rnd(0.7), bz = z - dz * 0.35 + j();
+    switch (id) {
+      case 'ember':
+        glow(bx, by, bz, (-dx * 0.8 + j()) * spd, rnd(1.4, 3.2) * spd, (-dz * 0.8 + j()) * spd, rnd(0.5, 0.95), 0.1, rnd(0.45, 0.85), COL.fire0, COL.fire1, 0.5);
+        if (Math.random() < 0.28) solid('shard', bx, by, bz, (-dx * 2 + rnd(-2, 2)) * spd, rnd(1.5, 4) * spd, (-dz * 2 + rnd(-2, 2)) * spd, rnd(0.1, 0.2), rnd(0.8, 1.3), COL.spark, 14, 18, 0.4);
+        break;
+      case 'frost':
+        glow(bx, by, bz, (-dx * 0.5 + j()) * spd, rnd(0.1, 0.8) * spd, (-dz * 0.5 + j()) * spd, rnd(0.4, 0.8), rnd(0.9, 1.4), rnd(0.6, 1.0), COL.ice0, COL.ice1, 0, 1.2);
+        if (Math.random() < 0.34) solid('shard', bx, by + 0.2, bz, (-dx * 1.4 + rnd(-1.5, 1.5)) * spd, rnd(1.5, 3.5) * spd, (-dz * 1.4 + rnd(-1.5, 1.5)) * spd, rnd(0.16, 0.3), rnd(1.4, 2.0), COL.ice, 10, 9, 0.32);
+        if (Math.random() < 0.3) glow(bx + j(), by + rnd(0.4), bz + j(), 0, rnd(0.2, 0.7), 0, rnd(0.3, 0.55), 0, rnd(0.45, 0.8), COL.icy, COL.icy, 0, 0, true);
+        break;
+      case 'volt':
+        glow(bx, by, bz, (-dx * 0.5 + j() * 6) * spd, (rnd(-1, 2.5)) * spd, (-dz * 0.5 + j() * 6) * spd, rnd(0.3, 0.55), 0.04, rnd(0.18, 0.34), COL.volt0, COL.volt1);
+        if (Math.random() < 0.5) solid('shard', bx, by, bz, (-dx * 3 + rnd(-5, 5)) * spd, rnd(0.5, 4) * spd, (-dz * 3 + rnd(-5, 5)) * spd, rnd(0.08, 0.16), rnd(0.35, 0.6), COL.voltS, 16, 30, 0.45);
+        break;
+      case 'rainbow': {
+        c.hue = ((c.hue || 0) + 0.035) % 1; tmp.setHSL(c.hue, 0.95, 0.55);
+        const col = [tmp.r * 1.9 * gain, tmp.g * 1.9 * gain, tmp.b * 1.9 * gain]; glow(x - dx * 0.2 + j() * 0.4, 0.55 + rnd(-0.12, 0.12), z - dz * 0.2 + j() * 0.4, 0, rnd(0.05, 0.2), 0, 0.85, 0.5, 0.8, col, col);
+        break;
+      }
+      case 'confetti':
+        solid('quad', bx, by + 0.3, bz, (-dx * rnd(0.5, 3.5) + rnd(-2.5, 2.5)) * spd, rnd(3, 6.5) * spd, (-dz * rnd(0.5, 3.5) + rnd(-2.5, 2.5)) * spd, rnd(0.2, 0.34), rnd(1.6, 2.4), pick(COL.conf), 11, 14, 0.4);
+        break;
+      case 'sparkle':
+        glow(bx + j(), by + rnd(0.3), bz + j(), j() * 1.5 * spd, rnd(0.2, 1.2) * spd, j() * 1.5 * spd, rnd(0.35, 0.8), 0, rnd(0.5, 0.95), Math.random() < 0.5 ? COL.gold : COL.white, COL.gold1, 0, 0.8, true);
+        break;
+      case 'bloom':
+        solid('quad', bx, by + 0.3, bz, (-dx * rnd(0.3, 2) + rnd(-1.5, 1.5)) * spd, rnd(1, 3) * spd, (-dz * rnd(0.3, 2) + rnd(-1.5, 1.5)) * spd, rnd(0.22, 0.36), rnd(1.8, 2.6), pick(COL.petal), 2.6, 5, 0.3, 5);
+        if (Math.random() < 0.35) glow(bx, by, bz, -dx * 0.4 * spd, rnd(0.2, 0.8), -dz * 0.4 * spd, rnd(0.4, 0.7), 0.9, rnd(0.5, 0.8), COL.pink, COL.pink1);
+        break;
+      case 'void':
+        glow(bx, by, bz, (-dx * 0.4 + j()) * spd, rnd(0.2, 1) * spd, (-dz * 0.4 + j()) * spd, rnd(0.7, 1.1), rnd(1.2, 1.7), rnd(0.7, 1.1), COL.void0, COL.void1, 0.2, 0.6);
+        if (Math.random() < 0.3) glow(bx + j(), by + rnd(0.5), bz + j(), 0, rnd(0.4, 1.2), 0, rnd(0.25, 0.5), 0, rnd(0.5, 0.9), COL.voidS, COL.void0, 0, 0, true);
+        break;
+      default:
+    }
+  }
+
+  return {
+    // call every frame while a hero dives; c is that hero's own scratch object
+    trail(id, c, x, z, dx, dz, k, dt) {
+      const r = RATE[id]; if (!r) return;
+      if (c.lx == null) { c.lx = x; c.lz = z; }
+      c.acc = (c.acc || 0) + r * k * dt; const n = Math.floor(c.acc); c.acc -= n;
+      for (let i = 1; i <= n; i++) { const f = i / n; emit(id, c, lerp(c.lx, x, f), lerp(c.lz, z, f), dx, dz, 1, 0.22); }
+      c.lx = x; c.lz = z;
+    },
+    trailEnd(c) { c.lx = null; c.acc = 0; },
+    // a pop of the style in every direction: the take-off and the landing
+    burst(id, x, z, n, spd = 1.6) { if (!RATE[id]) return; const c = { hue: rnd() }; for (let i = 0; i < n; i++) { const a = rnd(TAU); emit(id, c, x, z, Math.cos(a), Math.sin(a), spd, 0.3); } },
+    step(dt) { stepGlows(dt); stepSolids(dt); },
+    clear() { for (const q of glows) { q.life = 0; q.s.visible = false; } for (const k in KINDS) for (const q of KINDS[k].list) q.life = 0; },
+  };
+}
+
+// ---------------------------------------------------------------- stun objects: three little things circling a stunned hero's head
+const mat = (hex, glow = 0.55) => new THREE.MeshStandardMaterial({ color: hex, emissive: hex, emissiveIntensity: glow, roughness: 0.45, metalness: 0 });
+let heartGeo = null;
+const heart = () => {
+  if (heartGeo) return heartGeo;
+  const s = new THREE.Shape(); s.moveTo(0, -0.5); s.bezierCurveTo(-0.95, 0.1, -0.5, 0.8, 0, 0.35); s.bezierCurveTo(0.5, 0.8, 0.95, 0.1, 0, -0.5);
+  heartGeo = new THREE.ExtrudeGeometry(s, { depth: 0.22, bevelEnabled: true, bevelThickness: 0.1, bevelSize: 0.08, bevelSegments: 3, curveSegments: 14 }).center().scale(0.3, 0.3, 0.3); return heartGeo;
+};
+const MK = {
+  stars: { n: 3, make: () => new THREE.Mesh(new THREE.IcosahedronGeometry(0.13, 0), new THREE.MeshBasicMaterial({ color: new THREE.Color(0xffd23f).multiplyScalar(1.6), toneMapped: false })), anim: (o, t) => { o.rotation.y = t * 4; o.rotation.x = t * 2.3; } },
+  hearts: { n: 3, make: () => new THREE.Mesh(heart(), mat(0xff3f7a, 0.7)), anim: (o, t, i, a) => { o.rotation.y = -a + Math.PI / 2 + Math.sin(t * 3 + i) * 0.4; o.scale.setScalar(1 + Math.sin(t * 8 + i * 2) * 0.12); } },
+  birds: {
+    n: 3, make: () => {
+      const g = new THREE.Group(), b = mat(0x4fc3ff, 0.45), body = new THREE.Mesh(new THREE.SphereGeometry(0.1, 14, 10).scale(1, 0.92, 1.25), b), head = new THREE.Mesh(new THREE.SphereGeometry(0.066, 12, 10), b), beak = new THREE.Mesh(new THREE.ConeGeometry(0.03, 0.08, 8).rotateX(Math.PI / 2), mat(0xffc83a, 0.5));
+      head.position.set(0, 0.07, 0.11); beak.position.set(0, 0.065, 0.19);
+      const wing = () => { const p = new THREE.Group(), m = new THREE.Mesh(new THREE.BoxGeometry(0.17, 0.014, 0.1).translate(0.085, 0, 0), mat(0x2f9fe0, 0.4)); p.add(m); return p; };
+      const wl = wing(), wr = wing(); wr.rotation.y = Math.PI; wl.position.set(0.05, 0.03, 0); wr.position.set(-0.05, 0.03, 0); g.add(body, head, beak, wl, wr); g.userData = { wl, wr }; return g;
+    },
+    anim: (o, t, i, a) => { o.rotation.y = -a; const f = Math.sin(t * 24 + i * 1.7) * 0.9; o.userData.wl.rotation.z = f; o.userData.wr.rotation.z = -f; },
+  },
+  planets: {
+    n: 3, make: (i) => { const g = new THREE.Group(), c = [0xff9b5e, 0x7fd0ff, 0xd9a6ff][i % 3], p = new THREE.Mesh(new THREE.SphereGeometry(0.1, 16, 12), mat(c, 0.5)), r = new THREE.Mesh(new THREE.TorusGeometry(0.17, 0.016, 8, 32), mat(0xffe6a8, 0.7)); r.rotation.x = Math.PI / 2 - 0.35; g.add(p, r); return g; },
+    anim: (o, t, i) => { o.rotation.y = t * (1.2 + i * 0.3); o.rotation.z = 0.25 * Math.sin(t * 2 + i); },
+  },
+  donuts: { n: 3, make: (i) => new THREE.Mesh(new THREE.TorusGeometry(0.095, 0.05, 12, 22), mat([0xff7ac8, 0xffd23f, 0x7affc8][i % 3], 0.5)), anim: (o, t, i) => { o.rotation.x = t * 3 + i; o.rotation.y = t * 2.1; } },
+  notes: {
+    n: 3, make: (i) => { const g = new THREE.Group(), c = mat([0x7aff9a, 0xffd23f, 0xff7ac8][i % 3], 0.7), h = new THREE.Mesh(new THREE.SphereGeometry(0.06, 12, 10).scale(1.3, 1, 1), c), s = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.24, 6).translate(0.07, 0.12, 0), c), f = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.03, 0.012).translate(0.115, 0.23, 0), c); g.add(h, s, f); return g; },
+    anim: (o, t, i, a) => { o.rotation.y = -a + Math.PI / 2; o.rotation.z = Math.sin(t * 6 + i * 2) * 0.25; },
+  },
+};
+
+// returns { group, update(t) }; the group sits at the hero's feet and the objects circle at headY
+export function makeStun(id, headY = 2.1) {
+  const M = MK[id] || MK.stars, group = new THREE.Group(), items = [];
+  for (let i = 0; i < M.n; i++) { const o = M.make(i); group.add(o); items.push(o); }
+  return {
+    group,
+    update(t) { items.forEach((o, i) => { const a = t * 5.5 + i * TAU / M.n; o.position.set(Math.cos(a) * 0.55, headY + 0.25 + Math.sin(t * 9 + i) * 0.06, Math.sin(a) * 0.55); M.anim(o, t, i, a); }); },
+    dispose() { group.traverse((o) => { o.geometry?.dispose?.(); }); },
+  };
+}

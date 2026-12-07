@@ -1,10 +1,11 @@
 // The front end: home, match setup, hero locker, how to play and the end-of-match screen. It sits on top of the live 3D arena, which keeps playing behind the home screen.
 import { HEROES } from '../../shared/kkroster.js';
 import { createStage, createHover, createPeek, portrait } from './heroview.js';
+import { TRAILS, STUNS, trailOk, stunOk } from './cosmetics.js';
 
 const KEY = 'll-fe1';
 const POOL = [...HEROES].sort((a, b) => a.name.localeCompare(b.name, 'en', { numeric: true }));
-const DEF = { hero: 'protagonist-a', kits: {}, skill: 0, target: 10, map: 'classic' };
+const DEF = { hero: 'protagonist-a', kits: {}, skill: 0, target: 10, map: 'classic', trail: 'team', stunfx: 'stars' };
 const LEVELS = [
   { id: -0.35, name: 'ROOKIE', tip: 'Relaxed bots. Learn the moves.' },
   { id: 0, name: 'PRO', tip: 'A fair fight.' },
@@ -38,7 +39,7 @@ function wordmark() {
   return `<svg class="wm" viewBox="-6 -6 620 82" aria-label="Laser League"><g class="w1">${a}</g><g class="w2">${b}</g><rect class="bar" x="0" y="66" width="608" height="3"/></svg>`;
 }
 
-const load = (maps = []) => { try { const s = { ...DEF, ...JSON.parse(localStorage.getItem(KEY) || '{}') }; if (!POOL.some((h) => h.id === s.hero)) s.hero = DEF.hero; if (!LEVELS.some((l) => l.id === s.skill)) s.skill = 0; if (!TARGETS.includes(s.target)) s.target = 10; if (!maps.some((m) => m.id === s.map)) s.map = 'classic'; delete s.dance; delete s.aura; const kits = {}; for (const h of POOL) { const k = Number(s.kits?.[h.id]); if (k > 0 && k < (h.skins || 1)) kits[h.id] = k; } s.kits = kits; delete s.kit; return s; } catch { return { ...DEF }; } };
+const load = (maps = []) => { try { const s = { ...DEF, ...JSON.parse(localStorage.getItem(KEY) || '{}') }; if (!POOL.some((h) => h.id === s.hero)) s.hero = DEF.hero; if (!LEVELS.some((l) => l.id === s.skill)) s.skill = 0; if (!TARGETS.includes(s.target)) s.target = 10; if (!maps.some((m) => m.id === s.map)) s.map = 'classic'; delete s.dance; delete s.aura; if (!trailOk(s.trail)) s.trail = 'team'; if (!stunOk(s.stunfx)) s.stunfx = 'stars'; const kits = {}; for (const h of POOL) { const k = Number(s.kits?.[h.id]); if (k > 0 && k < (h.skins || 1)) kits[h.id] = k; } s.kits = kits; delete s.kit; return s; } catch { return { ...DEF }; } };
 const hero = (id) => HEROES.find((h) => h.id === id);
 const skinLabel = (h, k) => h.skinNames?.[k] || (k ? 'ALT ' + k : 'ORIGINAL');
 
@@ -143,7 +144,7 @@ export function mountFrontEnd(flow, host) {
 
     <section class="scr locker" data-n="locker">
       <div class="lk-left"><div class="nm hn"></div><div class="hint">Drag to spin · Click to cheer</div></div>
-      <div class="lk-bot"><div class="skins"></div></div>
+      <div class="lk-bot"><div class="skins"></div><div class="cos" data-k="trail"></div><div class="cos" data-k="stunfx"></div></div>
       <div class="card">
         <div class="lk-head"><h2>HERO LOCKER</h2></div>
         <div class="grid"></div>
@@ -204,7 +205,7 @@ export function mountFrontEnd(flow, host) {
     if (s === 'home') { peek.start(); peek.show(S.hero, kitOf(S.hero)); } else peek.stop();
     $('.fe-live').hidden = s !== 'home'; if (s !== 'home') $('.fe-cap').hidden = true;
     if (s === 'final') fillFinal();
-    if (s === 'locker') { layoutGrid(); skinChips(); }
+    if (s === 'locker') { layoutGrid(); skinChips(); cosRows(); setTimeout(() => { if (screen === 'locker') stage.playTrail(S.trail); }, 900); }
     requestAnimationFrame(() => { const f = $('.scr.on .b.big') || $('.scr.on button'); if (s !== 'play' && f) f.focus({ preventScroll: true }); });
   };
   flow.back = () => { if (screen === 'setup' || screen === 'how') { show('home'); return true; } if (screen === 'locker') { show(lockerFrom); return true; } return false; };
@@ -215,6 +216,14 @@ export function mountFrontEnd(flow, host) {
     const h = hero(S.hero), row = $('.skins'), n = h.skins || 1; row.hidden = n < 2; row.dataset.for = h.id;
     row.innerHTML = Array.from({ length: n }, (_, k) => `<button data-kit="${k}"><img class="chip sk" alt=""><span>${skinLabel(h, k)}</span></button>`).join('');
     $$('button', row).forEach((b) => { const k = Number(b.dataset.kit); b.classList.toggle('on', k === kitOf(h.id)); portrait(h.id, k, true).then((u) => { if (u && row.dataset.for === h.id && k === Number(b.dataset.kit)) $('.chip', b).src = u; }); });
+  };
+  const COS = { trail: { title: 'DIVE TRAIL', list: TRAILS, play: (id) => stage.playTrail(id) }, stunfx: { title: 'STUN FX', list: STUNS, play: (id) => stage.playStun(id) } };
+  // two compact rows of round swatches under the skins: how your dive trails behind you, and what circles the heads of the people you stun
+  const cosRows = () => {
+    for (const row of $$('.cos')) {
+      const C = COS[row.dataset.k], cur = S[row.dataset.k], on = C.list.find((x) => x.id === cur) || C.list[0];
+      row.innerHTML = `<b>${row.dataset.k === 'trail' ? 'TRAIL' : 'STUN'}<i>${on.name}</i></b>` + C.list.map((x) => `<button data-cos="${x.id}" title="${x.name}" class="${x.id === on.id ? 'on' : ''}"><span style="${x.sw ? `background:${x.sw}` : ''}">${x.ico || ''}</span></button>`).join('');
+    }
   };
   const refresh = () => {
     const h = hero(S.hero);
@@ -255,6 +264,7 @@ export function mountFrontEnd(flow, host) {
     const t = e.target.closest('button'); if (!t || !root.contains(t)) return; wake();
     if (t.dataset.go) { blip(); if (t.dataset.go === 'locker') lockerFrom = screen; if (t.dataset.go === 'home' && !flow.MENU) flow.goHome(); show(t.dataset.go); return; }
     if (t.classList.contains('tile')) { S.hero = t.dataset.id; save(); refresh(); skinChips(); blip(0.35); stage.show(S.hero, kitOf(S.hero)); return; }
+    if (t.dataset.cos) { const row = t.closest('.cos'), k = row.dataset.k; S[k] = t.dataset.cos; save(); cosRows(); blip(0.35); COS[k].play(S[k]); return; }
     if (t.dataset.kit) { const k = Number(t.dataset.kit); if (k) S.kits[S.hero] = k; else delete S.kits[S.hero]; save(); refresh(); fillTiles(); blip(0.35); stage.show(S.hero, k); return; }
     const sg = t.closest('.seg');
     if (sg) { const k = sg.dataset.k; S[k] = k === 'map' ? t.dataset.v : Number(t.dataset.v); save(); refresh(); blip(0.35); return; }
@@ -262,8 +272,8 @@ export function mountFrontEnd(flow, host) {
     if (a === 'settings') flow.openSettings?.();
     else if (a === 'done') show(lockerFrom);
     else if (a === 'share') shareResult(t);
-    else if (a === 'train') { flow.startTraining({ hero: S.hero, kit: kitOf(S.hero), map: S.map }); show('play'); }
-    else if (a === 'kick' || a === 'again') { flow.startMatch({ hero: S.hero, kit: kitOf(S.hero), target: S.target, skill: S.skill, map: S.map }); show('play'); }
+    else if (a === 'train') { flow.startTraining({ hero: S.hero, kit: kitOf(S.hero), trail: S.trail, stunfx: S.stunfx, map: S.map }); show('play'); }
+    else if (a === 'kick' || a === 'again') { flow.startMatch({ hero: S.hero, kit: kitOf(S.hero), trail: S.trail, stunfx: S.stunfx, target: S.target, skill: S.skill, map: S.map }); show('play'); }
   });
   const wake = () => { try { flow.wake?.(); } catch { /* audio is optional */ } };
 

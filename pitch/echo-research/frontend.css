@@ -127,7 +127,7 @@
 .scr.setup.on, .scr.locker.on { pointer-events: none; } /* the full-screen layer must not sit on top of the hero stage, or its drag-to-spin never gets the mouse */
 .setup .card, .locker .card { pointer-events: auto; }
 .fe[data-s='setup'] canvas.fe-hero { opacity: 1; pointer-events: auto; right: 4vw; }
-.fe[data-s='locker'] canvas.fe-hero { opacity: 1; pointer-events: auto; right: auto; left: 1vw; width: 43vw; top: 8vh; height: 74vh; }
+.fe[data-s='locker'] canvas.fe-hero { opacity: 1; pointer-events: auto; right: auto; left: 1vw; width: 43vw; top: 8vh; height: 56vh; }
 .lk-left { position: absolute; left: 1vw; top: 5vh; width: 43vw; text-align: center; pointer-events: none; }
 .lk-left .nm { font-size: 3em; line-height: .95; letter-spacing: .08em; font-weight: 700; text-shadow: 0 0 .5em #19e3ff55; }
 .lk-left .hint { position: fixed; left: 1vw; width: 43vw; bottom: 2.2vh; margin: 0; color: var(--mut); font-weight: 600; letter-spacing: .2em; font-size: 1em; text-transform: uppercase; }
@@ -138,6 +138,13 @@
 .skins button:hover { background: var(--hov); border-color: #3a4d72; }
 .skins button.on { background: var(--acc); border-color: var(--acc); color: #06121c; }
 .skins .chip { width: 2.8em; height: 2.8em; margin: 0; }
+.cos { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: .35em; }
+.cos b { font-weight: 700; letter-spacing: .14em; font-size: .85em; color: var(--mut); margin-right: .3em; text-align: right; white-space: nowrap; }
+.cos b i { font-style: normal; color: var(--ink); margin-left: .5em; }
+.cos button { width: 2.3em; height: 2.3em; padding: 0; border-radius: 50%; border: 2px solid var(--line); background: var(--glass); display: grid; place-items: center; transition: transform .12s, border-color .12s; }
+.cos button span { width: 1.6em; height: 1.6em; border-radius: 50%; display: grid; place-items: center; font-size: .95em; line-height: 1; }
+.cos button:hover { transform: scale(1.1); border-color: #3a4d72; }
+.cos button.on { border-color: var(--acc); box-shadow: 0 0 0 2px var(--acc); transform: scale(1.08); }
 .skins button.on .chip { border-color: #06121c; }
 .locker .card { position: absolute; right: 2vw; top: 6vh; bottom: 6vh; width: 53vw; display: flex; flex-direction: column; padding-bottom: 1em; }
 .lk-head { display: flex; align-items: center; justify-content: space-between; gap: 1em; }

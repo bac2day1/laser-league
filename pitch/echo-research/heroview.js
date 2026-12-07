@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { createHero } from '../../client/kaykit3d.js';
+import { createFX, makeStun } from './fx.js';
 
 const H = 2.1, CYAN = 0x19e3ff, ORANGE = 0xff8a1f;
 const env = new Map();
@@ -46,14 +47,33 @@ export function createStage(canvas) {
   const spinG = new THREE.Group(); scene.add(spinG);
   // the podium: glowing rings that breathe under the feet
   const mk = (a, b, col, op) => { const m = new THREE.Mesh(new THREE.RingGeometry(a, b, 96).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: op, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false })); m.position.y = 0.02; scene.add(m); return m; };
-  const ringA = mk(1.05, 1.13, CYAN, 0.95), ringB = mk(1.2, 1.24, CYAN, 0.5), ringC = mk(1.45, 1.48, 0x9a7bff, 0.3);
+  const ringA = mk(1.05, 1.13, CYAN, 0.95), ringB = mk(1.2, 1.24, CYAN, 0.5), ringC = mk(1.36, 1.4, 0x9a7bff, 0.3);
   const pad = new THREE.Mesh(new THREE.CircleGeometry(1.1, 64).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: CYAN, transparent: true, opacity: 0.14, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false })); pad.position.y = 0.015; scene.add(pad);
-  let R = null, token = 0, yaw = 0, vyaw = 0, drag = null, cheerT = 0, cheerD = null, t = 0, run = false, raf = 0, last = 0, idleT = 0, kind = null;
+  let R = null, token = 0, yaw = 0, vyaw = 0, drag = null, cheerT = 0, cheerD = null, t = 0, run = false, raf = 0, last = 0, idleT = 0, kind = null, demo = null, stun = null;
+  const FX = createFX(scene, 0.04, 0.42), fxc = {}; // no bloom on this stage, so the effect colours are toned down or they'd all blow out to white
+  const smooth = (a, b, x) => { const k = Math.min(1, Math.max(0, (x - a) / (b - a))); return k * k * (3 - 2 * k); };
+  const reset = () => { if (R) { R.root.rotation.set(0, 0, 0); R.root.position.copy(R.base); } fxc.lx = null; };
+  // a locker preview: the hero dives across the stage in the picked trail (the same code the arena uses), then pops up; or gets stunned with the picked objects circling its head
+  const playTrail = (id) => { if (!R) return; reset(); yaw = 0; vyaw = 0; idleT = 0; demo = { k: 'trail', id, t: 0, air: false }; if (stun) stun.group.visible = false; };
+  const playStun = (id) => { if (!R) return; reset(); yaw = 0; vyaw = 0; idleT = 0; if (stun) { scene.remove(stun.group); stun.dispose(); } stun = makeStun(id, H - 0.3); scene.add(stun.group); demo = { k: 'stun', t: 0 }; };
   // the hero (2.1 tall plus its podium) fills about nine tenths of the canvas height, and never more than the width allows
   const size = () => {
-    const w = canvas.clientWidth || 1, h = canvas.clientHeight || 1; r.setSize(w, h, false); cam.aspect = w / h;
-    const tn = Math.tan(THREE.MathUtils.degToRad(cam.fov / 2)), dv = (H * 1.34) / 2 / tn, dh = 3.2 / 2 / (tn * cam.aspect), d = Math.max(dv, dh);
-    cam.position.set(0, H * 0.5 + 0.35 + d * 0.1, d); cam.lookAt(0, H * 0.5 + 0.02, 0); cam.updateProjectionMatrix();
+    const w = canvas.clientWidth || 1, h = canvas.clientHeight || 1; r.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix();
+    const tn = Math.tan(THREE.MathUtils.degToRad(cam.fov / 2)), dv = (H * 1.34) / 2 / tn, dh = 3.2 / 2 / (tn * cam.aspect), d0 = Math.max(dv, dh), v = new THREE.Vector3();
+    // pull the camera back until the hero's head, the ring's near edge and both ring sides all sit inside the frame with a little air, centring them vertically as it goes
+    const head = [[0, H + 0.12, 0]], feet = [[0, 0.02, 1.45], [1.45, 0.02, 0], [-1.45, 0.02, 0]];
+    let ly = H * 0.5 + 0.02, d = d0;
+    for (let n = 0; n < 60; n++) {
+      let top = -9, bot = 9, side = 0;
+      for (let k = 0; k < 3; k++) {
+        cam.position.set(0, ly + 0.35 + d * 0.1, d); cam.lookAt(0, ly, 0); cam.updateMatrixWorld(); top = -9; bot = 9; side = 0;
+        for (const q of head) { v.set(...q).project(cam); top = Math.max(top, v.y); }
+        for (const q of feet) { v.set(...q).project(cam); bot = Math.min(bot, v.y); side = Math.max(side, Math.abs(v.x)); }
+        ly += ((top + bot) / 2) * d * tn; // sliding the look-at height up moves the picture down
+      }
+      if (top <= 0.95 && bot >= -0.95 && side <= 0.96) break; d *= 1.02;
+    }
+    cam.position.set(0, ly + 0.35 + d * 0.1, d); cam.lookAt(0, ly, 0); cam.updateProjectionMatrix();
   };
   const ro = new ResizeObserver(size); ro.observe(canvas); size();
   async function show(id, kit = 0, team = -1) {
@@ -61,7 +81,7 @@ export function createStage(canvas) {
     if (my !== token) { N.dispose(); return; }
     neon(N, r); pose(N); fit(N);
     if (R) { spinG.remove(R.root); R.dispose(); }
-    R = N; spinG.add(R.root); kind = id + kit; yaw = 0; vyaw = 0; idleT = 0; R.pop = 0; R.baseS = R.root.scale.y; // a new hero always starts facing front
+    R = N; spinG.add(R.root); kind = id + kit; yaw = 0; vyaw = 0; idleT = 0; R.pop = 0; R.baseS = R.root.scale.y; R.base = R.root.position.clone(); R.root.rotation.order = 'YXZ'; demo = null; // a new hero always starts facing front
   }
   const down = (e) => { drag = { x: e.clientX, moved: 0 }; idleT = 0; canvas.setPointerCapture(e.pointerId); };
   const move = (e) => { if (!drag) return; const dx = e.clientX - drag.x; drag.x = e.clientX; drag.moved += Math.abs(dx); yaw += dx * 0.012; vyaw = dx * 0.012 * 60; };
@@ -70,16 +90,32 @@ export function createStage(canvas) {
   function tick(now) {
     raf = requestAnimationFrame(tick); const dt = Math.min(0.05, (now - last) / 1000 || 0.016); last = now; t += dt;
     if (!drag) { idleT += dt; yaw += vyaw * dt; vyaw *= Math.pow(0.04, dt); if (Math.abs(vyaw) < 0.2 && idleT > 2.2) yaw += dt * 0.4; } else idleT = 0;
-    spinG.rotation.y = yaw;
+    spinG.rotation.y = demo?.k === 'trail' ? 0 : yaw;
     if (R?.ready) {
-      cheerT = Math.max(0, cheerT - dt); R.update(dt, t, { stance: 'menu', alive: true, celebrate: cheerT > 0, dance: cheerT > 0 ? cheerD : null });
+      cheerT = Math.max(0, cheerT - dt);
+      let st = { stance: 'menu', alive: true, celebrate: cheerT > 0, dance: cheerT > 0 ? cheerD : null };
+      if (demo?.k === 'trail') {
+        const T = (demo.t += dt), air = T > 0.15 && T < 0.85, low = T > 0.15 && T < 1.25, e = (a, b) => Math.min(1, Math.max(0, (T - a) / (b - a)));
+        const x = T < 0.15 ? -0.55 : T < 0.85 ? -0.55 + 0.85 * (1 - Math.pow(1 - e(0.15, 0.85), 2)) : T < 1.35 ? 0.3 + 0.15 * e(0.85, 1.35) : 0.45 * (1 - smooth(1.35, 2.1, T));
+        demo.pitch = (demo.pitch || 0) + ((low ? 1.3 : 0) - (demo.pitch || 0)) * (1 - Math.exp(-dt * (air ? 26 : 14))); demo.face = (demo.face || 0) + ((T < 1.3 ? Math.PI / 2 : 0) - (demo.face || 0)) * (1 - Math.exp(-dt * 14));
+        const sp = Math.sin(demo.pitch), arc = air ? Math.sin(Math.PI * e(0.15, 0.85)) * 0.45 : 0;
+        R.root.rotation.set(demo.pitch, demo.face, 0); R.root.position.set(R.base.x + x - Math.sin(demo.face) * sp, R.base.y + 0.3 * sp + arc, R.base.z);
+        if (air && !demo.air) FX.burst(demo.id, x, 0, 16, 2.2); if (!air && demo.air) FX.burst(demo.id, x, 0, 22, 1.6); demo.air = air;
+        if (low) FX.trail(demo.id, fxc, x, 0, 1, 0, air ? 1 : 0.5, dt); else FX.trailEnd(fxc);
+        st = { stance: 'menu', alive: true, face: demo.face, jetting: demo.pitch > 0.5 };
+        if (T > 2.4) { demo = null; R.root.rotation.set(0, 0, 0); R.root.position.copy(R.base); }
+      } else if (demo?.k === 'stun') {
+        demo.t += dt; st = { stance: 'menu', alive: true, stunned: true }; stun.update(demo.t); stun.group.visible = true;
+        if (demo.t > 2.6) { demo = null; stun.group.visible = false; }
+      }
+      R.update(dt, t, st);
       R.pop = Math.min(1, (R.pop || 0) + dt * 3.2); const k = R.pop, sq = 1 + Math.sin(k * Math.PI * 2.2) * (1 - k) * 0.1; R.root.scale.y = R.baseS * sq;
     }
     const b = 0.5 + 0.5 * Math.sin(t * 2.2); ringA.material.opacity = 0.7 + b * 0.3; ringB.scale.setScalar(1 + b * 0.05); ringB.material.opacity = 0.35 + b * 0.2; ringC.rotation.y = t * 0.2; pad.material.opacity = 0.1 + b * 0.08;
-    r.render(scene, cam);
+    FX.step(dt); r.render(scene, cam);
   }
   return {
-    show, get kind() { return kind; }, size,
+    show, get kind() { return kind; }, size, playTrail, playStun,
     start() { if (run) return; run = true; last = performance.now(); size(); raf = requestAnimationFrame(tick); },
     stop() { run = false; cancelAnimationFrame(raf); },
     cheer(dance = null) { cheerD = dance; cheerT = dance ? 2.6 : 1.9; },

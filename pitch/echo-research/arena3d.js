@@ -12,6 +12,7 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { createHero, TEAM_STYLE } from '../../client/kaykit3d.js';
 import { createCrowd } from './crowd3d.js';
+import { createFX, makeStun, STUNS } from './fx.js';
 
 /* the three team colours are balanced to the same perceived brightness so cyan can't out-glow orange or violet */
 const eqHex = (h, T = 0.36) => { const c = new THREE.Color(h); c.multiplyScalar(Math.min(1.3, T / (0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b))); return c.getHex(); };
@@ -705,6 +706,8 @@ export function start(sim, host) {
     q.s.position.set(x + (Math.random() - 0.5) * 0.4, 0.2, z + (Math.random() - 0.5) * 0.4); q.s.material.color.setHex(col ?? (team === 'A' ? 0xa8f0ff : 0xffd2a0)); q.s.visible = true;
   };
   const puffBurst = (x, z, dx, dz, n, speed, team) => { for (let i = 0; i < n; i++) { const a = Math.random() * 6.283, k = 0.4 + Math.random() * 0.6; puff(x, z, Math.cos(a) * speed * k + dx * 1.5, Math.sin(a) * speed * k + dz * 1.5, 0.8 + Math.random() * 0.8, 0.5, team); } };
+  const FX = createFX(scene, 0.06); window.__fx = FX;
+  for (const s of STUNS) { const w = makeStun(s.id); w.group.visible = false; scene.add(w.group); } // hidden, so the warm-up pass compiles every stun object before play
   const stepPuffs = (dt) => { for (const q of PUFFS) { if (q.life <= 0) continue; q.life -= dt; if (q.life <= 0) { q.s.visible = false; continue; } const u = 1 - q.life / q.max; q.s.position.x += q.vx * dt; q.s.position.z += q.vz * dt; q.s.position.y += q.vy * dt; q.vx *= 0.94; q.vz *= 0.94; q.s.scale.setScalar(q.size * (0.7 + u * 1.5)); q.s.material.opacity = 0.42 * (1 - u) * (1 - u); } };
 
   // ------------------------------------------------------------ heroes
@@ -741,13 +744,12 @@ export function start(sim, host) {
       const shadow = new THREE.Mesh(new THREE.CircleGeometry(0.85, 24).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0x1d2433, transparent: true, opacity: 0.22, depthWrite: false })); shadow.position.y = 0.03; g.add(shadow);
       const aura = new THREE.Mesh(new THREE.CircleGeometry(1.5, 32).rotateX(-Math.PI / 2), addMat(hex, 0.12, 1.0)); aura.position.y = 0.04; g.add(aura);
       const bubble = new THREE.Mesh(new THREE.SphereGeometry(1, 28, 18), bubbleMat); bubble.visible = false; bubble.position.y = 1; g.add(bubble);
-      const stars = new THREE.Group(); for (let i = 0; i < 3; i++) { const s = new THREE.Mesh(new THREE.IcosahedronGeometry(0.13, 0), basic(0xffd23f, 1.6)); stars.add(s); } stars.visible = false; g.add(stars);
       const crown = new THREE.Group(), cMat = addMat(hex, 1, 2.4), cRing = new THREE.Mesh(crownRing, cMat), dashes = new THREE.Group(); for (let i = 0; i < 4; i++) { const d = new THREE.Mesh(crownDash, cMat); d.rotation.y = i * Math.PI / 2; dashes.add(d); }
       const chev = new THREE.Mesh(markerGeo, basic(hex, 2.4)), pillar = new THREE.Mesh(pillarGeo, new THREE.MeshBasicMaterial({ color: new THREE.Color(hex).multiplyScalar(1.8), vertexColors: true, toneMapped: false, transparent: true, opacity: 0.5, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.BackSide })); // only the far wall of the column draws, so the hero stands crisp in front of it, lit from behind
       cRing.position.y = dashes.position.y = 0.06; chev.scale.setScalar(1.6); crown.add(cRing, dashes, chev, pillar); crown.visible = false; g.add(crown);
       let marker = null; if (p.human) { marker = new THREE.Mesh(markerGeo, basic(0xffffff, 1.5)); g.add(marker); }
       R.root.rotation.order = 'YXZ'; // yaw first, then the forward tip used by the dive
-      const H = { p, id, R, g, ring, shadow, aura, bubble, crown, chev, dashes, stars, marker, seed: sim.P.indexOf(p) * 5 + 1, spin: 0, face: p.team === 'A' ? Math.PI : 0, pitch: 0, acc: 0, wasAir: false, arc: null, arcV: -1 };
+      const H = { p, id, R, g, ring, shadow, aura, bubble, crown, chev, dashes, stun: null, stunId: '', fxc: {}, marker, seed: sim.P.indexOf(p) * 5 + 1, spin: 0, face: p.team === 'A' ? Math.PI : 0, pitch: 0, acc: 0, wasAir: false, arc: null, arcV: -1 };
       R.whenReady(() => { R.root.scale.setScalar(HERO_H / R.height); neonSkin(R); R.root.updateMatrixWorld(true); const bb = new THREE.Box3().setFromObject(R.root); H.beam = clamp((Math.max(bb.max.x - bb.min.x, bb.max.z - bb.min.z) / 2 + 0.3) / 1.0, 0.85, 1.7); }); // the carrier's light column is sized to the widest part of the hero (a witch's hat brim, a cape) so it wraps all of it
       heroes.push(H);
     }
@@ -862,11 +864,17 @@ export function start(sim, host) {
       R.root.rotation.set(H.pitch, H.face + H.spin, lean);
       R.root.position.set(-Math.sin(H.face) * 1.0 * sPitch, arcY + 0.3 * sPitch + hop, -Math.cos(H.face) * 1.0 * sPitch);
       H.shadow.scale.setScalar(1 + sPitch * 0.5);
-      if (air && !H.wasAir) puffBurst(p.x, p.y, p.dvx, p.dvy, 7, 5, H.p.team);
-      if (!air && H.wasAir) puffBurst(p.x, p.y, p.dvx, p.dvy, 12, 3.2, H.p.team);
+      const tr = p.trail && p.trail !== 'team' ? p.trail : null, dl = Math.hypot(p.dvx, p.dvy) || 1;
+      if (air && !H.wasAir) { if (tr) FX.burst(tr, p.x, p.y, 16, 2.2); else puffBurst(p.x, p.y, p.dvx, p.dvy, 7, 5, H.p.team); }
+      if (!air && H.wasAir) { if (tr) FX.burst(tr, p.x, p.y, 22, 1.6); else puffBurst(p.x, p.y, p.dvx, p.dvy, 12, 3.2, H.p.team); }
       H.wasAir = air;
-      if (slide && rt > 0.3) { H.acc += dt * 55; while (H.acc >= 1) { H.acc -= 1; puff(p.x - p.dvx * 0.6, p.y - p.dvy * 0.6, 0, 0, 0.5 + Math.random() * 0.5, 0.45, H.p.team); } } else H.acc = 0;
-      if (sp > 4.5 && !win) { H.aAcc = (H.aAcc || 0) + dt * (sp > 6 ? 16 : 9); while (H.aAcc >= 1) { H.aAcc -= 1; puff(p.x - p.dvx * 0.35, p.y - p.dvy * 0.35, -p.vx * 0.1, -p.vy * 0.1, 0.35 + Math.random() * 0.4, 0.6, p.team); } } // a soft ribbon of team-coloured light kicked up behind anyone sprinting, so cyan and orange read at a glance
+      if (tr) { // a styled dive trail: thrown behind the whole leap and skid, and a lighter wisp behind a hard sprint
+        if (dive) FX.trail(tr, H.fxc, p.x, p.y, p.dvx / dl, p.dvy / dl, air ? 1 : 0.35 + 0.65 * rt, dt);
+        else if (sp > 4.5 && !win) FX.trail(tr, H.fxc, p.x, p.y, p.vx / sp, p.vy / sp, 0.18, dt);
+        else FX.trailEnd(H.fxc);
+      }
+      if (!tr && slide && rt > 0.3) { H.acc += dt * 55; while (H.acc >= 1) { H.acc -= 1; puff(p.x - p.dvx * 0.6, p.y - p.dvy * 0.6, 0, 0, 0.5 + Math.random() * 0.5, 0.45, H.p.team); } } else H.acc = 0;
+      if (!tr && sp > 4.5 && !win) { H.aAcc = (H.aAcc || 0) + dt * (sp > 6 ? 16 : 9); while (H.aAcc >= 1) { H.aAcc -= 1; puff(p.x - p.dvx * 0.35, p.y - p.dvy * 0.35, -p.vx * 0.1, -p.vy * 0.1, 0.35 + Math.random() * 0.4, 0.6, p.team); } } // a soft ribbon of team-coloured light kicked up behind anyone sprinting, so cyan and orange read at a glance
       const rk = clamp((clamp(sp / 6, 0, 1.55) * 0.74 - 0.3) / 0.3, 0, 1), stride = 1.15 + 0.95 * rk * rk * (3 - 2 * rk), gait = sp > 0.15 ? clamp(sp / stride, 0.5, 3.2) : 0.9; // stride loops/s = ground speed / distance one loop covers (about 1.15 walking, 2.1 sprinting), so planted feet don't skate
       R.update(dt * (sim.TS || 1), t, { vx: p.vx, vy: p.vy, face: H.face, speed01: clamp(sp / 6, 0, 1.55) * 0.74, cadence: gait, alive: true, jetting: dive && H.pitch > 0.5, stunned: p.stun > 0, holding: disc.holder === p, charge: p.charge || 0, celebrate: win === p.team, lose: !!win && win !== p.team, dance, danceRate });
       if (p.tpFx) { puffBurst(p.tpFx[0], p.tpFx[1], 0, 0, 14, 4, p.team); puffBurst(p.x, p.y, 0, 0, 14, 4, p.team); p.tpFx = null; } // a reset jump: a puff where they were, and they pop in at their start spot
@@ -876,7 +884,11 @@ export function start(sim, host) {
         H.ring.material.opacity = p.stun > 0 ? 0.15 : carrier ? 0.15 : p.human ? 0.55 : 0.4; H.aura.visible = false;
         H.crown.visible = carrier; if (carrier) { const pu = 0.5 + 0.5 * Math.sin(t * 6); H.dashes.rotation.y = t * 2.2; H.crown.children[0].scale.setScalar(1 + 0.06 * pu); H.chev.position.y = HERO_H + 0.8 + Math.sin(t * 5) * 0.1; H.chev.rotation.y = t * 2.4; H.crown.children[3].material.opacity = 0.45 + 0.2 * pu; const bs = H.beam || 1; H.crown.children[3].scale.set(bs, 1, bs); }
       }
-      H.stars.visible = p.stun > 0; if (p.stun > 0) H.stars.children.forEach((s, i) => { const a = t * 6 + i * 2.09; s.position.set(Math.cos(a) * 0.55, HERO_H + 0.25 + Math.sin(t * 9 + i) * 0.06, Math.sin(a) * 0.55); });
+      if (p.stun > 0) { // whatever the attacker picked circles the victim's head
+        const sid = p.stunFx || 'stars';
+        if (H.stunId !== sid) { if (H.stun) { g.remove(H.stun.group); H.stun.dispose(); } H.stun = makeStun(sid, HERO_H); H.stunId = sid; g.add(H.stun.group); }
+        H.stun.group.visible = true; H.stun.update(t);
+      } else if (H.stun) H.stun.group.visible = false;
       H.bubble.visible = p.blockT > 0; if (p.blockT > 0) { H.bubble.scale.setScalar(p.r + 0.7); H.bubble.position.y = 1; }
       if (H.marker) { H.marker.position.y = HERO_H + 0.75 + Math.sin(t * 4) * 0.12; H.marker.rotation.y = t * 2; }
       if (p.charging && p.charge > 0.02 && disc.holder === p) { // charge arc around the holder
@@ -886,7 +898,7 @@ export function start(sim, host) {
       } else if (H.arc) { g.remove(H.arc); H.arc = null; H.arcV = -1; if (p.human) aim.visible = false; }
     }
 
-    stepPuffs(dt);
+    stepPuffs(dt); FX.step(dt);
     // disc
     // disc: gripped in the holder's hand while held, then eases out of the hand when thrown
     const held = !!disc.holder, dy = held ? 1.15 : 0.95; // a scored disc stays exactly where it stopped, at its normal height, and spins in place
