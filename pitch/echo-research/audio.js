@@ -16,8 +16,8 @@ const TONES = (c) => [c.q[0], c.q[1], c.q[2], c.q[3], 12 + c.q[0], 12 + c.q[1], 
 export function createAudio() {
   let ctx = null, master, meter, comp, sfxBus, musBus, musLp, sideBus, sfxSend, musSend, noiseBuf, delay, delayIn;
   const L = {}; // music layer gains
-  const S = { muted: false, vol: 0.9 };
-  try { S.muted = localStorage.getItem('ll-mute2') === '1'; } catch { /* storage may be blocked */ }
+  const S = { muted: false, vol: 0.9, sfxOn: true, sfxVol: 1, musOn: true, musVol: 1 }; // sound effects and music each have their own switch and level (0..1), remembered between visits
+  try { if (localStorage.getItem('ll-mute2') === '1') S.sfxOn = S.musOn = false; const o = JSON.parse(localStorage.getItem('ll-audio3') || '{}'); for (const k of Object.keys(S)) if (k in o && typeof o[k] === typeof S[k] && k !== 'muted') S[k] = o[k]; } catch { /* storage may be blocked */ }
   const st = { intensity: 0.3, heat: 0, lx: 0, ly: 0, duck: 0 };
   let voices = 0, nextStep = 0, stepN = 0, timer = 0, lastLayerSet = 0, padFilter, crowdGain, crowdFilter, crowdLfo;
   const lastPlay = {};
@@ -135,12 +135,12 @@ export function createAudio() {
 
   // play a named effect at a world position; panned and softened by distance from the human player
   function play(name, x = 0, y = 0, v = 0) {
-    if (!ctx || S.muted || !FX[name] || voices > 26) return;
+    if (!ctx || S.muted || !S.sfxOn || S.sfxVol < 0.01 || !FX[name] || voices > 26) return;
     const t = ctx.currentTime;
     if (lastPlay[name] && t - lastPlay[name] < (COOL[name] || 0.03)) return; lastPlay[name] = t;
     const dx = x - st.lx, dy = y - st.ly, d = Math.hypot(dx, dy), big = name === 'goal' || name === 'start';
     const vol = big ? 1 : 0.3 + 0.7 / (1 + (d / 18) ** 2), pan = big ? 0 : clamp(dx / 16, -1, 1) * 0.85;
-    const g = gainNode(vol), p = ctx.createStereoPanner ? ctx.createStereoPanner() : null; if (p) { p.pan.value = pan; g.connect(p); p.connect(sfxBus); p.connect(sfxSend); } else { g.connect(sfxBus); g.connect(sfxSend); }
+    const g = gainNode(vol * S.sfxVol), p = ctx.createStereoPanner ? ctx.createStereoPanner() : null; if (p) { p.pan.value = pan; g.connect(p); p.connect(sfxBus); p.connect(sfxSend); } else { g.connect(sfxBus); g.connect(sfxSend); }
     voices++; setTimeout(() => { voices--; }, name === 'goal' ? 4200 : 900);
     FX[name](t + 0.005, v, g);
     if (name === 'goal') { st.heat = 1.4; st.duck = 1; }
@@ -194,7 +194,7 @@ export function createAudio() {
   };
 
   function schedule() {
-    if (!ctx || S.muted) { if (ctx) nextStep = Math.max(nextStep, ctx.currentTime); return; }
+    if (!ctx || S.muted || !S.musOn || S.musVol < 0.01) { if (ctx) nextStep = Math.max(nextStep, ctx.currentTime); return; }
     if (ctx.state !== 'running') { nextStep = Math.max(nextStep, ctx.currentTime); return; }
     const I = st.intensity;
     while (nextStep < ctx.currentTime + 0.2) {
@@ -238,14 +238,15 @@ export function createAudio() {
       L.lead.gain.setTargetAtTime(smooth(0.74, 0.88, I) * 0.9, t, k);
       // calm play is slightly muffled; the filter opens as the action heats up
       musLp.frequency.setTargetAtTime(S.muted ? 400 : 2400 + 14000 * smooth(0.2, 0.8, I) - 1800 * smooth(0, 0.7, st.duck), t, 0.35);
-      musBus.gain.setTargetAtTime(S.muted ? 0 : 0.8 * (1 - 0.6 * smooth(0, 0.7, st.duck)), t, 0.12);
-      crowdGain.gain.setTargetAtTime(S.muted ? 0 : 0.03 + 0.14 * I * I, t, 0.4);
+      musBus.gain.setTargetAtTime(S.muted || !S.musOn ? 0 : 0.8 * S.musVol * (1 - 0.6 * smooth(0, 0.7, st.duck)), t, 0.12);
+      crowdGain.gain.setTargetAtTime(S.muted || !S.sfxOn ? 0 : (0.03 + 0.14 * I * I) * S.sfxVol, t, 0.4);
       crowdFilter.frequency.setTargetAtTime(520 + I * 700, t, 0.5);
     }
   }
 
   function setMuted(m) { S.muted = m; try { localStorage.setItem('ll-mute2', m ? '1' : '0'); } catch { /* ignore */ } if (ctx) master.gain.setTargetAtTime(m ? 0 : S.vol, ctx.currentTime, 0.05); }
+  function setting(k, v) { if (!(k in S) || k === 'muted' || typeof v !== typeof S[k]) return; S[k] = v; try { localStorage.setItem('ll-audio3', JSON.stringify(S)); } catch { /* ignore */ } lastLayerSet = 0; } // lastLayerSet = 0 re-applies the levels on the very next frame
   // peak and RMS of what is actually leaving the speakers (diagnostics)
   function level() { if (!meter) return { peak: 0, rms: 0 }; const d = new Float32Array(meter.fftSize); meter.getFloatTimeDomainData(d); let pk = 0, sq = 0; for (const v of d) { pk = Math.max(pk, Math.abs(v)); sq += v * v; } return { peak: pk, rms: Math.sqrt(sq / d.length) }; }
-  return { unlock, play, update, setMuted, level, get muted() { return S.muted; }, get ready() { return !!ctx; }, get running() { return !!ctx && ctx.state === 'running'; }, get intensity() { return st.intensity; }, get ctx() { return ctx; }, get layers() { return L; } };
+  return { unlock, play, update, setMuted, setting, get settings() { return { ...S }; }, level, get muted() { return S.muted; }, get ready() { return !!ctx; }, get running() { return !!ctx && ctx.state === 'running'; }, get intensity() { return st.intensity; }, get ctx() { return ctx; }, get layers() { return L; } };
 }

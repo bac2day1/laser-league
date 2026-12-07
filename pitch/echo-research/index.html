@@ -46,7 +46,40 @@ kbd { background: var(--bg); border: 2px solid var(--line); border-bottom-width:
 body.v3d { overflow: hidden; }
 body.v3d .stage { position: fixed; inset: 0; z-index: 20; background: #050a1e; }
 body.v3d .stage canvas.gl3d { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; border-radius: 0; pointer-events: none; background: #050a1e; }
-.snd { position: absolute; right: 14px; bottom: 14px; z-index: 5; font: 700 15px Rajdhani, Fredoka, system-ui, sans-serif; padding: 8px 18px; border-radius: 999px; border: 2px solid var(--line); background: var(--card); color: var(--ink); cursor: pointer; box-shadow: 0 3px 0 var(--line); }
+.snd { position: absolute; right: 14px; bottom: 14px; z-index: 5; width: 46px; height: 46px; padding: 0; display: grid; place-items: center; border-radius: 50%; border: 2px solid #26324a; background: #0f1727d9; backdrop-filter: blur(6px); color: #eaf2ff; cursor: pointer; box-shadow: none; transition: border-color .15s, background .15s; }
+.snd:hover, .snd.open { border-color: #19e3ff; background: #162238f2; }
+.snd svg, .setov svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.snd.open svg { stroke: #19e3ff; }
+.snd:active { border-bottom-width: 2px; }
+body.v3d .snd:active { transform: scale(var(--u, 1)); }
+/* settings card: the same dark glass, pill buttons and cyan accent as the court-object picker (props.html) */
+.setov { position: absolute; inset: 0; z-index: 30; display: grid; place-items: center; background: #05080f99; backdrop-filter: blur(5px); font-family: Rajdhani, system-ui, sans-serif; color: #eaf2ff; }
+.setov[hidden] { display: none; }
+.setcard { width: 440px; max-width: 92vw; background: #0f1727f2; border: 2px solid #26324a; border-radius: 22px; padding: 16px 20px 18px; display: grid; gap: 14px; transform: scale(var(--u, 1)); box-shadow: 0 18px 50px #000a; }
+.sethead { display: flex; align-items: center; justify-content: space-between; font-weight: 700; font-size: 26px; letter-spacing: .06em; }
+.setov button { font: 700 16px Rajdhani, sans-serif; letter-spacing: .05em; color: #eaf2ff; background: #1a2436; border: 2px solid transparent; border-radius: 999px; padding: 7px 16px; cursor: pointer; transition: background .12s; }
+.setov button:hover { background: #24324c; }
+.setov button:active { transform: none; }
+.setov button.on { background: #19e3ff; color: #06121c; border-color: #fff3; }
+.setov button:focus-visible, .setov input:focus-visible { outline: 2px solid #19e3ff; outline-offset: 2px; }
+.setov .setx { width: 36px; height: 36px; padding: 0; display: grid; place-items: center; }
+.setrow { display: grid; grid-template-columns: 1fr auto; gap: 8px 12px; align-items: center; padding: 10px 12px 12px; background: #0b1220e6; border: 2px solid #26324a; border-radius: 18px; }
+.setrow .lab { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 19px; letter-spacing: .05em; }
+.setrow .lab b { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: #19e3ff; color: #06121c; transition: background .15s, color .15s; }
+.setrow.off .lab b { background: #26324a; color: #8996ae; }
+.setrow .lab b svg { width: 18px; height: 18px; stroke-width: 2.4; }
+.setov .tg { width: 64px; height: 32px; padding: 0; position: relative; background: #26324a; }
+.setov .tg::after { content: ''; position: absolute; top: 3px; left: 4px; width: 22px; height: 22px; border-radius: 50%; background: #8996ae; transition: transform .15s, background .15s; }
+.setov .tg[aria-pressed='true'] { background: #19e3ff; }
+.setov .tg[aria-pressed='true']::after { transform: translateX(30px); background: #06121c; }
+.setrow .sl { grid-column: 1 / 3; display: grid; grid-template-columns: 1fr 52px; align-items: center; gap: 12px; }
+.setrow .pct { text-align: right; font-weight: 700; font-size: 18px; color: #cfe0ff; }
+.setrow.off .pct { color: #8996ae; }
+.setrow input[type=range] { -webkit-appearance: none; appearance: none; width: 100%; height: 14px; border-radius: 999px; background: linear-gradient(90deg, #19e3ff var(--p, 100%), #26324a var(--p, 100%)); outline: none; cursor: pointer; }
+.setrow.off input[type=range] { background: linear-gradient(90deg, #4a5875 var(--p, 100%), #26324a var(--p, 100%)); }
+.setrow input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 26px; height: 26px; border-radius: 50%; background: #eaf2ff; border: 3px solid #19e3ff; box-shadow: 0 2px 6px #0008; }
+.setrow input[type=range]::-moz-range-thumb { width: 20px; height: 20px; border-radius: 50%; background: #eaf2ff; border: 3px solid #19e3ff; }
+.setbtns { display: flex; gap: 8px; flex-wrap: wrap; padding: 5px; background: #0b1220e6; border: 2px solid #26324a; border-radius: 999px; justify-content: center; }
 body.v3d .snd { bottom: auto; top: calc(14px * var(--u, 1)); right: calc(var(--mm, 120px) * var(--u, 1)); transform: scale(var(--u, 1)); transform-origin: top right; }
 body.v3d #game { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; border-radius: 0; background: transparent; }
 @media (max-width: 640px) { .row { grid-template-columns: 1fr; } .row > div:first-child { border-right: 0; padding-bottom: 0; } }
@@ -1107,25 +1140,39 @@ $('#restart').onclick = () => { newGame(); };
 $('#lay').onclick = (e) => { layIdx = (layIdx + 1) % LAYOUTS.length; BLK = LAYOUTS[layIdx][2]; e.target.textContent = layLabel(); e.target.className = layIdx ? '' : 'on'; newGame(); };
 $('#theme').onclick = (e) => { const d = isDark(); document.documentElement.dataset.theme = d ? 'light' : 'dark'; e.target.textContent = d ? 'Dark page' : 'Light page'; drawExplorer(); };
 addEventListener('resize', () => { resize(); if (!document.body.classList.contains('v3d')) drawExplorer(); });
-{ // sound toggle on the game stage; any first click, tap or key press also unlocks the browser's audio and starts the music
-  const sb = document.createElement('button'); sb.className = 'snd';
-  const sync = () => { sb.textContent = !audio || !audio.running ? (audio && audio.muted ? 'Sound off' : 'Tap to start sound') : audio.muted ? 'Sound off' : 'Sound on'; };
-  let wasLive = false; // true if sound was already playing before this gesture, so the button only mutes when it was clearly asked to
-  sb.onclick = () => { if (wasLive) { audio.setMuted(!audio.muted); } else if (audio && audio.muted) audio.setMuted(false); sync(); cv.focus(); };
-  cv.parentElement.appendChild(sb);
-  const first = () => { wasLive = !!(audio && audio.running); wakeAudio(); sync(); };
+{ // settings: a gear button opens a pause card (sound and music switches + levels, resume, restart, leave); any first click, tap or key press also unlocks the browser's audio and starts the music
+  const ICON = { gear: '<svg viewBox="0 0 24 24"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg>', vol: '<svg viewBox="0 0 24 24"><path d="M11 5 6 9H2v6h4l5 4V5z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M19 5a10 10 0 0 1 0 14"/></svg>', note: '<svg viewBox="0 0 24 24"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>', x: '<svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg>' };
+  const A = () => audio || (audio = window.__audio = createAudio());
+  const stage = cv.parentElement, gear = document.createElement('button'); gear.className = 'snd'; gear.title = 'Settings'; gear.setAttribute('aria-label', 'Settings'); gear.innerHTML = ICON.gear;
+  const ov = document.createElement('div'); ov.className = 'setov'; ov.hidden = true;
+  const ROWS = [{ on: 'sfxOn', vol: 'sfxVol', name: 'SOUND', icon: ICON.vol }, { on: 'musOn', vol: 'musVol', name: 'MUSIC', icon: ICON.note }];
+  ov.innerHTML = `<div class="setcard" role="dialog" aria-label="Settings"><div class="sethead"><span>SETTINGS</span><button class="setx" data-a="resume" aria-label="Close">${ICON.x}</button></div>`
+    + ROWS.map((r) => `<div class="setrow" data-k="${r.on}"><div class="lab"><b>${r.icon}</b>${r.name}</div><button class="tg" aria-label="${r.name} on or off"></button><div class="sl"><input type="range" min="0" max="100" step="1" aria-label="${r.name} volume"><span class="pct"></span></div></div>`).join('')
+    + '<div class="setbtns"><button class="on" data-a="resume">Resume</button><button data-a="restart">Restart match</button><button data-a="leave">Leave match</button></div></div>';
+  stage.append(gear, ov);
+  const refresh = () => { const S = A().settings; for (const r of ROWS) { const row = ov.querySelector(`[data-k="${r.on}"]`), v = Math.round(S[r.vol] * 100), rg = row.querySelector('input'); row.classList.toggle('off', !S[r.on]); row.querySelector('.tg').setAttribute('aria-pressed', S[r.on]); rg.value = v; rg.style.setProperty('--p', v + '%'); row.querySelector('.pct').textContent = v + '%'; } };
+  const blip = () => A().play('grab', P[0].x, P[0].y);
+  for (const r of ROWS) {
+    const row = ov.querySelector(`[data-k="${r.on}"]`), rg = row.querySelector('input');
+    row.querySelector('.tg').onclick = () => { const on = !A().settings[r.on]; A().setting(r.on, on); refresh(); if (on && r.on === 'sfxOn') blip(); };
+    rg.oninput = () => { A().setting(r.vol, rg.value / 100); if (rg.value > 0 && !A().settings[r.on]) A().setting(r.on, true); refresh(); };
+    rg.onchange = () => { if (r.on === 'sfxOn') blip(); }; // let go of the slider and you hear the new level
+  }
+  const open = (yes) => { if (yes === !ov.hidden) return; ov.hidden = !yes; gear.classList.toggle('open', yes); PAUSED = yes; if (yes) { keys.clear(); refresh(); ov.querySelector('.setbtns .on').focus(); } else cv.focus(); };
+  gear.onclick = () => open(ov.hidden);
+  ov.onclick = (e) => { if (e.target === ov) open(false); const a = e.target.closest?.('[data-a]')?.dataset.a; if (a === 'resume') open(false); else if (a === 'restart') { newGame(); open(false); } else if (a === 'leave') { const u = new URL(location.href); u.searchParams.delete('view'); location.href = u.href; } };
+  ov.addEventListener('keydown', (e) => { if (e.key === 'Escape') open(false); e.stopPropagation(); }); // while the card is open no key reaches the game (a space on a focused button must press it, not boost)
+  addEventListener('keydown', (e) => { if (e.key === 'Escape' && ov.hidden && (V3 || document.activeElement === cv)) open(true); });
+  const first = () => { wakeAudio(); };
   for (const ev of ['pointerdown', 'keydown']) addEventListener(ev, first, { capture: true });
-  let sbMuteWatch = setInterval(sync, 500); void sbMuteWatch;
-  sync();
 }
-
 newGame(); resize(); drawExplorer(); document.fonts?.load('700 20px Rajdhani'); document.fonts?.load('600 20px Rajdhani');
 $('#lay').textContent = layLabel();
-let last = performance.now(), vis = true;
+let last = performance.now(), vis = true, PAUSED = false; // PAUSED: the settings card is open, so the match holds still
 function frame(now) {
   requestAnimationFrame(frame); // scheduled first so one bad frame can never freeze the game
   try {
-    const dt = Math.min(1 / 30, (now - last) / 1000); last = now; stepSim(dt); draw(now / 1000);
+    const dt = Math.min(1 / 30, (now - last) / 1000); last = now; if (!PAUSED) stepSim(dt); draw(now / 1000);
     if (audio && audio.ready) { const h = P[0]; audio.update(dt, { discX: disc.x, discY: disc.y, discSpeed: Math.hypot(disc.vx, disc.vy), hx: h.x, hy: h.y, play: G.mode === 'play' }); }
   } catch (e) { if (!frame.err) { frame.err = 1; console.error('frame error', e); } }
 }
