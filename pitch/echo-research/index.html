@@ -84,6 +84,10 @@ body.fe-on .snd { display: none; }
 .setrow input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 26px; height: 26px; border-radius: 50%; background: #eaf2ff; border: 3px solid #19e3ff; box-shadow: 0 2px 6px #0008; }
 .setrow input[type=range]::-moz-range-thumb { width: 20px; height: 20px; border-radius: 50%; background: #eaf2ff; border: 3px solid #19e3ff; }
 .setbtns { display: flex; gap: 8px; flex-wrap: wrap; padding: 5px; background: #0b1220e6; border: 2px solid #26324a; border-radius: 999px; justify-content: center; }
+.setbtns button { padding: 10px 20px; font-size: 17px; letter-spacing: .08em; }
+.setbtns button.on { flex: 1 1 auto; box-shadow: 0 0 18px #19e3ff55; }
+.setov.inmenu .setbtns { padding: 0; background: none; border: 0; }
+.setov.inmenu .setbtns button.on { padding: 13px 20px; font-size: 20px; }
 body.v3d .snd { bottom: auto; top: calc(14px * var(--u, 1)); right: calc(var(--mm, 120px) * var(--u, 1)); transform: scale(var(--u, 1)); transform-origin: top right; }
 body.v3d #game { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; border-radius: 0; background: transparent; }
 @media (max-width: 640px) { .row { grid-template-columns: 1fr; } .row > div:first-child { border-right: 0; padding-bottom: 0; } }
@@ -1358,7 +1362,7 @@ const flow = window.__flow = { maps: MAPS.map(({ id, name, tip }) => ({ id, name
   const ROWS = [{ on: 'sfxOn', vol: 'sfxVol', name: 'SOUND', icon: ICON.vol }, { on: 'musOn', vol: 'musVol', name: 'MUSIC', icon: ICON.note }];
   ov.innerHTML = `<div class="setcard" role="dialog" aria-label="Settings"><div class="sethead"><span>SETTINGS</span><button class="setx" data-a="resume" aria-label="Close">${ICON.x}</button></div>`
     + ROWS.map((r) => `<div class="setrow" data-k="${r.on}"><div class="lab"><b>${r.icon}</b>${r.name}</div><button class="tg" aria-label="${r.name} on or off"></button><div class="sl"><input type="range" min="0" max="100" step="1" aria-label="${r.name} volume"><span class="pct"></span></div></div>`).join('')
-    + '<div class="setbtns"><button class="on" data-a="resume">Resume</button><button data-a="restart">Restart match</button><button data-a="leave">Leave match</button></div></div>';
+    + '<div class="setbtns"><button class="on" data-a="resume">RESUME</button><button data-a="restart">RESTART MATCH</button><button data-a="leave">LEAVE MATCH</button></div></div>';
   stage.append(gear, ov);
   const refresh = () => { const S = A().settings; for (const r of ROWS) { const row = ov.querySelector(`[data-k="${r.on}"]`), v = Math.round(S[r.vol] * 100), rg = row.querySelector('input'); row.classList.toggle('off', !S[r.on]); row.querySelector('.tg').setAttribute('aria-pressed', S[r.on]); rg.value = v; rg.style.setProperty('--p', v + '%'); row.querySelector('.pct').textContent = v + '%'; } };
   const blip = () => A().play('grab', P[0].x, P[0].y);
@@ -1368,7 +1372,7 @@ const flow = window.__flow = { maps: MAPS.map(({ id, name, tip }) => ({ id, name
     rg.oninput = () => { A().setting(r.vol, rg.value / 100); if (rg.value > 0 && !A().settings[r.on]) A().setting(r.on, true); refresh(); };
     rg.onchange = () => { if (r.on === 'sfxOn') blip(); }; // let go of the slider and you hear the new level
   }
-  const open = (yes) => { if (yes === !ov.hidden) return; ov.hidden = !yes; gear.classList.toggle('open', yes); PAUSED = yes && !MENU; ov.classList.toggle('inmenu', MENU); if (yes) { keys.clear(); refresh(); ov.querySelector('.setbtns .on').focus(); } else cv.focus(); };
+  const open = (yes) => { if (yes === !ov.hidden) return; ov.hidden = !yes; gear.classList.toggle('open', yes); PAUSED = yes && !MENU; ov.classList.toggle('inmenu', MENU); if (yes) { keys.clear(); refresh(); ov.querySelector('.setbtns .on').textContent = MENU ? 'DONE' : 'RESUME'; ov.querySelector('.setbtns .on').focus(); } else cv.focus(); };
   gear.onclick = () => open(ov.hidden);
   ov.onclick = (e) => { if (e.target === ov) open(false); const a = e.target.closest?.('[data-a]')?.dataset.a; if (a === 'resume') open(false); else if (a === 'restart') { newGame(); open(false); } else if (a === 'leave') { open(false); flow.goHome(); } };
   ov.addEventListener('keydown', (e) => { if (e.key === 'Escape') open(false); e.stopPropagation(); }); // while the card is open no key reaches the game (a space on a focused button must press it, not boost)
