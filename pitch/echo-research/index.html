@@ -140,7 +140,7 @@ import { createAudio } from './audio.js';
 const $ = (s) => document.querySelector(s);
 const NM = { '08': 'Nest', '09': 'Nest', 14: 'Pac-Man', 15: 'Pac-Man', 16: 'Pac-Man', 17: 'Pac-Man', 25: 'Station', 37: 'Satellite', 38: 'Double Diamonds', 39: 'Double Diamonds', 20: 'Bow-Tie', 23: 'Bow-Tie', '04': 'Boot', '05': 'Boot', '01': 'Shoulder', '02': 'Shoulder', 21: 'Cloud', 22: 'Cloud' };
 const nameOf = (id) => NM[id.slice(1)] || '';
-const isDark = () => document.documentElement.dataset.theme === 'dark';
+const isDark = () => document.body.classList.contains('v3d') || document.documentElement.dataset.theme === 'dark'; // the game itself can never switch to a light look
 const C = { a: '#12b8e6', b: '#ff8a1f' };
 const A = await (await fetch('./arena.json')).json();
 

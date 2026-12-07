@@ -272,7 +272,7 @@ export function start(sim, host) {
   { const p = floorGeo.attributes.position, uv = floorGeo.attributes.uv; for (let i = 0; i < p.count; i++) uv.setXY(i, (p.getX(i) + HW + 1) / XW, (p.getZ(i) + 41.5) / 83); }
   const floorMat = new THREE.MeshStandardMaterial({ map: floorTex, color: 0xffffff, roughness: 0.4, metalness: 0, transparent: true, opacity: 0.8, emissive: 0xffffff, emissiveMap: glowTexF, emissiveIntensity: 0 });
   const floor = new THREE.Mesh(floorGeo, floorMat); floor.position.y = 0.01; floor.receiveShadow = true; scene.add(floor);
-  const mirror = new Reflector(new THREE.ShapeGeometry(shapeOf(outPts)), { textureWidth: 1536, textureHeight: 1536, color: 0xa8b0c4, clipBias: 0.003 }); mirror.rotation.x = -Math.PI / 2; mirror.position.y = 0.005; scene.add(mirror); // Reflector wants a plane facing +Z that the mesh then lays flat
+  const mirror = new Reflector(new THREE.ShapeGeometry(shapeOf(outPts)), { textureWidth: 1024, textureHeight: 1024, color: 0xa8b0c4, clipBias: 0.003 }); mirror.rotation.x = -Math.PI / 2; mirror.position.y = 0.005; scene.add(mirror); // Reflector wants a plane facing +Z that the mesh then lays flat
   { const draw = mirror.onBeforeRender; mirror.onBeforeRender = function (...a) { envGroup.visible = false; draw.apply(this, a); envGroup.visible = true; }; }
 
   // ------------------------------------------------------------ outer wall: a tall glass enclosure (Tron arena): low solid skirt, clear glass, dark pillars with a line of team light, a top beam and a faint glass roof
@@ -281,8 +281,9 @@ export function start(sim, host) {
   const beamMat = solid(0xdfe6f5, 0x3a4d7a, { roughness: 0.24, metalness: 0.85, side: THREE.DoubleSide });
   const railMat = new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false, side: THREE.DoubleSide });
   // a wall piece fades out when it sits between the camera and the action (nearer than the point the camera follows), so it tears away smoothly instead of blocking the field
-  const seeU = { uFD: { value: -1e3 }, uFwd: { value: new THREE.Vector3(0, 0, -1) } };
-  const SEE_GLSL = 'uniform float uFD; uniform vec3 uFwd; float seeFade(vec3 w){ return smoothstep(uFD - 12.0, uFD - 3.0, dot(w - cameraPosition, uFwd)); }';
+  const seeU = { uOn: { value: 0 }, uFoc: { value: new THREE.Vector2() }, uHF: { value: new THREE.Vector2(0, -1) } };
+  // measured along the ground (so a wall's height never matters): anything more than a few metres nearer the camera than the followed point is gone, not half-there
+  const SEE_GLSL = 'uniform float uOn; uniform vec2 uFoc; uniform vec2 uHF; float seeFade(vec3 w){ return mix(1.0, smoothstep(-8.0, -3.5, dot(w.xz - uFoc, uHF)), uOn); }';
   const NEAR_GLSL = SEE_GLSL + ' float nearFade(vec3 w, float a, float b){ return smoothstep(a, b, distance(w, cameraPosition)) * seeFade(w); }';
   const wallU = { uT: groundU.uT, uDk: groundU.uDk, uH: { value: WALL_H }, ...seeU };
   const tearAway = (mat) => { mat.transparent = true; mat.onBeforeCompile = (sh) => { Object.assign(sh.uniforms, seeU); sh.vertexShader = 'varying vec3 vWf;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vWf = (modelMatrix * vec4(transformed, 1.0)).xyz;'); sh.fragmentShader = 'varying vec3 vWf;\n' + SEE_GLSL + '\n' + sh.fragmentShader.replace('#include <dithering_fragment>', '#include <dithering_fragment>\n gl_FragColor.a *= seeFade(vWf);'); }; return mat; };
@@ -465,10 +466,12 @@ export function start(sim, host) {
   const beams = [], membranes = [], pulses = [], lintels = [];
   const drawLintels = () => {
     for (const L of lintels) {
-      const sc = sim.G.score[L.team], key = String(sc); if (key === L.key) continue; L.key = key;
-      const x = L.lc.getContext('2d'), col = L.team === 'A' ? '#12b8e6' : '#ff8a1f'; x.clearRect(0, 0, 512, 128); x.fillStyle = '#05080dd8'; x.beginPath(); x.roundRect(0, 0, 512, 128, 20); x.fill();
-      x.strokeStyle = col; x.lineWidth = 6; x.beginPath(); x.roundRect(5, 5, 502, 118, 17); x.stroke(); x.textBaseline = 'middle'; x.shadowColor = col; x.shadowBlur = 18; x.fillStyle = col;
-      x.textAlign = 'left'; x.font = '700 46px Fredoka, sans-serif'; x.fillText(L.team === 'A' ? 'CYAN' : 'ORANGE', 32, 68); x.textAlign = 'right'; x.font = '700 92px Fredoka, sans-serif'; x.fillStyle = '#ffffff'; x.fillText(String(sc), 480, 70);
+      const sa = sim.G.score.A, sb = sim.G.score.B, key = sa + ':' + sb; if (key === L.key) continue; L.key = key;
+      const x = L.lc.getContext('2d'), ca = '#12b8e6', cb = '#ff8a1f', mine = L.team === 'A' ? ca : cb; x.clearRect(0, 0, 512, 128); x.fillStyle = '#05080dd8'; x.beginPath(); x.roundRect(0, 0, 512, 128, 20); x.fill();
+      x.strokeStyle = mine; x.lineWidth = 6; x.beginPath(); x.roundRect(5, 5, 502, 118, 17); x.stroke(); x.textBaseline = 'middle'; x.textAlign = 'center';
+      x.shadowBlur = 16; x.font = '700 30px Fredoka, sans-serif'; x.shadowColor = ca; x.fillStyle = ca; x.fillText('CYAN', 128, 30); x.shadowColor = cb; x.fillStyle = cb; x.fillText('ORANGE', 384, 30);
+      x.font = '700 78px Fredoka, sans-serif'; x.shadowColor = ca; x.fillStyle = '#ffffff'; x.fillText(String(sa), 128, 80); x.shadowColor = cb; x.fillText(String(sb), 384, 80);
+      x.shadowBlur = 0; x.fillStyle = '#9fb3d4'; x.fillRect(240, 74, 32, 7);
       L.ltex.needsUpdate = true;
     }
   };
@@ -546,11 +549,15 @@ export function start(sim, host) {
   const discG = new THREE.Group(); scene.add(discG);
   // a Tron identity disc: dark metal body, a bright team rim, a thin inner ring, a hub and tick marks that read as circuitry
   const discRingMat = basic(0x9aa7bd, 1.5), discTilt = new THREE.Group(); discG.add(discTilt);
-  const discBody = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.42, 0.07, 40), new THREE.MeshStandardMaterial({ color: 0x2b3a5e, roughness: 0.22, metalness: 0.85, envMap: tronEnv })); discTilt.add(discBody);
-  const discRing = new THREE.Mesh(new THREE.TorusGeometry(0.42, 0.034, 8, 48), discRingMat); discRing.rotation.x = Math.PI / 2; discTilt.add(discRing);
-  const discInner = new THREE.Mesh(new THREE.TorusGeometry(0.27, 0.016, 6, 40), discRingMat); discInner.rotation.x = Math.PI / 2; discInner.position.y = 0.037; discTilt.add(discInner);
-  const discHub = new THREE.Mesh(new THREE.CylinderGeometry(0.085, 0.085, 0.085, 18), basic(0xffffff, 1.4)); discTilt.add(discHub);
-  for (let i = 0; i < 12; i++) { const a = (i / 12) * Math.PI * 2, tk = new THREE.Mesh(new THREE.BoxGeometry(0.022, 0.012, i % 3 ? 0.05 : 0.09), discRingMat); tk.position.set(Math.cos(a) * 0.33, 0.038, Math.sin(a) * 0.33); tk.rotation.y = -a + Math.PI / 2; discTilt.add(tk); }
+  const discBody = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.42, 0.07, 40), new THREE.MeshStandardMaterial({ color: 0x141c30, roughness: 0.22, metalness: 0.85, envMap: tronEnv })); discTilt.add(discBody);
+  // two complete neon circles (the rim and a bold inner ring) on both faces, a dark bezel, and a dark open centre like the Tron Legacy disc
+  const discRing = new THREE.Mesh(new THREE.TorusGeometry(0.42, 0.042, 10, 64), discRingMat); discRing.rotation.x = Math.PI / 2; discTilt.add(discRing);
+  const plateMat = new THREE.MeshStandardMaterial({ color: 0x070b14, roughness: 0.35, metalness: 0.9, envMap: tronEnv }), coreMat = new THREE.MeshBasicMaterial({ color: 0x02040a });
+  for (const s of [1, -1]) {
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(0.245, 0.03, 10, 64), discRingMat); ring.rotation.x = Math.PI / 2; ring.position.y = 0.034 * s; discTilt.add(ring);
+    const bezel = new THREE.Mesh(new THREE.TorusGeometry(0.19, 0.016, 8, 48), plateMat); bezel.rotation.x = Math.PI / 2; bezel.position.y = 0.03 * s; discTilt.add(bezel);
+    const core = new THREE.Mesh(new THREE.CircleGeometry(0.185, 40), coreMat); core.rotation.x = -Math.PI / 2 * s; core.position.y = 0.037 * s; discTilt.add(core);
+  }
   discTilt.scale.setScalar(0.9);
   const sbC = document.createElement('canvas'); sbC.width = 1024; sbC.height = 384; const sbX = sbC.getContext('2d'), sbTex = new THREE.CanvasTexture(sbC); sbTex.colorSpace = THREE.SRGBColorSpace; sbTex.anisotropy = 8; let sbKey = '';
   const sbMesh = new THREE.Mesh(new THREE.PlaneGeometry(8.5, 3.19).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: sbTex, transparent: true, opacity: 0.8, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false })); sbMesh.position.y = 0.07; sbMesh.renderOrder = 3; scene.add(sbMesh); // the scoreboard is projected onto the floor at centre court
@@ -722,7 +729,7 @@ export function start(sim, host) {
     camera.fov = wide ? 38 : 40; camera.updateProjectionMatrix();
     const dyaw = DBG_AT && DBG_AT[4] ? DBG_AT[4] : 0, dy0 = DBG_AT && DBG_AT[5] ? DBG_AT[5] : 0;
     camera.position.set(camS.x + Math.sin(dyaw) * Math.cos(tilt) * dist, Math.sin(tilt) * dist + dy0, wide || dyaw ? camS.z + Math.cos(dyaw) * Math.cos(tilt) * dist : Math.min(60, camS.z + Math.cos(tilt) * dist)); camera.lookAt(camS.x, dy0, camS.z);
-    seeU.uFD.value = wide || DBG_AT ? -1e3 : Math.hypot(camera.position.x - camS.x, camera.position.y - dy0, camera.position.z - camS.z); camera.getWorldDirection(seeU.uFwd.value);
+    { const hx = camS.x - camera.position.x, hz = camS.z - camera.position.z, hl = Math.hypot(hx, hz) || 1; seeU.uOn.value = wide || DBG_AT ? 0 : 1; seeU.uFoc.value.set(camS.x, camS.z); seeU.uHF.value.set(hx / hl, hz / hl); }
     key.position.set(camS.x - 14, 44, camS.z + 20); key.target.position.set(camS.x, 0, camS.z);
 
     // heroes
