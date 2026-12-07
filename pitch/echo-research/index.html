@@ -55,7 +55,7 @@ body.v3d .snd:active { transform: scale(var(--u, 1)); }
 body.v3d .snd { opacity: .28; transition: opacity .2s, border-color .15s, background .15s; }
 body.v3d .snd:hover, body.v3d .snd:focus-visible, body.v3d .snd.open { opacity: 1; }
 body.fe-on .snd { display: none; }
-.setov.inmenu [data-a=restart], .setov.inmenu [data-a=leave] { display: none; }
+.setov.inmenu [data-a=restart], .setov.inmenu [data-a=leave], .setov.online [data-a=restart] { display: none; }
 /* settings card: the same dark glass, pill buttons and cyan accent as the court-object picker (props.html) */
 .setov { position: fixed; inset: 0; z-index: 30; display: grid; place-items: center; background: #05080f99; backdrop-filter: blur(5px); font-family: Rajdhani, system-ui, sans-serif; color: #eaf2ff; }
 .setov[hidden] { display: none; }
@@ -349,7 +349,9 @@ let ZN = null, ZEV = 0; // the home-zone rule: per area, a countdown (t) and whe
 const mkZN = () => ({ A: { t: 0, lock: false }, B: { t: 0, lock: false }, ev: { id: ZEV, T: 'A' } });
 let P = [], disc = null, G = null, audio = null, AUTO = false; // AUTO: the lab drives the "human" with a bot
 
-const sfx = (name, x, y, v) => { if (audio && !MENU) audio.play(name, x, y, v); }; // audio stays null in the lab so simulations are silent
+let ONLINE = null, meP = null; // an online match: { role: 'host' | 'client', roster, me, ev, ... }; meP is this machine's own player
+const ME = () => meP || P[0]; // the player this screen controls and follows
+const sfx = (name, x, y, v) => { if (ONLINE && ONLINE.role === 'host' && ONLINE.ev.length < 60) ONLINE.ev.push([name, Math.round(x * 10) / 10, Math.round(y * 10) / 10, v == null ? 0 : Math.round(v * 100) / 100]); if (audio && !MENU) audio.play(name, x, y, v); }; // audio stays null in the lab so simulations are silent; a host also forwards every sound to the other players
 function wakeAudio() { if (!audio) audio = window.__audio = createAudio(); audio.unlock(); }
 
 function mkPlayer(team, role, slot, human) {
@@ -369,9 +371,12 @@ const MT = { pass: { A: 0, B: 0 }, steal: { A: 0, B: 0 }, long: { A: 0, B: 0 } }
 function newGame() {
   for (const k in MT) MT[k].A = MT[k].B = 0;
   if (TRAIN) { newTraining(); return; }
-  P = [];
-  for (const t of ['A', 'B']) for (let i = 0; i < CFG.teamSize; i++) P.push(mkPlayer(t, i === 0 ? 'goalie' : t === 'A' && i === 1 && !MENU ? 'human' : 'striker', i, t === 'A' && i === 1 && !MENU));
-  if (!MENU) P.unshift(P.splice(P.findIndex((p) => p.human), 1)[0]); // the input handlers and camera read the human as P[0]
+  P = []; if (!ONLINE) meP = null;
+  if (ONLINE) P = onlineRoster();
+  else {
+    for (const t of ['A', 'B']) for (let i = 0; i < CFG.teamSize; i++) P.push(mkPlayer(t, i === 0 ? 'goalie' : t === 'A' && i === 1 && !MENU ? 'human' : 'striker', i, t === 'A' && i === 1 && !MENU));
+    if (!MENU) P.unshift(P.splice(P.findIndex((p) => p.human), 1)[0]); // the input handlers and camera read the human as P[0]
+  }
   for (const t of ['A', 'B']) { // every field bot gets a motive, so a team plays like a team instead of three copies: one hunts, the rest ambush, flank or lurk
     const pool = ['flanker', 'ambusher', 'lurker'].sort(() => Math.random() - 0.5); let k = 0;
     for (const p of P) if (p.team === t && p.role !== 'goalie') p.persona = p.human ? 'flanker' : k++ === 0 ? 'hunter' : pool.shift() || 'lurker';
@@ -534,13 +539,16 @@ function botBlock(p, dt) {
 }
 
 function repick() { if (V3 && mouse.cx != null) { const q = V3.pick(mouse.cx, mouse.cy); if (q) { mouse.x = q[0]; mouse.y = q[1]; } } } // re-aims from the cursor's screen spot every frame, so a moving camera never leaves the hero looking at an old spot
+function humanInput(p) { // this screen's keys and mouse, as a stick and an aim direction
+  p.inx = (keys.has('d') || keys.has('arrowright') ? 1 : 0) - (keys.has('a') || keys.has('arrowleft') ? 1 : 0);
+  p.iny = (keys.has('s') || keys.has('arrowdown') ? 1 : 0) - (keys.has('w') || keys.has('arrowup') ? 1 : 0);
+  if (p.inx && p.iny) { p.inx *= 0.7071; p.iny *= 0.7071; }
+  repick(); const [ax, ay] = norm(mouse.x - p.x, mouse.y - p.y); p.aimx = ax; p.aimy = ay;
+}
 function controls(p, dt) {
-  if (p.human && !AUTO) {
-    p.inx = (keys.has('d') || keys.has('arrowright') ? 1 : 0) - (keys.has('a') || keys.has('arrowleft') ? 1 : 0);
-    p.iny = (keys.has('s') || keys.has('arrowdown') ? 1 : 0) - (keys.has('w') || keys.has('arrowup') ? 1 : 0);
-    if (p.inx && p.iny) { p.inx *= 0.7071; p.iny *= 0.7071; }
-    repick(); const [ax, ay] = norm(mouse.x - p.x, mouse.y - p.y); p.aimx = ax; p.aimy = ay;
-  } else if (G.mode === 'play' && p.script) { p.script(p, dt); // the highlight reel drives its actors directly
+  if (p.remote) { const n = p.net; p.inx = n.ix; p.iny = n.iy; p.aimx = n.ax; p.aimy = n.ay; } // a player on another machine: their last stick and aim
+  else if (p.human && !AUTO) humanInput(p);
+  else if (G.mode === 'play' && p.script) { p.script(p, dt); // the highlight reel drives its actors directly
   } else if (G.mode === 'play') { ai(p, dt); botBlock(p, dt); const k = 1 - Math.exp(-14 * dt); p.sx = (p.sx || 0) + (p.inx - (p.sx || 0)) * k; p.sy = (p.sy || 0) + (p.iny - (p.sy || 0)) * k; p.inx = p.sx; p.iny = p.sy; } else { p.inx = p.iny = 0; p.sx = p.sy = 0; } // bots ease their stick like a thumb would, so a re-plan never snaps their heading
   if (p.stun > 0 || G.mode !== 'play') { p.charging = false; p.charge = 0; p.throwReq = false; p.boostReq = false; p.blockReq = false; return; }
   if (p.boostT > 0 || p.recT > 0) { p.charging = false; p.charge = 0; p.throwReq = false; p.blockReq = false; p.boostReq = false; p.windT = 0; return; } // mid-dive: committed, nothing else works
@@ -611,7 +619,7 @@ function rpTick(dt) {
   if (h >= 0) RP.poss[h] += dt; RP.pacc += dt;
   if (RP.pacc >= 0.12) { RP.pacc -= 0.12; RP.path.push([disc.x, disc.y, h >= 0 ? P[h].team : disc.lastTeam || '-', h >= 0 ? 1 : 0]); if (RP.path.length > 300) RP.path.shift(); } // the 4th value: 1 while a player carries the disc, 0 while it is in flight (a pass or a loose disc)
 }
-const repName = (p) => p.human ? 'YOU' : p.role === 'goalie' ? 'GOALIE' : (p.persona || 'STRIKER').toUpperCase();
+const repName = (p) => p.name ? p.name.toUpperCase() : p.human ? 'YOU' : p.role === 'goalie' ? 'GOALIE' : (p.persona || 'STRIKER').toUpperCase();
 function mkReport(team, pts, far, own) {
   const r = RP, sc = r.last, ok = sc >= 0 && P[sc].team === team, as = ok && r.prev >= 0 && P[r.prev].team === team ? r.prev : -1, chain = [];
   for (let k = r.chain.length - 1; k >= 0 && chain.length < 4 && P[r.chain[k]].team === P[sc >= 0 ? sc : 0].team; k--) chain.unshift(r.chain[k]);
@@ -1102,7 +1110,7 @@ function startGlide() { // the defenders who are already close walk calmly back 
   if (Math.hypot(G.discTo[0] - disc.x, G.discTo[1] - disc.y) > 10 * 1.25) { disc.x = G.dgx = G.discTo[0]; disc.y = G.dgy = G.discTo[1]; G.discPop = 0.5; }
   G.mode = 'glide'; G.t = GLIDE_T; G.msgT = 0;
 }
-function skipReport() { if (G.mode === 'report' && G.rt > 1.2) startGlide(); }
+function skipReport() { if (!ONLINE && G.mode === 'report' && G.rt > 1.2) startGlide(); }
 function glideStep(dt) {
   const u = 1 - Math.max(0, G.t) / GLIDE_T, e = u * u * (3 - 2 * u), de = 6 * u * (1 - u) / GLIDE_T;
   for (const p of P) { if (p.tpT > 0) p.tpT -= dt; const dx = p.tx - p.gx, dy = p.ty - p.gy; p.x = p.gx + dx * e; p.y = p.gy + dy * e; p.vx = dx * de; p.vy = dy * de; const d = Math.hypot(dx, dy); if (d > 0.5) { p.aimx = dx / d; p.aimy = dy / d; } }
@@ -1143,7 +1151,7 @@ function draw(t) {
   const dk = isDark(); if (document.body.classList.contains('v3d') && (cv.clientWidth !== W || cv.clientHeight !== H)) resize(); ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   if (document.body.classList.contains('v3d')) { if (V3) V3.render(t, dk); ctx.clearRect(0, 0, W, H); if (V3) { const u = uiScale(W, H), W0 = W, H0 = H; ctx.save(); ctx.scale(u, u); W = W0 / u; H = H0 / u; try { hud(dk); } catch (e) { if (!draw.warned) { draw.warned = 1; console.error('hud', e); } } finally { W = W0; H = H0; ctx.restore(); } } if (V3 && /[?&]stats/.test(location.search)) { ctx.fillStyle = dk ? '#fff' : '#111'; ctx.font = '600 13px Fredoka'; ctx.textAlign = 'left'; const i = V3.renderer.info.render; ctx.fillText(`3D cpu ${V3.stats.avg.toFixed(1)} ms · ${i.calls} calls · ${(i.triangles / 1000).toFixed(0)}k tris · ${W}x${H}`, 14, 74); } return; }
   ctx.fillStyle = dk ? '#05080d' : '#c9d3e2'; ctx.fillRect(0, 0, W, H);
-  const hu = P[0]; const lx = hu.x + hu.vx * 0.3, ly = hu.y + hu.vy * 0.3, vw = W / zoom, vh = H / zoom;
+  const hu = ME(); const lx = hu.x + hu.vx * 0.3, ly = hu.y + hu.vy * 0.3, vw = W / zoom, vh = H / zoom;
   cam.x += ((vw >= 2 * HW + 2 ? 0 : Math.max(-(HW - vw / 2), Math.min(HW - vw / 2, lx))) - cam.x) * 0.12;
   cam.y += (Math.max(-41 + vh / 2, Math.min(41 - vh / 2, ly)) - cam.y) * 0.1;
   ctx.save(); ctx.translate(W / 2, H / 2); ctx.scale(zoom, zoom); ctx.translate(-cam.x, -cam.y);
@@ -1308,7 +1316,7 @@ function drawReport() { // the drive report: who carried, how the drive built, h
 }
 function hud(dk) {
   if (MENU) return;
-  const ink = '#eaf2ff', v3 = document.body.classList.contains('v3d') && V3, hu = P[0], sp = Math.hypot(hu.vx, hu.vy);
+  const ink = '#eaf2ff', v3 = document.body.classList.contains('v3d') && V3, hu = ME(), sp = Math.hypot(hu.vx, hu.vy);
   if (!v3) { // the flat 2D view has no arena to hold a scoreboard, so it keeps a small corner board
     const card = '#141a25ee'; ctx.fillStyle = card; ctx.beginPath(); ctx.roundRect(12, 12, 150, 40, 14); ctx.fill();
     ctx.font = '700 26px Rajdhani, Fredoka'; ctx.textAlign = 'center'; ctx.fillStyle = C.a; ctx.fillText(G.score.A, 44, 41); ctx.fillStyle = C.b; ctx.fillText(G.score.B, 130, 41);
@@ -1338,17 +1346,121 @@ function hud(dk) {
   ctx.fillStyle = C.b; ctx.fillRect(-GW, -GY - 0.5, GW * 2, 1.2); ctx.fillStyle = C.a; ctx.fillRect(-GW, GY - 0.7, GW * 2, 1.2);
   for (const p of P) { ctx.beginPath(); ctx.arc(p.x, p.y, p.role === 'goalie' ? 1.9 : 2.3, 0, 7); ctx.fillStyle = p.stun > 0 ? '#8d93a3' : p.team === 'A' ? C.a : C.b; ctx.fill(); ctx.lineWidth = 0.6; ctx.strokeStyle = '#0b0f16'; ctx.stroke(); if (p.human) { ctx.lineWidth = 0.7; ctx.strokeStyle = '#ffd23f'; ctx.beginPath(); ctx.arc(p.x, p.y, 3.3, 0, 7); ctx.stroke(); } }
   { const dc = disc.lastTeam === 'A' ? C.a : disc.lastTeam === 'B' ? C.b : '#ffffff', pu = 0.5 + 0.5 * Math.sin(performance.now() / 160); ctx.beginPath(); ctx.arc(disc.x, disc.y, 4.2 + pu * 1.6, 0, 7); ctx.fillStyle = dc + '44'; ctx.fill(); ctx.beginPath(); ctx.arc(disc.x, disc.y, 2.5, 0, 7); ctx.fillStyle = '#fff'; ctx.fill(); ctx.lineWidth = 0.9; ctx.strokeStyle = dc; ctx.stroke(); } ctx.restore();
+  if (ONLINE) { // a small line in the corner: your ping, or a warning when the host has gone quiet
+    const late = ONLINE.role === 'client' && performance.now() - ONLINE.rx > 2500;
+    ctx.save(); ctx.globalAlpha = 0.85; ctx.font = '700 14px Rajdhani, Fredoka'; ctx.textAlign = 'left'; ctx.lineWidth = 4; ctx.strokeStyle = '#05080d';
+    const txt = late ? 'WAITING FOR THE HOST...' : ONLINE.role === 'client' ? `PING ${ONLINE.ping} MS` : 'HOSTING'; ctx.strokeText(txt, 16, H - 14); ctx.fillStyle = late ? '#ff8a5c' : '#9fb4d8'; ctx.fillText(txt, 16, H - 14); ctx.restore();
+  }
   drawReport();
 }
 
+
+// ---------------------------------------------------------------- online play: the host runs the whole match and streams it 30 times a second; everyone else sends their stick, aim and button presses and draws what comes back
+const NET_DT = 1 / 30, r2 = (v) => Math.round(v * 100) / 100, fin = (v, d = 0) => (Number.isFinite(v) ? v : d);
+function onlineRoster() { // one entry per seat: { team, slot, pid (null = bot), name, hero, kit, trail, stunfx }; slot 0 is the goalie; the order is the same on every machine
+  const O = ONLINE; meP = null;
+  return O.roster.map((r) => {
+    const human = r.pid != null, p = mkPlayer(r.team, r.slot === 0 ? 'goalie' : 'striker', r.slot, human);
+    p.name = r.name || null; p.hero = r.hero; p.kit = r.kit || 0; p.trail = trailOk(r.trail) ? r.trail : 'team'; p.stunfx = stunOk(r.stunfx) ? r.stunfx : 'stars';
+    p.pid = r.pid; p.me = human && r.pid === O.me;
+    if (p.me) meP = p; else if (human && O.role === 'host') { p.remote = true; p.net = { ix: 0, iy: 0, ax: 0, ay: r.team === 'A' ? -1 : 1 }; }
+    return p;
+  });
+}
+function startOnline(o) {
+  MENU = false; PAUSED = false; TRAIN = null; setMap(o.map); CFG.target = o.target; CFG.skillUp = o.skill;
+  const me = o.roster.find((r) => r.pid === o.me) || o.roster[0];
+  PICK = { hero: me.hero, kit: me.kit || 0, trail: trailOk(me.trail) ? me.trail : 'team', stunfx: stunOk(me.stunfx) ? me.stunfx : 'stars' };
+  ONLINE = { role: o.role, me: o.me, roster: o.roster, tx: o.tx || (() => {}), up: o.up || (() => {}), leave: o.leave, ev: [], evq: [], n: 0, acc: 0, pend: null, dn: null, rx: performance.now(), ping: 0, inT: 0, inKey: '', sentRep: undefined };
+  keys.clear(); newGame(); cv.focus();
+}
+function onlineIn(d, pid) { // host: something arrived from a player
+  const p = P.find((q) => q.remote && q.pid === pid); if (!p || !d) return;
+  if (d.t === 'in') { const ax = fin(d.ax), ay = fin(d.ay), l = Math.hypot(ax, ay) || 1, ix = fin(d.ix), iy = fin(d.iy), m = Math.hypot(ix, iy); p.net = { ix: m > 1 ? ix / m : ix, iy: m > 1 ? iy / m : iy, ax: ax / l, ay: ay / l }; if (!ax && !ay) { p.net.ax = 0; p.net.ay = -1; } }
+  else if (d.t === 'ev') {
+    if (d.k === 'down') { if (G.mode === 'play' && p.stun <= 0) p.charging = true; }
+    else if (d.k === 'up') { if (p.charging) { if (disc.holder === p) p.throwReq = true; else { p.charging = false; p.charge = 0; } } }
+    else if (d.k === 'boost') p.boostReq = true;
+  } else if (d.t === 'p') ONLINE.tx({ t: 'q', n: d.n }, pid);
+}
+function onlineFromHost(d) { // client: the host sent a picture of the match, or answered a ping
+  const O = ONLINE; if (!O || O.role !== 'client' || !d) return;
+  if (d.t === 's') { const old = O.pend; if (old) { d.e = old.e.concat(d.e).slice(-80); if (!('rep' in d) && 'rep' in old) d.rep = old.rep; } O.pend = d; O.rx = performance.now(); }
+  else if (d.t === 'q') O.ping = Math.round(performance.now() - d.n);
+}
+function onlineDrop(pid) { // host: a player left mid-match, so a bot takes their place
+  const p = P.find((q) => q.remote && q.pid === pid); if (!p) return;
+  p.human = p.remote = p.me = false; p.net = null; p.charging = false; p.charge = 0; p.throwReq = false; p.boostReq = false; p.pid = null; if (p.role !== 'goalie') p.persona = 'flanker';
+}
+function snapOut() {
+  const O = ONLINE, s = {
+    t: 's', n: ++O.n, g: [G.mode, r2(G.t), G.score.A, G.score.B, G.msg, r2(G.msgT), r2(G.clock), r2(G.discPop || 0), G.next == null ? null : G.next, r2(G.rt || 0)],
+    d: [r2(disc.x), r2(disc.y), r2(disc.vx), r2(disc.vy), P.indexOf(disc.holder), disc.lastTeam, disc.frozen ? 1 : 0],
+    p: P.map((p) => [r2(p.x), r2(p.y), r2(p.vx), r2(p.vy), r2(p.aimx), r2(p.aimy), r2(p.stun), r2(p.imm), r2(p.boostT), r2(p.boostCd), r2(p.recT), r2(p.recMax || 0), r2(p.blockT), r2(p.charge), p.charging ? 1 : 0, r2(p.tpT || 0), p.stunFx, p.lock, r2(p.dvx), r2(p.dvy)]),
+    z: [r2(ZN.A.t), ZN.A.lock ? 1 : 0, r2(ZN.B.t), ZN.B.lock ? 1 : 0, ZN.ev.id, ZN.ev.T], m: [MT.pass.A, MT.pass.B, MT.steal.A, MT.steal.B, MT.long.A, MT.long.B], e: O.ev.splice(0),
+  };
+  if (G.rep !== O.sentRep) { O.sentRep = G.rep; s.rep = G.rep && JSON.stringify(G.rep).length < 40000 ? G.rep : null; }
+  return s;
+}
+function hostTick(dt) {
+  const O = ONLINE; O.acc += dt; if (O.acc < NET_DT) return; O.acc = Math.min(O.acc - NET_DT, NET_DT);
+  O.tx(snapOut());
+}
+function applySnap(s, now) { // client: take on the host's latest picture of the match
+  const O = ONLINE, g = s.g, d = s.d;
+  G.mode = g[0]; G.t = g[1]; G.score.A = g[2]; G.score.B = g[3]; G.msg = g[4]; G.msgT = g[5]; G.clock = g[6]; G.discPop = g[7]; G.next = g[8]; G.rt = g[9];
+  if ('rep' in s) G.rep = s.rep;
+  O.dn = { x: d[0], y: d[1], vx: d[2], vy: d[3], t: now }; disc.holder = d[4] >= 0 ? P[d[4]] || null : null; disc.lastTeam = d[5]; disc.frozen = !!d[6];
+  s.p.forEach((a, i) => {
+    const p = P[i]; if (!p) return; const n = p.net || (p.net = { snap: true });
+    if (a[15] > 0 && !(p.tpT > 0)) { p.tpFx = [p.x, p.y]; n.snap = true; }
+    Object.assign(n, { t: now, x: a[0], y: a[1], vx: a[2], vy: a[3], ax: a[4], ay: a[5], stun: a[6], imm: a[7], boostT: a[8], boostCd: a[9], recT: a[10], recMax: a[11], blockT: a[12], charge: a[13], charging: a[14], tpT: a[15] });
+    p.stunFx = a[16]; p.lock = a[17]; p.dvx = a[18]; p.dvy = a[19]; p.recMax = a[11];
+  });
+  const z = s.z; ZN.A.t = z[0]; ZN.A.lock = !!z[1]; ZN.B.t = z[2]; ZN.B.lock = !!z[3]; if (z[4] !== ZN.ev.id) ZN.ev = { id: z[4], T: z[5] };
+  const m = s.m; MT.pass.A = m[0]; MT.pass.B = m[1]; MT.steal.A = m[2]; MT.steal.B = m[3]; MT.long.A = m[4]; MT.long.B = m[5];
+  for (const e of s.e) if (O.evq.length < 80) O.evq.push(e);
+}
+function clientStep(dt) {
+  const O = ONLINE, now = performance.now(), me = meP;
+  if (O.pend) { const s = O.pend; O.pend = null; applySnap(s, now); }
+  if (me) { // this machine's stick and aim go to the host; presses go the moment they happen
+    me.boostReq = false; humanInput(me);
+    const m = { t: 'in', ix: r2(me.inx), iy: r2(me.iny), ax: Math.round(me.aimx * 1000) / 1000, ay: Math.round(me.aimy * 1000) / 1000 }, key = `${m.ix},${m.iy},${m.ax},${m.ay}`;
+    O.inT += dt; if ((key !== O.inKey && O.inT >= 0.033) || O.inT >= 0.25) { O.inKey = key; O.inT = 0; O.up(m); }
+  }
+  for (const p of P) {
+    const n = p.net; if (!n || n.t == null) continue;
+    const raw = (now - n.t) / 1000, age = Math.min(raw, 0.1), tx = n.x + n.vx * age, ty = n.y + n.vy * age;
+    if (n.snap || Math.hypot(tx - p.x, ty - p.y) > 5) { p.x = tx; p.y = ty; n.snap = false; } else { const k = 1 - Math.exp(-dt * (p.me ? 28 : 18)); p.x += (tx - p.x) * k; p.y += (ty - p.y) * k; }
+    p.vx = n.vx; p.vy = n.vy; p.stun = Math.max(0, n.stun - raw); p.imm = Math.max(0, n.imm - raw); p.boostT = Math.max(0, n.boostT - raw); p.boostCd = Math.max(0, n.boostCd - raw); p.recT = Math.max(0, n.recT - raw); p.blockT = Math.max(0, n.blockT - raw); p.tpT = Math.max(0, n.tpT - raw);
+    if (p.me) {
+      if (p.stun > 0 || G.mode !== 'play') { p.charging = false; p.charge = 0; p.chT = 0; }
+      else if (p.charging) { p.charge = Math.min(1, p.charge + dt); p.chT = (p.chT || 0) + dt; if (!n.charging && p.chT > 0.4) { p.charging = false; p.charge = 0; } }
+      else p.chT = 0;
+    } else {
+      const k = 1 - Math.exp(-dt * 20); p.aimx += (n.ax - p.aimx) * k; p.aimy += (n.ay - p.aimy) * k; const l = Math.hypot(p.aimx, p.aimy) || 1; p.aimx /= l; p.aimy /= l;
+      p.charge = n.charge; p.charging = !!n.charging;
+    }
+  }
+  const dn = O.dn;
+  if (dn && !disc.frozen) {
+    if (disc.holder) { const h = disc.holder; disc.x = h.x + h.aimx * (h.r + disc.r - 0.05); disc.y = h.y + h.aimy * (h.r + disc.r - 0.05); disc.vx = h.vx; disc.vy = h.vy; }
+    else { const age = Math.min((now - dn.t) / 1000, 0.1), tx = dn.x + dn.vx * age, ty = dn.y + dn.vy * age; if (Math.hypot(tx - disc.x, ty - disc.y) > 6) { disc.x = tx; disc.y = ty; } else { const k = 1 - Math.exp(-dt * 30); disc.x += (tx - disc.x) * k; disc.y += (ty - disc.y) * k; } disc.vx = dn.vx; disc.vy = dn.vy; }
+    disc.trail.push([disc.x, disc.y]); if (disc.trail.length > 16) disc.trail.shift();
+  } else if (dn) { disc.x = dn.x; disc.y = dn.y; disc.vx = disc.vy = 0; }
+  for (const e of O.evq.splice(0)) if (audio && !MENU) audio.play(e[0], e[1], e[2], e[3]);
+  if (now - (O.pingAt || 0) > 1000) { O.pingAt = now; O.up({ t: 'p', n: now }); }
+}
 
 // ---------------------------------------------------------------- input and loop
 const toWorld = (e) => { if (V3) { mouse.cx = e.clientX; mouse.cy = e.clientY; repick(); return; } const r = cv.getBoundingClientRect(); mouse.x = cam.x + (e.clientX - r.left - r.width / 2) / zoom; mouse.y = cam.y + (e.clientY - r.top - r.height / 2) / zoom * (H / r.height); };
 addEventListener('mousemove', toWorld); // on the whole window, so no strip of the screen ever stops the hero from following the cursor
 cv.addEventListener('contextmenu', (e) => e.preventDefault());
-cv.addEventListener('mousedown', (e) => { cv.focus(); toWorld(e); wakeAudio(); e.preventDefault(); skipReport(); const p = P[0]; if (e.button === 2) return; mouse.down = true; if (G.mode === 'play' && p.stun <= 0) p.charging = true; });
-addEventListener('mouseup', () => { if (!mouse.down) return; mouse.down = false; const p = P[0]; if (p.charging) { if (disc.holder === p) p.throwReq = true; else { p.charging = false; p.charge = 0; } } });
-addEventListener('keydown', (e) => { const k = e.key.toLowerCase(); const typing = /^(input|textarea|select)$/i.test(document.activeElement?.tagName || ''); if (MENU || typing || (!V3 && document.activeElement !== cv)) return; if (k === 'r' && TRAIN) { if (!e.repeat) trainDisc(); return; } if (k === ' ') { if (!e.repeat) P[0].boostReq = true; skipReport(); e.preventDefault(); } if (k.startsWith('arrow')) e.preventDefault(); keys.add(k); });
+const onlineEv = (k) => { if (ONLINE && ONLINE.role === 'client') ONLINE.up({ t: 'ev', k }); }; // a client tells the host what it pressed; the host's own presses act directly
+cv.addEventListener('mousedown', (e) => { cv.focus(); toWorld(e); wakeAudio(); e.preventDefault(); skipReport(); const p = ME(); if (e.button === 2) return; mouse.down = true; if (G.mode === 'play' && p.stun <= 0) { p.charging = true; onlineEv('down'); } });
+addEventListener('mouseup', () => { if (!mouse.down) return; mouse.down = false; const p = ME(); if (p.charging) { if (ONLINE && ONLINE.role === 'client') { onlineEv('up'); p.charging = false; p.charge = 0; } else if (disc.holder === p) p.throwReq = true; else { p.charging = false; p.charge = 0; } } });
+addEventListener('keydown', (e) => { const k = e.key.toLowerCase(); const typing = /^(input|textarea|select)$/i.test(document.activeElement?.tagName || ''); if (MENU || typing || (!V3 && document.activeElement !== cv)) return; if (k === 'r' && TRAIN) { if (!e.repeat) trainDisc(); return; } if (k === ' ') { if (!e.repeat) { ME().boostReq = true; onlineEv('boost'); } skipReport(); e.preventDefault(); } if (k.startsWith('arrow')) e.preventDefault(); keys.add(k); });
 addEventListener('keyup', (e) => keys.delete(e.key.toLowerCase()));
 cv.addEventListener('blur', () => keys.clear());
 $('#zoom').oninput = (e) => (zoom = +e.target.value);
@@ -1356,7 +1468,7 @@ $('#restart').onclick = () => { newGame(); };
 $('#lay').onclick = (e) => { layIdx = (layIdx + 1) % LAYOUTS.length; BLK = LAYOUTS[layIdx][2]; e.target.textContent = layLabel(); e.target.className = layIdx ? '' : 'on'; newGame(); };
 $('#theme').onclick = (e) => { const d = isDark(); document.documentElement.dataset.theme = d ? 'light' : 'dark'; e.target.textContent = d ? 'Dark page' : 'Light page'; drawExplorer(); };
 addEventListener('resize', () => { resize(); if (!document.body.classList.contains('v3d')) drawExplorer(); });
-const flow = window.__flow = { maps: MAPS.map(({ id, name, tip }) => ({ id, name, tip })), get MT() { return MT; }, get MAP() { return MAP; }, get MENU() { return MENU; }, get G() { return G; }, get CFG() { return CFG; }, get PICK() { return PICK; }, get audio() { return audio; }, get TRAIN() { return TRAIN; }, startTraining(o) { MENU = false; PAUSED = false; setMap(o.map || 'classic'); PICK = { hero: o.hero, kit: o.kit, trail: trailOk(o.trail) ? o.trail : 'team', stunfx: stunOk(o.stunfx) ? o.stunfx : 'stars' }; CFG.target = 0; CFG.skillUp = 0; TRAIN = { bots: [], nid: 1 }; newGame(); cv.focus(); }, train: { summon: trainDisc, add: (o) => trainAdd(o), set: trainSet, remove: trainRemove, setMap(id) { if (!TRAIN || id === MAP) return; setMap(id); newGame(); }, get bots() { return TRAIN ? TRAIN.bots : []; } }, startMatch(o) { MENU = false; PAUSED = false; TRAIN = null; setMap(o.map); PICK = { hero: o.hero, kit: o.kit, trail: trailOk(o.trail) ? o.trail : 'team', stunfx: stunOk(o.stunfx) ? o.stunfx : 'stars' }; CFG.target = o.target; CFG.skillUp = o.skill; newGame(); cv.focus(); }, goHome() { MENU = true; PAUSED = false; TRAIN = null; setMap('classic'); CFG.target = 0; CFG.skillUp = 0; keys.clear(); newGame(); }, restart() { newGame(); cv.focus(); }, wake: wakeAudio };
+const flow = window.__flow = { maps: MAPS.map(({ id, name, tip }) => ({ id, name, tip })), get MT() { return MT; }, get MAP() { return MAP; }, get MENU() { return MENU; }, get G() { return G; }, get CFG() { return CFG; }, get PICK() { return PICK; }, get audio() { return audio; }, get TRAIN() { return TRAIN; }, startTraining(o) { ONLINE = null; meP = null; MENU = false; PAUSED = false; setMap(o.map || 'classic'); PICK = { hero: o.hero, kit: o.kit, trail: trailOk(o.trail) ? o.trail : 'team', stunfx: stunOk(o.stunfx) ? o.stunfx : 'stars' }; CFG.target = 0; CFG.skillUp = 0; TRAIN = { bots: [], nid: 1 }; newGame(); cv.focus(); }, train: { summon: trainDisc, add: (o) => trainAdd(o), set: trainSet, remove: trainRemove, setMap(id) { if (!TRAIN || id === MAP) return; setMap(id); newGame(); }, get bots() { return TRAIN ? TRAIN.bots : []; } }, startMatch(o) { ONLINE = null; meP = null; MENU = false; PAUSED = false; TRAIN = null; setMap(o.map); PICK = { hero: o.hero, kit: o.kit, trail: trailOk(o.trail) ? o.trail : 'team', stunfx: stunOk(o.stunfx) ? o.stunfx : 'stars' }; CFG.target = o.target; CFG.skillUp = o.skill; newGame(); cv.focus(); }, goHome(keepNet) { if (ONLINE) { const l = ONLINE.leave; ONLINE = null; meP = null; if (!keepNet && l) l(); } MENU = true; PAUSED = false; TRAIN = null; setMap('classic'); CFG.target = 0; CFG.skillUp = 0; keys.clear(); newGame(); }, restart() { newGame(); cv.focus(); }, wake: wakeAudio, ME, get ONLINE() { return ONLINE; }, startOnline, onlineIn, onlineDrop, onlineFromHost };
 { // settings: a gear button opens a pause card (sound and music switches + levels, resume, restart, leave); any first click, tap or key press also unlocks the browser's audio and starts the music
   const ICON = { gear: '<svg viewBox="0 0 24 24"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg>', vol: '<svg viewBox="0 0 24 24"><path d="M11 5 6 9H2v6h4l5 4V5z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M19 5a10 10 0 0 1 0 14"/></svg>', note: '<svg viewBox="0 0 24 24"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>', x: '<svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg>' };
   const A = () => audio || (audio = window.__audio = createAudio());
@@ -1368,16 +1480,16 @@ const flow = window.__flow = { maps: MAPS.map(({ id, name, tip }) => ({ id, name
     + '<div class="setbtns"><button class="on" data-a="resume">RESUME</button><button data-a="restart">RESTART MATCH</button><button data-a="leave">LEAVE MATCH</button></div></div>';
   stage.append(gear, ov);
   const refresh = () => { const S = A().settings; for (const r of ROWS) { const row = ov.querySelector(`[data-k="${r.on}"]`), v = Math.round(S[r.vol] * 100), rg = row.querySelector('input'); row.classList.toggle('off', !S[r.on]); row.querySelector('.tg').setAttribute('aria-pressed', S[r.on]); rg.value = v; rg.style.setProperty('--p', v + '%'); row.querySelector('.pct').textContent = v + '%'; } };
-  const blip = () => A().play('grab', P[0].x, P[0].y);
+  const blip = () => A().play('grab', ME().x, ME().y);
   for (const r of ROWS) {
     const row = ov.querySelector(`[data-k="${r.on}"]`), rg = row.querySelector('input');
     row.querySelector('.tg').onclick = () => { const on = !A().settings[r.on]; A().setting(r.on, on); refresh(); if (on && r.on === 'sfxOn') blip(); };
     rg.oninput = () => { A().setting(r.vol, rg.value / 100); if (rg.value > 0 && !A().settings[r.on]) A().setting(r.on, true); refresh(); };
     rg.onchange = () => { if (r.on === 'sfxOn') blip(); }; // let go of the slider and you hear the new level
   }
-  const open = (yes) => { if (yes === !ov.hidden) return; ov.hidden = !yes; gear.classList.toggle('open', yes); PAUSED = yes && !MENU; ov.classList.toggle('inmenu', MENU); if (yes) { keys.clear(); refresh(); ov.querySelector('.setbtns .on').textContent = MENU ? 'DONE' : 'RESUME'; ov.querySelector('.setbtns .on').focus(); } else cv.focus(); };
+  const open = (yes) => { if (yes === !ov.hidden) return; ov.hidden = !yes; gear.classList.toggle('open', yes); PAUSED = yes && !MENU && !ONLINE; ov.classList.toggle('inmenu', MENU); ov.classList.toggle('online', !!ONLINE); if (yes) { keys.clear(); refresh(); ov.querySelector('.setbtns .on').textContent = MENU ? 'DONE' : 'RESUME'; ov.querySelector('.setbtns .on').focus(); } else cv.focus(); };
   gear.onclick = () => open(ov.hidden);
-  ov.onclick = (e) => { if (e.target === ov) open(false); const a = e.target.closest?.('[data-a]')?.dataset.a; if (a === 'resume') open(false); else if (a === 'restart') { newGame(); open(false); } else if (a === 'leave') { open(false); flow.goHome(); } };
+  ov.onclick = (e) => { if (e.target === ov) open(false); const a = e.target.closest?.('[data-a]')?.dataset.a; if (a === 'resume') open(false); else if (a === 'restart') { if (!ONLINE) newGame(); open(false); } else if (a === 'leave') { open(false); flow.goHome(); } };
   ov.addEventListener('keydown', (e) => { if (e.key === 'Escape') open(false); e.stopPropagation(); }); // while the card is open no key reaches the game (a space on a focused button must press it, not boost)
   addEventListener('keydown', (e) => { if (e.key === 'Escape' && ov.hidden && (V3 || document.activeElement === cv) && !flow.back?.()) open(true); });
   flow.openSettings = () => open(true);
@@ -1390,8 +1502,8 @@ let last = performance.now(), vis = true, PAUSED = false; // PAUSED: the setting
 function frame(now) {
   requestAnimationFrame(frame); // scheduled first so one bad frame can never freeze the game
   try {
-    const dt = Math.min(1 / 30, (now - last) / 1000); last = now; if (!PAUSED) stepSim(dt * TS); draw(now / 1000);
-    if (audio && audio.ready) { const h = P[0]; audio.update(dt, { discX: disc.x, discY: disc.y, discSpeed: Math.hypot(disc.vx, disc.vy), hx: h.x, hy: h.y, play: G.mode === 'play' }); }
+    const dt = Math.min(1 / 30, (now - last) / 1000); last = now; if (ONLINE && ONLINE.role === 'client') clientStep(dt); else { if (!PAUSED) stepSim(dt * TS); if (ONLINE) hostTick(dt); } draw(now / 1000);
+    if (audio && audio.ready) { const h = ME(); audio.update(dt, { discX: disc.x, discY: disc.y, discSpeed: Math.hypot(disc.vx, disc.vy), hx: h.x, hy: h.y, play: G.mode === 'play' }); }
   } catch (e) { if (!frame.err) { frame.err = 1; console.error('frame error', e); } }
 }
 requestAnimationFrame(frame);
@@ -1400,7 +1512,7 @@ if (new URLSearchParams(location.search).get('view') === '3d') {
   document.querySelectorAll('.wrap > *').forEach((e) => { if (!e.contains(cv)) e.style.display = 'none'; }); // the 3D view is full-screen; the article behind it is not needed
   resize();
   import('./arena3d.js').then((m) => {
-    V3 = m.start({ SP, CFG, XS, HW, OUT, get MENU() { return MENU; }, get PICK() { return PICK; }, get ZN() { return ZN; }, WALLS, GATES, BARR, TW, LANES, GY, BUBBLE, BUBBLE_Y, get GW() { return GW; }, get P() { return P; }, get disc() { return disc; }, get G() { return G; }, get BLK() { return BLK; }, get TS() { return TS; }, reelCam: () => (REEL && MENU ? REEL.cam : null) }, cv.parentElement);
+    V3 = m.start({ SP, CFG, XS, HW, OUT, get MENU() { return MENU; }, get PICK() { return PICK; }, get ZN() { return ZN; }, ME, WALLS, GATES, BARR, TW, LANES, GY, BUBBLE, BUBBLE_Y, get GW() { return GW; }, get P() { return P; }, get disc() { return disc; }, get G() { return G; }, get BLK() { return BLK; }, get TS() { return TS; }, reelCam: () => (REEL && MENU ? REEL.cam : null) }, cv.parentElement);
     window.__v3 = V3; resize(); cv.focus();
     import('./reel.js').then((r) => { REEL = r.createReel(reelApi); window.__reel = REEL; }).catch((e) => console.error('reel failed', e));
     import('./frontend.js').then((f) => f.mountFrontEnd(flow, cv.parentElement)).catch((e) => console.error('front end failed', e));

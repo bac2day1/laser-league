@@ -37,8 +37,10 @@ ul{margin:0;padding-left:1.1rem}li{margin:.25rem 0}
 <section class="card"><h2>PLAYER-FACING</h2><ul>
 <li><span class="tag">NEW</span>Legend difficulty ("ten thousand hours")</li>
 <li><span class="tag">NEW</span>3 new courts with a picker: Open Court, Pinball, Fortress (Classic untouched)</li>
-<li><span class="tag">NEW</span>Goal Dance picker in the Hero Locker, previewed live</li>
-<li><span class="tag">NEW</span>Run Aura picker (Ember, Frost, Volt, Bloom, Void, Prism): a ribbon of coloured light behind your hero; the team ring stays so everyone can still tell who is who</li>
+<li><span class="tag">NEW</span>PLAY ONLINE: host or join a game with up to 8 people (4 a side, bots fill empty seats). Lobby with team picking, court / length / bot level, room code, copy-invite and a public list</li>
+<li><span class="tag">NEW</span>Dive Trail (sparkles, confetti, rainbow, fire, frost and more) and Stun Charm (what dances over a stunned rival) rows in the Hero Locker; trails only appear while diving</li>
+<li><span class="tag">NEW</span>Picking a trail or charm fades the big hero into a mini match: your hero dives with that style and hits someone, both animations play fully, then it fades back</li>
+<li><span class="tag">FIX</span>Locker ground ring no longer clips; goal dance is always random; hero list is bigger and readable; training has a court picker</li>
 <li><span class="tag">NEW</span>End screen: passes / steals / long-shot tally, setup line, Share button</li>
 <li><span class="tag">FIX</span>Cinematic cold-open on the home screen; bots go around obstacles</li>
 <li><span class="tag">FIX</span>Hero headshot above Play: no clipping, cycling moves</li>
@@ -57,10 +59,17 @@ ul{margin:0;padding-left:1.1rem}li{margin:.25rem 0}
 
 <section class="card"><h2>STILL OPEN</h2><ul>
 <li><span class="tag todo">TODO</span>Measure jump / dive / bounce-pass animations</li>
-<li><span class="tag todo">TODO</span>Lobby: no in-game lobby exists yet (only a standalone mockup, lobby-map.html)</li>
-<li><span class="tag todo">TODO</span>Class system, accessories and skin effects (outfits, dances and auras are done)</li>
+<li><span class="tag todo">TODO</span>Online: tested with two browser windows on one machine; still needs a real LAN session with friends (Windows may ask to allow the game server through the firewall the first time)</li>
+<li><span class="tag todo">TODO</span>Online: the host runs the match, so the host keeps their tab in front; friends far away need a port-forward or a tunnel (e.g. cloudflared) to reach the host</li>
+<li><span class="tag todo">TODO</span>Class system, accessories and skin effects (outfits, dive trails and stun charms are done)</li>
 <li><span class="tag todo">TODO</span>Field-player Legend tuning (switching off passing or shooting made no clear difference over 160 games, so it needs a new idea)</li>
 <li><span class="tag todo">TODO</span>Slow backward-walk foot match (small, partly a measurement quirk)</li>
+</ul></section>
+<section class="card wide"><h2>HOW TO HOST / JOIN</h2><ul>
+<li><span class="tag">1</span>Host: run <code>node pitch\serve.mjs</code>, open the game, PLAY ONLINE, HOST A GAME</li>
+<li><span class="tag">2</span>Friends on the same Wi-Fi / LAN open the address shown in the lobby, PLAY ONLINE, then type the 4-letter code (or tap the game in the open list)</li>
+<li><span class="tag">3</span>Over the internet: forward port 5177 on your router, or run a tunnel such as <code>cloudflared tunnel --url http://localhost:5177</code> and share that link</li>
+<li><span class="tag">4</span>Pick teams in the lobby, host presses KICK OFF; rematch or back-to-lobby from the end screen</li>
 </ul></section>
 </div>
 </main>

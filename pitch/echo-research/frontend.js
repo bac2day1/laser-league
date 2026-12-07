@@ -2,6 +2,7 @@
 import { HEROES } from '../../shared/kkroster.js';
 import { createStage, createCharmScene, createHover, createPeek, portrait } from './heroview.js';
 import { TRAILS, STUNS, trailOk, stunOk } from './cosmetics.js';
+import { onlineMarkup, mountOnline } from './online.js';
 
 const KEY = 'll-fe1';
 const POOL = [...HEROES].sort((a, b) => a.name.localeCompare(b.name, 'en', { numeric: true }));
@@ -21,6 +22,7 @@ const ICON = {
   back: '<svg viewBox="0 0 24 24"><path d="M15 5 8 12l7 7"/></svg>',
   locker: '<svg viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M12 3v18M7 8h2M15 8h2M9.5 12v2.5M14.5 12v2.5"/></svg>',
   share: '<svg viewBox="0 0 24 24"><circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="5.5" r="2.5"/><circle cx="18" cy="18.5" r="2.5"/><path d="m8.2 10.8 7.6-4.1M8.2 13.2l7.6 4.1"/></svg>',
+  globe: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.6 2.4 4 5.6 4 9s-1.4 6.6-4 9c-2.6-2.4-4-5.6-4-9s1.4-6.6 4-9z"/></svg>',
 };
 
 // The title: one clean glowing line of wide, flat, monoline capitals in the Tron Legacy manner (the A has no crossbar). Every letter is a single stroke on a 40 x 56 grid.
@@ -117,6 +119,7 @@ export function mountFrontEnd(flow, host) {
       <div class="logo">${wordmark()}<div class="sub"><i></i>DISC. DIVE. DOMINATE.</div></div>
       <div class="menu">
         <button class="b big" data-go="setup">${ICON.play}<span>PLAY</span></button>
+        <button class="b" data-go="online">${ICON.globe}<span>PLAY ONLINE</span></button>
         <button class="b" data-act="train">${ICON.target}<span>TRAINING</span></button>
         <button class="b" data-go="locker">${ICON.locker}<span>HERO LOCKER</span></button>
         <button class="b" data-go="how">${ICON.book}<span>HOW TO PLAY</span></button>
@@ -153,6 +156,8 @@ export function mountFrontEnd(flow, host) {
       </div>
     </section>
 
+    ${onlineMarkup({ maps: flow.maps, LEVELS, TARGETS, back: ICON.back })}
+
     <section class="scr how" data-n="how">
       <div class="card">
         <h2>HOW TO PLAY</h2>
@@ -179,7 +184,8 @@ export function mountFrontEnd(flow, host) {
         <div class="who"><span class="c">CYAN</span><span class="o">ORANGE</span></div>
         <div class="stats"></div>
         <div class="cfgline"></div>
-        <div class="acts"><button class="b big" data-act="again"><span>REMATCH</span></button><button class="b" data-act="share">${ICON.share}<span>SHARE</span></button><button class="b" data-go="home"><span>HOME</span></button></div>
+        <div class="waitline">WAITING FOR THE HOST</div>
+        <div class="acts"><button class="b big" data-act="again"><span>REMATCH</span></button><button class="b" data-act="tolobby"><span>LOBBY</span></button><button class="b" data-act="share">${ICON.share}<span>SHARE</span></button><button class="b" data-go="home"><span>HOME</span></button></div>
       </div>
     </section>`;
   host.appendChild(root);
@@ -195,8 +201,8 @@ export function mountFrontEnd(flow, host) {
   });
 
   // ---------------------------------------------------------------- state -> screen
-  let screen = '', finT = 0, lockerFrom = 'home';
-  const MENUS = ['home', 'setup', 'locker', 'how'];
+  let screen = '', finT = 0, lockerFrom = 'home', OL = null;
+  const MENUS = ['home', 'setup', 'locker', 'how', 'online', 'lobby'];
   const show = (s) => {
     if (s === screen && root.dataset.s === s) return;
     screen = s; root.dataset.s = s; document.body.classList.toggle('fe-on', s !== 'play');
@@ -207,9 +213,10 @@ export function mountFrontEnd(flow, host) {
     $('.fe-live').hidden = s !== 'home'; if (s !== 'home') $('.fe-cap').hidden = true;
     if (s === 'final') fillFinal();
     if (s === 'locker') { layoutGrid(); skinChips(); cosRows(); }
+    OL?.onShow(s);
     requestAnimationFrame(() => { const f = $('.scr.on .b.big') || $('.scr.on button'); if (s !== 'play' && f) f.focus({ preventScroll: true }); });
   };
-  flow.back = () => { if (screen === 'setup' || screen === 'how') { show('home'); return true; } if (screen === 'locker') { show(lockerFrom); return true; } return false; };
+  flow.back = () => { if (screen === 'setup' || screen === 'how' || screen === 'online') { show('home'); return true; } if (screen === 'lobby') return true; if (screen === 'locker') { show(lockerFrom); return true; } return false; };
 
   const kitOf = (id) => S.kits[id] || 0;
   // the outfit row under the big hero: only the outfits this hero really has, one chip each
@@ -267,7 +274,7 @@ export function mountFrontEnd(flow, host) {
 
   // ---------------------------------------------------------------- clicks
   root.addEventListener('click', (e) => {
-    const t = e.target.closest('button'); if (!t || !root.contains(t)) return; wake();
+    const t = e.target.closest('button'); if (!t || !root.contains(t) || t.dataset.ol) return; wake();
     if (t.dataset.go) { blip(); if (t.dataset.go === 'locker') lockerFrom = screen; if (t.dataset.go === 'home' && !flow.MENU) flow.goHome(); show(t.dataset.go); return; }
     if (t.classList.contains('tile')) { S.hero = t.dataset.id; save(); refresh(); skinChips(); blip(0.35); charm.stop(); stage.show(S.hero, kitOf(S.hero)); return; }
     if (t.dataset.cos) { const row = t.closest('.cos'), k = row.dataset.k; S[k] = t.dataset.cos; save(); cosRows(); blip(0.35); previewCharm(); return; }
@@ -275,6 +282,7 @@ export function mountFrontEnd(flow, host) {
     const sg = t.closest('.seg');
     if (sg) { const k = sg.dataset.k; S[k] = k === 'map' ? t.dataset.v : Number(t.dataset.v); save(); refresh(); blip(0.35); return; }
     const a = t.dataset.act; blip();
+    if (OL?.act(a)) return;
     if (a === 'settings') flow.openSettings?.();
     else if (a === 'done') show(lockerFrom);
     else if (a === 'share') shareResult(t);
@@ -285,7 +293,7 @@ export function mountFrontEnd(flow, host) {
 
   // arrow keys walk the buttons of the open screen
   addEventListener('keydown', (e) => {
-    if (screen === 'play' || document.querySelector('.setov:not([hidden])')) return;
+    if (screen === 'play' || document.querySelector('.setov:not([hidden])') || /^(input|textarea)$/i.test(document.activeElement?.tagName || '')) return;
     const k = e.key; if (k !== 'ArrowDown' && k !== 'ArrowUp' && k !== 'ArrowLeft' && k !== 'ArrowRight') return;
     const list = $$('.scr.on button').filter((b) => b.offsetParent && !b.classList.contains('peek')); if (!list.length) return;
     const i = list.indexOf(document.activeElement), d = k === 'ArrowDown' || k === 'ArrowRight' ? 1 : -1; list[(i + d + list.length) % list.length].focus(); e.preventDefault();
@@ -293,13 +301,15 @@ export function mountFrontEnd(flow, host) {
 
   // ---------------------------------------------------------------- the end screen
   function fillFinal() {
-    const sc = flow.G.score, win = sc.A > sc.B;
+    const sc = flow.G.score, on = !!flow.ONLINE, hostOn = on && flow.ONLINE.role === 'host', mine = on ? flow.ME().team : 'A', theirs = mine === 'A' ? 'B' : 'A', win = sc[mine] > sc[theirs];
     $('.res').textContent = win ? 'VICTORY' : 'DEFEAT'; $('.res').className = 'res ' + (win ? 'w' : 'l');
     $('.fa').textContent = sc.A; $('.fb').textContent = sc.B;
+    $('.final').classList.toggle('on-net', on); $('.final').classList.toggle('on-host', hostOn);
+    $('.final [data-go=home] span').textContent = on ? 'LEAVE' : 'HOME';
     const mt = flow.MT;
     $('.stats').innerHTML = [['PASSES', 'pass'], ['STEALS', 'steal'], ['LONG SHOTS', 'long']].map(([n, k]) => `<div><b class="c">${mt[k].A}</b><span>${n}</span><b class="o">${mt[k].B}</b></div>`).join('');
     const lv = LEVELS.find((l) => l.id === flow.CFG.skillUp) || LEVELS[1], mp = flow.maps.find((m) => m.id === flow.MAP);
-    $('.cfgline').textContent = `${lv.name} · ${mp ? mp.name : 'CLASSIC'} · FIRST TO ${flow.CFG.target}`;
+    $('.cfgline').textContent = `${on ? 'ONLINE · ' : ''}${lv.name} · ${mp ? mp.name : 'CLASSIC'} · FIRST TO ${flow.CFG.target}`;
     shareText = `${win ? 'I beat' : 'I lost to'} ${lv.name} bots ${sc.A}–${sc.B} on ${mp ? mp.name : 'CLASSIC'} in Laser League. DISC. DIVE. DOMINATE. Think you can do better?`;
   }
   let shareText = '';
@@ -320,6 +330,7 @@ export function mountFrontEnd(flow, host) {
     else { finT = 0; if (screen !== 'play') show('play'); }
   };
   mountTrainPanel(flow, host, blip);
+  OL = mountOnline({ flow, root, $, $$, S: () => S, kitOf, show, LEVELS, TARGETS });
   setInterval(tick, 200);
   refresh(); show(flow.MENU ? 'home' : 'play'); tick();
   // warm the whole roster in the background so the locker opens already full

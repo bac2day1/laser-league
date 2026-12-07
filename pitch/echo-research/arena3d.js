@@ -733,13 +733,20 @@ export function start(sim, host) {
   };
   const DANCE_WIN = ['Cheering', 'Jump_Full_Short', 'Ranged_Magic_Raise', 'Skeletons_Taunt', 'Melee_2H_Attack_Spin', 'Ranged_Magic_Summon', 'Waving'], SAD = [['Idle_B', 0.7], ['Hit_B', 0.45], ['Crouching', 0.5], ['Lie_Idle', 0.8], ['Push_Ups', 0.9], ['Lie_Down', 0.6]]; // the team that conceded sulks: a slumped idle, a slow flinch, a crouch, flopping down, or penalty push-ups
   let heroes = [], lastP = null, lastN = 0, danceT = 0;
+  const isMe = (p) => p.me ?? p.human; // in an online match only your own hero gets the marker and aim line
+  const nameplate = (name, col) => { // a glowing name tag that floats over a player's head
+    const c = document.createElement('canvas'); c.width = 256; c.height = 64; const g = c.getContext('2d'); g.font = '700 34px Rajdhani, Fredoka, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.lineWidth = 8; g.strokeStyle = '#05080dcc'; g.lineJoin = 'round'; g.strokeText(name.toUpperCase(), 128, 34); g.fillStyle = col; g.shadowColor = col; g.shadowBlur = 8; g.fillText(name.toUpperCase(), 128, 34);
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, transparent: true, depthWrite: false, depthTest: false, toneMapped: false })); s.scale.set(3.2, 0.8, 1); s.position.y = HERO_H + 0.85; s.renderOrder = 20; return s;
+  };
   const syncHeroes = () => {
     // heroes whose player is still in the game stay as they are (a training bot can join or leave without rebuilding everyone)
     for (const h of heroes) if (!sim.P.includes(h.p)) { h.R.dispose(); scene.remove(h.g); }
     heroes = heroes.filter((h) => sim.P.includes(h.p)); lastP = sim.P; lastN = sim.P.length;
     for (const p of sim.P) {
       if (heroes.some((h) => h.p === p)) continue;
-      const mine = p.team === 'A' && p.slot === 1, pk = sim.PICK, used = new Set(heroes.filter((h) => h.p.team === p.team).map((h) => h.id)), pool = ROSTER[p.team].filter((h) => !(p.team === 'A' && h === pk.hero) && !used.has(h)), id = mine ? pk.hero : (pool[0] || ROSTER[p.team][0]), R = createHero({ hero: id, team: p.team === 'A' ? 0 : 1, kit: mine ? pk.kit : 0, scale: 1 }), g = new THREE.Group(); g.add(R.root); scene.add(g);
+      const mine = p.team === 'A' && p.slot === 1, pk = sim.PICK, used = new Set(heroes.filter((h) => h.p.team === p.team).map((h) => h.id)), pool = ROSTER[p.team].filter((h) => !(p.team === 'A' && h === pk.hero) && !used.has(h)), id = p.hero || (mine ? pk.hero : (pool[0] || ROSTER[p.team][0])), R = createHero({ hero: id, team: p.team === 'A' ? 0 : 1, kit: p.hero ? p.kit || 0 : mine ? pk.kit : 0, scale: 1 }), g = new THREE.Group(); g.add(R.root); scene.add(g); // an online match names every player's hero and outfit
+      if (p.name) g.add(nameplate(p.name, p.team === 'A' ? '#19e3ff' : '#ff8a1f'));
       const hex = teamHex(p.team), ringM = addMat(hex, 0.5, 1.5); ringM.map = softRingTex; const ring = new THREE.Mesh(ringGeo, ringM); ring.position.y = 0.05; g.add(ring);
       const shadow = new THREE.Mesh(new THREE.CircleGeometry(0.85, 24).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0x1d2433, transparent: true, opacity: 0.22, depthWrite: false })); shadow.position.y = 0.03; g.add(shadow);
       const aura = new THREE.Mesh(new THREE.CircleGeometry(1.5, 32).rotateX(-Math.PI / 2), addMat(hex, 0.12, 1.0)); aura.position.y = 0.04; g.add(aura);
@@ -747,7 +754,7 @@ export function start(sim, host) {
       const crown = new THREE.Group(), cMat = addMat(hex, 1, 2.4), cRing = new THREE.Mesh(crownRing, cMat), dashes = new THREE.Group(); for (let i = 0; i < 4; i++) { const d = new THREE.Mesh(crownDash, cMat); d.rotation.y = i * Math.PI / 2; dashes.add(d); }
       const chev = new THREE.Mesh(markerGeo, basic(hex, 2.4)), pillar = new THREE.Mesh(pillarGeo, new THREE.MeshBasicMaterial({ color: new THREE.Color(hex).multiplyScalar(1.8), vertexColors: true, toneMapped: false, transparent: true, opacity: 0.5, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.BackSide })); // only the far wall of the column draws, so the hero stands crisp in front of it, lit from behind
       cRing.position.y = dashes.position.y = 0.06; chev.scale.setScalar(1.6); crown.add(cRing, dashes, chev, pillar); crown.visible = false; g.add(crown);
-      let marker = null; if (p.human) { marker = new THREE.Mesh(markerGeo, basic(0xffffff, 1.5)); g.add(marker); }
+      let marker = null; if (isMe(p)) { marker = new THREE.Mesh(markerGeo, basic(0xffffff, 1.5)); g.add(marker); }
       R.root.rotation.order = 'YXZ'; // yaw first, then the forward tip used by the dive
       const H = { p, id, R, g, ring, shadow, aura, bubble, crown, chev, dashes, stun: null, stunId: '', fxc: {}, marker, seed: sim.P.indexOf(p) * 5 + 1, spin: 0, face: p.team === 'A' ? Math.PI : 0, pitch: 0, acc: 0, wasAir: false, arc: null, arcV: -1 };
       R.whenReady(() => { R.root.scale.setScalar(HERO_H / R.height); neonSkin(R); R.root.updateMatrixWorld(true); const bb = new THREE.Box3().setFromObject(R.root); H.beam = clamp((Math.max(bb.max.x - bb.min.x, bb.max.z - bb.min.z) / 2 + 0.3) / 1.0, 0.85, 1.7); }); // the carrier's light column is sized to the widest part of the hero (a witch's hat brim, a cape) so it wraps all of it
@@ -814,7 +821,7 @@ export function start(sim, host) {
       }
       for (const g of pulses) { const { dir, off, gy, m } = g.userData, ph = (t * 0.45 + off) % 1; g.position.z = gy + dir * (0.3 + (1 - ph) * 6.5); m.opacity = Math.sin(ph * Math.PI) * (0.05 + prox * 0.2); }
     }
-    const { disc, G } = sim, hu = sim.P[0], cine = sim.MENU || G.mode === 'final';
+    const { disc, G } = sim, hu = sim.ME ? sim.ME() : sim.P[0], cine = sim.MENU || G.mode === 'final';
     const fo = (() => { if (sim.MENU) return disc; if (G.mode !== 'final') return hu; const wt = G.msg.startsWith('ORANGE') ? 'B' : 'A', q = sim.P.filter((e) => e.team === wt); return { x: q.reduce((a, e) => a + e.x, 0) / q.length, y: q.reduce((a, e) => a + e.y, 0) / q.length }; })();
     for (const F of pilFades) { // a pillar ghosts out while the hero stands in its shadow (the camera looks from +Z), so tall obstacles never hide the player
       const want = fo.x > F.x0 && fo.x < F.x1 && fo.y > F.z0 && fo.y < F.z1 ? 0 : 1; F.v += (want - F.v) * (1 - Math.exp(-dt * 9));
@@ -848,7 +855,7 @@ export function start(sim, host) {
       // heroes look where they aim (so they can run one way and face another); a dive points them along the leap
       const air = p.boostT > 0, slide = p.recT > 0, dive = air || slide;
       const fx = dive ? p.dvx : watch ? disc.x - p.x : p.aimx, fz = dive ? p.dvy : watch ? disc.y - p.y : p.aimy;
-      if (p.stun <= 0 && fx * fx + fz * fz > 0.01) H.face += wrap(Math.atan2(fx, fz) - H.face) * (1 - Math.exp(-dt * (dive ? 30 : p.human ? 22 : 13)));
+      if (p.stun <= 0 && fx * fx + fz * fz > 0.01) H.face += wrap(Math.atan2(fx, fz) - H.face) * (1 - Math.exp(-dt * (dive ? 30 : isMe(p) ? 22 : 13)));
       // the dive: launch flat, skid along the floor, then push back up
       const rt = slide ? p.recT / (p.recMax || CFG.diveRec) : 0, pitchT = air ? 1.3 : slide ? (p.recMax < 0.3 ? 0.35 : 1.5) * smooth(0, 0.45, rt) : 0;
       H.pitch += (pitchT - H.pitch) * (1 - Math.exp(-dt * (air ? 26 : 14)));
@@ -880,7 +887,7 @@ export function start(sim, host) {
       { const x = p.tpT > 0 ? 1 - p.tpT / 0.5 - 1 : 0; g.scale.setScalar(p.tpT > 0 ? Math.max(0.02, 1 + 2.70158 * x * x * x + 1.70158 * x * x) : 1); }
       { // everyone who isn't holding the disc wears a clear ring in their team colour; the carrier trades it for a gold crown ring, chevron and light pillar that nobody can miss
         const carrier = disc.holder === p;
-        H.ring.material.opacity = p.stun > 0 ? 0.15 : carrier ? 0.15 : p.human ? 0.55 : 0.4; H.aura.visible = false;
+        H.ring.material.opacity = p.stun > 0 ? 0.15 : carrier ? 0.15 : isMe(p) ? 0.55 : 0.4; H.aura.visible = false;
         H.crown.visible = carrier; if (carrier) { const pu = 0.5 + 0.5 * Math.sin(t * 6); H.dashes.rotation.y = t * 2.2; H.crown.children[0].scale.setScalar(1 + 0.06 * pu); H.chev.position.y = HERO_H + 0.8 + Math.sin(t * 5) * 0.1; H.chev.rotation.y = t * 2.4; H.crown.children[3].material.opacity = 0.45 + 0.2 * pu; const bs = H.beam || 1; H.crown.children[3].scale.set(bs, 1, bs); }
       }
       if (p.stun > 0) { // whatever the attacker picked circles the victim's head
@@ -893,8 +900,8 @@ export function start(sim, host) {
       if (p.charging && p.charge > 0.02 && disc.holder === p) { // charge arc around the holder
         const v = Math.round(p.charge * 48);
         if (v !== H.arcV) { H.arcV = v; if (!H.arc) { H.arc = new THREE.Mesh(arcGeo(v), arcMat[p.team]); H.arc.position.y = 0.08; g.add(H.arc); } else H.arc.geometry = arcGeo(v); }
-        if (p.human) { const len = 3 + p.charge * 12; aim.visible = true; aim.position.set(p.x, 0.08, p.y); aim.rotation.y = Math.atan2(p.aimx, p.aimy) + Math.PI; aim.scale.set(1, 1, len); }
-      } else if (H.arc) { g.remove(H.arc); H.arc = null; H.arcV = -1; if (p.human) aim.visible = false; }
+        if (isMe(p)) { const len = 3 + p.charge * 12; aim.visible = true; aim.position.set(p.x, 0.08, p.y); aim.rotation.y = Math.atan2(p.aimx, p.aimy) + Math.PI; aim.scale.set(1, 1, len); }
+      } else if (H.arc) { g.remove(H.arc); H.arc = null; H.arcV = -1; if (isMe(p)) aim.visible = false; }
     }
 
     stepPuffs(dt); FX.step(dt);
