@@ -375,7 +375,7 @@ export function start(sim, host) {
   const pilBases = new Map(), pilFades = [], objTmp = new THREE.Object3D(), vY = new THREE.Vector3(0, 1, 0);
   const pilShape = (b) => { // which pillar a footprint becomes (mirrored blocks match)
     const w = b.bb[2] - b.bb[0], d = b.bb[3] - b.bb[1], cz = Math.abs((b.bb[1] + b.bb[3]) / 2);
-    if (b.team === 'm' && Math.abs(b.bb[0] + b.bb[2]) > 4) return 'frus';
+    if (b.team === 'm' && Math.abs(b.bb[0] + b.bb[2]) > 4 && cz < 3) return 'frus';
     if (Math.abs(w - d) < 0.3 && w > 2.5) return cz > 17 ? 'crate' : 'frus';
     return w * d > 5.5 ? (w > d + 0.5 ? 'slab' : 'frus') : 'slab';
   };

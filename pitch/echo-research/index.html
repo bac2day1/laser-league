@@ -52,6 +52,8 @@ body.v3d .stage canvas.gl3d { position: absolute; inset: 0; width: 100%; height:
 .snd.open svg { stroke: #19e3ff; }
 .snd:active { border-bottom-width: 2px; }
 body.v3d .snd:active { transform: scale(var(--u, 1)); }
+body.v3d .snd { opacity: .28; transition: opacity .2s, border-color .15s, background .15s; }
+body.v3d .snd:hover, body.v3d .snd:focus-visible, body.v3d .snd.open { opacity: 1; }
 /* settings card: the same dark glass, pill buttons and cyan accent as the court-object picker (props.html) */
 .setov { position: absolute; inset: 0; z-index: 30; display: grid; place-items: center; background: #05080f99; backdrop-filter: blur(5px); font-family: Rajdhani, system-ui, sans-serif; color: #eaf2ff; }
 .setov[hidden] { display: none; }
@@ -242,7 +244,7 @@ for (const s of A.islands) {
   b.ids.push(s.id); b.name = b.name || nameOf(s.id); b.h = [Math.min(b.h[0], s.h[0]), Math.max(b.h[1], s.h[1])];
 }
 const ALL = [...footprints.values()];
-ALL.forEach((b) => { if (Math.abs((b.bb[0] + b.bb[2]) / 2) < 2) b.team = 'm'; }); // everything on the centre line belongs to nobody: neutral colour
+ALL.forEach((b) => { const cx = Math.abs((b.bb[0] + b.bb[2]) / 2), cz = (b.bb[1] + b.bb[3]) / 2; if (cx < 2) b.team = Math.abs(cz) > 12 ? (cz > 0 ? 'b' : 'o') : 'm'; else if (cx > 6.5 && cx < 10 && Math.abs(cz) > 7 && Math.abs(cz) < 12) b.team = 'm'; }); // the centre line is neutral except the two linked diamonds at each end (their end's colour); the mid-field wing blocks are neutral too
 ALL.forEach((b, i) => (b.key = 'b' + i));
 const CURATED = ALL.filter((b) => b.name);
 // Slice: Echo is 3D, so only blocks whose height range crosses the middle plane (z = 0) really block a flat arena. The Nests float above it, so the goal mouth stays open: the force field gives sight without a shot
