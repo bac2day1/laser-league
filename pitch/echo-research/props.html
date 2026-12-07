@@ -165,8 +165,8 @@ const F_CHEV = `void main(){ vec2 p = vec2(abs(vUv.x - .5), vUv.y); float d = fr
 
 /* ---------- Echo-style faceted solids: dark panels, every face cut into neon triangles ---------- */
 const V3 = (x, y, z) => new THREE.Vector3(x, y, z);
-const FVS = 'attribute vec3 bary; attribute float fid; varying vec3 vB; varying float vF; varying vec3 vN; varying vec3 vP; void main(){ vB = bary; vF = fid; vN = normalize(normalMatrix * normal); vec4 mv = modelViewMatrix * vec4(position, 1.); vP = mv.xyz; gl_Position = projectionMatrix * mv; }';
-const FFS = `uniform float uT; uniform vec3 uCol; uniform vec3 uPanel; uniform float uStyle; uniform float uK; uniform float uLvl; uniform float uW;
+const FVS = 'attribute vec3 bary; attribute float fid; attribute vec3 em; varying vec3 vE; varying vec3 vB; varying float vF; varying vec3 vN; varying vec3 vP; void main(){ vB = bary; vE = em; vF = fid; vN = normalize(normalMatrix * normal); vec4 mv = modelViewMatrix * vec4(position, 1.); vP = mv.xyz; gl_Position = projectionMatrix * mv; }';
+const FFS = `uniform float uT; uniform vec3 uCol; uniform vec3 uPanel; uniform float uStyle; uniform float uK; uniform float uLvl; uniform float uW; uniform float uClean; uniform float uGlow; varying vec3 vE;
 varying vec3 vB; varying float vF; varying vec3 vN; varying vec3 vP;
 float L(float d, float w){ float p = max(fwidth(d), 1e-5); return 1. - smoothstep(p * (w - .6), p * (w + .6), d); }
 void main(){
@@ -174,6 +174,16 @@ void main(){
   float ndl = dot(n, normalize(vec3(.35, .8, .5))) * .5 + .5;
   float fr = pow(1. - clamp(abs(dot(n, normalize(-vP))), 0., 1.), 3.);
   float w = uW;
+  if (uClean > .5) {
+    vec3 m = vE;
+    float dk = max(L(b.x, w * 1.5) * m.x, max(L(b.y, w * 1.5) * m.y, L(b.z, w * 1.5) * m.z));
+    float gl = max(L(b.x, w * .55) * m.x, max(L(b.y, w * .55) * m.y, L(b.z, w * .55) * m.z));
+    vec3 bs = uStyle < .5 ? uPanel * (.5 + .9 * ndl) + uCol * fr * .2 : vec3(.58, .66, .74) * (.32 + .95 * ndl) + uCol * fr * .05;
+    float pu2 = .85 + .15 * sin(uT * 1.7 + vF * 23.);
+    vec3 c2 = mix(bs, vec3(.02, .04, .07), dk * .85);
+    c2 = mix(c2, uCol * uK * pu2, gl * uGlow);
+    gl_FragColor = vec4(c2, 1.); return;
+  }
   float outer = max(L(b.x, w), max(L(b.y, w), L(b.z, w)));
   float mid = max(L(abs(b.x - .5), w * .7), max(L(abs(b.y - .5), w * .7), L(abs(b.z - .5), w * .7)));
   float q = 0.;
@@ -200,7 +210,7 @@ void main(){
 function FM(which = 'a', style = 0, o = {}) {
   const col = which === 'a' ? ACC : which === 'b' ? ACC2 : ACC3;
   const m = new THREE.ShaderMaterial({
-    uniforms: { uT: { value: 0 }, uCol: { value: col }, uPanel: { value: new THREE.Color(o.panel !== undefined ? o.panel : 0x0d2238) }, uStyle: { value: style }, uK: { value: o.k || 2.3 }, uLvl: { value: o.lvl || 1 }, uW: { value: o.w || 2.1 } },
+    uniforms: { uT: { value: 0 }, uCol: { value: col }, uPanel: { value: new THREE.Color(o.panel !== undefined ? o.panel : 0x0d2238) }, uStyle: { value: style }, uK: { value: o.k || 2.3 }, uLvl: { value: o.lvl || 1 }, uW: { value: o.w || 2.1 }, uClean: { value: o.clean ? 1 : 0 }, uGlow: { value: o.glow || 1 } },
     vertexShader: FVS, fragmentShader: FFS, side: style === 2 ? THREE.DoubleSide : THREE.FrontSide, transparent: style === 2, depthWrite: style !== 2, blending: style === 2 ? THREE.AdditiveBlending : THREE.NormalBlending,
   });
   shaders.push(m); return m;
@@ -217,6 +227,23 @@ function FG(geo) {
   for (let t = 0; t < n / 3; t++) { const r = Math.random(); f[t * 3] = f[t * 3 + 1] = f[t * 3 + 2] = r; }
   g.setAttribute('bary', new THREE.BufferAttribute(b, 3)); g.setAttribute('fid', new THREE.BufferAttribute(f, 1)); g.computeVertexNormals(); return g;
 }
+/* clean version: same solid, but flat faces keep only their outline, no triangle seams */
+function CL(geo) {
+  const g = FG(geo), p = g.attributes.position, n = p.count / 3, key = (i) => Math.round(p.getX(i) * 500) + "," + Math.round(p.getY(i) * 500) + "," + Math.round(p.getZ(i) * 500);
+  const nor = [], edges = new Map(), pair = (i, j) => { const a = key(i), b = key(j); return a < b ? a + "|" + b : b + "|" + a; };
+  for (let t = 0; t < n; t++) {
+    const a = new THREE.Vector3().fromBufferAttribute(p, t * 3), b = new THREE.Vector3().fromBufferAttribute(p, t * 3 + 1), c = new THREE.Vector3().fromBufferAttribute(p, t * 3 + 2);
+    nor.push(b.sub(a).cross(c.sub(a)).normalize());
+    for (let k = 0; k < 3; k++) { const e = pair(t * 3 + (k + 1) % 3, t * 3 + (k + 2) % 3); if (!edges.has(e)) edges.set(e, []); edges.get(e).push(t); }
+  }
+  const em = new Float32Array(p.count * 3);
+  for (let t = 0; t < n; t++) for (let k = 0; k < 3; k++) {
+    const mates = edges.get(pair(t * 3 + (k + 1) % 3, t * 3 + (k + 2) % 3)), flat = mates.some((u) => u !== t && nor[u].dot(nor[t]) > 0.98);
+    for (let v = 0; v < 3; v++) em[(t * 3 + v) * 3 + k] = flat ? 0 : 1;
+  }
+  g.setAttribute("em", new THREE.BufferAttribute(em, 3)); return g;
+}
+const CM = (which = "a", style = 1, o = {}) => FM(which, style, { k: 2.4, w: 1.9, clean: 1, ...o });
 const TETF = [[0, 1, 2], [0, 1, 3], [0, 2, 3], [1, 2, 3]], OCTF = [[0, 2, 4], [0, 2, 5], [0, 3, 4], [0, 3, 5], [1, 2, 4], [1, 2, 5], [1, 3, 4], [1, 3, 5]];
 function solid(out, verts, faces) {
   const c = new THREE.Vector3(); verts.forEach((v) => c.add(v)); c.multiplyScalar(1 / verts.length);
@@ -236,56 +263,57 @@ function foot(r = 1.4, which = 'a') {
 }
 const spin = (m, t, sx, sy, sz = 0, o = 0) => { m.rotation.set(t * sx + o, t * sy + o, t * sz); };
 
-/* ---------- 12 PILLARS: chunky cover to hide and juke behind. Solid, grounded, triangle-cut faces, thin glow lines only ---------- */
+/* ---------- 12 PILLARS, round 2: chrome-solid cover. The first two are the originals you picked; the rest keep only face outlines (no triangle cuts) ---------- */
 const PILLARS = [];
 const add = (arr, name, tag, bullets, build) => arr.push({ name, tag, bullets, build });
 const CHK = (which = 'a', style = 0, o = {}) => FM(which, style, { k: 1.6, w: 1.7, ...o });
 const frame = (w, d, y, which, t = 0.07) => group(mesh(new THREE.BoxGeometry(w, t, t), N(which, 2), 0, y, d / 2), mesh(new THREE.BoxGeometry(w, t, t), N(which, 2), 0, y, -d / 2), mesh(new THREE.BoxGeometry(t, t, d), N(which, 2), w / 2, y, 0), mesh(new THREE.BoxGeometry(t, t, d), N(which, 2), -w / 2, y, 0));
 const base = (w, d, which) => group(mesh(rb(w + 0.5, 0.16, d + 0.5, 0.05), MAT.dark, 0, 0.08, 0), frame(w + 0.5, d + 0.5, 0.17, which, 0.05), decal(Math.max(w, d) * 1.0));
 const still = { tick: () => {} };
+const bx = (w, h, d, mat, x, y, z) => mesh(CL(new THREE.BoxGeometry(w, h, d)), mat, x, y, z);
+const bars = (w, h, d, which, n, hh, y, gap) => { const gr = new THREE.Group(); for (let i = 0; i < n; i++) for (const s of [-1, 1]) { gr.add(mesh(new THREE.BoxGeometry(0.1, hh, 0.04), N(which, 2.1), (i - (n - 1) / 2) * gap, y, s * (d / 2 + 0.02))); } return gr; };
+const slabC = (pts, depth) => { const g = new THREE.ExtrudeGeometry(new THREE.Shape(pts.map(([x, y]) => new THREE.Vector2(x, y))), { depth, bevelEnabled: false }); g.translate(0, 0, -depth / 2); return CL(g); };
 
-add(PILLARS, 'MONOLITH', 'classic', ['A tall solid slab: easy to hide behind and juke around', 'Dark faces cut into triangles, one thin glow line around the top', 'Quiet on purpose: the players are the show'], () => {
-  const g = group(base(2.2, 1.5, 'a'), mesh(FG(new THREE.BoxGeometry(2.2, 3.4, 1.5)), CHK('a'), 0, 1.86, 0), frame(2.2, 1.5, 3.56, 'a')); return { g, ...still };
-});
-add(PILLARS, 'TRI PRISM', 'triangle', ['A fat three-sided column with a triangle footprint', 'Every face is cut into triangles, the top edge glows', 'Three flat walls to hide behind from three directions'], () => {
-  const g = group(foot(2.0, 'a')), cap = mesh(new THREE.RingGeometry(1.4, 1.55, 3, 1), N('a', 2), 0, 3.32, 0); cap.rotation.x = -PI / 2;
-  const b = mesh(FG(new THREE.CylinderGeometry(1.55, 1.55, 3.2, 3)), CHK('a'), 0, 1.7, 0); b.rotation.y = PI / 2; g.add(b, cap); return { g, ...still };
-});
-add(PILLARS, 'HEX BLOCK', 'matches the floor', ['A six-sided stub that matches the hex floor tiles', 'Solid all the way round, so it blocks the view completely', 'Orange edge line on top, nothing floating'], () => {
-  const g = group(pad(1.75)), cap = mesh(new THREE.RingGeometry(1.34, 1.5, 6, 1), N('b', 2), 0, 3.18, 0); cap.rotation.x = -PI / 2;
-  const b = mesh(FG(new THREE.CylinderGeometry(1.5, 1.5, 3.0, 6)), CHK('b'), 0, 1.65, 0); b.rotation.y = PI / 2; g.add(b, cap); return { g, ...still };
-});
-add(PILLARS, 'WEDGE', 'ramp cover', ['A big doorstop: tall wall on one side, low lip on the other', 'Hide behind the tall side, hop the low side', 'The slanted face is cut into bold triangles'], () => {
-  const g = group(base(2.6, 2.2, 'c'), mesh(slabGeo([[-1.3, 0], [1.3, 0], [1.3, 0.9], [-1.3, 3.5]], 2.2), CHK('c'), 0, 0.16, 0), mesh(new THREE.BoxGeometry(0.07, 0.07, 2.2), N('c', 2), -1.3, 3.68, 0)); return { g, ...still };
-});
-add(PILLARS, 'ZIGGURAT', 'stepped', ['Three stacked tiers like a little temple', 'Wide at the bottom so it is a very solid hiding spot', 'A glow line traces the edge of every step'], () => {
-  const g = group(base(3.0, 3.0, 'a')); [[3.0, 1.2, 0.16], [2.1, 1.1, 1.36], [1.2, 1.0, 2.46]].forEach(([w, h, y], i) => { g.add(mesh(FG(new THREE.BoxGeometry(w, h, w)), CHK(i === 1 ? 'b' : 'a'), 0, y + h / 2, 0), frame(w, w, y + h + 0.01, i === 1 ? 'b' : 'a')); }); return { g, ...still };
-});
-add(PILLARS, 'CHROME FRUSTUM', 'shiny', ['A fat four-sided pyramid with the top sliced off', 'Brushed chrome faces with orange slits along the seams', 'Sloped sides make the disc ricochet in fun directions'], () => {
+add(PILLARS, 'CHROME FRUSTUM', 'your pick', ['Exactly the one you liked: fat chrome pyramid, top sliced off', 'Orange slits along the seams', 'Kept unchanged as the reference'], () => {
   const b = mesh(FG(new THREE.CylinderGeometry(0.9, 1.9, 3.2, 4)), CHK('b', 1, { k: 1.9 }), 0, 1.76, 0); b.rotation.y = PI / 4;
   const g = group(base(2.9, 2.9, 'b'), b); return { g, ...still };
 });
-add(PILLARS, 'TWIN BLOCKS', 'L cover', ['Two chunky blocks of different heights fused together', 'Cyan tall one and orange short one', 'Duck behind the tall one, use the short one as a bank shot'], () => {
-  const g = group(base(3.4, 2.4, 'a'), mesh(FG(new THREE.BoxGeometry(1.7, 3.4, 1.7)), CHK('a'), -0.85, 1.86, 0), frame(1.7, 1.7, 3.57, 'a'), mesh(FG(new THREE.BoxGeometry(1.7, 2.2, 1.7)), CHK('b'), 0.85, 1.26, 0.35), group(frame(1.7, 1.7, 2.37, 'b')));
-  g.children[g.children.length - 1].position.set(0.85, 0, 0.35); return { g, ...still };
-});
-add(PILLARS, 'SHARD', 'leaning', ['A giant right-angle triangle standing on its edge', 'One straight wall to hide behind, one sloped side for ricochets', 'Violet, so it reads as neutral ground'], () => {
-  const g = group(base(2.8, 1.8, 'c'), mesh(slabGeo([[-1.4, 0], [1.4, 0], [-1.4, 3.7]], 1.8), CHK('c'), 0, 0.16, 0), mesh(new THREE.BoxGeometry(0.07, 0.07, 1.8), N('c', 2), -1.4, 3.88, 0)); return { g, ...still };
-});
-add(PILLARS, 'CHEVRON WALL', 'hide-in V', ['Two thick walls meeting in a V, tip pointing at the goal', 'You can tuck into the open side of the V', 'Cyan faces with triangle cuts and a glow line on top'], () => {
-  const g = group(foot(2.4, 'b'));
-  for (const s of [-1, 1]) { const arm = new THREE.Group(); arm.rotation.y = s * 0.6; arm.add(mesh(FG(new THREE.BoxGeometry(2.6, 3.0, 0.9)), CHK('a'), s * 1.3, 1.66, 0), mesh(new THREE.BoxGeometry(2.6, 0.07, 0.07), N('a', 2), s * 1.3, 3.2, 0.45)); g.add(arm); } return { g, ...still };
-});
-add(PILLARS, 'OCT COLUMN', 'column', ['A chunky eight-sided column with a chamfered top', 'Orange triangles on every face', 'Round enough that the disc slides around it'], () => {
-  const g = group(pad(1.75)), cap = mesh(new THREE.RingGeometry(0.85, 0.95, 8, 1), N('b', 2), 0, 3.38, 0); cap.rotation.x = -PI / 2;
-  g.add(mesh(FG(new THREE.CylinderGeometry(1.5, 1.5, 2.7, 8)), CHK('b'), 0, 1.51, 0), mesh(FG(new THREE.CylinderGeometry(0.95, 1.5, 0.5, 8)), CHK('b', 0, { lvl: 1.4 }), 0, 3.11, 0), cap); return { g, ...still };
-});
-add(PILLARS, 'CRATE STACK', 'stack', ['A big chrome crate with a smaller one twisted on top', 'Looks like a stack someone left on the court', 'Cyan slits on the seams, fully solid'], () => {
+add(PILLARS, 'CRATE STACK', 'your pick', ['Exactly the one you liked: chrome crate with a twisted one on top', 'Cyan slits on the seams', 'Kept unchanged as the reference'], () => {
   const t = mesh(FG(new THREE.BoxGeometry(1.7, 1.4, 1.7)), CHK('a', 1, { k: 1.9 }), 0, 3.0, 0); t.rotation.y = 0.5;
   const g = group(base(2.4, 2.4, 'a'), mesh(FG(new THREE.BoxGeometry(2.4, 2.0, 2.4)), CHK('a', 1, { k: 1.9 }), 0, 1.16, 0), t); return { g, ...still };
 });
-add(PILLARS, 'ARROWHEAD', 'pointed top', ['A tall flat-sided block that tapers to a point at the top', 'Reads like a giant arrowhead standing on the court', 'Thick enough to be a real wall, with triangle cuts all over'], () => {
-  const g = group(base(2.6, 1.5, 'a'), mesh(slabGeo([[-1.3, 0], [1.3, 0], [1.3, 2.2], [0, 3.6], [-1.3, 2.2]], 1.5), CHK('a'), 0, 0.16, 0)); return { g, ...still };
+add(PILLARS, 'CLEAN FRUSTUM', 'no triangles', ['Same fat chrome pyramid, but each big face is one clean panel', 'Only a thin orange line traces the outline', 'Looks calmer and more solid'], () => {
+  const b = mesh(CL(new THREE.CylinderGeometry(0.9, 1.9, 3.2, 4)), CM('b'), 0, 1.76, 0); b.rotation.y = PI / 4;
+  const g = group(base(2.9, 2.9, 'b'), b); return { g, ...still };
+});
+add(PILLARS, 'CLEAN CRATE STACK', 'no triangles', ['Same stack, one clean panel per side', 'Cyan outline only, no seams across the faces', 'Top crate still twisted for a playful silhouette'], () => {
+  const t = bx(1.7, 1.4, 1.7, CM('a'), 0, 3.0, 0); t.rotation.y = 0.5;
+  const g = group(base(2.4, 2.4, 'a'), bx(2.4, 2.0, 2.4, CM('a'), 0, 1.16, 0), t); return { g, ...still };
+});
+add(PILLARS, 'CHROME MONOLITH', 'tall wall', ['A tall chrome slab: the classic thing to hide behind', 'Cyan outline plus a row of light slits on the front and back', 'Nothing extra, just mass'], () => {
+  const g = group(base(2.2, 1.5, 'a'), bx(2.2, 3.4, 1.5, CM('a'), 0, 1.86, 0), (() => { const b = bars(2.2, 3.4, 1.5, 'a', 3, 2.0, 1.9, 0.6); return b; })()); return { g, ...still };
+});
+add(PILLARS, 'TWIN BLOCKS', 'L cover', ['A tall cyan block fused to a short orange one', 'Duck behind the tall one, bank off the short one', 'Clean chrome faces with outline glow'], () => {
+  const g = group(base(3.4, 2.4, 'a'), bx(1.7, 3.4, 1.7, CM('a'), -0.85, 1.86, 0), bx(1.7, 2.2, 1.7, CM('b'), 0.85, 1.26, 0.35)); return { g, ...still };
+});
+add(PILLARS, 'HEX BLOCK', 'matches the floor', ['Six-sided chunky stub that echoes the hex floor tiles', 'Six clean chrome panels with orange outline', 'Solid all the way round'], () => {
+  const b = mesh(CL(new THREE.CylinderGeometry(1.5, 1.5, 3.0, 6)), CM('b'), 0, 1.65, 0); b.rotation.y = PI / 2;
+  const g = group(pad(1.75), b); return { g, ...still };
+});
+add(PILLARS, 'WEDGE', 'ramp cover', ['A big doorstop: tall wall on one side, low lip on the other', 'Hide behind the tall side or hop the low side', 'Violet outline so it reads as neutral ground'], () => {
+  const g = group(base(2.6, 2.2, 'c'), mesh(slabC([[-1.3, 0], [1.3, 0], [1.3, 0.9], [-1.3, 3.5]], 2.2), CM('c'), 0, 0.16, 0)); return { g, ...still };
+});
+add(PILLARS, 'STEPPED BLOCK', 'stepped', ['Three stacked tiers like a little temple', 'Wide base is a very solid hiding spot', 'Alternating cyan and orange outlines'], () => {
+  const g = group(base(3.0, 3.0, 'a')); [[3.0, 1.2, 0.16], [2.1, 1.1, 1.36], [1.2, 1.0, 2.46]].forEach(([w, h, y], i) => g.add(bx(w, h, w, CM(i === 1 ? 'b' : 'a'), 0, y + h / 2, 0))); return { g, ...still };
+});
+add(PILLARS, 'LOW BARRIER', 'wide wall', ['A long, thick wall: hide behind it or vault over', 'Four light slits along the front and back', 'Less tall, more width'], () => {
+  const g = group(base(4.4, 1.2, 'a'), bx(4.4, 2.4, 1.2, CM('a'), 0, 1.36, 0), bars(4.4, 2.4, 1.2, 'a', 4, 1.3, 1.4, 0.9)); return { g, ...still };
+});
+add(PILLARS, 'CORNER L', 'corner cover', ['Two thick walls forming an L', 'Tuck into the corner and the disc can only reach you from one side', 'Chrome with cyan outline'], () => {
+  const g = group(base(3.4, 3.4, 'a'), bx(3.2, 3.0, 1.0, CM('a'), 0, 1.66, -1.1), bx(1.0, 3.0, 2.2, CM('a'), -1.1, 1.66, 0.5)); return { g, ...still };
+});
+add(PILLARS, 'DARK SLAB', 'night version', ['Same chunky slab but in dark navy panels instead of chrome', 'Violet outline glow only', 'Quietest option: the neon pops against it'], () => {
+  const g = group(base(2.0, 1.6, 'c'), bx(2.0, 3.6, 1.6, CM('c', 0, { glow: 1.1 }), 0, 1.96, 0)); return { g, ...still };
 });
 
 /* ---------- SCOREBOARD GATES (opening 5.5 wide, mouth faces the camera, boards read from both sides) ---------- */
@@ -314,7 +342,33 @@ function rhombusScreen(hw, hh) { const g = new THREE.ShapeGeometry(rhombus(hw, h
 const totem = (e, which, style, o = {}) => { const R = e / Math.sqrt(3), H = e * 0.8165, y0 = 0.15, gr = new THREE.Group(), mat = FM(which, style, o);
   gr.add(mesh(prismTetra(R, y0, y0 + H), mat), mesh(prismTetra(R, y0 + 2 * H, y0 + H), mat), mesh(prismTetra(R, y0 + 2 * H, y0 + 3 * H), mat)); return gr; };
 
-add(GOALS, 'SCOREBOARD GATE', 'original', ['The one you picked: chunky frame, live score on a glowing lintel', 'Vertical light bars on each post, light curtain in the opening', 'Kept here as the baseline to compare the new ones against'], () => {
+/* ---------- score gates, round 2: your three picks plus clean (no triangle) versions and hybrids. Both scores on both sides of every board ---------- */
+const GCOL = (s) => (s < 0 ? 'a' : 'b');
+const drawBig = (x, w, h) => { x.fillStyle = '#070d18'; x.fillRect(0, 0, w, h); x.textAlign = 'center'; x.font = `700 ${h * 0.13}px Rajdhani`; x.fillStyle = TEAMC.a; x.fillText('CYAN', w * 0.2, h * 0.2); x.fillStyle = TEAMC.b; x.fillText('ORANGE', w * 0.8, h * 0.2); x.font = `700 ${h * 0.62}px Rajdhani`; x.fillStyle = TEAMC.a; x.fillText('17', w * 0.2, h * 0.86); x.fillStyle = TEAMC.b; x.fillText('20', w * 0.8, h * 0.86); x.fillStyle = '#8996ae'; x.font = `700 ${h * 0.4}px Rajdhani`; x.fillText('0:42', w * 0.5, h * 0.74); x.font = `700 ${h * 0.12}px Rajdhani`; x.fillText('ROUND 3', w * 0.5, h * 0.2); };
+const gpost = (g, s, h, w = 1.3, clean = false) => {
+  const x = s * (GW + w / 2), c = GCOL(s);
+  g.add(mesh(clean ? CL(new THREE.BoxGeometry(w, h, 1.3)) : FG(new THREE.BoxGeometry(w, h, 1.3)), clean ? CM(c) : CHK(c, 0), x, h / 2, 0), mesh(new THREE.BoxGeometry(0.12, h - 0.7, 0.05), N(c, 2.1), x, h / 2, 0.67), mesh(new THREE.BoxGeometry(0.12, h - 0.7, 0.05), N(c, 2.1), x, h / 2, -0.67), mesh(rb(w + 0.3, 0.2, 1.6, 0.05), MAT.dark, x, 0.1, 0));
+};
+const onBoard = (g, tex, w, h, y, z) => { const d = dual(tex, w, h, z); d.position.y = y; g.add(d); };
+const edgeBars = (g, w, y0, y1, z) => { for (const s of [1, -1]) g.add(mesh(new THREE.BoxGeometry(w, 0.07, 0.07), N('a', 2), 0, y0, s * z), mesh(new THREE.BoxGeometry(w, 0.07, 0.07), N('b', 2), 0, y1, s * z)); };
+const megaGate = (clean) => () => {
+  const g = new THREE.Group(), tex = board(drawBig, 1024, 228);
+  gpost(g, -1, 4.1, 1.3, clean); gpost(g, 1, 4.1, 1.3, clean);
+  g.add(mesh(rb(GW * 2 + 2.6, 1.9, 1.3, 0.25), MAT.dark, 0, 5.0, 0)); onBoard(g, tex, 7.5, 1.7, 5.0, 0.66); edgeBars(g, GW * 2 + 2.4, 4.08, 5.92, 0.66);
+  curtain(g, 4.0); floorGoalLine(g); return { g, ...still };
+};
+const twinTowers = (clean) => () => {
+  const g = new THREE.Group(), tA = board(drawSingle('a'), 256, 384), tB = board(drawSingle('b'), 256, 384), tT = board(drawTimer, 640, 200);
+  for (const s of [-1, 1]) { const x = s * (GW + 0.85), c = GCOL(s);
+    g.add(mesh(clean ? CL(new THREE.BoxGeometry(1.7, 6.4, 1.5)) : FG(new THREE.BoxGeometry(1.7, 6.4, 1.5)), clean ? CM(c) : CHK(c, 0), x, 3.2, 0), mesh(rb(2.0, 0.2, 1.8, 0.05), MAT.dark, x, 0.1, 0), mesh(new THREE.BoxGeometry(1.8, 0.08, 1.6), N(c, 2), x, 6.44, 0));
+    const d = dual(s < 0 ? tA : tB, 1.3, 1.95, 0.76); d.position.set(x, 4.5, 0); g.add(d);
+    for (const z of [0.76, -0.76]) g.add(mesh(new THREE.BoxGeometry(1.45, 0.06, 0.05), N(c, 2.1), x, 3.45, z), mesh(new THREE.BoxGeometry(1.45, 0.06, 0.05), N(c, 2.1), x, 5.55, z)); }
+  g.add(mesh(rb(GW * 2 + 0.4, 0.7, 1.0, 0.12), MAT.dark, 0, 5.9, 0)); onBoard(g, tT, 3.0, 0.55, 5.9, 0.51);
+  for (const z of [0.51, -0.51]) g.add(mesh(new THREE.BoxGeometry(GW * 2 + 0.2, 0.06, 0.06), N('c', 2), 0, 5.52, z));
+  curtain(g, 4.0); floorGoalLine(g); return { g, ...still };
+};
+
+add(GOALS, 'SCOREBOARD GATE', 'your pick', ['The original: chunky frame, live score on a glowing lintel', 'Vertical light bars on each post, light curtain in the opening', 'Kept as the reference'], () => {
   const g = new THREE.Group(), tex = board(drawBoth, 1024, 160);
   g.add(mesh(rb(GW * 2 + 1.5, 1.15, 1.0, 0.2), MAT.dark, 0, 3.55, 0));
   g.add(mesh(new THREE.PlaneGeometry(GW * 2 + 0.6, 0.85), scrMat(tex), 0, 3.55, 0.51));
@@ -323,61 +377,24 @@ add(GOALS, 'SCOREBOARD GATE', 'original', ['The one you picked: chunky frame, li
   curtain(g, 2.9); floorGoalLine(g);
   return { g, tick: () => {} };
 });
-
-/* ---------- oversized score gates: big, solid, loud in size, restrained in glow. Both scores on both sides of every board ---------- */
-const GCOL = (s) => (s < 0 ? 'a' : 'b');
-const drawBig = (x, w, h) => { x.fillStyle = '#070d18'; x.fillRect(0, 0, w, h); x.textAlign = 'center'; x.font = `700 ${h * 0.13}px Rajdhani`; x.fillStyle = TEAMC.a; x.fillText('CYAN', w * 0.2, h * 0.2); x.fillStyle = TEAMC.b; x.fillText('ORANGE', w * 0.8, h * 0.2); x.font = `700 ${h * 0.62}px Rajdhani`; x.fillStyle = TEAMC.a; x.fillText('17', w * 0.2, h * 0.86); x.fillStyle = TEAMC.b; x.fillText('20', w * 0.8, h * 0.86); x.fillStyle = '#8996ae'; x.font = `700 ${h * 0.4}px Rajdhani`; x.fillText('0:42', w * 0.5, h * 0.74); x.font = `700 ${h * 0.12}px Rajdhani`; x.fillText('ROUND 3', w * 0.5, h * 0.2); };
-const gpost = (g, s, h, w = 1.3, o = {}) => {
-  const x = s * (GW + w / 2), c = GCOL(s);
-  g.add(mesh(FG(new THREE.BoxGeometry(w, h, 1.3)), CHK(c, 0, o), x, h / 2, 0), mesh(new THREE.BoxGeometry(0.12, h - 0.7, 0.05), N(c, 2.1), x, h / 2, 0.67), mesh(new THREE.BoxGeometry(0.12, h - 0.7, 0.05), N(c, 2.1), x, h / 2, -0.67), mesh(rb(w + 0.3, 0.2, 1.6, 0.05), MAT.dark, x, 0.1, 0));
-};
-const onBoard = (g, tex, w, h, y, z) => { const d = dual(tex, w, h, z); d.position.y = y; g.add(d); };
-
-add(GOALS, 'MEGA GATE', 'oversized', ['Your favourite, scaled way up: huge lintel, chunky posts', 'Both scores on the front and the back, readable from across the court', 'Glow kept to thin edge lines and one bar per post'], () => {
+add(GOALS, 'MEGA GATE', 'your pick', ['Scoreboard gate scaled way up: huge lintel, chunky posts', 'Both scores on the front and the back', 'Kept as picked, with its triangle-cut posts'], megaGate(false));
+add(GOALS, 'TWIN TOWERS', 'your pick', ['Each team owns a tall tower with its own score front and back', 'Slim bridge across the top carries the timer', 'Kept as picked, with its triangle-cut towers'], twinTowers(false));
+add(GOALS, 'MEGA GATE · CLEAN', 'no triangles', ['Same huge gate, but the posts are clean chrome panels', 'Only a thin team-colour outline: calmer and bolder at once', 'Both scores on both sides'], megaGate(true));
+add(GOALS, 'TWIN TOWERS · CLEAN', 'no triangles', ['Same towers in clean chrome with outline glow', 'Cyan tower, orange tower, each with its own score', 'Timer on the bridge'], twinTowers(true));
+add(GOALS, 'CROWNED TOWERS', 'hybrid', ['Twin towers with a giant mega-gate scoreboard sitting on top', 'Both scores huge and readable from anywhere', 'The loudest of the set, still quiet on glow'], () => {
   const g = new THREE.Group(), tex = board(drawBig, 1024, 228);
-  gpost(g, -1, 4.1); gpost(g, 1, 4.1);
-  g.add(mesh(rb(GW * 2 + 2.6, 1.9, 1.3, 0.25), MAT.dark, 0, 5.0, 0)); onBoard(g, tex, 7.5, 1.7, 5.0, 0.66);
-  for (const z of [0.66, -0.66]) g.add(mesh(new THREE.BoxGeometry(GW * 2 + 2.4, 0.07, 0.07), N('a', 2), 0, 4.08, z), mesh(new THREE.BoxGeometry(GW * 2 + 2.4, 0.07, 0.07), N('b', 2), 0, 5.92, z));
-  curtain(g, 4.0); floorGoalLine(g); return { g, ...still };
-});
-add(GOALS, 'TRIANGLE CROWN', 'oversized', ['Fat triangular posts and a wide trapezoid headboard', 'Every surface is cut into big dark triangles with thin glow edges', 'Both scores on both sides, and the board flares wider at the top'], () => {
-  const g = new THREE.Group(), tex = board(drawBig, 1024, 228);
-  for (const s of [-1, 1]) { const p = mesh(FG(new THREE.CylinderGeometry(0.9, 1.25, 4.3, 3)), CHK(GCOL(s)), s * (GW + 0.95), 2.15, 0); p.rotation.y = s * PI / 2; g.add(p); const f = foot(1.7, GCOL(s)); f.position.x = s * (GW + 0.95); g.add(f); }
-  g.add(mesh(slabGeo([[-4.3, -0.95], [4.3, -0.95], [3.7, 0.95], [-3.7, 0.95]], 1.2), CHK('c', 0, { k: 1.4 }), 0, 5.1, 0)); onBoard(g, tex, 6.8, 1.5, 5.1, 0.61);
-  for (const z of [0.61, -0.61]) g.add(mesh(new THREE.BoxGeometry(8.4, 0.07, 0.07), N('c', 2), 0, 4.14, z));
-  curtain(g, 4.0); floorGoalLine(g); return { g, ...still };
-});
-add(GOALS, 'TWIN TOWERS', 'oversized', ['Each team owns a tall tower with its own score on the front and the back', 'A slim bridge across the top carries the timer', 'The opening stays wide and clear'], () => {
-  const g = new THREE.Group(), tA = board(drawSingle('a'), 256, 384), tB = board(drawSingle('b'), 256, 384), tT = board(drawTimer, 640, 200);
   for (const s of [-1, 1]) { const x = s * (GW + 0.85), c = GCOL(s);
-    g.add(mesh(FG(new THREE.BoxGeometry(1.7, 6.4, 1.5)), CHK(c), x, 3.2, 0), mesh(rb(2.0, 0.2, 1.8, 0.05), MAT.dark, x, 0.1, 0), mesh(new THREE.BoxGeometry(1.8, 0.08, 1.6), N(c, 2), x, 6.44, 0));
-    const d = dual(s < 0 ? tA : tB, 1.3, 1.95, 0.76); d.position.set(x, 4.5, 0); g.add(d);
-    for (const z of [0.76, -0.76]) g.add(mesh(new THREE.BoxGeometry(1.45, 0.06, 0.05), N(c, 2.1), x, 3.45, z), mesh(new THREE.BoxGeometry(1.45, 0.06, 0.05), N(c, 2.1), x, 5.55, z)); }
-  g.add(mesh(rb(GW * 2 + 0.4, 0.7, 1.0, 0.12), MAT.dark, 0, 5.9, 0)); onBoard(g, tT, 3.0, 0.55, 5.9, 0.51);
-  for (const z of [0.51, -0.51]) g.add(mesh(new THREE.BoxGeometry(GW * 2 + 0.2, 0.06, 0.06), N('c', 2), 0, 5.52, z));
-  curtain(g, 4.0); floorGoalLine(g); return { g, ...still };
+    g.add(mesh(CL(new THREE.BoxGeometry(1.7, 5.0, 1.5)), CM(c), x, 2.5, 0), mesh(rb(2.0, 0.2, 1.8, 0.05), MAT.dark, x, 0.1, 0));
+    for (const z of [0.77, -0.77]) g.add(mesh(new THREE.BoxGeometry(0.12, 4.0, 0.05), N(c, 2.1), x, 2.5, z)); }
+  g.add(mesh(rb(GW * 2 + 3.8, 2.0, 1.4, 0.25), MAT.dark, 0, 6.0, 0)); onBoard(g, tex, 8.7, 1.75, 6.0, 0.71); edgeBars(g, GW * 2 + 3.6, 5.1, 6.9, 0.71);
+  curtain(g, 4.6); floorGoalLine(g); return { g, ...still };
 });
-add(GOALS, 'HEAVY LINTEL', 'oversized', ['A massive two-storey headboard: score on top, a row of glowing arrow-triangles below', 'The triangles point down into the goal in team colours, cyan to orange', 'Chunky posts underneath, no floating bits'], () => {
-  const g = new THREE.Group(), tex = board(drawBig, 1024, 228), tri = new THREE.ShapeGeometry(new THREE.Shape([new THREE.Vector2(-0.3, 0.25), new THREE.Vector2(0.3, 0.25), new THREE.Vector2(0, -0.25)]));
-  gpost(g, -1, 4.1); gpost(g, 1, 4.1);
-  g.add(mesh(rb(GW * 2 + 2.6, 2.7, 1.4, 0.25), MAT.dark, 0, 5.4, 0)); onBoard(g, tex, 7.5, 1.55, 5.85, 0.71);
-  for (let i = 0; i < 9; i++) { const w = i < 4 ? 'a' : i > 4 ? 'b' : 'c', x = (i - 4) * 0.85; for (const z of [0.71, -0.71]) g.add(mesh(tri, N(w, 1.9, { side: THREE.DoubleSide }), x, 4.55, z)); }
-  curtain(g, 4.0); floorGoalLine(g); return { g, ...still };
-});
-add(GOALS, 'LEANING PORTAL', 'oversized', ['Posts lean in toward each other like a giant open door frame', 'The headboard flares out wide at the top, with both scores on both faces', 'Looks dynamic even when nothing is happening'], () => {
+add(GOALS, 'SCOREBOARD GATE XL', 'original, bigger', ['Your favourite shape, simply bigger and taller', 'Rounded posts, glowing light bars and orbs, both scores on both faces', 'No triangles anywhere'], () => {
   const g = new THREE.Group(), tex = board(drawBig, 1024, 228);
-  for (const s of [-1, 1]) { const pg = new THREE.Group(), c = GCOL(s); pg.position.x = s * (GW + 0.8); pg.rotation.z = s * 0.08;
-    pg.add(mesh(FG(new THREE.BoxGeometry(1.2, 4.8, 1.3)), CHK(c), 0, 2.4, 0), mesh(new THREE.BoxGeometry(0.12, 4.0, 0.05), N(c, 2.1), 0, 2.4, 0.67), mesh(new THREE.BoxGeometry(0.12, 4.0, 0.05), N(c, 2.1), 0, 2.4, -0.67)); g.add(pg); g.add(mesh(rb(1.7, 0.2, 1.6, 0.05), MAT.dark, s * (GW + 0.8), 0.1, 0)); }
-  g.add(mesh(slabGeo([[-3.8, -0.9], [3.8, -0.9], [4.4, 0.9], [-4.4, 0.9]], 1.2), CHK('c', 0, { k: 1.4 }), 0, 5.55, 0)); onBoard(g, tex, 7.0, 1.55, 5.55, 0.61);
-  for (const z of [0.61, -0.61]) g.add(mesh(new THREE.BoxGeometry(7.6, 0.07, 0.07), N('a', 2), 0, 4.68, z));
-  curtain(g, 4.2); floorGoalLine(g); return { g, ...still };
-});
-add(GOALS, 'SPIRE GATE', 'oversized', ['A low chunky gate with a tall pointed score panel rising from the middle', 'Both scores on both faces of the spire, so it reads from the far end', 'The spire is a big triangle cut shape: a landmark you can steer to'], () => {
-  const g = new THREE.Group(), tex = board(drawBig, 1024, 256);
-  gpost(g, -1, 3.6); gpost(g, 1, 3.6);
-  g.add(mesh(rb(GW * 2 + 2.6, 0.9, 1.2, 0.2), MAT.dark, 0, 4.05, 0), mesh(slabGeo([[-2.5, 0], [2.5, 0], [2.5, 1.3], [0, 2.9], [-2.5, 1.3]], 0.6), CHK('c', 0, { k: 1.4 }), 0, 4.5, 0)); onBoard(g, tex, 4.8, 1.2, 5.3, 0.31);
-  for (const z of [0.61, -0.61]) g.add(mesh(new THREE.BoxGeometry(GW * 2 + 2.4, 0.07, 0.07), N('a', 2), 0, 3.62, z));
-  curtain(g, 3.5); floorGoalLine(g); return { g, ...still };
+  g.add(mesh(rb(GW * 2 + 2.4, 1.9, 1.3, 0.3), MAT.dark, 0, 4.95, 0)); onBoard(g, tex, 7.5, 1.55, 4.95, 0.66);
+  g.add(mesh(new THREE.BoxGeometry(GW * 2 + 2.2, 0.07, 0.07), N('a', 2.1), 0, 3.98, 0.65), mesh(new THREE.BoxGeometry(GW * 2 + 2.2, 0.07, 0.07), N('a', 2.1), 0, 3.98, -0.65));
+  for (const s of [-1, 1]) { const x = s * (GW + 0.6); g.add(mesh(rb(1.2, 4.0, 1.3, 0.3), MAT.mid, x, 2.0, 0)); for (const z of [0.67, -0.67]) g.add(mesh(new THREE.BoxGeometry(0.14, 3.3, 0.05), N(GCOL(s), 2.2), x, 2.0, z)); g.add(mesh(new THREE.SphereGeometry(0.34, 18, 12), N(GCOL(s), 2.6), x, 4.2, 0.25)); }
+  curtain(g, 3.9); floorGoalLine(g); return { g, ...still };
 });
 
 /* ---------- floor ---------- */
@@ -416,11 +433,11 @@ lay(GOALS, stage.g, 3, 12.5, 11, 'g');
 
 /* ---------- ui ---------- */
 let tab = 'p', sel = null, home = null, flyT = 1, from = null, to = null, theme = THEMES[0];
-const favs = new Set(JSON.parse(localStorage.getItem('propFavs') || '[]'));
+const favs = new Set(JSON.parse(localStorage.getItem('propFavs2') || '[]'));
 THEMES.forEach((t) => { const b = document.createElement('button'); b.dataset.id = t.id; b.innerHTML = `<span class="dot" style="background:#${new THREE.Color(t.a).getHexString()}"></span>${t.name}`; b.onclick = () => { theme = t; recolor(t); $('#themes').querySelectorAll('button').forEach((x) => x.classList.toggle('on', x === b)); }; $('#themes').appendChild(b); });
 $('#themes button').classList.add('on'); recolor(theme);
 const favKey = (it) => it.kind + it.idx;
-function renderFavs() { const lst = items.filter((i) => favs.has(favKey(i))).map((i) => (i.kind === 'p' ? 'Pillar ' : 'Goal ') + (i.idx + 1)); const el = $('#favs'); el.style.display = lst.length ? 'block' : 'none'; el.textContent = '★ ' + lst.join(' · '); items.forEach((i) => i.el.classList.toggle('fav', favs.has(favKey(i)))); localStorage.setItem('propFavs', JSON.stringify([...favs])); }
+function renderFavs() { const lst = items.filter((i) => favs.has(favKey(i))).map((i) => (i.kind === 'p' ? 'Pillar ' : 'Goal ') + (i.idx + 1)); const el = $('#favs'); el.style.display = lst.length ? 'block' : 'none'; el.textContent = '★ ' + lst.join(' · '); items.forEach((i) => i.el.classList.toggle('fav', favs.has(favKey(i)))); localStorage.setItem('propFavs2', JSON.stringify([...favs])); }
 function setHome() { const p = tab === 'p', halfW = p ? 14.5 : 21, d = Math.max(halfW / (Math.tan(camera.fov * Math.PI / 360) * camera.aspect), p ? 30 : 42) * 1.02; home = { pos: new THREE.Vector3(0, d * 0.62, d * 0.78), tgt: new THREE.Vector3(0, p ? 0.8 : 1.5, 0) }; }
 function fly(pos, tgt) { from = { pos: camera.position.clone(), tgt: controls.target.clone() }; to = { pos, tgt }; flyT = 0; }
 function setTab(t) { tab = t; sel = null; stage.p.visible = t === 'p'; stage.g.visible = t === 'g'; document.querySelectorAll('#tabs button').forEach((b) => b.classList.toggle('on', b.dataset.t === t)); $('#info').style.display = 'none'; showOnly(null); setHome(); fly(home.pos.clone(), home.tgt.clone()); items.forEach((i) => i.el.classList.remove('sel')); $('#hint').style.opacity = 1; }
