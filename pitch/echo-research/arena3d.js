@@ -62,19 +62,19 @@ export function start(sim, host) {
   wakePass.enabled = false; composer.addPass(wakePass);
   // the goal shockwave: a colourless ripple of pure distortion that races outward across the floor from where the disc scored. It bends the picture like heat or glass, so it reads as energy leaving the disc, not as a painted ring
   const shockPass = new ShaderPass({
-    uniforms: { tDiffuse: { value: null }, uVP: { value: new THREE.Matrix4() }, uInv: { value: new THREE.Matrix4() }, uCam: { value: new THREE.Vector3() }, uC: { value: new THREE.Vector2() }, uW0: { value: new THREE.Vector3() }, uW1: { value: new THREE.Vector3() } },
+    uniforms: { tDiffuse: { value: null }, uVP: { value: new THREE.Matrix4() }, uInv: { value: new THREE.Matrix4() }, uCam: { value: new THREE.Vector3() }, uC: { value: new THREE.Vector2() }, uC2: { value: new THREE.Vector2() }, uW0: { value: new THREE.Vector3() }, uW1: { value: new THREE.Vector3() }, uW2: { value: new THREE.Vector3() } },
     vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
-    fragmentShader: `uniform sampler2D tDiffuse; uniform mat4 uVP, uInv; uniform vec3 uCam, uW0, uW1; uniform vec2 uC; varying vec2 vUv;
-      vec2 ring(vec3 P, vec3 w, inout float glow) {
+    fragmentShader: `uniform sampler2D tDiffuse; uniform mat4 uVP, uInv; uniform vec3 uCam, uW0, uW1, uW2; uniform vec2 uC, uC2; varying vec2 vUv;
+      vec2 ring(vec3 P, vec3 w, vec2 c, inout float glow) {
         if (w.z <= 0.0) return vec2(0.0);
-        vec2 d = P.xz - uC; float r = length(d), x = (r - w.x) / w.y, env = exp(-x * x) * w.z;
+        vec2 d = P.xz - c; float r = length(d), x = (r - w.x) / w.y, env = exp(-x * x) * w.z;
         glow += env * exp(-pow(x + 0.7, 2.0) * 2.0);
         return d / max(r, 0.001) * sin(x * 2.4) * env * 1.1;
       }
       void main(){
         vec4 f = uInv * vec4(vUv * 2.0 - 1.0, 1.0, 1.0); vec3 dir = normalize(f.xyz / f.w - uCam); vec2 uv = vUv; float glow = 0.0;
         if (dir.y < -0.02) {
-          vec3 P = uCam + dir * ((0.1 - uCam.y) / dir.y); vec2 s = ring(P, uW0, glow) + ring(P, uW1, glow);
+          vec3 P = uCam + dir * ((0.1 - uCam.y) / dir.y); vec2 s = ring(P, uW0, uC, glow) + ring(P, uW1, uC, glow) + ring(P, uW2, uC2, glow);
           vec4 q = uVP * vec4(P + vec3(s.x, 0.0, s.y), 1.0); uv = clamp(q.xy / q.w * 0.5 + 0.5, 0.001, 0.999);
         }
         vec4 c = texture2D(tDiffuse, uv); c.rgb *= 1.0 + glow * 0.55; gl_FragColor = vec4(c.rgb, 1.0);
@@ -736,7 +736,7 @@ export function start(sim, host) {
     for (const h of heroes) { h.R.dispose(); scene.remove(h.g); }
     heroes = []; lastP = sim.P; const n = { A: 0, B: 0 };
     for (const p of sim.P) {
-      const id = ROSTER[p.team][n[p.team]++ % 4], R = createHero({ hero: id, team: p.team === 'A' ? 0 : 1, scale: 1 }), g = new THREE.Group(); g.add(R.root); scene.add(g);
+      const mine = p.team === 'A' && p.slot === 1, pk = sim.PICK, pool = ROSTER[p.team].filter((h) => !(p.team === 'A' && h === pk.hero)), id = mine ? pk.hero : pool[n[p.team]++ % pool.length], R = createHero({ hero: id, team: p.team === 'A' ? 0 : 1, kit: mine ? pk.kit : 0, scale: 1 }), g = new THREE.Group(); g.add(R.root); scene.add(g);
       const hex = teamHex(p.team), ringM = addMat(hex, 0.5, 1.5); ringM.map = softRingTex; const ring = new THREE.Mesh(ringGeo, ringM); ring.position.y = 0.05; g.add(ring);
       const shadow = new THREE.Mesh(new THREE.CircleGeometry(0.85, 24).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0x1d2433, transparent: true, opacity: 0.22, depthWrite: false })); shadow.position.y = 0.03; g.add(shadow);
       const aura = new THREE.Mesh(new THREE.CircleGeometry(1.5, 32).rotateX(-Math.PI / 2), addMat(hex, 0.12, 1.0)); aura.position.y = 0.04; g.add(aura);
@@ -771,7 +771,9 @@ export function start(sim, host) {
   // ------------------------------------------------------------ per frame
   const stats = { ms: 0, avg: 0 };
   const hazeC = new THREE.Color(0xffffff), hazeD = new THREE.Color(0xffffff);
-  let warmed = false, scoreSum = 0, flashT = 0, cheerT = 0, excite = 0.12, flashSide = 0, lastT = 0, waveT = 9, lastDiscY = 0;
+  let warmed = false, scoreSum = 0, flashT = 0, cheerT = 0, excite = 0.12, flashSide = 0, lastT = 0, waveT = 9, lastDiscY = 0, zoneEv = 0, zoneT = 9, zoneC = [0, 0];
+  // the home-zone warning: while an opponent loiters in a guarded area its dashed line burns hot and fills with the countdown
+  const zoneRings = ['A', 'B'].map((T) => { const m = new THREE.Mesh(new THREE.RingGeometry(sim.BUBBLE - 0.2, sim.BUBBLE + 0.2, 96), new THREE.MeshBasicMaterial({ color: 0xff5a30, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide })); m.rotation.x = -Math.PI / 2; m.position.set(0, 0.07, T === 'A' ? sim.BUBBLE_Y : -sim.BUBBLE_Y); m.visible = false; scene.add(m); return m; });
   const trailV = new THREE.Vector3(), wakeV = new THREE.Vector3(), wakeOn = /[?&]wake\b/.test(location.search); // the screen ripple is opt-in (?wake): its fast wobble read as flicker on every hard throw
   const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
   function render(t, dark) {
@@ -810,27 +812,31 @@ export function start(sim, host) {
       }
       for (const g of pulses) { const { dir, off, gy, m } = g.userData, ph = (t * 0.45 + off) % 1; g.position.z = gy + dir * (0.3 + (1 - ph) * 6.5); m.opacity = Math.sin(ph * Math.PI) * (0.05 + prox * 0.2); }
     }
-    const { disc, G } = sim, hu = sim.P[0];
+    const { disc, G } = sim, hu = sim.P[0], cine = sim.MENU || G.mode === 'final';
+    const fo = (() => { if (sim.MENU) return disc; if (G.mode !== 'final') return hu; const wt = G.msg.startsWith('ORANGE') ? 'B' : 'A', q = sim.P.filter((e) => e.team === wt); return { x: q.reduce((a, e) => a + e.x, 0) / q.length, y: q.reduce((a, e) => a + e.y, 0) / q.length }; })();
     for (const F of pilFades) { // a pillar ghosts out while the hero stands in its shadow (the camera looks from +Z), so tall obstacles never hide the player
-      const want = hu.x > F.x0 && hu.x < F.x1 && hu.y > F.z0 && hu.y < F.z1 ? 0 : 1; F.v += (want - F.v) * (1 - Math.exp(-dt * 9));
+      const want = fo.x > F.x0 && fo.x < F.x1 && fo.y > F.z0 && fo.y < F.z1 ? 0 : 1; F.v += (want - F.v) * (1 - Math.exp(-dt * 9));
       for (const [m, lo] of F.mats) { m.opacity = lo + (1 - lo) * F.v; m.depthWrite = F.v > 0.97 && m.blending !== THREE.AdditiveBlending; }
     }
 
     // camera
     // every screen frames the same 27 m of arena height, so bigger or sharper screens simply show heroes larger (only a very narrow window widens the view to keep the sides in sight)
     const vis = Math.max(27, 26 / camera.aspect), camDist = vis / (2 * Math.tan(THREE.MathUtils.degToRad(20))) * (camS.d / 34), lead = clamp(vis / 24.8, 0.6, 1.4);
-    const wide = view === 1, tx = DBG_AT ? DBG_AT[0] : wide ? 0 : clamp(hu.x * 0.9 + clamp(hu.vx, -7, 7) * 0.2, -9 - SHIFT * 0.8, 9 + SHIFT * 0.8), tz = DBG_AT ? DBG_AT[1] : wide ? 0 : clamp(hu.y - 4 * lead + clamp(hu.vy, -7, 7) * 0.25 * lead, -29, 33), dist = DBG_AT ? DBG_AT[2] : wide ? 98 : camDist, tilt = DBG_AT && DBG_AT[3] ? DBG_AT[3] : wide ? 1.2 : 0.8;
-    const k = 1 - Math.exp(-dt * (wide ? 3 : 5)); camS.x += (tx - camS.x) * k; camS.z += (tz - camS.z) * k; camS.d += (camS.tD - camS.d) * (1 - Math.exp(-dt * 6));
+    const wide = view === 1; let tx = DBG_AT ? DBG_AT[0] : wide ? 0 : clamp(hu.x * 0.9 + clamp(hu.vx, -7, 7) * 0.2, -9 - SHIFT * 0.8, 9 + SHIFT * 0.8); let tz = DBG_AT ? DBG_AT[1] : wide ? 0 : clamp(hu.y - 4 * lead + clamp(hu.vy, -7, 7) * 0.25 * lead, -29, 33); let dist = DBG_AT ? DBG_AT[2] : wide ? 98 : camDist, tilt = DBG_AT && DBG_AT[3] ? DBG_AT[3] : wide ? 1.2 : 0.8;
+    // menu and match-end shots: the camera eases off the hero and drifts around the action (the attract match follows the disc, the winners' dance is framed up close)
+    camS.c = (camS.c || 0) + ((cine && !DBG_AT ? 1 : 0) - (camS.c || 0)) * (1 - Math.exp(-dt * 2.2)); const cs = smooth(0, 1, camS.c); let yawC = 0;
+    if (cs > 0.001) { const fin = G.mode === 'final'; tx = lerp(tx, clamp(fo.x * 0.7, -8, 8), cs); tz = lerp(tz, clamp(fin ? fo.y - 3 : fo.y * 0.85, -28, 30), cs); dist = lerp(dist, camDist * (fin ? 0.62 : 0.95), cs); tilt = lerp(tilt, fin ? 0.5 : 0.6, cs); yawC = cs * Math.sin(t * 0.17) * (fin ? 0.6 : 0.42); }
+    const k = 1 - Math.exp(-dt * lerp(wide ? 3 : 5, 2.4, cs)); camS.x += (tx - camS.x) * k; camS.z += (tz - camS.z) * k; camS.d += (camS.tD - camS.d) * (1 - Math.exp(-dt * 6));
     camera.fov = wide ? 38 : 40; camera.updateProjectionMatrix();
-    const dyaw = DBG_AT && DBG_AT[4] ? DBG_AT[4] : 0, dy0 = DBG_AT && DBG_AT[5] ? DBG_AT[5] : 0;
-    camera.position.set(camS.x + Math.sin(dyaw) * Math.cos(tilt) * dist, Math.sin(tilt) * dist + dy0, wide || dyaw ? camS.z + Math.cos(dyaw) * Math.cos(tilt) * dist : Math.min(60, camS.z + Math.cos(tilt) * dist)); camera.lookAt(camS.x, dy0, camS.z);
+    const dyaw = (DBG_AT && DBG_AT[4] ? DBG_AT[4] : 0) + yawC, dy0 = DBG_AT && DBG_AT[5] ? DBG_AT[5] : 0;
+    camera.position.set(camS.x + Math.sin(dyaw) * Math.cos(tilt) * dist, Math.sin(tilt) * dist + dy0, wide || Math.abs(dyaw) > 1e-3 ? camS.z + Math.cos(dyaw) * Math.cos(tilt) * dist : Math.min(60, camS.z + Math.cos(tilt) * dist)); camera.lookAt(camS.x, dy0, camS.z);
     { const hx = camS.x - camera.position.x, hz = camS.z - camera.position.z, hl = Math.hypot(hx, hz) || 1; seeU.uOn.value = wide || DBG_AT ? 0 : 1; seeU.uFoc.value.set(camS.x, camS.z); seeU.uHF.value.set(hx / hl, hz / hl); }
     key.position.set(-14, 44, 20); key.target.position.set(0, 0, 0); // fixed light: a light that slides with the camera makes every shadow edge crawl
 
     // heroes
     // the score show runs on one clock: pAge counts seconds since the disc stopped (0 impact, 1.25 drop). pOut fades everything back to calm over the last 1.4 s
     const pOn = !!disc.frozen && partyT > 0, pAge = DBG_CHEER ? t % partyDur : partyDur - partyT, pOut = pOn ? smooth(0, 1.4, partyT) : 0, pCharge = pOn ? smooth(0.25, DROP, pAge) : 0;
-    const win = (G.mode === 'goal' && pOn && pAge >= DROP - 0.05) || G.mode === 'report' ? (G.msg.startsWith('CYAN') ? 'A' : G.msg.startsWith('ORANGE') ? 'B' : null) : null, watch = G.mode === 'goal' && !win; // before the drop everybody turns to watch the disc
+    const win = (G.mode === 'goal' && pOn && pAge >= DROP - 0.05) || G.mode === 'report' || G.mode === 'final' ? (G.msg.startsWith('CYAN') ? 'A' : G.msg.startsWith('ORANGE') ? 'B' : null) : null, watch = G.mode === 'goal' && !win; // before the drop everybody turns to watch the disc
     danceT = win ? danceT + dt : 0;
     for (const H of heroes) {
       const { p, R } = H, sp = Math.hypot(p.vx, p.vy), g = H.g;
@@ -983,6 +989,14 @@ export function start(sim, host) {
     { const age = 1.6 - flashT, on1 = !!disc.frozen && flashT > 0, on2 = waveT < 1.5 && !!disc.frozen, U = shockPass.uniforms; // first ripple at the instant of impact, a bigger one at the drop
       shockPass.enabled = on1 || on2;
       if (shockPass.enabled) { camera.updateMatrixWorld(); U.uVP.value.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse); U.uInv.value.copy(U.uVP.value).invert(); U.uCam.value.copy(camera.position); U.uC.value.set(disc.x, disc.y); U.uW0.value.set(1.5 + age * 24, 1.3 + age * 2.2, on1 ? Math.pow(Math.max(0, 1 - age / 1.6), 1.4) : 0); U.uW1.value.set(waveT * 30, 2 + waveT * 3, on2 ? Math.pow(Math.max(0, 1 - waveT / 1.5), 1.2) * 1.15 : 0); } }
+    { const Z = sim.ZN; // zone warning ring + the colourless energy wave that throws opponents out of the area
+      if (Z) {
+        if (Z.ev.id !== zoneEv) { zoneEv = Z.ev.id; zoneT = 0; zoneC = [0, Z.ev.T === 'A' ? GY : -GY]; }
+        ['A', 'B'].forEach((T, i) => { const m = zoneRings[i], f = G.mode === 'play' ? clamp(Z[T].t / 3, 0, 1) : 0, hot = f > 0 || (Z[T].lock && G.mode === 'play'); m.visible = hot; if (hot) m.material.opacity = f > 0 ? 0.25 + f * 0.5 * (0.6 + 0.4 * Math.sin(t * (10 + f * 14))) : 0.18; });
+      }
+      zoneT += dt; const U = shockPass.uniforms, zon = zoneT < 1, was = shockPass.enabled; shockPass.enabled = was || zon;
+      if (zon) { if (!was) { camera.updateMatrixWorld(); U.uVP.value.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse); U.uInv.value.copy(U.uVP.value).invert(); U.uCam.value.copy(camera.position); U.uW0.value.z = U.uW1.value.z = 0; } U.uC2.value.set(zoneC[0], zoneC[1]); U.uW2.value.set(zoneT * 26, 1.8 + zoneT * 2, Math.pow(1 - zoneT, 1.1) * 1.25); } else U.uW2.value.z = 0;
+    }
     try { composer.render(); } catch (e) { stats.err = (stats.err || 0) + 1; if (stats.err < 3) console.error('render', e); }
     stats.ms = performance.now() - t0; stats.avg = lerp(stats.avg, stats.ms, 0.05);
   }
