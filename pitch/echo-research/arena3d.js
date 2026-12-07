@@ -8,6 +8,7 @@ import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPa
 import { ShaderPass } from 'three/examples/jsm/postprocessing/ShaderPass.js';
 import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { createHero, TEAM_STYLE } from '../../client/kaykit3d.js';
 import { createCrowd } from './crowd3d.js';
@@ -366,22 +367,59 @@ export function start(sim, host) {
     for (let i = 0; i < n; i++) { const a = i * 2, b = ((i + 1) % n) * 2; idx.push(a, b, a + 1, b, b + 1, a + 1); }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.setIndex(idx); return g;
   };
+  // each block keeps its collision footprint but is dressed as one of four dark-slab pillars: slab, frustum, crate stack or hex block (navy panels, a clean team-colour outline, a curtain of light aimed up from the top)
+  const PIL_H = { slab: 3.4, frus: 3.0, crate: 3.2, hex: 2.9 }, PIL_PANEL = { [CA]: 0x123454, [CB]: 0x452814, [VIO]: 0x2c1f5c };
+  const pilBase = (hex) => new THREE.MeshStandardMaterial({ color: PIL_PANEL[hex], roughness: 0.34, metalness: 0.55, envMap: tronEnv, envMapIntensity: 0.7, map: panelMap, emissive: hex, emissiveMap: panelGlow, emissiveIntensity: 0.55, transparent: true });
+  const pilBases = new Map(), pilFades = [], objTmp = new THREE.Object3D(), vY = new THREE.Vector3(0, 1, 0);
+  const pilShape = (b) => { // which pillar a footprint becomes (mirrored blocks match)
+    const w = b.bb[2] - b.bb[0], d = b.bb[3] - b.bb[1], cz = Math.abs((b.bb[1] + b.bb[3]) / 2);
+    if (b.team !== 'o' && b.team !== 'b') return 'frus';
+    if (Math.abs(w - d) < 0.3 && w > 2.5) return cz > 17 ? 'crate' : 'hex';
+    return w * d > 5.5 ? (w > d + 0.5 ? 'slab' : 'frus') : 'slab';
+  };
+  const pilTiers = (kind, cx, cz, w, d) => {
+    const H = PIL_H[kind];
+    if (kind === 'slab') return [{ k: 'box', cx, cz, w, d, y: 0.2, h: H, top: 1 }];
+    if (kind === 'frus') return [{ k: 'box', cx, cz, w, d, y: 0.2, h: H, top: 0.5 }];
+    if (kind === 'hex') return [{ k: 'hex', cx, cz, w: Math.min(w, d) * 1.08, d: 0, y: 0.2, h: H, top: 1 }];
+    return [{ k: 'box', cx, cz, w, d, y: 0.2, h: 1.9, top: 1 }, { k: 'box', cx, cz, w: w * 0.62, d: d * 0.62, y: 2.1, h: 1.3, top: 1, rot: 0.5 }];
+  };
+  const tierRing = (t, up, grow = 1) => { // the corners of one tier's bottom or top outline, in the same turn the solid itself has
+    const s = (up ? t.top : 1) * grow, pts = [], rot = t.rot || 0, y = t.y + (up ? t.h : 0);
+    if (t.k === 'hex') for (let i = 0; i < 6; i++) { const a = i * Math.PI / 3; pts.push(new THREE.Vector3(Math.sin(a) * t.w * s, y, Math.cos(a) * t.w * s)); }
+    else for (const [sx, sz] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) pts.push(new THREE.Vector3(sx * t.w * s / 2, y, sz * t.d * s / 2));
+    return pts.map((p) => { p.applyAxisAngle(vY, rot); p.x += t.cx; p.z += t.cz; return p; });
+  };
+  const tierBody = (t) => {
+    let g;
+    if (t.k === 'hex') g = new THREE.CylinderGeometry(t.w, t.w, t.h, 6);
+    else if (t.top === 1) g = new THREE.BoxGeometry(t.w, t.h, t.d);
+    else { g = new THREE.CylinderGeometry(0.7071 * t.top, 0.7071, t.h, 4, 1, false, Math.PI / 4); g.scale(t.w, 1, t.d); }
+    g.rotateY(t.rot || 0); g.translate(t.cx, t.y + t.h / 2, t.cz); return g;
+  };
+  const edgeSeg = (a, b, th) => { const L = a.distanceTo(b), g = new THREE.BoxGeometry(th, th, L + th); objTmp.position.copy(a).add(b).multiplyScalar(0.5); objTmp.lookAt(b); objTmp.updateMatrix(); g.applyMatrix4(objTmp.matrix); return g; };
   const buildBlocks = (list) => {
-    blockGroup.clear(); blockList = list; blockRings.length = 0;
+    blockGroup.clear(); blockList = list; blockRings.length = 0; pilFades.length = 0;
     for (const b of list) {
       const hex = b.team === 'o' ? CB : b.team === 'b' ? CA : VIO;
-      const body = new THREE.Mesh(slab(b.poly, 1, BLOCK_H, 0.1), stone); body.position.y = 0.1; body.castShadow = body.receiveShadow = true; blockGroup.add(body);
-      const belt = new THREE.Mesh(slab(b.poly, 1.012, 0.07), tint(hex, 2.0, 1.6)); belt.position.y = BLOCK_H * 0.5; blockGroup.add(belt);
-      const rim = new THREE.Mesh(slab(b.poly, 1.012, 0.04), tint(hex, 1.6, 1.8)); rim.position.y = BLOCK_H + 0.19; blockGroup.add(rim);
-      const lit = tint(hex, 2.0, 1.6), cap0 = new THREE.Mesh(slab(b.poly, 0.94, 0.04), lit), cap = new THREE.Mesh(slab(b.poly, 0.89, 0.05), plinthMat); cap0.position.y = BLOCK_H + 0.2; cap.position.y = BLOCK_H + 0.21; blockGroup.add(cap0, cap); // a dark glass top with a thin inset line of team light, not a flat coloured lid
-      { const step = Math.ceil(b.poly.length / 8); let mx = 0, mz = 0; for (const [x, z] of b.poly) { mx += x; mz += z; } mx /= b.poly.length; mz /= b.poly.length; // a strip of light runs up every corner, so the monolith is outlined in team colour from any angle
-        for (let k = 0; k < b.poly.length; k += step) { const [x, z] = b.poly[k], st = new THREE.Mesh(new THREE.BoxGeometry(0.09, BLOCK_H + 0.1, 0.09), lit); st.position.set(mx + (x - mx) * 1.005, 0.1 + (BLOCK_H + 0.1) / 2, mz + (z - mz) * 1.005); blockGroup.add(st); }
-        const vl = new THREE.Mesh(veil(b.poly, 0.93, BLOCK_H + 0.22, BLOCK_H + 2.4, hex, 0.55), veilMat); blockGroup.add(vl); } // a soft curtain of light rises off the top and fades out
+      const w = b.bb[2] - b.bb[0], d = b.bb[3] - b.bb[1], cx = (b.bb[0] + b.bb[2]) / 2, cz = (b.bb[1] + b.bb[3]) / 2, kind = pilShape(b), tiers = pilTiers(kind, cx, cz, w, d), topT = tiers[tiers.length - 1], H = topT.y + topT.h;
+      if (!pilBases.has(hex)) pilBases.set(hex, pilBase(hex));
+      const bodyMat = pilBases.get(hex).clone(), lit = tint(hex, 2.2, 1.7, { transparent: true }), vm = veilMat.clone();
+      const body = new THREE.Mesh(mergeGeometries(tiers.map(tierBody)), bodyMat); body.castShadow = body.receiveShadow = true; blockGroup.add(body);
+      const segs = [];
+      for (const t of tiers) {
+        const lo = tierRing(t, false, 1.012), hi = tierRing(t, true, 1.012), n = lo.length;
+        for (let i = 0; i < n; i++) segs.push(edgeSeg(lo[i], lo[(i + 1) % n], 0.07), edgeSeg(hi[i], hi[(i + 1) % n], 0.07), edgeSeg(lo[i], hi[i], 0.09));
+      }
+      blockGroup.add(new THREE.Mesh(mergeGeometries(segs), lit));
+      const topRing = tierRing(topT, true).map((p) => [p.x, p.z]);
+      blockGroup.add(new THREE.Mesh(veil(topRing, 0.93, H + 0.04, H + 3.4, hex, 0.6), vm)); // the glow rises straight up off the top and fades out
       const halo = new THREE.Mesh(flat(b.poly, 1.28), addMat(hex, 0.16, 1.0)); halo.position.y = 0.03; halo.material.userData = { l: 0.16, d: 0.035 }; haloMats.push(halo.material); blockGroup.add(halo);
       const plinth = new THREE.Mesh(slab(b.poly, 1.1, 0.2, 0.05), plinthMat); plinth.castShadow = plinth.receiveShadow = true; blockGroup.add(plinth);
-      const foot = new THREE.Mesh(slab(b.poly, 1.112, 0.03), tint(hex, 1.9, 1.5)); foot.position.y = 0.2; blockGroup.add(foot); // a line of light where the monolith meets its plinth
-      const cx = (b.bb[0] + b.bb[2]) / 2, cz = (b.bb[1] + b.bb[3]) / 2, rr = Math.max(0.5, Math.min(b.bb[2] - b.bb[0], b.bb[3] - b.bb[1]) * 0.3), hov = new THREE.Group(); // a small ring of light hovers and turns above every block
-      const r1 = new THREE.Mesh(new THREE.TorusGeometry(rr, 0.03, 6, 40).rotateX(Math.PI / 2), tint(hex, 2.0, 1.6)), r2 = new THREE.Mesh(new THREE.TorusGeometry(rr * 0.6, 0.02, 6, 32, Math.PI * 1.3).rotateX(Math.PI / 2), tint(hex, 1.6, 1.4)); hov.add(r1, r2); hov.position.set(cx, BLOCK_H + 0.95, cz); hov.userData = { y: BLOCK_H + 0.95, ph: cx * 0.7 + cz }; blockGroup.add(hov); blockRings.push(hov);
+      const foot = new THREE.Mesh(slab(b.poly, 1.112, 0.03), tint(hex, 1.9, 1.5)); foot.position.y = 0.2; blockGroup.add(foot); // a line of light where the pillar meets its plinth
+      const rr = Math.max(0.5, Math.min(w, d) * 0.3), hov = new THREE.Group(); // a small ring of light hovers and turns above every pillar
+      const r1 = new THREE.Mesh(new THREE.TorusGeometry(rr, 0.03, 6, 40).rotateX(Math.PI / 2), tint(hex, 2.0, 1.6)), r2 = new THREE.Mesh(new THREE.TorusGeometry(rr * 0.6, 0.02, 6, 32, Math.PI * 1.3).rotateX(Math.PI / 2), tint(hex, 1.6, 1.4)); hov.add(r1, r2); hov.position.set(cx, H + 0.95, cz); hov.userData = { y: H + 0.95, ph: cx * 0.7 + cz }; blockGroup.add(hov); blockRings.push(hov);
+      pilFades.push({ x0: cx - w / 2 - 0.9, x1: cx + w / 2 + 0.9, z0: cz - d / 2 - H - 0.3, z1: cz + d / 2 + 0.2, v: 1, mats: [[bodyMat, 0.3], [lit, 0.4], [vm, 0.25]] });
     }
   };
   buildBlocks(sim.BLK);
@@ -744,6 +782,10 @@ export function start(sim, host) {
       for (const g of pulses) { const { dir, off, gy, m } = g.userData, ph = (t * 0.45 + off) % 1; g.position.z = gy + dir * (0.3 + (1 - ph) * 6.5); m.opacity = Math.sin(ph * Math.PI) * (0.05 + prox * 0.2); }
     }
     const { disc, G } = sim, hu = sim.P[0];
+    for (const F of pilFades) { // a pillar ghosts out while the hero stands in its shadow (the camera looks from +Z), so tall obstacles never hide the player
+      const want = hu.x > F.x0 && hu.x < F.x1 && hu.y > F.z0 && hu.y < F.z1 ? 0 : 1; F.v += (want - F.v) * (1 - Math.exp(-dt * 9));
+      for (const [m, lo] of F.mats) { m.opacity = lo + (1 - lo) * F.v; m.depthWrite = F.v > 0.97 && m.blending !== THREE.AdditiveBlending; }
+    }
 
     // camera
     // every screen frames the same 27 m of arena height, so bigger or sharper screens simply show heroes larger (only a very narrow window widens the view to keep the sides in sight)
