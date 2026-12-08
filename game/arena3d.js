@@ -31,7 +31,7 @@ export function start(sim, host) {
   // Graphics presets: static 2048 arena shadows are baked ONCE (0 ms/frame!) so every mode gets sharp shadows + 100% animations & dive trails
   const GFX_PRESETS = {
     comp:  { dpr: 1.25, shadow: 2048, bloomDiv: 4, mirrorOn: false, mirrorSkip: 0, nanPass: false },
-    high:  { dpr: 1.5,  shadow: 2048, bloomDiv: 4, mirrorOn: true,  mirrorSkip: 4, nanPass: false },
+    high:  { dpr: 1.5,  shadow: 2048, bloomDiv: 4, mirrorOn: true,  mirrorSkip: 1, nanPass: false },
     ultra: { dpr: 2.0,  shadow: 2048, bloomDiv: 2, mirrorOn: true,  mirrorSkip: 1, nanPass: true  },
   };
   let gfxName = (() => { try { const v = localStorage.getItem('ll-gfx'); return GFX_PRESETS[v] ? v : 'high'; } catch { return 'high'; } })();
@@ -322,8 +322,8 @@ export function start(sim, host) {
   { const p = floorGeo.attributes.position, uv = floorGeo.attributes.uv; for (let i = 0; i < p.count; i++) uv.setXY(i, (p.getX(i) + HW + 1) / XW, (p.getZ(i) + 41.5) / 83); }
   const floorMat = new THREE.MeshStandardMaterial({ map: floorTex, color: 0xffffff, roughness: gfxCfg.mirrorOn ? 0.4 : 0.26, metalness: gfxCfg.mirrorOn ? 0 : 0.22, envMap: tronEnv, envMapIntensity: gfxCfg.mirrorOn ? 0 : 0.75, transparent: gfxCfg.mirrorOn, opacity: gfxCfg.mirrorOn ? 0.8 : 1, emissive: 0xffffff, emissiveMap: glowTexF, emissiveIntensity: 0 });
   const floor = new THREE.Mesh(floorGeo, floorMat); floor.position.y = 0.01; floor.receiveShadow = true; scene.add(floor);
-  const mirror = new Reflector(new THREE.ShapeGeometry(shapeOf(outPts)), { textureWidth: 512, textureHeight: 512, color: 0xa8b0c4, clipBias: 0.003 }); mirror.rotation.x = -Math.PI / 2; mirror.position.y = 0.005; mirror.visible = gfxCfg.mirrorOn; scene.add(mirror);
-  { const draw = mirror.onBeforeRender; let mirTick = 0; mirror.onBeforeRender = function (...a) { if (!gfxCfg.mirrorOn) return; if (gfxCfg.mirrorSkip > 1 && (mirTick++ % gfxCfg.mirrorSkip) !== 0) return; envGroup.visible = false; draw.apply(this, a); envGroup.visible = true; }; }
+  const mirror = new Reflector(new THREE.ShapeGeometry(shapeOf(outPts)), { textureWidth: 1024, textureHeight: 1024, color: 0xa8b0c4, clipBias: 0.003 }); mirror.rotation.x = -Math.PI / 2; mirror.position.y = 0.005; mirror.visible = gfxCfg.mirrorOn; scene.add(mirror);
+  { const draw = mirror.onBeforeRender; mirror.onBeforeRender = function (...a) { if (!gfxCfg.mirrorOn) return; envGroup.visible = false; draw.apply(this, a); envGroup.visible = true; }; }
 
   // ------------------------------------------------------------ outer wall: a tall glass enclosure (Tron arena): low solid skirt, clear glass, dark pillars with a line of team light, a top beam and a faint glass roof
   // everything tall fades away near the camera so the near wall never blocks the view
