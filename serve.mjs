@@ -1,16 +1,16 @@
-// The game server: serves the game and relays online matches.
+// Dedicated Laser League Web + Authoritative Game Server.
 //   node serve.mjs                 ->  http://localhost:5177/
-// Friends on the same Wi-Fi/LAN open  http://<this computer's address>:5177/  (the lobby screen shows the exact address).
-// Over the internet: forward port 5177 on the router, or run a tunnel (e.g. `cloudflared tunnel --url http://localhost:5177`), or run this file on any Node host.
-// The server is a dumb relay: the host's browser runs the match, this only passes messages between the host and the players in a room.
+// Friends on the same Wi-Fi/LAN (or remote server) connect as thin high-FPS clients; all 60 Hz match physics & God-Mode AI run authoritatively here on the server!
 import http from 'node:http';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { WebSocketServer } from 'ws';
+import { createSim } from './game/sim.js';
 
 const root = path.dirname(fileURLToPath(import.meta.url));
+const ARENA_DATA = JSON.parse(fs.readFileSync(path.join(root, 'game', 'arena.json'), 'utf8'));
 const PORT = Number(process.env.PORT) || 5177;
 const types = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.glb': 'model/gltf-binary', '.png': 'image/png', '.jpg': 'image/jpeg', '.webp': 'image/webp', '.woff2': 'font/woff2', '.svg': 'image/svg+xml', '.mp3': 'audio/mpeg', '.ogg': 'audio/ogg', '.wav': 'audio/wav', '.m4a': 'audio/mp4', '.webm': 'audio/webm' };
 // only the game's own folders are public, so exposing this to a network never exposes source control, notes or the rest of the repo
@@ -31,10 +31,36 @@ const clean = (s, n) => String(s ?? '').replace(/[^\w .\-!?]/g, '').slice(0, n);
 const send = (ws, o) => { if (ws.readyState === 1) ws.send(JSON.stringify(o)); };
 const publicRooms = () => [...rooms.values()].filter((r) => r.listed).map((r) => ({ code: r.code, name: r.name, players: r.peers.size + 1, max: r.max }));
 
+function stopRoomMatch(r) {
+  if (!r) return;
+  if (r.loop) { clearInterval(r.loop); r.loop = null; }
+  r.sim = null;
+}
+function broadcastAll(r, raw) {
+  if (r.host && r.host.readyState === 1) r.host.send(raw);
+  for (const p of r.peers.values()) if (p.readyState === 1) p.send(raw);
+}
+function startRoomMatch(r, roster, cfg) {
+  stopRoomMatch(r);
+  const sim = createSim(ARENA_DATA);
+  sim.startDedicated({ roster, map: cfg.map, target: cfg.target, skill: cfg.skill });
+  r.sim = sim;
+  broadcastAll(r, JSON.stringify({ t: 'srvBegin', roster, cfg }));
+  let last = performance.now(), acc = 0;
+  const STEP = 1 / 60;
+  r.loop = setInterval(() => {
+    if (!r.sim) return;
+    const now = performance.now(), dt = Math.min(0.05, (now - last) / 1000); last = now;
+    acc += dt;
+    let steps = 0;
+    while (acc >= STEP && steps < 3) { r.sim.stepSim(STEP); acc -= STEP; steps++; }
+    if (steps > 0) broadcastAll(r, JSON.stringify({ t: 'srvSnap', d: r.sim.snapOut() }));
+  }, 16);
+}
 function leave(ws) {
   const r = ws.room; if (!r) return; ws.room = null;
-  if (r.host === ws) { for (const p of r.peers.values()) { send(p, { t: 'closed' }); p.room = null; } rooms.delete(r.code); }
-  else if (r.peers.delete(ws.pid)) send(r.host, { t: 'gone', id: ws.pid });
+  if (r.host === ws) { stopRoomMatch(r); for (const p of r.peers.values()) { send(p, { t: 'closed' }); p.room = null; } rooms.delete(r.code); }
+  else if (r.peers.delete(ws.pid)) { if (r.sim) r.sim.dropPlayer(ws.pid); send(r.host, { t: 'gone', id: ws.pid }); }
 }
 
 const server = http.createServer((req, res) => {
@@ -87,8 +113,11 @@ wss.on('connection', (ws, req) => {
         send(ws, { t: 'joined', id: ws.pid, code: room.code, name: room.name }); send(room.host, { t: 'peer', id: ws.pid }); break;
       }
       case 'listed': if (r && r.host === ws) r.listed = !!m.v; break;
-      case 'up': if (r && r.host !== ws) send(r.host, { t: 'from', id: ws.pid, d: m.d }); break; // player -> host
-      case 'to': if (r && r.host === ws) { const p = r.peers.get(m.id); if (p) send(p, { t: 'msg', d: m.d }); } break; // host -> one player
+      case 'srvStart': if (r && r.host === ws && Array.isArray(m.roster)) startRoomMatch(r, m.roster, m.cfg || {}); break;
+      case 'srvLobby': if (r && r.host === ws) { stopRoomMatch(r); broadcastAll(r, JSON.stringify({ t: 'srvLobby' })); } break;
+      case 'srvIn': if (r && r.sim) { const rep = r.sim.applyInput(ws.pid, m.d); if (rep) send(ws, { t: 'srvSnap', d: rep }); } break;
+      case 'up': if (r && r.host !== ws) send(r.host, { t: 'from', id: ws.pid, d: m.d }); break; // lobby messages player -> leader
+      case 'to': if (r && r.host === ws) { const p = r.peers.get(m.id); if (p) send(p, { t: 'msg', d: m.d }); } break; // leader -> one player
       case 'all': if (r && r.host === ws && r.peers.size) { const raw = JSON.stringify({ t: 'msg', d: m.d }); for (const p of r.peers.values()) if (p.readyState === 1) p.send(raw); } break; // encode ONCE and blast to all LAN players
       case 'kick': if (r && r.host === ws) { const p = r.peers.get(m.id); if (p) { send(p, { t: 'closed', why: 'kicked' }); leave(p); } } break;
       case 'leave': leave(ws); break;

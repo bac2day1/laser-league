@@ -11,8 +11,9 @@ const DEF = { hero: 'protagonist-a', kits: {}, skill: 0, target: 10, map: 'class
 const LEVELS = [
   { id: -0.35, name: 'ROOKIE', tip: 'Relaxed bots. Learn the moves.' },
   { id: 0, name: 'PRO', tip: 'A fair fight.' },
-  { id: 0.5, name: 'ALL-STAR', tip: 'Bots read every move you make.' },
-  { id: 1, name: 'LEGEND', tip: 'Ten thousand hours. Razor-sharp goalie, quick-release shots.' },
+  { id: 0.5, name: 'ALL-STAR', tip: 'Sharp team passing and fast lanes.' },
+  { id: 1, name: 'LEGEND', tip: 'Ten thousand hours. Razor-sharp goalie, trick shots.' },
+  { id: 2, name: 'GOD', tip: 'Hive-mind squad. Zero hesitation, surgical one-timers.' },
 ];
 const TARGETS = [10, 20, 30];
 const ICON = {
@@ -232,35 +233,50 @@ export function mountFrontEnd(flow, host) {
     g.strokeStyle = '#19e3ff33'; g.lineWidth = 1.5;
     g.beginPath(); g.moveTo(tx(0), ty(-mg.HW)); g.lineTo(tx(0), ty(mg.HW)); g.stroke();
     g.beginPath(); g.arc(tx(0), ty(0), 6.2 * sc, 0, Math.PI * 2); g.stroke();
-    // Purple slingshot lanes + arrows toward center
-    for (const [a, b] of mg.LANES) {
-      const x0 = tx(a), x1 = tx(b), y0 = ty(4), y1 = ty(-4);
-      g.fillStyle = 'rgba(154,123,255,.11)'; g.fillRect(Math.min(x0, x1), Math.min(y0, y1), Math.abs(x1 - x0), Math.abs(y1 - y0));
+    // Custom per-map purple slingshot boost zones + directional arrows toward center
+    const lanes = mp.lanes || mg.LANES;
+    for (const L of lanes) {
+      const x0 = tx(L.y0), x1 = tx(L.y1), y0 = ty(L.x1), y1 = ty(L.x0);
+      const midY = (y0 + y1) * 0.5;
+      g.fillStyle = 'rgba(154,123,255,.13)'; g.fillRect(Math.min(x0, x1), Math.min(y0, y1), Math.abs(x1 - x0), Math.abs(y1 - y0));
       g.strokeStyle = 'rgba(154,123,255,.55)'; g.lineWidth = 1; g.setLineDash([4, 4]);
       g.beginPath(); g.moveTo(x0, y0); g.lineTo(x1, y0); g.moveTo(x0, y1); g.lineTo(x1, y1); g.stroke(); g.setLineDash([]);
-      const dir = (a + b) * 0.5 < 0 ? 1 : -1;
-      g.strokeStyle = 'rgba(180,152,255,.85)'; g.lineWidth = 1.5;
+      g.strokeStyle = 'rgba(180,152,255,.9)'; g.lineWidth = 1.5;
       for (const frac of [0.3, 0.7]) {
-        const ax = tx(a + (b - a) * frac);
-        g.beginPath(); g.moveTo(ax - dir * 4, cy - 5); g.lineTo(ax + dir * 3, cy); g.lineTo(ax - dir * 4, cy + 5); g.stroke();
+        const ax = tx(L.y0 + (L.y1 - L.y0) * frac);
+        g.beginPath(); g.moveTo(ax - L.dir * 4, midY - 4); g.lineTo(ax + L.dir * 3, midY); g.lineTo(ax - L.dir * 4, midY + 4); g.stroke();
       }
     }
-    // Side tunnels
-    for (const w of mg.WALLS) { drawPoly(w.poly); g.fillStyle = '#33486e'; g.fill(); }
-    for (const gt of mg.GATES) { drawPoly(gt.poly); g.fillStyle = 'rgba(154,123,255,.55)'; g.fill(); }
-    // 2-pt bubbles & goals
+    // Side tunnels (only on maps that have tunnels!)
+    if (mp.tunnels !== false) {
+      for (const w of mg.WALLS) { drawPoly(w.poly); g.fillStyle = '#33486e'; g.fill(); }
+      for (const gt of mg.GATES) { drawPoly(gt.poly); g.fillStyle = 'rgba(154,123,255,.55)'; g.fill(); }
+    }
+    // 2-pt bubbles & custom per-map goal width!
+    const gw = mp.gw || mg.GW;
     for (const s of [-1, 1]) {
       const col = s < 0 ? '#ff8a1f' : '#19e3ff';
       g.save(); drawPoly(mg.OUT); g.clip();
       g.strokeStyle = col + '88'; g.lineWidth = 1.5; g.setLineDash([5, 4]);
       g.beginPath(); g.arc(tx(s * mg.BUBBLE_Y), cy, mg.BUBBLE * sc, 0, Math.PI * 2); g.stroke(); g.setLineDash([]);
       g.restore();
-      g.strokeStyle = col; g.lineWidth = 3.2;
-      g.beginPath(); g.moveTo(tx(s * mg.GY), ty(-mg.GW)); g.lineTo(tx(s * mg.GY), ty(mg.GW)); g.stroke();
+      g.strokeStyle = col; g.lineWidth = 3.5;
+      g.beginPath(); g.moveTo(tx(s * mg.GY), ty(-gw)); g.lineTo(tx(s * mg.GY), ty(gw)); g.stroke();
     }
-    // Goal force fields
-    for (const b of mg.BARR) {
-      drawPoly(b.poly); g.fillStyle = b.t === 'o' ? '#ff8a1faa' : '#19e3ffaa'; g.fill();
+    // Custom per-map force fields (standard, split twin shields, or mid-court divider gate!)
+    const bw = mp.barrW || 4.6;
+    for (const s of [-1, 1]) {
+      const col = s < 0 ? '#ff8a1fcc' : '#19e3ffcc', yB = s * 28.94;
+      g.strokeStyle = col; g.lineWidth = 2.6;
+      if (mp.barrMode === 'split') {
+        g.beginPath(); g.moveTo(tx(yB), ty(-bw)); g.lineTo(tx(yB), ty(-1.85)); g.moveTo(tx(yB), ty(1.85)); g.lineTo(tx(yB), ty(bw)); g.stroke();
+      } else {
+        g.beginPath(); g.moveTo(tx(yB), ty(-bw)); g.lineTo(tx(yB), ty(bw)); g.stroke();
+      }
+    }
+    if (mp.barrMode === 'midgate') {
+      g.strokeStyle = '#9a7bffdd'; g.lineWidth = 2.8;
+      g.beginPath(); g.moveTo(tx(0), ty(-6.5)); g.lineTo(tx(0), ty(6.5)); g.stroke();
     }
     // Map blocks (cyan / orange / violet)
     for (const b of mp.blocks) {
@@ -417,7 +433,7 @@ export function mountFrontEnd(flow, host) {
 
   // ---------------------------------------------------------------- the end screen
   function fillFinal() {
-    const sc = flow.G.score, on = !!flow.ONLINE, hostOn = on && flow.ONLINE.role === 'host', mine = on ? flow.ME().team : 'A', theirs = mine === 'A' ? 'B' : 'A', win = sc[mine] > sc[theirs];
+    const sc = flow.G.score, on = !!flow.ONLINE, hostOn = on && (flow.ONLINE.role === 'host' || flow.ONLINE.leader), mine = on ? flow.ME().team : 'A', theirs = mine === 'A' ? 'B' : 'A', win = sc[mine] > sc[theirs];
     $('.res').textContent = win ? 'VICTORY' : 'DEFEAT'; $('.res').className = 'res ' + (win ? 'w' : 'l');
     $('.fa').textContent = sc.A; $('.fb').textContent = sc.B;
     $('.final').classList.toggle('on-net', on); $('.final').classList.toggle('on-host', hostOn);

@@ -38,7 +38,7 @@ export function start(sim, host) {
   let gfxCfg = GFX_PRESETS[gfxName];
   let vpW = 1280, vpH = 900;
   // Meshes that never reflect visibly in the floor mirror (flat floor decals, sky, stands, particles) — hidden during mirror.onBeforeRender to slash ~240 wasted draw calls/frame!
-  const mirrorHide = [], blockMirrorHide = [];
+  const mirrorHide = [], blockMirrorHide = [], fieldMirrorHide = [], goalMirrorHide = [];
 
   // ------------------------------------------------------------ renderer, scene, post
   const canvas = document.createElement('canvas'); canvas.className = 'gl3d'; host.prepend(canvas);
@@ -263,68 +263,74 @@ export function start(sim, host) {
   // Smooth mid-court rail tint (avoids harsh >1.5 white bloom-cliff pulsing on either side of half court as the camera pans!)
   const sideColor = (k = 1.05) => (x, y) => { const c = new THREE.Color(), t = clamp(y / 36, -1, 1); c.setHex(CB).lerp(tmpC.setHex(0x88a8e6), clamp((t + 1) / 0.5, 0, 1)); if (t > 0) c.lerp(tmpC.setHex(CA), clamp((t - 0.35) / 0.4, 0, 1)); return c.multiplyScalar(k); };
 
-  // ------------------------------------------------------------ floor: painted lines + a mirror under it
+  // ------------------------------------------------------------ floor: painted lines + a mirror under it (dynamically repaints per bespoke map!)
   const PPM = 30, FW = Math.round(XW * PPM), FH = 2490, fx = (x) => (x + HW + 1) * PPM, fy = (y) => (y + 41.5) * PPM;
-  const floorTex = (() => {
-    const c = document.createElement('canvas'); c.width = FW; c.height = FH; const g = c.getContext('2d');
+  const floorCanvas = document.createElement('canvas'); floorCanvas.width = FW; floorCanvas.height = FH;
+  const glowCanvas = document.createElement('canvas'); glowCanvas.width = FW; glowCanvas.height = FH;
+  const floorTex = new THREE.CanvasTexture(floorCanvas); floorTex.flipY = false; floorTex.colorSpace = THREE.SRGBColorSpace; floorTex.anisotropy = renderer.capabilities.getMaxAnisotropy();
+  const glowTexF = new THREE.CanvasTexture(glowCanvas); glowTexF.flipY = false; glowTexF.colorSpace = THREE.SRGBColorSpace; glowTexF.anisotropy = renderer.capabilities.getMaxAnisotropy();
+  const paintFloorTextures = () => {
+    const lanes = sim.LANES || [], hasTun = sim.CFG.tunnels !== false, gw = sim.GW;
+    // Day texture
+    const g = floorCanvas.getContext('2d');
     g.fillStyle = '#f6f9fe'; g.fillRect(0, 0, FW, FH);
-    for (const [from, to, col] of [[0, 28 * PPM, '255,138,31'], [FH, FH - 28 * PPM, '25,227,255']]) { // team colour bleeds in from each end
+    for (const [from, to, col] of [[0, 28 * PPM, '255,138,31'], [FH, FH - 28 * PPM, '25,227,255']]) {
       const gr = g.createLinearGradient(0, from, 0, to); gr.addColorStop(0, `rgba(${col},.08)`); gr.addColorStop(1, `rgba(${col},0)`); g.fillStyle = gr; g.fillRect(0, Math.min(from, to), FW, 28 * PPM);
     }
     g.lineWidth = 1; for (let x = -Math.floor(HW / 2) * 2; x <= HW; x += 2) { g.strokeStyle = x % 8 ? 'rgba(120,140,190,.16)' : 'rgba(120,140,190,.32)'; g.beginPath(); g.moveTo(fx(x), 0); g.lineTo(fx(x), FH); g.stroke(); }
     for (let y = -40; y <= 40; y += 2) { g.strokeStyle = y % 8 ? 'rgba(120,140,190,.16)' : 'rgba(120,140,190,.32)'; g.beginPath(); g.moveTo(0, fy(y)); g.lineTo(FW, fy(y)); g.stroke(); }
     g.strokeStyle = 'rgba(90,120,190,.7)'; g.lineWidth = 5; g.beginPath(); g.moveTo(0, fy(0)); g.lineTo(FW, fy(0)); g.stroke(); g.beginPath(); g.arc(fx(0), fy(0), 4.5 * PPM, 0, 7); g.stroke();
     g.fillStyle = 'rgba(90,120,190,.7)'; g.beginPath(); g.arc(fx(0), fy(0), 7, 0, 7); g.fill();
-    for (const s of [-1, 1]) { // three-point bubbles
+    for (const s of [-1, 1]) {
       const col = s < 0 ? '255,138,31' : '25,227,255', by = s * BUBBLE_Y;
       g.fillStyle = `rgba(${col},.05)`; g.beginPath(); g.arc(fx(0), fy(by), BUBBLE * PPM, 0, 7); g.fill();
       g.setLineDash([22, 16]); g.strokeStyle = `rgba(${col},.85)`; g.lineWidth = 5; g.beginPath(); g.arc(fx(0), fy(by), BUBBLE * PPM, 0, 7); g.stroke(); g.setLineDash([]);
-      g.strokeStyle = `rgba(${col},1)`; g.lineWidth = 9; g.beginPath(); g.moveTo(fx(-sim.GW), fy(s * GY)); g.lineTo(fx(sim.GW), fy(s * GY)); g.stroke();
+      g.strokeStyle = `rgba(${col},1)`; g.lineWidth = 9; g.beginPath(); g.moveTo(fx(-gw), fy(s * GY)); g.lineTo(fx(gw), fy(s * GY)); g.stroke();
     }
-    for (const [a, b] of LANES) { // slingshot lanes
-      g.fillStyle = 'rgba(80,120,220,.10)'; g.fillRect(fx(-4), fy(a), 8 * PPM, (b - a) * PPM);
-      g.strokeStyle = 'rgba(70,110,210,.75)'; g.lineWidth = 4; g.setLineDash([24, 18]); for (const x of [-4, 4]) { g.beginPath(); g.moveTo(fx(x), fy(a)); g.lineTo(fx(x), fy(b)); g.stroke(); } g.setLineDash([]);
-      const dir = a < 0 ? 1 : -1; g.fillStyle = 'rgba(70,110,210,.5)'; // chevrons point toward the middle line
-      for (let y = a + 2; y < b - 1; y += 2.6) for (const x of [-1.6, 0, 1.6]) { const px = fx(x), py = fy(y); g.beginPath(); g.moveTo(px - 12, py - dir * 8); g.lineTo(px, py + dir * 8); g.lineTo(px + 12, py - dir * 8); g.lineTo(px, py - dir * 2); g.closePath(); g.fill(); }
+    for (const L of lanes) {
+      g.fillStyle = 'rgba(80,120,220,.10)'; g.fillRect(fx(L.x0), fy(L.y0), (L.x1 - L.x0) * PPM, (L.y1 - L.y0) * PPM);
+      g.strokeStyle = 'rgba(70,110,210,.75)'; g.lineWidth = 4; g.setLineDash([24, 18]); for (const x of [L.x0, L.x1]) { g.beginPath(); g.moveTo(fx(x), fy(L.y0)); g.lineTo(fx(x), fy(L.y1)); g.stroke(); } g.setLineDash([]);
+      const cxL = (L.x0 + L.x1) * 0.5, span = L.x1 - L.x0, xs = span > 6.5 ? [cxL - 1.8, cxL, cxL + 1.8] : [cxL - 1.1, cxL + 1.1];
+      g.fillStyle = 'rgba(70,110,210,.5)';
+      for (let y = L.y0 + 2; y < L.y1 - 1; y += 2.6) for (const x of xs) { const px = fx(x), py = fy(y); g.beginPath(); g.moveTo(px - 12, py - L.dir * 8); g.lineTo(px, py + L.dir * 8); g.lineTo(px + 12, py - L.dir * 8); g.lineTo(px, py - L.dir * 2); g.closePath(); g.fill(); }
     }
-    for (const s of [-1, 1]) { // tunnel floors
+    if (hasTun) for (const s of [-1, 1]) {
       const x0 = s > 0 ? TW.in + TW.thick : -TW.out, w = TW.out - TW.in - TW.thick;
       g.fillStyle = '#d6e0f2'; g.fillRect(fx(x0), fy(-TW.half), w * PPM, TW.half * 2 * PPM);
       g.fillStyle = 'rgba(80,115,190,.3)'; for (let y = -TW.half + 0.8; y < TW.half; y += 1.6) for (const x of [x0 + w * 0.32, x0 + w * 0.68]) g.fillRect(fx(x) - 5, fy(y) - 5, 10, 10);
     }
-    const t = new THREE.CanvasTexture(c); t.flipY = false; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = renderer.capabilities.getMaxAnisotropy(); return t;
-  })();
-  // night version of the floor: thin glowing line-work on black (hex panels, centre line, bubbles, lanes), fed through the emissive channel
-  const glowTexF = (() => {
-    const c = document.createElement('canvas'); c.width = FW; c.height = FH; const g = c.getContext('2d');
-    g.fillStyle = '#000'; g.fillRect(0, 0, FW, FH); g.lineJoin = 'round';
-    const R = 1.3 * PPM, hw = R * 0.866; // flat-top hexagon panels
-    g.strokeStyle = 'rgba(40,150,200,.36)'; g.lineWidth = 1.6; g.beginPath();
+    floorTex.needsUpdate = true;
+    // Night emissive texture
+    const ng = glowCanvas.getContext('2d');
+    ng.fillStyle = '#000'; ng.fillRect(0, 0, FW, FH); ng.lineJoin = 'round';
+    const R = 1.3 * PPM, hw = R * 0.866;
+    ng.strokeStyle = 'rgba(40,150,200,.36)'; ng.lineWidth = 1.6; ng.beginPath();
     for (let col = -1; col * 1.5 * R < FW + R; col++) for (let row = -1; row * 2 * hw < FH + 2 * hw; row++) {
       const cx = col * 1.5 * R, cy = row * 2 * hw + (col & 1 ? hw : 0);
-      for (let k = 0; k < 6; k++) { const a = k * Math.PI / 3, x = cx + Math.cos(a) * R, y = cy + Math.sin(a) * R; k ? g.lineTo(x, y) : g.moveTo(x, y); }
-      g.closePath();
+      for (let k = 0; k < 6; k++) { const a = k * Math.PI / 3, x = cx + Math.cos(a) * R, y = cy + Math.sin(a) * R; k ? ng.lineTo(x, y) : ng.moveTo(x, y); }
+      ng.closePath();
     }
-    g.stroke();
-    // Soft anti-aliased halfway line & center circle so mipmaps stay silky-steady with zero camera-pan shimmer
-    g.save(); g.shadowColor = 'rgba(70,210,255,.55)'; g.shadowBlur = 6;
-    g.strokeStyle = 'rgba(105,220,255,.78)'; g.lineWidth = 4.5; g.beginPath(); g.moveTo(0, fy(0)); g.lineTo(FW, fy(0)); g.stroke(); g.beginPath(); g.arc(fx(0), fy(0), 4.5 * PPM, 0, 7); g.stroke();
-    g.restore();
+    ng.stroke();
+    ng.save(); ng.shadowColor = 'rgba(70,210,255,.55)'; ng.shadowBlur = 6;
+    ng.strokeStyle = 'rgba(105,220,255,.78)'; ng.lineWidth = 4.5; ng.beginPath(); ng.moveTo(0, fy(0)); ng.lineTo(FW, fy(0)); ng.stroke(); ng.beginPath(); ng.arc(fx(0), fy(0), 4.5 * PPM, 0, 7); ng.stroke();
+    ng.restore();
     for (const s of [-1, 1]) {
       const col = s < 0 ? '255,138,31' : '25,227,255', by = s * BUBBLE_Y;
-      g.setLineDash([22, 16]); g.strokeStyle = `rgba(${col},.9)`; g.lineWidth = 3; g.beginPath(); g.arc(fx(0), fy(by), BUBBLE * PPM, 0, 7); g.stroke(); g.setLineDash([]);
-      g.strokeStyle = `rgba(${col},1)`; g.lineWidth = 5; g.beginPath(); g.moveTo(fx(-sim.GW), fy(s * GY)); g.lineTo(fx(sim.GW), fy(s * GY)); g.stroke();
+      ng.setLineDash([22, 16]); ng.strokeStyle = `rgba(${col},.9)`; ng.lineWidth = 3; ng.beginPath(); ng.arc(fx(0), fy(by), BUBBLE * PPM, 0, 7); ng.stroke(); ng.setLineDash([]);
+      ng.strokeStyle = `rgba(${col},1)`; ng.lineWidth = 5; ng.beginPath(); ng.moveTo(fx(-gw), fy(s * GY)); ng.lineTo(fx(gw), fy(s * GY)); ng.stroke();
     }
-    for (const [a, b] of LANES) { // slingshot lanes: two rails and chevrons that point toward the middle line
-      g.strokeStyle = 'rgba(143,123,255,.85)'; g.lineWidth = 2.5; g.setLineDash([24, 18]); for (const x of [-4, 4]) { g.beginPath(); g.moveTo(fx(x), fy(a)); g.lineTo(fx(x), fy(b)); g.stroke(); } g.setLineDash([]);
-      const dir = a < 0 ? 1 : -1; g.strokeStyle = 'rgba(143,123,255,.7)'; g.lineWidth = 2;
-      for (let y = a + 2; y < b - 1; y += 2.6) for (const x of [-1.6, 0, 1.6]) { const px = fx(x), py = fy(y); g.beginPath(); g.moveTo(px - 12, py - dir * 8); g.lineTo(px, py + dir * 8); g.lineTo(px + 12, py - dir * 8); g.stroke(); }
+    for (const L of lanes) {
+      ng.strokeStyle = 'rgba(143,123,255,.85)'; ng.lineWidth = 2.5; ng.setLineDash([24, 18]); for (const x of [L.x0, L.x1]) { ng.beginPath(); ng.moveTo(fx(x), fy(L.y0)); ng.lineTo(fx(x), fy(L.y1)); ng.stroke(); } ng.setLineDash([]);
+      const cxL = (L.x0 + L.x1) * 0.5, span = L.x1 - L.x0, xs = span > 6.5 ? [cxL - 1.8, cxL, cxL + 1.8] : [cxL - 1.1, cxL + 1.1];
+      ng.strokeStyle = 'rgba(143,123,255,.75)'; ng.lineWidth = 2.2;
+      for (let y = L.y0 + 2; y < L.y1 - 1; y += 2.6) for (const x of xs) { const px = fx(x), py = fy(y); ng.beginPath(); ng.moveTo(px - 12, py - L.dir * 8); ng.lineTo(px, py + L.dir * 8); ng.lineTo(px + 12, py - L.dir * 8); ng.stroke(); }
     }
-    for (const s of [-1, 1]) { // tunnel floors: a fine outline
-      const x0 = s > 0 ? TW.in + TW.thick : -TW.out, w = TW.out - TW.in - TW.thick; g.strokeStyle = 'rgba(143,123,255,.7)'; g.lineWidth = 2; g.strokeRect(fx(x0) + 3, fy(-TW.half) + 3, w * PPM - 6, TW.half * 2 * PPM - 6);
+    if (hasTun) for (const s of [-1, 1]) {
+      const x0 = s > 0 ? TW.in + TW.thick : -TW.out, w = TW.out - TW.in - TW.thick; ng.strokeStyle = 'rgba(143,123,255,.7)'; ng.lineWidth = 2; ng.strokeRect(fx(x0) + 3, fy(-TW.half) + 3, w * PPM - 6, TW.half * 2 * PPM - 6);
     }
-    const t = new THREE.CanvasTexture(c); t.flipY = false; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = renderer.capabilities.getMaxAnisotropy(); return t;
-  })();
+    glowTexF.needsUpdate = true;
+  };
+  paintFloorTextures();
   const floorGeo = flat(outPts);
   { const p = floorGeo.attributes.position, uv = floorGeo.attributes.uv; for (let i = 0; i < p.count; i++) uv.setXY(i, (p.getX(i) + HW + 1) / XW, (p.getZ(i) + 41.5) / 83); }
   const floorMat = new THREE.MeshStandardMaterial({ map: floorTex, color: 0xffffff, roughness: gfxCfg.mirrorOn ? 0.4 : 0.26, metalness: gfxCfg.mirrorOn ? 0 : 0.22, envMap: tronEnv, envMapIntensity: gfxCfg.mirrorOn ? 0 : 0.75, transparent: gfxCfg.mirrorOn, opacity: gfxCfg.mirrorOn ? 0.8 : 1, emissive: 0xffffff, emissiveMap: glowTexF, emissiveIntensity: 0 });
@@ -338,10 +344,14 @@ export function start(sim, host) {
       savedVis.length = 0;
       for (let i = 0; i < mirrorHide.length; i++) { const o = mirrorHide[i]; savedVis.push(o.visible); o.visible = false; }
       for (let i = 0; i < blockMirrorHide.length; i++) blockMirrorHide[i].visible = false;
+      for (let i = 0; i < fieldMirrorHide.length; i++) fieldMirrorHide[i].visible = false;
+      for (let i = 0; i < goalMirrorHide.length; i++) goalMirrorHide[i].visible = false;
       for (let i = 0; i < heroes.length; i++) { const H = heroes[i]; H._rV = H.ring.visible; H._sV = H.shadow.visible; H.ring.visible = false; H.shadow.visible = false; }
       try { draw.apply(this, a); } finally {
         for (let i = 0; i < mirrorHide.length; i++) mirrorHide[i].visible = savedVis[i];
         for (let i = 0; i < blockMirrorHide.length; i++) blockMirrorHide[i].visible = true;
+        for (let i = 0; i < fieldMirrorHide.length; i++) fieldMirrorHide[i].visible = true;
+        for (let i = 0; i < goalMirrorHide.length; i++) goalMirrorHide[i].visible = true;
         for (let i = 0; i < heroes.length; i++) { const H = heroes[i]; H.ring.visible = H._rV; H.shadow.visible = H._sV; }
       }
     };
@@ -519,18 +529,18 @@ export function start(sim, host) {
   };
   buildBlocks(sim.BLK);
 
-  // ------------------------------------------------------------ tunnels: walls, glass roofs
+  // ------------------------------------------------------------ tunnels: walls, glass roofs (grouped so open-sideline maps hide them cleanly!)
+  const tunnelGroup = new THREE.Group(); scene.add(tunnelGroup);
   const wallBase = solid(0xe3e9f6, 0x2b3c66, { roughness: 0.3, metalness: 0.75, map: panelMap, emissive: 0x6a9bff, emissiveMap: panelGlow, emissiveIntensity: 0.5 });
   const wallFades = [];
   for (const w of WALLS) {
     const [x0, y0, x1, y1] = w.bb, cx = (x0 + x1) / 2, cz = (y0 + y1) / 2, hw = (x1 - x0) / 2, hd = (y1 - y0) / 2;
     const wm = wallBase.clone(); wm.transparent = true;
     const tm = basic(VIO, 1.5); tm.transparent = true;
-    const m = new THREE.Mesh(new THREE.BoxGeometry(x1 - x0, 3.2, y1 - y0), wm); m.position.set(cx, 1.6, cz); m.castShadow = m.receiveShadow = true; scene.add(m);
-    const t = new THREE.Mesh(new THREE.BoxGeometry(x1 - x0 + 0.04, 0.1, y1 - y0 + 0.04), tm); t.position.set(cx, 3.25, cz); scene.add(t);
+    const m = new THREE.Mesh(new THREE.BoxGeometry(x1 - x0, 3.2, y1 - y0), wm); m.position.set(cx, 1.6, cz); m.castShadow = m.receiveShadow = true; tunnelGroup.add(m);
+    const t = new THREE.Mesh(new THREE.BoxGeometry(x1 - x0 + 0.04, 0.1, y1 - y0 + 0.04), tm); t.position.set(cx, 3.25, cz); tunnelGroup.add(t);
     wallFades.push({ cx, cz, hw, hd, H: 3.3, v: 1, mats: [[wm, 0.22], [tm, 0.35]] });
   }
-  // Merge tunnel roof panes (2 -> 1) and all 8 tunnel roof frame bars (8 -> 1) into 2 static meshes!
   const roofMat = tint(0xbcd0f4, 1, 0.4, { transparent: true, opacity: 0.2, side: THREE.DoubleSide, depthWrite: false });
   {
     const roofGeos = [], barGeos = [];
@@ -541,10 +551,11 @@ export function start(sim, host) {
       for (const x of [x0, x0 + w]) barGeos.push(new THREE.BoxGeometry(0.14, 0.14, TW.half * 2).translate(x, ROOF_H, 0));
     }
     const rMesh = new THREE.Mesh(mergeGeometries(roofGeos), roofMat);
-    const bMesh = new THREE.Mesh(mergeGeometries(barGeos), basic(0x88b4ff, 0.95)); // steady cool-blue frame (no >1.1 white bloom strobing on either side of half court!)
-    scene.add(rMesh, bMesh);
+    const bMesh = new THREE.Mesh(mergeGeometries(barGeos), basic(0x88b4ff, 0.95));
+    tunnelGroup.add(rMesh, bMesh);
     mirrorHide.push(rMesh);
   }
+  tunnelGroup.visible = sim.CFG.tunnels !== false;
 
   // ------------------------------------------------------------ force fields (shimmering hex-grid panels)
   const NIMP = 6, imps = Array.from({ length: NIMP }, () => new THREE.Vector4(0, 0, 0, -100)), impS = new Array(NIMP).fill(0), pres = Array.from({ length: 9 }, () => new THREE.Vector4(0, 0, 0, 0));
@@ -601,20 +612,26 @@ export function start(sim, host) {
       gl_FragColor = vec4(c * ends, 1.0);
     }`,
   });
+  const fieldGroup = new THREE.Group(); scene.add(fieldGroup);
   const fields = [];
-  for (const f of [...BARR, ...GATES]) {
-    const hex = !f.t ? VIO : f.t === 'o' ? CB : CA, [x0, y0, x1, y1] = f.bb, h = 3.4, wx = x1 - x0, wz = y1 - y0, alongX = wx >= wz;
-    const W = Math.max(wx, wz) + 0.5, ft = 0.3, fc = 0.55, dep = Math.min(Math.min(wx, wz), 0.45), pane = new THREE.Group();
-    const ix = W / 2 - ft, iy = h / 2 - ft, ic = fc * 0.6, yb = -h / 2;
-    const frame = new THREE.Mesh(new THREE.ExtrudeGeometry(uRing(W / 2, h / 2, fc, ix, iy, ic, yb), { depth: dep, bevelEnabled: true, bevelSize: 0.04, bevelThickness: 0.04, bevelSegments: 1 }).translate(0, 0, -dep / 2), frameMetal); pane.add(frame);
-    const lipS = uRing(ix + 0.05, iy + 0.05, ic + 0.04, ix - 0.01, iy - 0.01, ic, yb);
-    const lipGeo = mergeGeometries([new THREE.ShapeGeometry(lipS).translate(0, 0, dep / 2 + 0.06), new THREE.ShapeGeometry(lipS).translate(0, 0, -dep / 2 - 0.06)]);
-    pane.add(new THREE.Mesh(lipGeo, basic(hex, 1.5)));
-    const glass = new THREE.Mesh(new THREE.ShapeGeometry(uGlass(ix, iy, ic, yb)), fieldMat(hex, alongX ? [1, 0] : [0, 1], [ix, iy])); glass.renderOrder = 4; pane.add(glass);    pane.position.set((x0 + x1) / 2, h / 2, (y0 + y1) / 2); pane.rotation.y = alongX ? 0 : Math.PI / 2; scene.add(pane);
-    // the power rail: a bright line where the glass meets the floor, with a pool of light spilling onto the (reflective) floor on both sides
-    const pool = new THREE.Mesh(new THREE.PlaneGeometry(W - 0.6, 3.4), poolMat(hex)); pool.rotation.x = -Math.PI / 2; pool.position.y = -h / 2 + 0.035; pool.renderOrder = 3; pane.add(pool); mirrorHide.push(pool);
-    fields.push({ bb: [x0, y0, x1, y1], discIn: false, pIn: new Map() });
-  }
+  const buildFields = () => {
+    fieldGroup.clear(); fields.length = 0; fieldMirrorHide.length = 0;
+    const list = sim.FIELDS || [...BARR, ...GATES];
+    for (const f of list) {
+      const hex = !f.t ? VIO : f.t === 'o' ? CB : CA, [x0, y0, x1, y1] = f.bb, h = 3.4, wx = x1 - x0, wz = y1 - y0, alongX = wx >= wz;
+      const W = Math.max(wx, wz) + 0.5, ft = 0.3, fc = 0.55, dep = Math.min(Math.min(wx, wz), 0.45), pane = new THREE.Group();
+      const ix = W / 2 - ft, iy = h / 2 - ft, ic = fc * 0.6, yb = -h / 2;
+      const frame = new THREE.Mesh(new THREE.ExtrudeGeometry(uRing(W / 2, h / 2, fc, ix, iy, ic, yb), { depth: dep, bevelEnabled: true, bevelSize: 0.04, bevelThickness: 0.04, bevelSegments: 1 }).translate(0, 0, -dep / 2), frameMetal); pane.add(frame);
+      const lipS = uRing(ix + 0.05, iy + 0.05, ic + 0.04, ix - 0.01, iy - 0.01, ic, yb);
+      const lipGeo = mergeGeometries([new THREE.ShapeGeometry(lipS).translate(0, 0, dep / 2 + 0.06), new THREE.ShapeGeometry(lipS).translate(0, 0, -dep / 2 - 0.06)]);
+      pane.add(new THREE.Mesh(lipGeo, basic(hex, 1.5)));
+      const glass = new THREE.Mesh(new THREE.ShapeGeometry(uGlass(ix, iy, ic, yb)), fieldMat(hex, alongX ? [1, 0] : [0, 1], [ix, iy])); glass.renderOrder = 4; pane.add(glass);
+      pane.position.set((x0 + x1) / 2, h / 2, (y0 + y1) / 2); pane.rotation.y = alongX ? 0 : Math.PI / 2; fieldGroup.add(pane);
+      const pool = new THREE.Mesh(new THREE.PlaneGeometry(W - 0.6, 3.4), poolMat(hex)); pool.rotation.x = -Math.PI / 2; pool.position.y = -h / 2 + 0.035; pool.renderOrder = 3; pane.add(pool); fieldMirrorHide.push(pool);
+      fields.push({ bb: [x0, y0, x1, y1], discIn: false, pIn: new Map() });
+    }
+  };
+  buildFields();
 
   // ------------------------------------------------------------ goals: posts, crossbar, net, mouth glow, scoring beam
   const gridTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'); g.strokeStyle = '#fff'; g.lineWidth = 3; g.strokeRect(0, 0, 64, 64); const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(5, 3); return t; })();
@@ -666,53 +683,67 @@ export function start(sim, host) {
         gl_FragColor = vec4(uC * a * 1.0, 1.0);
       }`,
   });
+  const goalGroup = new THREE.Group(); scene.add(goalGroup);
   const fadeSets = [], footMat = new THREE.MeshStandardMaterial({ color: 0x4a5e92, roughness: 0.28, metalness: 0.85, envMap: tronEnv });
   const MH = 3.95, PW = 1.2, PH = 4.0; // the goal mouth is as tall as the posts, so the score board sits right on top of the opening
-  const allFootGeos = [];
-  for (const s of [-1, 1]) {
-    const hex = s < 0 ? CB : CA, gy = s * GY, GW = sim.GW, lit = tint(hex, 2.2, 1.7), postMat = solid(0x2a3a66, 0x0c1222, { roughness: 0.34, metalness: 0.7 }), lintelMat = solid(0x1b2547, 0x080c18, { roughness: 0.4, metalness: 0.6 }), cx = GW + PW / 2;
-    // Merge both posts (2 -> 1), all 8 post bars + 2 lintel edges (10 -> 1), and both floor rings (2 -> 1) per goal!
-    const postGeos = [], litGeos = [], ringGeos = [];
-    for (const x of [-cx, cx]) {
-      postGeos.push(new RoundedBoxGeometry(PW, PH, 1.3, 3, 0.14).translate(x, PH / 2, gy));
-      for (const z of [0.67, -0.67]) litGeos.push(new THREE.BoxGeometry(0.14, 3.3, 0.05).translate(x, PH / 2, gy + z));
-      for (const dx of [0.62, -0.62]) litGeos.push(new THREE.BoxGeometry(0.05, 3.3, 0.14).translate(x + dx, PH / 2, gy));
-      allFootGeos.push(new RoundedBoxGeometry(1.5, 0.22, 1.6, 2, 0.08).translate(x, 0.11, gy));
-      ringGeos.push(new THREE.RingGeometry(0.95, 1.05, 36).rotateX(-Math.PI / 2).translate(x, 0.06, gy));
-    }
-    const postsMesh = new THREE.Mesh(mergeGeometries(postGeos), postMat); postsMesh.castShadow = true; scene.add(postsMesh);
-    const frMesh = new THREE.Mesh(mergeGeometries(ringGeos), addMat(hex, 0.7, 1.6)); scene.add(frMesh); mirrorHide.push(frMesh);
-    { // the lintel shows both scores and the clock on both faces
-      const lc = document.createElement('canvas'); lc.width = 1024; lc.height = 212; const ltex = new THREE.CanvasTexture(lc); ltex.colorSpace = THREE.SRGBColorSpace; ltex.anisotropy = 8;
-      const body = new THREE.Mesh(new RoundedBoxGeometry(GW * 2 + 2.4, 1.9, 1.3, 3, 0.1), lintelMat); body.position.set(0, 4.95, gy); body.castShadow = true; scene.add(body);
-      const face = new THREE.MeshBasicMaterial({ map: ltex, toneMapped: false }); fadeSets.push({ s, v: 1, mats: [postMat, lintelMat, face, lit] });
-      const faceGeos = [];
-      for (const f of [1, -1]) {
-        const fg = new THREE.PlaneGeometry(GW * 2 + 2, 1.55); if (f < 0) fg.rotateY(Math.PI); fg.translate(0, 4.95, gy + f * 0.66); faceGeos.push(fg);
-        litGeos.push(new THREE.BoxGeometry(GW * 2 + 2.2, 0.07, 0.07).translate(0, 3.98, gy + f * 0.65));
+  const buildGoals = () => {
+    goalGroup.clear(); fadeSets.length = 0; beams.length = 0; membranes.length = 0; pulses.length = 0; lintels.length = 0; goalMirrorHide.length = 0;
+    const allFootGeos = [];
+    for (const s of [-1, 1]) {
+      const hex = s < 0 ? CB : CA, gy = s * GY, GW = sim.GW, lit = tint(hex, 2.2, 1.7), postMat = solid(0x2a3a66, 0x0c1222, { roughness: 0.34, metalness: 0.7 }), lintelMat = solid(0x1b2547, 0x080c18, { roughness: 0.4, metalness: 0.6 }), cx = GW + PW / 2;
+      const postGeos = [], litGeos = [], ringGeos = [];
+      for (const x of [-cx, cx]) {
+        postGeos.push(new RoundedBoxGeometry(PW, PH, 1.3, 3, 0.14).translate(x, PH / 2, gy));
+        for (const z of [0.67, -0.67]) litGeos.push(new THREE.BoxGeometry(0.14, 3.3, 0.05).translate(x, PH / 2, gy + z));
+        for (const dx of [0.62, -0.62]) litGeos.push(new THREE.BoxGeometry(0.05, 3.3, 0.14).translate(x + dx, PH / 2, gy));
+        allFootGeos.push(new RoundedBoxGeometry(1.5, 0.22, 1.6, 2, 0.08).translate(x, 0.11, gy));
+        ringGeos.push(new THREE.RingGeometry(0.95, 1.05, 36).rotateX(-Math.PI / 2).translate(x, 0.06, gy));
       }
-      scene.add(new THREE.Mesh(mergeGeometries(faceGeos), face));
-      scene.add(new THREE.Mesh(mergeGeometries(litGeos), lit));
-      lintels.push({ lc, ltex, key: '' });
+      const postsMesh = new THREE.Mesh(mergeGeometries(postGeos), postMat); postsMesh.castShadow = true; goalGroup.add(postsMesh);
+      const frMesh = new THREE.Mesh(mergeGeometries(ringGeos), addMat(hex, 0.7, 1.6)); goalGroup.add(frMesh); goalMirrorHide.push(frMesh);
+      {
+        const lc = document.createElement('canvas'); lc.width = 1024; lc.height = 212; const ltex = new THREE.CanvasTexture(lc); ltex.colorSpace = THREE.SRGBColorSpace; ltex.anisotropy = 8;
+        const body = new THREE.Mesh(new RoundedBoxGeometry(GW * 2 + 2.4, 1.9, 1.3, 3, 0.1), lintelMat); body.position.set(0, 4.95, gy); body.castShadow = true; goalGroup.add(body);
+        const face = new THREE.MeshBasicMaterial({ map: ltex, toneMapped: false }); fadeSets.push({ s, v: 1, mats: [postMat, lintelMat, face, lit] });
+        const faceGeos = [];
+        for (const f of [1, -1]) {
+          const fg = new THREE.PlaneGeometry(GW * 2 + 2, 1.55); if (f < 0) fg.rotateY(Math.PI); fg.translate(0, 4.95, gy + f * 0.66); faceGeos.push(fg);
+          litGeos.push(new THREE.BoxGeometry(GW * 2 + 2.2, 0.07, 0.07).translate(0, 3.98, gy + f * 0.65));
+        }
+        goalGroup.add(new THREE.Mesh(mergeGeometries(faceGeos), face));
+        goalGroup.add(new THREE.Mesh(mergeGeometries(litGeos), lit));
+        lintels.push({ lc, ltex, key: '' });
+      }
+      const mouth = new THREE.Mesh(new THREE.PlaneGeometry(GW * 2, MH), goalMem(hex, GW, MH)); mouth.position.set(0, MH / 2, gy); mouth.renderOrder = 5; goalGroup.add(mouth); membranes.push(mouth);
+      const lane = new THREE.Mesh(new THREE.PlaneGeometry(GW * 2 + 2, 10.4).rotateX(-Math.PI / 2), laneMat(hex, gy, GW)); lane.position.set(0, 0.055, gy); lane.renderOrder = 4; goalGroup.add(lane); goalMirrorHide.push(lane);
+      const pulseGeo = mergeGeometries([
+        new THREE.BoxGeometry(GW * 2 - 0.1, 0.1, 0.1).translate(0, MH - 0.05, 0),
+        new THREE.BoxGeometry(GW * 2 - 0.1, 0.1, 0.1).translate(0, 0.12, 0),
+        new THREE.BoxGeometry(0.1, MH - 0.1, 0.1).translate(-GW + 0.05, MH / 2, 0),
+        new THREE.BoxGeometry(0.1, MH - 0.1, 0.1).translate(GW - 0.05, MH / 2, 0),
+      ]);
+      for (const dir of [-1, 1]) for (const off of [0, 0.5]) {
+        const m = addMat(hex, 0, 1.2), g = new THREE.Mesh(pulseGeo, m); g.userData = { dir, off, gy, m }; g.renderOrder = 5;
+        goalGroup.add(g); pulses.push(g); goalMirrorHide.push(g);
+      }
+      const nm = new THREE.MeshBasicMaterial({ map: gridTex, color: new THREE.Color(hex).multiplyScalar(0.9), transparent: true, opacity: 0.4, depthWrite: false, side: THREE.DoubleSide, toneMapped: false });
+      const net = new THREE.Mesh(new THREE.BoxGeometry(GW * 2, MH, 2.2), nm); net.position.set(0, MH / 2, gy + s * 1.1); net.renderOrder = 4; goalGroup.add(net);
+      const beam = new THREE.Mesh(new THREE.CylinderGeometry(GW * 0.95, GW * 1.15, 34, 28, 1, true), addMat(hex, 0, 1.6)); beam.position.set(0, 17, gy); beam.visible = false; beam.renderOrder = 6; goalGroup.add(beam); beams.push(beam);
     }
-    const mouth = new THREE.Mesh(new THREE.PlaneGeometry(GW * 2, MH), goalMem(hex, GW, MH)); mouth.position.set(0, MH / 2, gy); mouth.renderOrder = 5; scene.add(mouth); membranes.push(mouth);
-    const lane = new THREE.Mesh(new THREE.PlaneGeometry(GW * 2 + 2, 10.4).rotateX(-Math.PI / 2), laneMat(hex, gy, GW)); lane.position.set(0, 0.055, gy); lane.renderOrder = 4; scene.add(lane); mirrorHide.push(lane);
-    // Merge all 4 bars of each converging portal ring into 1 BufferGeometry (32 draw calls -> 8!)
-    const pulseGeo = mergeGeometries([
-      new THREE.BoxGeometry(GW * 2 - 0.1, 0.1, 0.1).translate(0, MH - 0.05, 0),
-      new THREE.BoxGeometry(GW * 2 - 0.1, 0.1, 0.1).translate(0, 0.12, 0),
-      new THREE.BoxGeometry(0.1, MH - 0.1, 0.1).translate(-GW + 0.05, MH / 2, 0),
-      new THREE.BoxGeometry(0.1, MH - 0.1, 0.1).translate(GW - 0.05, MH / 2, 0),
-    ]);
-    for (const dir of [-1, 1]) for (const off of [0, 0.5]) {
-      const m = addMat(hex, 0, 1.2), g = new THREE.Mesh(pulseGeo, m); g.userData = { dir, off, gy, m }; g.renderOrder = 5;
-      scene.add(g); pulses.push(g); mirrorHide.push(g);
-    }
-    const nm = new THREE.MeshBasicMaterial({ map: gridTex, color: new THREE.Color(hex).multiplyScalar(0.9), transparent: true, opacity: 0.4, depthWrite: false, side: THREE.DoubleSide, toneMapped: false });
-    const net = new THREE.Mesh(new THREE.BoxGeometry(GW * 2, MH, 2.2), nm); net.position.set(0, MH / 2, gy + s * 1.1); net.renderOrder = 4; scene.add(net);
-    const beam = new THREE.Mesh(new THREE.CylinderGeometry(GW * 0.95, GW * 1.15, 34, 28, 1, true), addMat(hex, 0, 1.6)); beam.position.set(0, 17, gy); beam.visible = false; beam.renderOrder = 6; scene.add(beam); beams.push(beam);
-  }
-  { const fm = new THREE.Mesh(mergeGeometries(allFootGeos), footMat); fm.castShadow = true; scene.add(fm); }
+    const fm = new THREE.Mesh(mergeGeometries(allFootGeos), footMat); fm.castShadow = true; goalGroup.add(fm);
+  };
+  buildGoals();
+  let lastMapVer = sim.mapVer || 0;
+  const rebuildCourt = () => {
+    lastMapVer = sim.mapVer || 0;
+    tunnelGroup.visible = sim.CFG.tunnels !== false;
+    paintFloorTextures();
+    buildBlocks(sim.BLK);
+    buildFields();
+    buildGoals();
+    inited = false; // re-apply dark/light tint to newly created goal/field materials immediately!
+    renderer.shadowMap.needsUpdate = true;
+  };
 
   // ------------------------------------------------------------ disc, trail, glow
   const glowTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d'), gr = g.createRadialGradient(64, 64, 0, 64, 64, 64); gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.3, 'rgba(255,255,255,.35)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(0, 0, 128, 128); return new THREE.CanvasTexture(c); })();
@@ -969,7 +1000,8 @@ export function start(sim, host) {
   function render(t, dark) {
     const t0 = performance.now(), dt = clamp(t - lastT, 0, 0.05); lastT = t; renderer.info.reset();
     if (sim.P !== lastP || sim.P.length !== lastN) syncHeroes();
-    if (sim.BLK !== blockList) buildBlocks(sim.BLK);
+    if ((sim.mapVer || 0) !== lastMapVer) rebuildCourt();
+    else if (sim.BLK !== blockList) buildBlocks(sim.BLK);
     if (!warmed) { // build every shader once, up front: stun stars, crowns, dust, the score ring and the heat-haze pass all stay hidden until the first dive, steal or goal, and compiling them mid-play freezes or flickers the picture
       warmed = true; const hid = []; scene.traverse((o) => { if (!o.visible) { hid.push(o); o.visible = true; } });
       const ghosted = []; for (const F of pilFades) for (const [m] of F.mats) { ghosted.push([m, m.opacity]); m.opacity = 0.5; } for (const F of fadeSets) for (const m of F.mats) { ghosted.push([m, m.opacity]); m.opacity = 0.5; } // ghosted pillars and goals cast a different shadow shader

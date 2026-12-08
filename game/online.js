@@ -38,7 +38,7 @@ export const onlineMarkup = ({ maps, LEVELS, TARGETS, back }) => `
           <div><div class="lab">BOT LEVEL</div><div class="seg" data-k="skill">${LEVELS.map((l) => `<button data-v="${l.id}">${l.name}</button>`).join('')}</div></div>
         </div>
         <div class="lb-line client-only"></div>
-        <div class="lb-note host-only">Keep this tab open and in front while you host. Browsers slow down hidden tabs, and that slows the game for everyone.</div>
+        <div class="lb-note host-only">Dedicated Server Hosted — All 60 Hz physics &amp; AI run on the server for max 144+ FPS and ultra-low ping.</div>
         <div class="acts"><button class="b sm" data-ol="leave">${back}<span>LEAVE</span></button><button class="b sm host-only" data-ol="list"><span>LISTED</span></button><button class="b sm host-only" data-ol="copy"><span>COPY INVITE</span></button><button class="b sm" data-go="locker"><span>HERO LOCKER</span></button><button class="b big host-only" data-ol="start"><span>KICK OFF</span></button><div class="waitline client-only">WAITING FOR THE HOST TO KICK OFF</div></div>
       </div>
     </section>`;
@@ -111,19 +111,21 @@ export function mountOnline(ctx) {
     }
     return roster;
   }
-  function begin(role, roster, cfg) {
+  function begin(roster, cfg) {
     net.inMatch = true; net.roster = roster;
     const c = { map: flow.maps.some((m) => m.id === cfg.map) ? cfg.map : 'classic', target: TARGETS.includes(Number(cfg.target)) ? Number(cfg.target) : 10, skill: LEVELS.some((l) => l.id === Number(cfg.skill)) ? Number(cfg.skill) : 0 };
-    flow.startOnline({ role, me: net.me, roster, map: c.map, target: c.target, skill: c.skill, tx: (d, pid) => send(pid == null ? { t: 'all', d } : { t: 'to', id: pid, d }), up: (d) => send({ t: 'up', d }), leave: leaveNet });
+    // Dedicated server runs authoritative 60 Hz physics & AI -> EVERY player (even the lobby leader!) runs as a thin high-FPS client with frame-0 prediction!
+    flow.startOnline({ role: 'client', leader: net.role === 'host', me: net.me, roster, map: c.map, target: c.target, skill: c.skill, up: (d) => send({ t: 'srvIn', d }), leave: leaveNet });
     show('play');
   }
   function kickOff() {
     if (!net || net.role !== 'host') return;
-    const roster = buildRoster(), cfg = cfgNow(); send({ t: 'all', d: { t: 'start', roster, cfg } }); begin('host', roster, cfg);
+    const roster = buildRoster(), cfg = cfgNow();
+    send({ t: 'srvStart', roster, cfg });
   }
   function toLobby() {
     if (!net || net.role !== 'host') return;
-    net.inMatch = false; send({ t: 'all', d: { t: 'tolobby' } }); flow.goHome(true); show('lobby'); bcast();
+    send({ t: 'srvLobby' });
   }
 
   function handle(m) {
@@ -140,12 +142,12 @@ export function mountOnline(ctx) {
         else if (net.inMatch) flow.onlineIn(d, m.id);
         break;
       }
-      case 'msg': { // player: the host sent something
+      case 'srvBegin': if (net) begin(m.roster, m.cfg || {}); break;
+      case 'srvSnap': if (net && m.d) flow.onlineFromHost(m.d); break;
+      case 'srvLobby': if (net) { net.inMatch = false; flow.goHome(true); show('lobby'); if (net.role === 'host') bcast(); else drawLobby(); } break;
+      case 'msg': { // lobby sync messages from leader
         if (!net || net.role !== 'client') break; const d = m.d || {};
-        if (d.t === 's' || d.t === 'q') flow.onlineFromHost(d);
-        else if (d.t === 'lobby') { net.players = Array.isArray(d.players) ? d.players : []; net.cfg = d.cfg || net.cfg; drawLobby(); }
-        else if (d.t === 'start') begin('client', d.roster, d.cfg || {});
-        else if (d.t === 'tolobby') { net.inMatch = false; flow.goHome(true); show('lobby'); drawLobby(); }
+        if (d.t === 'lobby') { net.players = Array.isArray(d.players) ? d.players : []; net.cfg = d.cfg || net.cfg; drawLobby(); }
         else if (d.t === 'busy') lost('That game is already in a match. Try again when it ends.');
         break;
       }
