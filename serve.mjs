@@ -40,6 +40,7 @@ function broadcastAll(r, raw) {
   if (r.host && r.host.readyState === 1) r.host.send(raw);
   for (const p of r.peers.values()) if (p.readyState === 1) p.send(raw);
 }
+const TICK_HZ = Math.min(120, Math.max(30, Number(process.env.TICK_HZ) || 120));
 function startRoomMatch(r, roster, cfg) {
   stopRoomMatch(r);
   const sim = createSim(ARENA_DATA);
@@ -47,15 +48,23 @@ function startRoomMatch(r, roster, cfg) {
   r.sim = sim;
   broadcastAll(r, JSON.stringify({ t: 'srvBegin', roster, cfg }));
   let last = performance.now(), acc = 0;
-  const STEP = 1 / 60;
+  const STEP = 1 / TICK_HZ;
+  const tickMs = Math.max(4, Math.floor(1000 / TICK_HZ));
+  r.pushNow = () => {
+    if (!r.sim) return;
+    const now = performance.now(), dt = Math.min(0.03, Math.max(0.001, (now - last) / 1000));
+    last = now; acc = 0;
+    r.sim.stepSim(dt);
+    broadcastAll(r, JSON.stringify({ t: 'srvSnap', d: r.sim.snapOut() }));
+  };
   r.loop = setInterval(() => {
     if (!r.sim) return;
     const now = performance.now(), dt = Math.min(0.05, (now - last) / 1000); last = now;
     acc += dt;
     let steps = 0;
-    while (acc >= STEP && steps < 3) { r.sim.stepSim(STEP); acc -= STEP; steps++; }
+    while (acc >= STEP && steps < 4) { r.sim.stepSim(STEP); acc -= STEP; steps++; }
     if (steps > 0) broadcastAll(r, JSON.stringify({ t: 'srvSnap', d: r.sim.snapOut() }));
-  }, 16);
+  }, tickMs);
 }
 function leave(ws) {
   const r = ws.room; if (!r) return; ws.room = null;
@@ -93,7 +102,7 @@ wss.on('connection', (ws, req) => {
   ws.room = null; ws.pid = 0; ws.alive = true; ws.win = Date.now(); ws.cnt = 0;
   ws.on('pong', () => { ws.alive = true; });
   ws.on('message', (buf) => {
-    const now = Date.now(); if (now - ws.win > 1000) { ws.win = now; ws.cnt = 0; } if (++ws.cnt > 600) return; // generous 60 Hz 8-player LAN ceiling; still blocks runaway spam
+    const now = Date.now(); if (now - ws.win > 1000) { ws.win = now; ws.cnt = 0; } if (++ws.cnt > 1000) return; // generous 120 Hz 8-player LAN ceiling; still blocks runaway spam
     let m; try { m = JSON.parse(buf.toString()); } catch { return; }
     if (!m || typeof m.t !== 'string') return;
     const r = ws.room;
@@ -115,7 +124,7 @@ wss.on('connection', (ws, req) => {
       case 'listed': if (r && r.host === ws) r.listed = !!m.v; break;
       case 'srvStart': if (r && r.host === ws && Array.isArray(m.roster)) startRoomMatch(r, m.roster, m.cfg || {}); break;
       case 'srvLobby': if (r && r.host === ws) { stopRoomMatch(r); broadcastAll(r, JSON.stringify({ t: 'srvLobby' })); } break;
-      case 'srvIn': if (r && r.sim) { const rep = r.sim.applyInput(ws.pid, m.d); if (rep) send(ws, { t: 'srvSnap', d: rep }); } break;
+      case 'srvIn': if (r && r.sim) { const rep = r.sim.applyInput(ws.pid, m.d); if (rep) send(ws, { t: 'srvSnap', d: rep }); else if (m.d && m.d.t === 'ev' && r.pushNow) r.pushNow(); } break; // instant event push on throw/dive/juke!
       case 'up': if (r && r.host !== ws) send(r.host, { t: 'from', id: ws.pid, d: m.d }); break; // lobby messages player -> leader
       case 'to': if (r && r.host === ws) { const p = r.peers.get(m.id); if (p) send(p, { t: 'msg', d: m.d }); } break; // leader -> one player
       case 'all': if (r && r.host === ws && r.peers.size) { const raw = JSON.stringify({ t: 'msg', d: m.d }); for (const p of r.peers.values()) if (p.readyState === 1) p.send(raw); } break; // encode ONCE and blast to all LAN players

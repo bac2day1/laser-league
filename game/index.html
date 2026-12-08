@@ -2235,7 +2235,7 @@ function clientStep(dt) {
     me.boostReq = false; humanInput(me, dt);
     if (wantBoost && G.mode === 'play') doBoost(me);
     const m = { t: 'in', ix: r2(me.inx), iy: r2(me.iny), ax: Math.round(me.aimx * 1000) / 1000, ay: Math.round(me.aimy * 1000) / 1000, sp: r2(me.spin || 0) }, key = `${m.ix},${m.iy},${m.ax},${m.ay},${m.sp}`;
-    O.inT += dt; if ((key !== O.inKey && O.inT >= 0.016) || O.inT >= 0.2) { O.inKey = key; O.inT = 0; O.up(m); }
+    O.inT += dt; if ((key !== O.inKey && O.inT >= 0.008) || O.inT >= 0.18) { O.inKey = key; O.inT = 0; O.up(m); }
     // run local movement physics on frame 0 so WASD & dives respond immediately, then gently reconcile with host truth below
     if (G.mode === 'play') {
       const sub = 2, h = dt / sub;
@@ -2244,7 +2244,7 @@ function clientStep(dt) {
   }
   for (const p of P) {
     const n = p.net; if (!n || n.t == null) continue;
-    const raw = (now - n.t) / 1000, age = Math.min(raw, 0.07), tx = n.x + n.vx * age, ty = n.y + n.vy * age;
+    const raw = (now - n.t) / 1000, age = Math.min(raw, 0.04), tx = n.x + n.vx * age, ty = n.y + n.vy * age;
     if (p.me) {
       // smooth authoritative reconciliation: ignore tiny prediction drift (< 0.08 m), gently correct medium drift, snap on teleports/resets
       const err = Math.hypot(tx - p.x, ty - p.y);
@@ -2258,16 +2258,16 @@ function clientStep(dt) {
       else if (p.charging) { p.charge = Math.min(1, p.charge + dt); p.chT = (p.chT || 0) + dt; if (!n.charging && p.chT > 0.4) { p.charging = false; p.charge = 0; } }
       else p.chT = 0;
     } else {
-      if (n.snap || Math.hypot(tx - p.x, ty - p.y) > 5) { p.x = tx; p.y = ty; n.snap = false; } else { const k = 1 - Math.exp(-dt * 24); p.x += (tx - p.x) * k; p.y += (ty - p.y) * k; }
+      if (n.snap || Math.hypot(tx - p.x, ty - p.y) > 5) { p.x = tx; p.y = ty; n.snap = false; } else { const k = 1 - Math.exp(-dt * 30); p.x += (tx - p.x) * k; p.y += (ty - p.y) * k; }
       p.vx = n.vx; p.vy = n.vy; p.stun = Math.max(0, n.stun - raw); p.imm = Math.max(0, n.imm - raw); p.boostT = Math.max(0, n.boostT - raw); p.jukeT = Math.max(0, (n.jukeT || 0) - raw); p.boostCd = Math.max(0, n.boostCd - raw); p.recT = Math.max(0, n.recT - raw); p.blockT = Math.max(0, n.blockT - raw); p.tpT = Math.max(0, n.tpT - raw);
-      const k = 1 - Math.exp(-dt * 24); p.aimx += (n.ax - p.aimx) * k; p.aimy += (n.ay - p.aimy) * k; const l = Math.hypot(p.aimx, p.aimy) || 1; p.aimx /= l; p.aimy /= l;
+      const k = 1 - Math.exp(-dt * 30); p.aimx += (n.ax - p.aimx) * k; p.aimy += (n.ay - p.aimy) * k; const l = Math.hypot(p.aimx, p.aimy) || 1; p.aimx /= l; p.aimy /= l;
       p.charge = n.charge; p.charging = !!n.charging;
     }
   }
   const dn = O.dn;
   if (dn && !disc.frozen) {
     if (disc.holder) { const h = disc.holder; disc.x = h.x + h.aimx * (h.r + disc.r - 0.05); disc.y = h.y + h.aimy * (h.r + disc.r - 0.05); disc.vx = h.vx; disc.vy = h.vy; }
-    else { const age = Math.min((now - dn.t) / 1000, 0.07), tx = dn.x + dn.vx * age, ty = dn.y + dn.vy * age; if (Math.hypot(tx - disc.x, ty - disc.y) > 6) { disc.x = tx; disc.y = ty; } else { const k = 1 - Math.exp(-dt * 36); disc.x += (tx - disc.x) * k; disc.y += (ty - disc.y) * k; } disc.vx = dn.vx; disc.vy = dn.vy; }
+    else { const age = Math.min((now - dn.t) / 1000, 0.04), tx = dn.x + dn.vx * age, ty = dn.y + dn.vy * age; if (Math.hypot(tx - disc.x, ty - disc.y) > 6) { disc.x = tx; disc.y = ty; } else { const k = 1 - Math.exp(-dt * 42); disc.x += (tx - disc.x) * k; disc.y += (ty - disc.y) * k; } disc.vx = dn.vx; disc.vy = dn.vy; }
     disc.trail.push([disc.x, disc.y]); if (disc.trail.length > 16) disc.trail.shift();
   } else if (dn) { disc.x = dn.x; disc.y = dn.y; disc.vx = disc.vy = 0; }
   for (const e of O.evq.splice(0)) if (audio && !MENU) audio.play(e[0], e[1], e[2], e[3]);

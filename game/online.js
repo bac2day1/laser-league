@@ -38,7 +38,7 @@ export const onlineMarkup = ({ maps, LEVELS, TARGETS, back }) => `
           <div><div class="lab">BOT LEVEL</div><div class="seg" data-k="skill">${LEVELS.map((l) => `<button data-v="${l.id}">${l.name}</button>`).join('')}</div></div>
         </div>
         <div class="lb-line client-only"></div>
-        <div class="lb-note host-only">Dedicated Server Hosted — All 60 Hz physics &amp; AI run on the server for max 144+ FPS and ultra-low ping.</div>
+        <div class="lb-note host-only">Dedicated Server Hosted (120 Hz + Instant Event Push) — All physics &amp; AI run on the server for max 144+ FPS and ultra-low ping.</div>
         <div class="acts"><button class="b sm" data-ol="leave">${back}<span>LEAVE</span></button><button class="b sm host-only" data-ol="list"><span>LISTED</span></button><button class="b sm host-only" data-ol="copy"><span>COPY INVITE</span></button><button class="b sm" data-go="locker"><span>HERO LOCKER</span></button><button class="b big host-only" data-ol="start"><span>KICK OFF</span></button><div class="waitline client-only">WAITING FOR THE HOST TO KICK OFF</div></div>
       </div>
     </section>`;
