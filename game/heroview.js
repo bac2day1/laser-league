@@ -267,7 +267,7 @@ export function createHover() {
   };
   async function attach(tile, id, kit) {
     const my = ++token; cv.classList.remove('in'); tile.querySelector('.ph').appendChild(cv);
-    const w = cv.parentElement.clientWidth || PW, h = cv.parentElement.clientHeight || PH; r.setSize(w, h, false);
+    const w = cv.parentElement.clientWidth || PW, h = cv.parentElement.clientHeight || PH; r.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix();
     const N = createHero({ hero: id, team: -1, kit, scale: 1 }); await ready(N);
     if (my !== token) { N.dispose(); return; }
     neon(N, r); pose(N); fit(N); if (R) { scene.remove(R.root); R.dispose(); }

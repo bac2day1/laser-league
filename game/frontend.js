@@ -1,6 +1,6 @@
 // The front end: home, match setup, hero locker, how to play and the end-of-match screen. It sits on top of the live 3D arena, which keeps playing behind the home screen.
 import { HEROES } from '../shared/kkroster.js';
-import { createStage, createCharmScene, createHover, createPeek, portrait } from './heroview.js';
+import { createStage, createHover, createPeek, portrait } from './heroview.js';
 import { TRAILS, STUNS, trailOk, stunOk } from './cosmetics.js';
 import { onlineMarkup, mountOnline } from './online.js';
 
@@ -113,7 +113,7 @@ export function mountFrontEnd(flow, host) {
   root.innerHTML = `
     <div class="fe-fade"></div><div class="fe-vig"></div><div class="fe-scrim"></div>
     <canvas class="fe-hero"></canvas>
-    <div class="fe-prev"><canvas></canvas><div class="tag"><b>PREVIEW</b><i></i></div></div>
+    <div class="fe-prev"><div class="tag"><b>LIVE ARENA</b><i></i></div></div>
     <div class="fe-livebar" hidden><div class="fe-live"><i></i><span>LIVE</span><b class="la">0</b><em>–</em><b class="lb">0</b></div><button class="fe-watch" data-act="watch" aria-pressed="false" aria-label="Watch live match" title="Watch live match">${ICON.eye}</button></div>
 
     <section class="scr home" data-n="home">
@@ -139,7 +139,7 @@ export function mountFrontEnd(flow, host) {
         <div class="tip sk"></div>
         <div class="lab">COURT</div>
         <div class="seg" data-k="map">${flow.maps.map((m) => `<button data-v="${m.id}">${m.name}</button>`).join('')}</div>
-        <div class="tip mp"></div>
+        <div class="map-box"><canvas class="map-ov" width="460" height="196"></canvas><div class="tip mp"></div></div>
         <div class="lab">MATCH LENGTH</div>
         <div class="seg" data-k="target">${TARGETS.map((n) => `<button data-v="${n}">FIRST TO ${n}</button>`).join('')}</div>
         <div class="tip">Goals score 2. Long shots from beyond the dotted line score 3.</div>
@@ -193,8 +193,64 @@ export function mountFrontEnd(flow, host) {
     </section>`;
   host.appendChild(root);
   const $ = (s, el = root) => el.querySelector(s), $$ = (s, el = root) => [...el.querySelectorAll(s)];
-  const stage = createStage($('.fe-hero')), charm = window.__charm = createCharmScene($('.fe-prev canvas')), peek = createPeek($('.peek canvas'));
+  const stage = createStage($('.fe-hero')), peek = createPeek($('.peek canvas'));
   const hover = createHover();
+  const stopCharm = () => { root.classList.remove('pv'); flow.stopPreview?.(); };
+  // Crisp tactical blueprint preview of the selected court in Match Setup (horizontal layout: Orange left, Cyan right)
+  const drawMapPreview = (mapId) => {
+    const cv = $('.map-ov'), mg = flow.mapGeo, mp = flow.maps.find((m) => m.id === mapId) || flow.maps[0];
+    if (!cv || !mg || !mp) return;
+    const g = cv.getContext('2d'), W = cv.width, H = cv.height;
+    g.clearRect(0, 0, W, H);
+    const padX = 18, padY = 12, sx = (W - padX * 2) / 82, sy = (H - padY * 2) / (mg.HW * 2 + 2), sc = Math.min(sx, sy);
+    const cx = W / 2, cy = H / 2;
+    // world (x across court, y along court -40..+40) -> horizontal canvas (y -> X, -x -> Y)
+    const tx = (y) => cx + y * sc, ty = (x) => cy - x * sc;
+    const drawPoly = (poly) => { g.beginPath(); poly.forEach(([x, y], i) => (i ? g.lineTo(tx(y), ty(x)) : g.moveTo(tx(y), ty(x)))); g.closePath(); };
+    // Court shell
+    drawPoly(mg.OUT); g.fillStyle = '#091224'; g.fill(); g.strokeStyle = '#2d4670'; g.lineWidth = 2; g.stroke();
+    // Center line & circle
+    g.strokeStyle = '#19e3ff33'; g.lineWidth = 1.5;
+    g.beginPath(); g.moveTo(tx(0), ty(-mg.HW)); g.lineTo(tx(0), ty(mg.HW)); g.stroke();
+    g.beginPath(); g.arc(tx(0), ty(0), 6.2 * sc, 0, Math.PI * 2); g.stroke();
+    // Purple slingshot lanes + arrows toward center
+    for (const [a, b] of mg.LANES) {
+      const x0 = tx(a), x1 = tx(b), y0 = ty(4), y1 = ty(-4);
+      g.fillStyle = 'rgba(154,123,255,.11)'; g.fillRect(Math.min(x0, x1), Math.min(y0, y1), Math.abs(x1 - x0), Math.abs(y1 - y0));
+      g.strokeStyle = 'rgba(154,123,255,.55)'; g.lineWidth = 1; g.setLineDash([4, 4]);
+      g.beginPath(); g.moveTo(x0, y0); g.lineTo(x1, y0); g.moveTo(x0, y1); g.lineTo(x1, y1); g.stroke(); g.setLineDash([]);
+      const dir = (a + b) * 0.5 < 0 ? 1 : -1;
+      g.strokeStyle = 'rgba(180,152,255,.85)'; g.lineWidth = 1.5;
+      for (const frac of [0.3, 0.7]) {
+        const ax = tx(a + (b - a) * frac);
+        g.beginPath(); g.moveTo(ax - dir * 4, cy - 5); g.lineTo(ax + dir * 3, cy); g.lineTo(ax - dir * 4, cy + 5); g.stroke();
+      }
+    }
+    // Side tunnels
+    for (const w of mg.WALLS) { drawPoly(w.poly); g.fillStyle = '#33486e'; g.fill(); }
+    for (const gt of mg.GATES) { drawPoly(gt.poly); g.fillStyle = 'rgba(154,123,255,.55)'; g.fill(); }
+    // 2-pt bubbles & goals
+    for (const s of [-1, 1]) {
+      const col = s < 0 ? '#ff8a1f' : '#19e3ff';
+      g.save(); drawPoly(mg.OUT); g.clip();
+      g.strokeStyle = col + '88'; g.lineWidth = 1.5; g.setLineDash([5, 4]);
+      g.beginPath(); g.arc(tx(s * mg.BUBBLE_Y), cy, mg.BUBBLE * sc, 0, Math.PI * 2); g.stroke(); g.setLineDash([]);
+      g.restore();
+      g.strokeStyle = col; g.lineWidth = 3.2;
+      g.beginPath(); g.moveTo(tx(s * mg.GY), ty(-mg.GW)); g.lineTo(tx(s * mg.GY), ty(mg.GW)); g.stroke();
+    }
+    // Goal force fields
+    for (const b of mg.BARR) {
+      drawPoly(b.poly); g.fillStyle = b.t === 'o' ? '#ff8a1faa' : '#19e3ffaa'; g.fill();
+    }
+    // Map blocks (cyan / orange / violet)
+    for (const b of mp.blocks) {
+      const col = b.team === 'o' ? '#ff8a1f' : b.team === 'b' ? '#19e3ff' : '#9a7bff';
+      drawPoly(b.poly);
+      g.fillStyle = col + '55'; g.fill();
+      g.strokeStyle = col; g.lineWidth = 1.5; g.stroke();
+    }
+  };
   const L = { A: $('.fe-live .la'), B: $('.fe-live .lb') }, watchBtn = $('.fe-watch');
   let watchMode = false;
   const setWatch = (on) => {
@@ -214,7 +270,7 @@ export function mountFrontEnd(flow, host) {
     if (s !== 'home' && watchMode) setWatch(false);
     $$('.scr').forEach((e) => e.classList.toggle('on', e.dataset.n === s));
     const heroOn = s === 'setup' || s === 'locker'; if (heroOn) { stage.start(); stage.show(S.hero, kitOf(S.hero)); } else stage.stop();
-    if (s !== 'locker') { hover.detach(); charm.stop(); }
+    if (s !== 'locker') { hover.detach(); stopCharm(); }
     if (s === 'home') { peek.start(); peek.show(S.hero, kitOf(S.hero)); } else peek.stop();
     $('.fe-livebar').hidden = s !== 'home';
     if (s === 'final') fillFinal();
@@ -232,10 +288,12 @@ export function mountFrontEnd(flow, host) {
     $$('button', row).forEach((b) => { const k = Number(b.dataset.kit); b.classList.toggle('on', k === kitOf(h.id)); portrait(h.id, k, true).then((u) => { if (u && row.dataset.for === h.id && k === Number(b.dataset.kit)) $('.chip', b).src = u; }); });
   };
   const COS = { trail: { title: 'DIVE TRAIL', list: TRAILS }, stunfx: { title: 'STUN FX', list: STUNS } };
-  // picking a charm fades the big hero into a mini game: your hero dives in the picked trail, rams a rival, and the rival is left dizzy with the picked stun objects; both play out in full before the big hero fades back
+  // picking a dive trail or stun FX runs a REAL 1v1 tackle live on the 3D Tron arena inside the left viewport!
   const previewCharm = () => {
     const i = POOL.findIndex((h) => h.id === S.hero), rival = POOL[(i + 5) % POOL.length].id, tr = TRAILS.find((x) => x.id === S.trail) || TRAILS[0], sf = STUNS.find((x) => x.id === S.stunfx) || STUNS[0];
-    charm.play({ hero: S.hero, kit: kitOf(S.hero), rival, trail: S.trail, stunfx: S.stunfx, onStart() { root.classList.add('pv'); $('.fe-prev .tag i').textContent = `${tr.name} trail · ${sf.name} stun`; }, onEnd() { root.classList.remove('pv'); } });
+    root.classList.add('pv');
+    $('.fe-prev .tag i').textContent = `${tr.name} trail · ${sf.name} stun`;
+    flow.startPreview?.({ hero: S.hero, kit: kitOf(S.hero), rival, trail: S.trail, stunfx: S.stunfx, onEnd() { root.classList.remove('pv'); } });
   };
   // two compact rows of round swatches under the skins: how your dive trails behind you, and what circles the heads of the people you stun
   const cosRows = () => {
@@ -251,6 +309,7 @@ export function mountFrontEnd(flow, host) {
     $$('.skins button').forEach((b) => b.classList.toggle('on', Number(b.dataset.kit) === kitOf(S.hero)));
     $('.tip.sk').textContent = LEVELS.find((l) => l.id === S.skill).tip;
     $('.tip.mp').textContent = flow.maps.find((m) => m.id === S.map).tip;
+    drawMapPreview(S.map);
     for (const im of $$('.chip:not(.sk)')) portrait(S.hero, kitOf(S.hero), true).then((u) => { if (u) im.src = u; });
     $$('.grid .tile').forEach((t) => t.classList.toggle('on', t.dataset.id === S.hero));
   };
@@ -282,9 +341,9 @@ export function mountFrontEnd(flow, host) {
   root.addEventListener('click', (e) => {
     const t = e.target.closest('button'); if (!t || !root.contains(t) || t.dataset.ol) return; wake();
     if (t.dataset.go) { blip(); if (t.dataset.go === 'locker') lockerFrom = screen; if (t.dataset.go === 'home' && !flow.MENU) flow.goHome(); show(t.dataset.go); return; }
-    if (t.classList.contains('tile')) { S.hero = t.dataset.id; save(); refresh(); skinChips(); blip(0.35); charm.stop(); stage.show(S.hero, kitOf(S.hero)); return; }
+    if (t.classList.contains('tile')) { S.hero = t.dataset.id; save(); refresh(); skinChips(); blip(0.35); stopCharm(); stage.show(S.hero, kitOf(S.hero)); return; }
     if (t.dataset.cos) { const row = t.closest('.cos'), k = row.dataset.k; S[k] = t.dataset.cos; save(); cosRows(); blip(0.35); previewCharm(); return; }
-    if (t.dataset.kit) { const k = Number(t.dataset.kit); if (k) S.kits[S.hero] = k; else delete S.kits[S.hero]; save(); refresh(); fillTiles(); blip(0.35); charm.stop(); stage.show(S.hero, k); return; }
+    if (t.dataset.kit) { const k = Number(t.dataset.kit); if (k) S.kits[S.hero] = k; else delete S.kits[S.hero]; save(); refresh(); fillTiles(); blip(0.35); stopCharm(); stage.show(S.hero, k); return; }
     const sg = t.closest('.seg');
     if (sg) { const k = sg.dataset.k; S[k] = k === 'map' ? t.dataset.v : Number(t.dataset.v); save(); refresh(); blip(0.35); return; }
     const a = t.dataset.act; blip();

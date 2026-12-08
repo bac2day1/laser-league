@@ -173,7 +173,17 @@ export function createReel(api) {
   R.update = (dt) => {
     if (!api.P || !api.G) return;
     api.setTS(1);
-    const G = api.G, d = api.disc;
+    const G = api.G, d = api.disc, pv = api.PREVIEW;
+    // Live Hero Locker Preview: crisp low broadcast close-up (d is a multiplier on ~34 m camDist -> 0.42 ≈ 14.3 m!) centred inside the left .fe-prev window on ANY screen aspect ratio!
+    if (pv) {
+      const dMul = 0.42, distM = 34 * dMul, asp = Math.max(0.8, window.innerWidth / Math.max(1, window.innerHeight));
+      const xShift = 0.275 * (2 * distM * Math.tan(20 * Math.PI / 180) * asp);
+      const midX = (pv.atk.x + pv.riv.x) * 0.5, midZ = (pv.atk.y + pv.riv.y) * 0.5;
+      const target = { x: midX + xShift, z: midZ + 1.4, y: 0.45, d: dMul, tilt: 0.44, yaw: 0 };
+      if (curP !== api.P) { curP = api.P; cutCam(target); }
+      else applyCam(target, dt, 10, 30, 1.5);
+      return;
+    }
 
     if (api.P !== curP) {
       curP = api.P; t = 0; goalT = 0; spread = 0; wingZoom = 0; atkLead = 0; possTeam = null; possT = 0; prevMode = G.mode;

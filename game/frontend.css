@@ -9,12 +9,13 @@
 /* backdrop pieces */
 .fe-fade { position: absolute; inset: 0; z-index: 1; background: #02050c; opacity: 0; pointer-events: none; transition: opacity .22s ease; }
 .fe.fade .fe-fade { opacity: 1; }
-.fe-vig, .fe-scrim { position: absolute; inset: 0; opacity: 0; transition: opacity .5s; pointer-events: none; }
+.fe-vig, .fe-scrim { position: absolute; inset: 0; opacity: 0; transition: opacity .22s; pointer-events: none; }
 .fe-vig { background: linear-gradient(90deg, #03060cf2 0, #03060cd9 26%, #03060c70 46%, #03060c00 70%), linear-gradient(0deg, #03060ccc, #03060c00 28%); }
 .fe[data-s='home'] .fe-vig { opacity: 1; }
 .fe[data-s='final'] .fe-vig { opacity: 1; background: linear-gradient(180deg, #03060ce6 0, #03060c99 40%, #03060c33 62%, #03060c00 80%), radial-gradient(ellipse at 50% 60%, #03060c00 0, #03060ccc 100%); }
 .fe-scrim { background: radial-gradient(ellipse at 60% 50%, #0b1a34a0 0, #03060cea 78%); backdrop-filter: blur(8px) saturate(.8); -webkit-backdrop-filter: blur(8px) saturate(.8); }
 .fe[data-s='setup'] .fe-scrim, .fe[data-s='locker'] .fe-scrim, .fe[data-s='how'] .fe-scrim, .fe[data-s='online'] .fe-scrim, .fe[data-s='lobby'] .fe-scrim { opacity: 1; }
+.fe[data-s='locker'].pv .fe-scrim { opacity: 0; } /* reveal crystal-clear live 3D arena footage during Dive/Stun preview! */
 
 /* screens */
 .scr { position: absolute; inset: 0; z-index: 2; opacity: 0; pointer-events: none; visibility: hidden; transition: opacity .3s, visibility 0s .3s; }
@@ -114,6 +115,9 @@
 .seg button.on { background: var(--acc); border-color: var(--acc); color: #06121c; }
 
 .setup .card { position: absolute; left: 5vw; top: 50%; translate: 0 -50%; width: 29em; }
+.map-box { margin-top: .55em; padding: .55em .65em .5em; border-radius: 14px; background: #070e1d; border: 1.5px solid #263858; display: flex; flex-direction: column; align-items: center; gap: .35em; }
+.map-box canvas.map-ov { display: block; width: 100%; height: auto; max-height: 8.6em; object-fit: contain; background: transparent; border: 0; border-radius: 0; }
+.map-box .tip { margin-top: 0; text-align: center; font-size: .92em; min-height: 1.2em; }
 .hrow { display: flex; align-items: center; gap: 1em; width: 100%; padding: .5em 1em .45em; text-align: left; background: var(--btn); border: 2px solid var(--line); border-radius: 999px; transition: border-color .15s, background .15s; }
 .hrow:hover { border-color: #3a4d72; background: var(--hov); }
 .hrow .chip { width: 3em; height: 3em; margin: 0; }
@@ -128,7 +132,7 @@
 .setup .card, .locker .card { pointer-events: auto; }
 .fe[data-s='setup'] canvas.fe-hero { opacity: 1; pointer-events: auto; right: 4vw; }
 .fe[data-s='locker'] canvas.fe-hero { opacity: 1; pointer-events: auto; right: auto; left: 1vw; width: 43vw; top: 8vh; height: 56vh; }
-.fe-prev { position: absolute; z-index: 2; left: 1.6vw; top: 8vh; width: 41.8vw; height: 56vh; border-radius: 1.1em; overflow: hidden; border: 2px solid #19e3ff99; box-shadow: 0 0 2.2em #19e3ff44, inset 0 0 2em #05103a; opacity: 0; visibility: hidden; pointer-events: none; transform: scale(.97); transition: opacity .45s, transform .45s, visibility 0s .45s; }
+.fe-prev { position: absolute; z-index: 2; left: 1.6vw; top: 10.5vh; width: 41.8vw; height: 54vh; border-radius: 1.1em; overflow: hidden; border: 2px solid #19e3ff99; box-shadow: 0 0 2.2em #19e3ff44, inset 0 0 2.6em #05103a88; opacity: 0; visibility: hidden; pointer-events: none; transform: scale(.97); transition: opacity .35s, transform .35s, visibility 0s .35s; }
 .fe-prev canvas { display: block; width: 100%; height: 100%; }
 .fe-prev .tag { position: absolute; left: .8em; bottom: .7em; display: flex; gap: .7em; align-items: baseline; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; text-shadow: 0 0 .6em #000; }
 .fe-prev .tag b { color: #19e3ff; font-size: .85em; } .fe-prev .tag i { font-style: normal; color: #fff; font-size: .95em; }
