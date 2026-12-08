@@ -761,7 +761,10 @@ export function start(sim, host) {
       heroes.push(H);
     }
   };
-  const aim = new THREE.Mesh(new THREE.PlaneGeometry(0.14, 1).rotateX(-Math.PI / 2).translate(0, 0, -0.5), addMat(0xffffff, 0.5, 1.2)); aim.position.y = 0.08; aim.visible = false; scene.add(aim);
+  const AIM_N = 18, aimPos = new Float32Array(AIM_N * 2 * 3), aimGeo = new THREE.BufferGeometry();
+  aimGeo.setAttribute('position', new THREE.BufferAttribute(aimPos, 3));
+  { const idx = []; for (let i = 0; i < AIM_N - 1; i++) { const a = i * 2; idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); } aimGeo.setIndex(idx); }
+  const aimMat = addMat(0xffffff, 0.72, 1.5), aim = new THREE.Mesh(aimGeo, aimMat); aim.frustumCulled = false; aim.visible = false; scene.add(aim);
 
   // ------------------------------------------------------------ camera, pick, resize
   const camS = { x: 0, z: 22, d: 34, tD: 34 }, ray = new THREE.Raycaster(), plane = new THREE.Plane(new THREE.Vector3(0, 1, 0), -0.5), pt = new THREE.Vector3(), ndc = new THREE.Vector2();
@@ -901,7 +904,20 @@ export function start(sim, host) {
       if (p.charging && p.charge > 0.02 && disc.holder === p) { // charge arc around the holder
         const v = Math.round(p.charge * 48);
         if (v !== H.arcV) { H.arcV = v; if (!H.arc) { H.arc = new THREE.Mesh(arcGeo(v), arcMat[p.team]); H.arc.position.y = 0.08; g.add(H.arc); } else H.arc.geometry = arcGeo(v); }
-        if (isMe(p)) { const len = 3 + p.charge * 12; aim.visible = true; aim.position.set(p.x, 0.08, p.y); aim.rotation.y = Math.atan2(p.aimx, p.aimy) + Math.PI; aim.scale.set(1, 1, len); }
+        if (isMe(p)) {
+          const sp = p.charge < 0.12 ? 8 : 14 + 38 * Math.pow(p.charge, 1.2), len = 4 + p.charge * 16, dtStep = (len / Math.max(8, sp)) / (AIM_N - 1);
+          const rawS = p.charge >= 0.12 ? (p.spin || 0) : 0, spin0 = Math.abs(rawS) >= 0.12 ? rawS : 0;
+          let ax = p.x, az = p.y, vx = p.aimx * sp, vz = p.aimy * sp, s = spin0, ck = sim.CURVE_K || 1.05;
+          for (let i = 0; i < AIM_N; i++) {
+            const l = Math.hypot(vx, vz) || 1, nx = -vz / l, nz = vx / l, w = 0.14 * (1 - (i / (AIM_N - 1)) * 0.45);
+            aimPos.set([ax + nx * w, 0.12, az + nz * w, ax - nx * w, 0.12, az - nz * w], i * 6);
+            if (Math.abs(s) > 0.02) { const a = s * ck * Math.min(1, sp / 24) * dtStep, c = Math.cos(a), sn = Math.sin(a), nvx = vx * c - vz * sn; vz = vx * sn + vz * c; vx = nvx; s *= Math.exp(-0.55 * dtStep); }
+            ax += vx * dtStep; az += vz * dtStep;
+          }
+          aimGeo.attributes.position.needsUpdate = true;
+          aimMat.color.setHex(Math.abs(spin0) > 0.12 ? 0x26ecff : 0xffffff).multiplyScalar(1.5);
+          aim.visible = true;
+        }
       } else if (H.arc) { g.remove(H.arc); H.arc = null; H.arcV = -1; if (isMe(p)) aim.visible = false; }
     }
 
@@ -925,9 +941,18 @@ export function start(sim, host) {
       pSpin += dt * w; pSpinX += dt * wv * 0.78 * wild; pSpinZ += dt * wv * 0.53 * wild;
       qFlat.setFromAxisAngle(vDir.set(0, 1, 0), pSpin); qWild.setFromEuler(pEul.set(pSpinX, pSpin, pSpinZ, 'XYZ')); discTilt.quaternion.copy(qFlat).slerp(qWild, wild); discG.rotation.y = 0;
     } else {
-      discG.rotation.y = held ? (HH ? HH.face : 0) : (spinY = t * 9);
-      discTilt.rotation.z = held ? lerp(discTilt.rotation.z, tiltT, 1 - Math.exp(-dt * 14)) : 0; discTilt.rotation.x = 0; // a held disc sits steady in the hand (it only leans further as the throw charges); a loose one stays flat
-      discTilt.rotation.y = 0;
+      const spCurv = held ? 0 : (disc.spin || 0), fSpd = Math.hypot(disc.vx, disc.vy);
+      if (!held && Math.abs(spCurv) > 0.04 && fSpd > 6) {
+        // physically bank the disc into its curve (hyzer/anhyzer tilt) and spin it faster so the curve reads cleanly in flight
+        discG.rotation.y = Math.atan2(disc.vx, disc.vy);
+        discTilt.rotation.z = lerp(discTilt.rotation.z, -spCurv * 0.48, 1 - Math.exp(-dt * 16));
+        discTilt.rotation.x = 0;
+        discTilt.rotation.y = (spinY += dt * (11 + Math.abs(spCurv) * 16) * Math.sign(spCurv));
+      } else {
+        discG.rotation.y = held ? (HH ? HH.face : 0) : (spinY = t * 9);
+        discTilt.rotation.z = held ? lerp(discTilt.rotation.z, tiltT, 1 - Math.exp(-dt * 14)) : lerp(discTilt.rotation.z, 0, 1 - Math.exp(-dt * 12)); discTilt.rotation.x = 0; // a held disc sits steady in the hand (it only leans further as the throw charges); a loose one levels out
+        discTilt.rotation.y = 0;
+      }
     }
     const lt = disc.lastTeam; discRingMat.color.setHex(lt === 'A' ? CA : lt === 'B' ? CB : 0xb9c4da).multiplyScalar(1.6 + 3 * pCharge * pOut); // the rim heats up as the charge builds
     discHalo.material.color.setHex(lt === 'A' ? CA : lt === 'B' ? CB : 0xdfe6f5);

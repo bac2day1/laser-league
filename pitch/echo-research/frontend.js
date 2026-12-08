@@ -163,7 +163,7 @@ export function mountFrontEnd(flow, host) {
         <div class="keys">
           <div><span class="kc">W</span><span class="kc">A</span><span class="kc">S</span><span class="kc">D</span><p>Run</p></div>
           <div><span class="kc w">MOUSE</span><p>Aim</p></div>
-          <div><span class="kc w">CLICK</span><p>Toss. Hold to charge a hard throw</p></div>
+          <div><span class="kc w">CLICK</span><p>Toss. Hold to charge; whip mouse (or Q/E) to bend the disc</p></div>
           <div><span class="kc w">SPACE</span><p>Dive. Steal the disc or dodge (drops the disc if you carry it)</p></div>
         </div>
         <ul>
