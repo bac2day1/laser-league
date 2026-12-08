@@ -1,7 +1,7 @@
 // The studio: a small private WebGL stage that shows one hero (drag to spin, click to cheer), the portrait tiles for the locker, and a hover viewer that brings a tile's hero to life.
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
-import { createHero } from '../../client/kaykit3d.js';
+import { createHero } from '../client/kaykit3d.js';
 import { createFX, makeStun } from './fx.js';
 import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';

@@ -5,7 +5,7 @@
   "type": "module",
   "description": "Laser League Disc Arena: 3D web disc sport for up to 4v4 players with bots and online play.",
   "scripts": {
-    "start": "node pitch/serve.mjs",
+    "start": "node serve.mjs",
     "build": "node tools/build.mjs"
   },
   "dependencies": {

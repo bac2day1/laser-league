@@ -10,7 +10,7 @@ import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
-import { createHero, TEAM_STYLE } from '../../client/kaykit3d.js';
+import { createHero, TEAM_STYLE } from '../client/kaykit3d.js';
 import { createCrowd } from './crowd3d.js';
 import { createFX, makeStun, STUNS } from './fx.js';
 

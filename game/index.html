@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Disc Arena: Echo VR research + playable proof</title>
+<title>Laser League — Disc Arena</title>
 <script type="importmap">
 { "imports": { "three": "/node_modules/three/build/three.module.js", "three/examples/jsm/": "/node_modules/three/examples/jsm/" } }
 </script>
@@ -941,16 +941,24 @@ function aiCore(p, dt) {
   if (holder === p) { holderAI(p, dt, atkY, dirY); return; }
   p.shootSet = false; p.charging = false; p.markTarget = null;
   const mates = P.filter((q) => q.team === p.team && q.role !== 'goalie' && q.stun <= 0);
-  // Goal-Line Emergency Sweep: only when our goalie is genuinely out of the play (stunned or far out of position > 12.5 m), the nearest defender sprints into the mouth for a last-man save
+  // Goal-Line Emergency Sweep + Front/Back Goal Split:
+  // 1) If our goalie is out of play, nearest defender sweeps the mouth.
+  // 2) On a live enemy shot coming from the back wall, the nearest defender helps cover the back pocket straight through the force field / goal.
   if (p.lg && Math.abs(disc.y - ownY) < 26 && (!holder || holder.team !== p.team)) {
     const gl = P.find((q) => q.team === p.team && q.role === 'goalie');
+    const sweeper = mates.reduce((a, q) => (!a || Math.hypot(q.x, q.y - ownY) < Math.hypot(a.x, a.y - ownY) ? q : a), null);
     if (!gl || gl.stun > 0 || Math.hypot(gl.x, gl.y - ownY) > 12.5) {
-      const sweeper = mates.reduce((a, q) => (!a || Math.hypot(q.x, q.y - ownY) < Math.hypot(a.x, a.y - ownY) ? q : a), null);
       if (sweeper === p) {
         p.act = 'sweep';
         if (!holder && lgGoalie(p, ownY, dirY, null)) return;
         const sx = Math.max(-GW, Math.min(GW, disc.x * 0.45)), sy = ownY + dirY * 2.2;
         steer(p, sx, sy, 10); aimAt(p, disc.x, disc.y); return;
+      }
+    } else if (!holder && disc.lastTeam !== p.team && sweeper === p) {
+      const fc = goalForecast(ownY, dirY, 2.4);
+      if (fc && fc.back && Math.hypot(gl.x - fc.x, gl.y - (ownY - dirY * 1.9)) > 3.2) {
+        p.act = 'backcover';
+        if (lgGoalie(p, ownY, dirY, null)) return;
       }
     }
   }
@@ -997,13 +1005,26 @@ function aiCore(p, dt) {
     const rank = mates.slice().sort((a, b) => Math.hypot(a.x - holder.x, a.y - holder.y) - Math.hypot(b.x - holder.x, b.y - holder.y));
     const hunter = mates.find((q) => q.persona === 'hunter') || rank[0], hd = Math.hypot(holder.x - p.x, holder.y - p.y), hx = holder.x + holder.vx * 0.3, hy = holder.y + holder.vy * 0.3;
     const th = threatFor(p.team, holder, ownY), blk = p !== hunter && th.lines.length ? blockSpots(th, p.team, mates, hunter, holder).get(p) : null;
+    // Front/Back Goal Split & Shooter Collapse: when a shooter threatens our end (< 22 m), the non-hunter defender closest to goal splits front/back coverage with the goalie (running straight through the force field and goal mouth) or collapses on a close shooter
+    const gl = P.find((q) => q.team === p.team && q.role === 'goalie' && q.stun <= 0);
+    const goalPartner = p.lg && Math.abs(holder.y - ownY) < 22 && gl ? mates.filter((q) => q !== hunter).reduce((a, q) => (!a || Math.hypot(q.x, q.y - ownY) < Math.hypot(a.x, a.y - ownY) ? q : a), null) : null;
     if (p === hunter || !rank.length) {
       p.act = 'press';
       const [ux, uy] = CFG.standGoal ? (th.main ? norm(th.main[0] - holder.x, th.main[1] - holder.y) : norm(0 - holder.x, ownY - holder.y)) : norm(p.x - holder.x, p.y - holder.y);
       const sw = Math.sin(G.clock * 2.1 + p.slot * 1.7) * 0.75, cs = Math.cos(sw), sn = Math.sin(sw), wx = ux * cs - uy * sn, wy = ux * sn + uy * cs; // circles the carrier instead of standing in front of him
-      steer(p, hx + wx * CFG.standoff, hy + wy * CFG.standoff, 9); aimAt(p, holder.x, holder.y);
+      steer(p, hx + wx * CFG.standoff, hy + wy * CFG.standoff, 9.6); aimAt(p, holder.x, holder.y);
       if (p.windT > 0) steer(p, hx, hy, 10);
       ramTarget(p, holder);
+    }
+    else if (goalPartner === p && (Math.abs(holder.x) > 4.2 || Math.hypot(holder.x, holder.y - ownY) < 13)) {
+      const sg = Math.sign(ownY), glInFront = (ownY - gl.y) * sg > 0.2;
+      if (Math.hypot(holder.x, holder.y - ownY) < 12.5 && hd < 9) { // shooter is right on top of the goal: collapse on the shooter!
+        p.act = 'collapse'; steer(p, hx, hy, 10); aimAt(p, holder.x, holder.y); ramTarget(p, holder);
+      } else if (glInFront) { // goalie holds the front -> partner sprints straight through force field & goal to lock down the back-wall bounce pocket!
+        p.act = 'backcover'; steer(p, Math.max(-3.2, Math.min(3.2, holder.x * 0.4)), ownY + sg * 1.9, 10); aimAt(p, holder.x, holder.y);
+      } else { // goalie holds the back pocket -> partner sprints straight through the force field to lock down the front mouth!
+        p.act = 'frontcover'; steer(p, Math.max(-2.6, Math.min(2.6, holder.x * 0.35)), ownY - sg * 2.1, 10); aimAt(p, holder.x, holder.y);
+      }
     }
     else if (blk) { p.act = 'block'; steer(p, blk[0], blk[1], 10); aimAt(p, holder.x, holder.y); if (p.windT > 0) steer(p, hx, hy, 10); if (hd < 4) ramTarget(p, holder); }
     else if (p.lg && LG(p, 'trap') && rank.find((q) => q !== hunter) === p && Math.hypot(holder.x - p.x, holder.y - p.y) < 14) { // the second defender closes the trap — even tighter when the carrier drifts into a side-wall corner
@@ -1090,27 +1111,33 @@ function predictCross(iy, dirY, maxT) {
 function goalForecast(ownY, dirY, maxT) {
   if (goalForecast.at === G.clock && goalForecast.k === ownY) return goalForecast.r;
   const e = { x: disc.x, y: disc.y, vx: disc.vx, vy: disc.vy, r: disc.r, spin: disc.spin || 0 }, dt = 1 / 60; let r = null;
-  for (let t = 0; t < maxT; t += dt) {
-    applyCurve(e, dt);
-    const py = e.y; e.x += e.vx * dt; e.y += e.vy * dt;
-    if (py !== e.y && (py - ownY) * (e.y - ownY) < 0) { const f = (ownY - py) / (e.y - py), x = e.x - e.vx * dt * (1 - f); if (Math.abs(x) < GW + 0.3) { r = { t: t + dt, x, back: e.vy * dirY > 0 }; break; } }
-    collideStatic(e, CFG.wallRest, true);
+  for (let t = 0; t < maxT && !r; t += dt) {
+    const sub = Math.min(4, Math.max(1, Math.ceil(Math.hypot(e.vx, e.vy) * dt / 0.22))), sdt = dt / sub;
+    for (let k = 0; k < sub; k++) {
+      applyCurve(e, sdt);
+      const py = e.y; e.x += e.vx * sdt; e.y += e.vy * sdt;
+      if (py !== e.y && (py - ownY) * (e.y - ownY) < 0) { const f = (ownY - py) / (e.y - py), x = e.x - e.vx * sdt * (1 - f); if (Math.abs(x) < GW + 0.35) { r = { t: t + sdt * (k + 1), x, back: e.vy * dirY > 0 }; break; } }
+      collideStatic(e, CFG.wallRest, true);
+    }
+    const f = Math.exp(-0.03 * dt); e.vx *= f; e.vy *= f;
   }
   goalForecast.at = G.clock; goalForecast.k = ownY; goalForecast.r = r; return r;
 }
-// the Legend goalie: reads every way in (straight, banked, or round the back), starts moving after a human beat, and dives at the last moment where legs are too slow
+// the Legend goalie: reads every way in (straight, banked, or round the back), starts moving after a human beat, and dives straight through the open mouth when empty-handed to reach a back-wall bounce
 function lgGoalie(p, ownY, dirY, holder) {
-  const dsp = Math.hypot(disc.vx, disc.vy), fc = !holder && dsp > 3 ? goalForecast(ownY, dirY, 2.6) : null;
+  const dsp = Math.hypot(disc.vx, disc.vy), fc = !holder && dsp > 3 ? goalForecast(ownY, dirY, 2.8) : null;
   if (!fc) { p.gSeen = -9; return false; }
-  if (p.gSeen < 0 || p.gSeen === undefined) { p.gSeen = G.clock; p.gErr = (Math.random() - 0.5) * 1.0; }
-  if (G.clock - p.gSeen < p.react * 0.6) return false;
-  const tx = Math.max(-GW - 0.4, Math.min(GW + 0.4, fc.x + p.gErr)), ty = fc.back ? ownY - dirY * 1.9 : ownY + dirY * 2.1, dist = Math.hypot(tx - p.x, ty - p.y), left = fc.t;
+  if (p.gSeen < 0 || p.gSeen === undefined) { p.gSeen = G.clock; p.gErr = (Math.random() - 0.5) * 0.7; }
+  if (G.clock - p.gSeen < p.react * 0.4) return false;
+  const tx = Math.max(-GW - 0.4, Math.min(GW + 0.4, fc.x + p.gErr)), ty = fc.back ? ownY - dirY * 1.9 : ownY + dirY * 2.0, dist = Math.hypot(tx - p.x, ty - p.y), left = fc.t;
   steer(p, tx, ty, 11);
   // keep facing the direction the shot is coming from (never spin around toward your own goal line right as you make the catch!)
   aimAt(p, disc.x, fc.back ? ownY - dirY * 4 : ownY + dirY * 10);
   const need = dist / 14;
   const dax = (tx - p.x) / (dist || 1), day = (ty - p.y) / (dist || 1);
-  if (p.boostCd <= 0 && dist > 1.7 && dist < 9 && left <= need + 0.1 && dist / 9.5 > left - 0.12 && !diveCrossesOwnGoal(p, dax, day, ownY)) { p.boostReq = true; p.aimx = dax; p.aimy = day; }
+  // empty-handed goalie CAN dive straight through the open goal mouth to reach a back-wall bounce before the disc arrives!
+  const safeDive = fc.back ? (Math.hypot(disc.x - p.x, disc.y - p.y) > 2.2) : !diveCrossesOwnGoal(p, dax, day, ownY);
+  if (p.boostCd <= 0 && dist > 1.6 && dist < 9.5 && left <= need + 0.12 && dist / 9.5 > left - 0.14 && safeDive) { p.boostReq = true; p.aimx = dax; p.aimy = day; }
   return true;
 }
 const thr = { A: null, B: null };
@@ -1130,12 +1157,14 @@ function threatFor(team, origin, ownY) {
 function guardSpot(p, holder, ownY, dirY) {
   const origin = holder && holder.team !== p.team ? holder : !holder && disc.lastTeam !== p.team ? disc : null; if (!origin) return null;
   const th = threatFor(p.team, origin, ownY); if (!th.lines.length) return null;
+  // when a Legend goalie faces a wing shooter (< 22 m, |x| > 4.2), hold tight near the mouth so both front and back-wall bounces are within quick reach
+  const wingThreat = p.lg && Math.abs(origin.y - ownY) < 22 && Math.abs(origin.x) > 4.2;
   let sx = 0, sy = 0, sw = 0;
   for (const l of th.lines) {
     const [gx, gy] = l.pts[l.pts.length - 1], [qx, qy] = l.pts[l.pts.length - 2], [ux, uy] = norm(qx - gx, qy - gy), w = (l.bank ? 0.7 : 1) * 10 / Math.max(6, l.len);
-    sx += (gx + ux * 4) * w; sy += (gy + uy * 4) * w; sw += w;
+    sx += (gx + ux * (wingThreat ? 2.2 : 4)) * w; sy += (gy + uy * (wingThreat ? 2.2 : 4)) * w; sw += w;
   }
-  return [Math.max(-GW - 1.5, Math.min(GW + 1.5, sx / sw)), ownY + dirY * Math.max(2, Math.min(6, Math.abs(sy / sw - ownY)))];
+  return [Math.max(-GW - 1.5, Math.min(GW + 1.5, sx / sw)), ownY + dirY * Math.max(wingThreat ? 1.5 : 2, Math.min(wingThreat ? 2.8 : 6, Math.abs(sy / sw - ownY)))];
 }
 // one blocker per uncovered open line (the straight shot first): the nearest free defender stands on it
 function blockSpots(th, team, mates, hunter, holder) {
@@ -1287,19 +1316,26 @@ function aimLead(p, tx, ty, sp) {
   const [dx, dy] = norm(tx - p.x, ty - p.y), vx = p.vx * 0.8, vy = p.vy * 0.8, along = vx * dx + vy * dy, px = vx - along * dx, py = vy - along * dy, r = Math.min(0.95, Math.hypot(px, py) / sp), k = Math.sqrt(1 - r * r);
   p.aimx = -px / sp + k * dx; p.aimy = -py / sp + k * dy;
 }
-// keep moving while winding up a throw: slide across the nearest foe's line instead of standing still
+// keep moving while winding up a throw: actively dodge away from nearby defenders in 360° (never brake to a stop!)
 function evade(p, foes, dt) {
   let f = null, fd = 99; for (const q of foes) { const d = Math.hypot(q.x - p.x, q.y - p.y); if (d < fd) { fd = d; f = q; } }
-  const atkY = p.team === 'A' ? -GY : GY, dirY = Math.sign(atkY);
-  if (!f || fd > 11) { drive(p, foes, atkY, dirY); return; } // nobody close: keep running upfield at full pace while the throw charges
-  p.evT -= dt; if (!(p.evT > 0)) { p.evT = 0.5 + Math.random() * 0.5; p.evSign = Math.random() < 0.5 ? 1 : -1; }
-  const [ux, uy] = norm(p.x - f.x, p.y - f.y);
-  for (let k = 0; k < 2; k++) {
-    const s = p.evSign, tx = p.x + (-uy * s * 0.9 + ux * 0.35) * 5, ty = p.y + (ux * s * 0.9 + uy * 0.35) * 5;
-    if (inPoly(tx, ty, OUT) && !sight().some((b) => hitSolid(b.poly, tx, ty, 1.4))) { steer(p, tx, ty, 9); return; }
-    p.evSign = -s;
+  const atkY = p.team === 'A' ? -GY : GY, ownY = -atkY, dirY = Math.sign(atkY);
+  if (!f || fd > 10) { drive(p, foes, atkY, dirY); return; } // nobody close: keep running upfield at full pace while the throw charges
+  p.evT -= dt; if (!(p.evT > 0)) { p.evT = 0.45 + Math.random() * 0.4; p.evSign = Math.random() < 0.5 ? 1 : -1; }
+  const [ux, uy] = norm(p.x - f.x, p.y - f.y), baseA = Math.atan2(uy, ux), solidsL = sight();
+  let best = null;
+  for (const len of [5.5, 3.4]) {
+    for (const da of [0, 0.55 * p.evSign, -0.55 * p.evSign, 1.15 * p.evSign, -1.15 * p.evSign, 1.75 * p.evSign, -1.75 * p.evSign, Math.PI]) {
+      const a = baseA + da, tx = p.x + Math.cos(a) * len, ty = p.y + Math.sin(a) * len;
+      if (!reelFree(tx, ty, p.r + 0.45, true, ownY) || !clearLine(p.x, p.y, tx, ty, solidsL)) continue;
+      let minF = 12; for (const q of foes) minF = Math.min(minF, Math.hypot(q.x + q.vx * 0.45 - tx, q.y + q.vy * 0.45 - ty), segDist(q.x, q.y, p.x, p.y, tx, ty) + 1.5);
+      const sc = Math.min(minF, 9) * 1.8 - Math.abs(da) * 0.4 + (ty - p.y) * dirY * 0.15 + len * 0.15;
+      if (!best || sc > best.sc) best = { tx, ty, sc };
+    }
+    if (best && best.sc > 4) break;
   }
-  steer(p, p.x, p.y, 6);
+  if (best) steer(p, best.tx, best.ty, 9.5);
+  else steer(p, p.x + ux * 5, p.y + uy * 5, 9.5);
 }
 // where the receiver will be when the disc gets there (not where he is now): follow his velocity, but he stops at the spot he is running to
 function interceptPt(p, m, sp) {
@@ -1543,22 +1579,32 @@ function lgIntercept(p) {
 }
 // the carrier keeps the disc moving toward goal and slips defenders: pick a point a few strides away that is clear, away from every foe's path and still heads upfield; re-pick quickly when someone is close (a juke)
 function drive(p, foes, atkY, dirY) {
-  p.driveT -= 1 / 60; if (p.driveT > 0 && p.drive) { steer(p, p.drive[0], p.drive[1], 9); return; }
-  let near = 99; for (const q of foes) near = Math.min(near, Math.hypot(q.x - p.x, q.y - p.y));
-  const [gx, gy] = norm(-p.x * 0.35, atkY - p.y); let best = null;
-  for (const a of [-1.25, -0.8, -0.4, 0, 0.4, 0.8, 1.25]) {
-    const c = Math.cos(a), s = Math.sin(a), dx = gx * c - gy * s, dy = gx * s + gy * c, len = near < 5 ? 5.5 : 7, px = p.x + dx * len, py = p.y + dy * len;
-    if (!inPoly(px, py, OUT) || sight().some((b) => hitSolid(b.poly, px, py, 1.5)) || !clearLine(p.x, p.y, px, py, sight())) continue;
-    let fd = 12; for (const q of foes) fd = Math.min(fd, Math.hypot(q.x + q.vx * 0.6 - px, q.y + q.vy * 0.6 - py), segDist(q.x, q.y, p.x, p.y, px, py) + 2);
-    const fastBreak = p.lg && G.clock - (p.stealAt || -9) < 3.0;
-    const laneBonus = fastBreak && inLane({ x: px, y: py }) ? 2.4 : 0; // Slingshot Breakaway: hit the speed lane right after a steal
-    const score = Math.min(fd, 9) * (near < 5 ? 1.6 : 0.8) - Math.abs(a) * (near < 5 ? 0.3 : 1.5) - Math.max(Math.abs(atkY - py), 8) * 0.3 + laneBonus + (p.drive && Math.sign(a) === p.driveSign ? 0.5 : 0);
-    if (!best || score > best.score) best = { px, py, score, a };
+  const ownY = -atkY;
+  let near = 99, nearF = null; for (const q of foes) { const d = Math.hypot(q.x - p.x, q.y - p.y); if (d < near) { near = d; nearF = q; } }
+  const arrived = p.drive && Math.hypot(p.drive[0] - p.x, p.drive[1] - p.y) < 2.2;
+  const blocked = p.drive && foes.some((q) => Math.hypot(q.x + q.vx * 0.3 - p.drive[0], q.y + q.vy * 0.3 - p.drive[1]) < 3.4);
+  p.driveT -= 1 / 60;
+  // never slow down at a reached waypoint or blindly hold an old route when a defender closes in
+  if (p.driveT > 0 && p.drive && !arrived && !blocked && !(near < 5.5 && p.driveT > 0.15)) { steer(p, p.drive[0], p.drive[1], 9.5); return; }
+  const [gx, gy] = norm(-p.x * 0.35, atkY - p.y), solidsL = sight(); let best = null;
+  const angles = near < 7.5 ? [-2.6, -2.0, -1.4, -0.85, -0.4, 0, 0.4, 0.85, 1.4, 2.0, 2.6, Math.PI] : [-1.25, -0.8, -0.4, 0, 0.4, 0.8, 1.25];
+  for (const len of near < 6 ? [6.0, 3.8] : [7.5, 4.8]) {
+    for (const a of angles) {
+      const c = Math.cos(a), s = Math.sin(a), dx = gx * c - gy * s, dy = gx * s + gy * c, px = p.x + dx * len, py = p.y + dy * len;
+      if (!reelFree(px, py, p.r + 0.5, true, ownY) || !clearLine(p.x, p.y, px, py, solidsL)) continue;
+      let fd = 12; for (const q of foes) fd = Math.min(fd, Math.hypot(q.x + q.vx * 0.55 - px, q.y + q.vy * 0.55 - py), segDist(q.x, q.y, p.x, p.y, px, py) + 1.8);
+      const fastBreak = p.lg && G.clock - (p.stealAt || -9) < 3.0;
+      const laneBonus = fastBreak && inLane({ x: px, y: py }) ? 2.4 : 0; // Slingshot Breakaway: hit the speed lane right after a steal
+      const score = Math.min(fd, 9.5) * (near < 6 ? 2.1 : 0.9) - Math.abs(a) * (near < 6 ? 0.25 : 1.4) - Math.max(Math.abs(atkY - py), 8) * (near < 6 ? 0.12 : 0.3) + laneBonus + (p.drive && Math.sign(a) === p.driveSign ? 0.45 : 0);
+      if (!best || score > best.score) best = { px, py, score, a };
+    }
+    if (best) break;
   }
-  p.driveT = near < 5 ? 0.25 + Math.random() * 0.2 : 0.5 + Math.random() * 0.4;
-  if (best) { p.drive = [best.px, best.py]; p.driveSign = Math.sign(best.a); steer(p, best.px, best.py, 9); }
-  else if (Math.abs(p.y) > BARR_Y - 1.5 && Math.abs(p.x) < 6.2) { const side = p.x < 0 ? -1 : 1; p.drive = null; steer(p, side * 7, p.y, 9); }
-  else { p.drive = null; steer(p, p.x * 0.4, atkY - dirY * 13, 7); }
+  p.driveT = near < 6 ? 0.18 + Math.random() * 0.14 : 0.42 + Math.random() * 0.3;
+  if (best) { p.drive = [best.px, best.py]; p.driveSign = Math.sign(best.a); steer(p, best.px, best.py, 9.5); }
+  else if (Math.abs(p.y) > BARR_Y - 1.5 && Math.abs(p.x) < 6.2) { const side = p.x < 0 ? -1 : 1; p.drive = null; steer(p, side * 7, p.y, 9.5); }
+  else if (nearF) { const [ux, uy] = norm(p.x - nearF.x, p.y - nearF.y); p.drive = null; steer(p, p.x + ux * 5, p.y + uy * 5, 9.5); }
+  else { p.drive = null; steer(p, p.x * 0.4, atkY - dirY * 13, 8.5); }
 }
 // exit waypoint around the left or right goal post (if in the back pocket) and around the goal force-field poles, so a carrier never walks through the goal mouth or the glass
 function exitBarrier(p, ownY, dirY, foes) {
@@ -1576,9 +1622,9 @@ function holderAI(p, dt, atkY, dirY) {
     if (LG(p, 'pass')) { p.holdMax = CFG.lgHold[0] + Math.random() * CFG.lgHold[1]; p.passDelay = CFG.lgDelay[0] + Math.random() * CFG.lgDelay[1]; if (G.clock - (p.stealAt || -9) < 0.6) p.passDelay = 0.08; } // a steal is passed on at once: that is the combo
     if (LG(p, 'shoot')) { p.shootDelay = 0.12 + Math.random() * 0.2; p.noise *= 0.5; p.chargeGoal = 0.6 + Math.random() * 0.3; }
     p.driveT = 0; p.drive = null; }
-  const dGoal = Math.hypot(p.x, p.y - atkY), goalie = p.role === 'goalie';
-  p.holdT += dt; p.planT -= dt; if (p.planT <= 0) { p.planT = 0.2; let np = bestMate(p, foes, dirY); if (np && passIntoOwnGoal(p, np)) np = null; if (np) { p.pass = np; p.passMiss = 0; } else if (goalie && p.pass && (p.passMiss = (p.passMiss || 0) + 0.2) < 0.8) { /* a goalie rides out a brief lane flicker instead of snapping his aim back and forth */ } else p.pass = null; p.shot = goalie || dGoal > 30 ? null : findShot(p, atkY, foes); }
   let near = 99; for (const q of foes) near = Math.min(near, Math.hypot(q.x - p.x, q.y - p.y));
+  const dGoal = Math.hypot(p.x, p.y - atkY), goalie = p.role === 'goalie';
+  p.holdT += dt; p.planT -= dt; if (p.planT <= 0) { p.planT = near < 5.5 ? 0.1 : 0.2; let np = bestMate(p, foes, dirY); if (np && passIntoOwnGoal(p, np)) np = null; if (np) { p.pass = np; p.passMiss = 0; } else if (goalie && p.pass && (p.passMiss = (p.passMiss || 0) + 0.2) < 0.8) { /* a goalie rides out a brief lane flicker instead of snapping his aim back and forth */ } else p.pass = null; p.shot = goalie || dGoal > 30 ? null : findShot(p, atkY, foes); }
   const lgp = LG(p, 'pass') && !goalie, pressed = lgp ? (near < 3.3 && p.holdT > 0.3) || p.holdT > p.holdMax : near < 4.5 || p.holdT > p.holdMax;
   const shotOpen = !!p.shot && (p.shot.bank ? p.shot.len < 30 : dGoal < (lgp && p.chain >= 2 ? 26 : 22));
   const danger = foes.some((q) => (q.windT > 0 && q.windV === p) || (q.boostCd <= 0 && q.ramWait <= 0 && Math.hypot(q.x - p.x, q.y - p.y) < CFG.dangerR));

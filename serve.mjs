@@ -1,6 +1,6 @@
-// The game server: serves the pitches and the game, and relays online matches.
-//   node pitch/serve.mjs            ->  http://localhost:5177/pitch/echo-research/index.html?view=3d
-// Friends on the same Wi-Fi/LAN open  http://<this computer's address>:5177/pitch/echo-research/index.html?view=3d  (the lobby screen shows the exact address).
+// The game server: serves the game and relays online matches.
+//   node serve.mjs                 ->  http://localhost:5177/
+// Friends on the same Wi-Fi/LAN open  http://<this computer's address>:5177/  (the lobby screen shows the exact address).
 // Over the internet: forward port 5177 on the router, or run a tunnel (e.g. `cloudflared tunnel --url http://localhost:5177`), or run this file on any Node host.
 // The server is a dumb relay: the host's browser runs the match, this only passes messages between the host and the players in a room.
 import http from 'node:http';
@@ -10,11 +10,11 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { WebSocketServer } from 'ws';
 
-const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const root = path.dirname(fileURLToPath(import.meta.url));
 const PORT = Number(process.env.PORT) || 5177;
 const types = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.glb': 'model/gltf-binary', '.png': 'image/png', '.jpg': 'image/jpeg', '.webp': 'image/webp', '.woff2': 'font/woff2', '.svg': 'image/svg+xml', '.mp3': 'audio/mpeg', '.ogg': 'audio/ogg', '.wav': 'audio/wav', '.m4a': 'audio/mp4', '.webm': 'audio/webm' };
 // only the game's own folders are public, so exposing this to a network never exposes source control, notes or the rest of the repo
-const open = (p) => /^\/(pitch|assets|client|shared)\//.test(p) || p.startsWith('/node_modules/three/');
+const open = (p) => /^\/(game|assets|client|shared)\//.test(p) || p.startsWith('/node_modules/three/');
 
 const lanIps = () => Object.values(os.networkInterfaces()).flat().filter((i) => i && i.family === 'IPv4' && !i.internal).map((i) => i.address);
 const json = (res, o) => { res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store', 'Access-Control-Allow-Origin': '*' }); res.end(JSON.stringify(o)); };
@@ -39,12 +39,12 @@ function leave(ws) {
 
 const server = http.createServer((req, res) => {
   const url = new URL(req.url, 'http://x');
-  if (url.pathname === '/' || url.pathname === '/index.html') { res.writeHead(302, { Location: '/pitch/echo-research/index.html?view=3d' }).end(); return; }
+  if (url.pathname === '/' || url.pathname === '/index.html' || url.pathname === '/pitch/echo-research/index.html') { res.writeHead(302, { Location: '/game/?view=3d' }).end(); return; }
   if (url.pathname === '/api/lan') return json(res, { ips: lanIps(), port: PORT });
   if (url.pathname === '/api/rooms') return json(res, publicRooms());
   if (url.pathname === '/api/music') return json(res, musicList()); // drop a file into assets/audio/music and it joins the playlist
   let p; try { p = decodeURIComponent(url.pathname); } catch { res.writeHead(400).end('bad request'); return; }
-  p = p.replace(/^\/pitch\/[^/]+\/(assets\/)/, '/$1'); // pitch pages reuse the repo-level assets folder
+  p = p.replace(/^\/game\/(assets\/)/, '/$1'); // game pages reuse the repo-level assets folder
   if (p.endsWith('/')) p += 'index.html';
   const file = path.join(root, p);
   if (p.includes('\0') || !open(p) || !file.startsWith(root + path.sep) || path.basename(file).startsWith('.') || !fs.existsSync(file) || fs.statSync(file).isDirectory()) { res.writeHead(404).end('not found'); return; }
@@ -98,6 +98,6 @@ wss.on('connection', (ws) => {
 setInterval(() => { for (const ws of wss.clients) { if (!ws.alive) { ws.terminate(); continue; } ws.alive = false; try { ws.ping(); } catch { /* the close handler tidies up */ } } }, 15000).unref();
 
 server.listen(PORT, '0.0.0.0', () => {
-  console.log(`Laser League server on http://localhost:${PORT}/pitch/echo-research/index.html?view=3d`);
-  for (const ip of lanIps()) console.log(`  friends on your network: http://${ip}:${PORT}/pitch/echo-research/index.html?view=3d`);
+  console.log(`Laser League server on http://localhost:${PORT}/`);
+  for (const ip of lanIps()) console.log(`  friends on your network: http://${ip}:${PORT}/`);
 });

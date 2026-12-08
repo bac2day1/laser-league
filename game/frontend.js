@@ -1,5 +1,5 @@
 // The front end: home, match setup, hero locker, how to play and the end-of-match screen. It sits on top of the live 3D arena, which keeps playing behind the home screen.
-import { HEROES } from '../../shared/kkroster.js';
+import { HEROES } from '../shared/kkroster.js';
 import { createStage, createCharmScene, createHover, createPeek, portrait } from './heroview.js';
 import { TRAILS, STUNS, trailOk, stunOk } from './cosmetics.js';
 import { onlineMarkup, mountOnline } from './online.js';
@@ -23,6 +23,8 @@ const ICON = {
   locker: '<svg viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M12 3v18M7 8h2M15 8h2M9.5 12v2.5M14.5 12v2.5"/></svg>',
   share: '<svg viewBox="0 0 24 24"><circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="5.5" r="2.5"/><circle cx="18" cy="18.5" r="2.5"/><path d="m8.2 10.8 7.6-4.1M8.2 13.2l7.6 4.1"/></svg>',
   globe: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.6 2.4 4 5.6 4 9s-1.4 6.6-4 9c-2.6-2.4-4-5.6-4-9s1.4-6.6 4-9z"/></svg>',
+  eye: '<svg viewBox="0 0 24 24"><path d="M2 12s3.8-7 10-7 10 7 10 7-3.8 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/></svg>',
+  eyeOff: '<svg viewBox="0 0 24 24"><path d="M17.94 17.94A10.9 10.9 0 0 1 12 19c-6.2 0-10-7-10-7a18.5 18.5 0 0 1 5.06-5.94M9.9 4.24A10.8 10.8 0 0 1 12 4c6.2 0 10 7 10 7a18.5 18.5 0 0 1-2.16 3.19M1 1l22 22"/></svg>',
 };
 
 // The title: one clean glowing line of wide, flat, monoline capitals in the Tron Legacy manner (the A has no crossbar). Every letter is a single stroke on a 40 x 56 grid.
@@ -109,10 +111,10 @@ export function mountFrontEnd(flow, host) {
 
   const root = document.createElement('div'); root.className = 'fe'; root.dataset.s = 'home';
   root.innerHTML = `
-    <div class="fe-bar t"></div><div class="fe-bar b"></div><div class="fe-vig"></div><div class="fe-scrim"></div>
+    <div class="fe-vig"></div><div class="fe-scrim"></div>
     <canvas class="fe-hero"></canvas>
     <div class="fe-prev"><canvas></canvas><div class="tag"><b>PREVIEW</b><i></i></div></div>
-    <div class="fe-live" hidden><i></i><span>LIVE</span><b class="la">0</b><em>–</em><b class="lb">0</b></div>
+    <div class="fe-livebar" hidden><div class="fe-live"><i></i><span>LIVE</span><b class="la">0</b><em>–</em><b class="lb">0</b></div><button class="fe-watch" data-act="watch" aria-pressed="false" aria-label="Watch live match" title="Watch live match">${ICON.eye}</button></div>
 
     <section class="scr home" data-n="home">
       <div class="logo">${wordmark()}<div class="sub"><i></i>DISC. DIVE. DOMINATE.</div></div>
@@ -191,18 +193,28 @@ export function mountFrontEnd(flow, host) {
   const $ = (s, el = root) => el.querySelector(s), $$ = (s, el = root) => [...el.querySelectorAll(s)];
   const stage = createStage($('.fe-hero')), charm = window.__charm = createCharmScene($('.fe-prev canvas')), peek = createPeek($('.peek canvas'));
   const hover = createHover();
-  const L = { A: $('.fe-live .la'), B: $('.fe-live .lb') };
+  const L = { A: $('.fe-live .la'), B: $('.fe-live .lb') }, watchBtn = $('.fe-watch');
+  let watchMode = false;
+  const setWatch = (on) => {
+    watchMode = !!on && screen === 'home';
+    root.classList.toggle('watch', watchMode);
+    watchBtn.setAttribute('aria-pressed', watchMode ? 'true' : 'false');
+    watchBtn.innerHTML = watchMode ? ICON.eyeOff : ICON.eye;
+    watchBtn.setAttribute('aria-label', watchMode ? 'Show menu' : 'Watch live match');
+    watchBtn.title = watchMode ? 'Show menu' : 'Watch live match';
+  };
   // ---------------------------------------------------------------- state -> screen
   let screen = '', finT = 0, lockerFrom = 'home', OL = null;
   const MENUS = ['home', 'setup', 'locker', 'how', 'online', 'lobby'];
   const show = (s) => {
     if (s === screen && root.dataset.s === s) return;
     screen = s; root.dataset.s = s; document.body.classList.toggle('fe-on', s !== 'play');
+    if (s !== 'home' && watchMode) setWatch(false);
     $$('.scr').forEach((e) => e.classList.toggle('on', e.dataset.n === s));
     const heroOn = s === 'setup' || s === 'locker'; if (heroOn) { stage.start(); stage.show(S.hero, kitOf(S.hero)); } else stage.stop();
     if (s !== 'locker') { hover.detach(); charm.stop(); }
     if (s === 'home') { peek.start(); peek.show(S.hero, kitOf(S.hero)); } else peek.stop();
-    $('.fe-live').hidden = s !== 'home';
+    $('.fe-livebar').hidden = s !== 'home';
     if (s === 'final') fillFinal();
     if (s === 'locker') { layoutGrid(); skinChips(); cosRows(); }
     OL?.onShow(s);
@@ -276,6 +288,7 @@ export function mountFrontEnd(flow, host) {
     const a = t.dataset.act; blip();
     if (OL?.act(a)) return;
     if (a === 'settings') flow.openSettings?.();
+    else if (a === 'watch') setWatch(!watchMode);
     else if (a === 'done') show(lockerFrom);
     else if (a === 'share') shareResult(t);
     else if (a === 'train') { flow.startTraining({ hero: S.hero, kit: kitOf(S.hero), trail: S.trail, stunfx: S.stunfx, map: S.map }); show('play'); }
@@ -283,9 +296,10 @@ export function mountFrontEnd(flow, host) {
   });
   const wake = () => { try { flow.wake?.(); } catch { /* audio is optional */ } };
 
-  // arrow keys walk the buttons of the open screen
+  // arrow keys walk the buttons of the open screen; Escape exits Watch mode back to the home menu
   addEventListener('keydown', (e) => {
-    if (screen === 'play' || document.querySelector('.setov:not([hidden])') || /^(input|textarea)$/i.test(document.activeElement?.tagName || '')) return;
+    if (e.key === 'Escape' && watchMode) { setWatch(false); e.preventDefault(); return; }
+    if (screen === 'play' || watchMode || document.querySelector('.setov:not([hidden])') || /^(input|textarea)$/i.test(document.activeElement?.tagName || '')) return;
     const k = e.key; if (k !== 'ArrowDown' && k !== 'ArrowUp' && k !== 'ArrowLeft' && k !== 'ArrowRight') return;
     const list = $$('.scr.on button').filter((b) => b.offsetParent && !b.classList.contains('peek')); if (!list.length) return;
     const i = list.indexOf(document.activeElement), d = k === 'ArrowDown' || k === 'ArrowRight' ? 1 : -1; list[(i + d + list.length) % list.length].focus(); e.preventDefault();

@@ -7,9 +7,6 @@
 .fe svg path[d^='M7 4.5'] { fill: currentColor; stroke: none; }
 
 /* backdrop pieces */
-.fe-bar { position: absolute; left: 0; right: 0; height: 6vh; background: #02050a; z-index: 1; transition: transform .6s cubic-bezier(.2, .8, .2, 1); pointer-events: none; }
-.fe-bar.t { top: 0; transform: translateY(-101%); } .fe-bar.b { bottom: 0; transform: translateY(101%); }
-.fe[data-s='home'] .fe-bar, .fe[data-s='final'] .fe-bar { transform: none; }
 .fe-vig, .fe-scrim { position: absolute; inset: 0; opacity: 0; transition: opacity .5s; pointer-events: none; }
 .fe-vig { background: linear-gradient(90deg, #03060cf2 0, #03060cd9 26%, #03060c70 46%, #03060c00 70%), linear-gradient(0deg, #03060ccc, #03060c00 28%); }
 .fe[data-s='home'] .fe-vig { opacity: 1; }
@@ -57,11 +54,18 @@
 .chip { width: 2.3em; height: 2.3em; border-radius: 50%; object-fit: cover; object-position: 50% 12%; background: radial-gradient(circle at 50% 30%, #2a4676, #0b1220); border: 2px solid #3a4d72; margin: -.5em 0 -.5em -.7em; flex: none; }
 .chip:not([src]) { visibility: hidden; }
 
-.fe-live { position: absolute; z-index: 3; right: 2.2vw; bottom: 9vh; display: flex; align-items: center; gap: .7em; padding: .45em 1.2em .4em; border-radius: 999px; background: var(--glass); border: 2px solid var(--line); backdrop-filter: blur(6px); font-weight: 700; font-size: 1.15em; letter-spacing: .1em; }
-.fe-live[hidden] { display: none; }
+.fe-livebar { position: absolute; z-index: 3; right: 2.2vw; bottom: 3vh; display: flex; align-items: center; gap: .55em; }
+.fe-livebar[hidden] { display: none; }
+.fe-live { display: flex; align-items: center; gap: .7em; padding: .45em 1.2em .4em; border-radius: 999px; background: var(--glass); border: 2px solid var(--line); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); font-weight: 700; font-size: 1.15em; letter-spacing: .1em; }
 .fe-live i { width: .65em; height: .65em; border-radius: 50%; background: #ff3d5a; box-shadow: 0 0 .7em #ff3d5a; animation: pulse 1.2s ease-in-out infinite; }
 .fe-live .cap { color: #dbe7ff; letter-spacing: .14em; }
 .fe-live .la { color: var(--acc); font-size: 1.2em; } .fe-live .lb { color: var(--org); font-size: 1.2em; } .fe-live em { color: var(--mut); font-style: normal; }
+.fe-watch { display: inline-flex; align-items: center; justify-content: center; width: 2.35em; height: 2.35em; border-radius: 50%; background: var(--glass); border: 2px solid var(--line); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); font-size: 1.15em; transition: background .15s, border-color .15s, color .15s, box-shadow .15s, transform .1s; }
+.fe-watch:hover { background: var(--hov); border-color: var(--acc); color: var(--acc); transform: translateY(-.05em); }
+.fe-watch[aria-pressed='true'] { border-color: var(--acc); color: var(--acc); box-shadow: 0 0 1.4em #19e3ff33; }
+/* watch mode: hide only the home UI (logo, subtext, menu buttons, chosen avatar, left fade), keeping the full-screen 3D game + LIVE chip + eye toggle */
+.fe.watch .scr.home { opacity: 0; pointer-events: none; visibility: hidden; transition: opacity .3s, visibility 0s .3s; }
+.fe.watch .fe-vig { opacity: 0; }
 
 /* training room panel (lives outside .fe, which is hidden during play) */
 .fe-tr { --acc: #19e3ff; --org: #ff8a1f; --line: #26324a; --ink: #eaf2ff; --mut: #8996ae; --btn: #1a2436; --hov: #24324c; position: absolute; z-index: 15; right: 1.2vw; top: 6vh; width: 19.5em; font-family: Rajdhani, system-ui, sans-serif; font-weight: 600; font-size: clamp(11px, min(1.7vh, 1.1vw), 22px); color: var(--ink); background: #0f1727e6; border: 2px solid var(--line); border-radius: 20px; padding: .9em 1em 1em; backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); box-shadow: 0 1.2em 2.8em #0008; user-select: none; -webkit-user-select: none; }

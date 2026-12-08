@@ -1,6 +1,6 @@
 // Online play: host a game or join one with a four-letter code, pick teams in a lobby, then play together (up to eight people, bots fill every empty seat).
-// The host's browser runs the match and streams it; everybody else sends their stick, aim and button presses. The little game server (pitch/serve.mjs) only passes messages between them.
-import { HEROES } from '../../shared/kkroster.js';
+// The host's browser runs the match and streams it; everybody else sends their stick, aim and button presses. The little game server (serve.mjs) only passes messages between them.
+import { HEROES } from '../shared/kkroster.js';
 import { portrait } from './heroview.js';
 import { trailOk, stunOk, randTrail, randStun } from './cosmetics.js';
 
