@@ -114,7 +114,7 @@ export function mountFrontEnd(flow, host) {
     <div class="fe-fade"></div><div class="fe-vig"></div><div class="fe-scrim"></div>
     <canvas class="fe-hero"></canvas>
     <div class="fe-prev"><canvas></canvas><div class="tag"><b>PREVIEW</b><i></i></div></div>
-    <div class="fe-livebar" hidden><div class="fe-live"><i></i><span>LIVE</span><b class="la">0</b><em>–</em><b class="lb">0</b></div><button class="fe-cam" data-act="cam" title="Switch broadcast camera style (Sideline / Cuts / Hybrid)"><span>SIDELINE</span></button><button class="fe-watch" data-act="watch" aria-pressed="false" aria-label="Watch live match" title="Watch live match">${ICON.eye}</button></div>
+    <div class="fe-livebar" hidden><div class="fe-live"><i></i><span>LIVE</span><b class="la">0</b><em>–</em><b class="lb">0</b></div><button class="fe-watch" data-act="watch" aria-pressed="false" aria-label="Watch live match" title="Watch live match">${ICON.eye}</button></div>
 
     <section class="scr home" data-n="home">
       <div class="logo">${wordmark()}<div class="sub"><i></i>DISC. DIVE. DOMINATE.</div></div>
@@ -172,7 +172,7 @@ export function mountFrontEnd(flow, host) {
           <li>Run into the disc to grab it. Dive into the carrier to knock it loose.</li>
           <li>Goals score 2. Shoot from beyond the dotted line for 3.</li>
           <li>Quick-click right after catching a fast teammate pass for an instant one-timer rocket.</li>
-          <li>Inside your own dotted area nobody can ram you while you hold the disc.</li>
+          <li>Inside your own dotted area nobody can ram you while you hold the disc — and defending it alone cuts your dive cooldown in half.</li>
           <li>Hold the disc in your own area: rivals must leave or get blasted out.</li>
         </ul>
         <div class="acts"><button class="b sm" data-go="home">${ICON.back}<span>BACK</span></button><button class="b big" data-go="setup"><span>PLAY</span></button></div>
@@ -194,13 +194,7 @@ export function mountFrontEnd(flow, host) {
   const $ = (s, el = root) => el.querySelector(s), $$ = (s, el = root) => [...el.querySelectorAll(s)];
   const stage = createStage($('.fe-hero')), charm = window.__charm = createCharmScene($('.fe-prev canvas')), peek = createPeek($('.peek canvas'));
   const hover = createHover();
-  const L = { A: $('.fe-live .la'), B: $('.fe-live .lb') }, watchBtn = $('.fe-watch'), camBtn = $('.fe-cam');
-  const CAM_LABELS = { sideline: 'SIDELINE', cuts: 'CUTS', hybrid: 'HYBRID' };
-  const syncCamBtn = () => {
-    const m = window.__reel?.getMode?.() || localStorage.getItem('ll-cam-mode') || 'sideline';
-    camBtn.querySelector('span').textContent = CAM_LABELS[m] || 'SIDELINE';
-  };
-  syncCamBtn();
+  const L = { A: $('.fe-live .la'), B: $('.fe-live .lb') }, watchBtn = $('.fe-watch');
   let watchMode = false;
   const setWatch = (on) => {
     watchMode = !!on && screen === 'home';
@@ -295,7 +289,6 @@ export function mountFrontEnd(flow, host) {
     const a = t.dataset.act; blip();
     if (OL?.act(a)) return;
     if (a === 'settings') flow.openSettings?.();
-    else if (a === 'cam') { window.__reel?.cycleMode?.(); syncCamBtn(); }
     else if (a === 'watch') setWatch(!watchMode);
     else if (a === 'done') show(lockerFrom);
     else if (a === 'share') shareResult(t);

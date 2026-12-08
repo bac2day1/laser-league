@@ -17,7 +17,7 @@ export function createReel(api) {
   const cam = R.cam;
   const INTRO_T = 5.4;
 
-  let mode = (() => { try { const v = localStorage.getItem(CAM_KEY); return MODES.includes(v) ? v : 'sideline'; } catch { return 'sideline'; } })();
+  let mode = 'sideline';
   let curP = null, prevMode = '', t = 0, roundT = 0, goalT = 0, goalSide = -1, goalYaw0 = 0, goalDir = 1;
   let fx = 0, fz = 0, fvx = 0, fvz = 0; // critically damped broadcast crane focus
   let spread = 0, wingZoom = 0, atkLead = 0, menuShift = 0;

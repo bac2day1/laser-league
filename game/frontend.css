@@ -62,8 +62,6 @@
 .fe-live i { width: .65em; height: .65em; border-radius: 50%; background: #ff3d5a; box-shadow: 0 0 .7em #ff3d5a; animation: pulse 1.2s ease-in-out infinite; }
 .fe-live .cap { color: #dbe7ff; letter-spacing: .14em; }
 .fe-live .la { color: var(--acc); font-size: 1.2em; } .fe-live .lb { color: var(--org); font-size: 1.2em; } .fe-live em { color: var(--mut); font-style: normal; }
-.fe-cam { display: inline-flex; align-items: center; justify-content: center; padding: .45em .95em .4em; border-radius: 999px; background: var(--glass); border: 2px solid var(--line); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); font-weight: 700; font-size: 1.05em; letter-spacing: .12em; text-transform: uppercase; color: #b8cae6; transition: background .15s, border-color .15s, color .15s, transform .1s; }
-.fe-cam:hover { background: var(--hov); border-color: var(--acc); color: var(--acc); transform: translateY(-.05em); }
 .fe-watch { display: inline-flex; align-items: center; justify-content: center; width: 2.35em; height: 2.35em; border-radius: 50%; background: var(--glass); border: 2px solid var(--line); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); font-size: 1.15em; transition: background .15s, border-color .15s, color .15s, box-shadow .15s, transform .1s; }
 .fe-watch:hover { background: var(--hov); border-color: var(--acc); color: var(--acc); transform: translateY(-.05em); }
 .fe-watch[aria-pressed='true'] { border-color: var(--acc); color: var(--acc); box-shadow: 0 0 1.4em #19e3ff33; }

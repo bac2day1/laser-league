@@ -549,7 +549,9 @@ function doBoost(p) {
     if (ST) { ST.drops++; ST.lastRel = 'dive'; }
     sfx('thud', p.x, p.y, 10);
   }
-  p.dvx = dx; p.dvy = dy; p.vx = dx * SP.dive + p.vx * 0.1; p.vy = dy * SP.dive + p.vy * 0.1; p.boostT = SP.boostT; p.boostCd = CFG.boostCd; p.charging = false; p.charge = 0; sfx('boost', p.x, p.y); if (ST) ST.boosts++;
+  const lone = inZone(p, p.team) && !P.some((q) => q !== p && q.team === p.team && q.stun <= 0 && inZone(q, p.team));
+  const cd = lone ? CFG.boostCd * 0.5 : CFG.boostCd;
+  p.dvx = dx; p.dvy = dy; p.vx = dx * SP.dive + p.vx * 0.1; p.vy = dy * SP.dive + p.vy * 0.1; p.boostT = SP.boostT; p.boostCd = cd; p.boostCdMax = cd; p.charging = false; p.charge = 0; sfx('boost', p.x, p.y); if (ST) ST.boosts++;
 }
 function doBlock(p) { if (!CFG.block || p.blockCd > 0 || p.blockT > 0 || p.stun > 0 || p.recT > 0 || p.boostT > 0) return; p.blockT = CFG.blockT; p.blockCd = CFG.blockCd; sfx('block', p.x, p.y); if (ST) ST.blocks++; }
 function throwDisc(p) {
@@ -652,11 +654,12 @@ function controls(p, dt) {
   else if (G.mode === 'play') { ai(p, dt); botBlock(p, dt); p.guarding = false; if (disc.holder === p) { guardCarry(p); if (p.throwReq && flightIntoOwnGoal(p, p.aimx, p.aimy, throwSpeed(p.charge), p.spin || 0)) { p.throwReq = false; p.charging = false; p.charge = 0; p.spin = 0; p.pass = null; p.shot = null; p.planT = 0; } } const k = p.guarding ? 1 : 1 - Math.exp(-14 * dt); p.sx = (p.sx || 0) + (p.inx - (p.sx || 0)) * k; p.sy = (p.sy || 0) + (p.iny - (p.sy || 0)) * k; p.inx = p.sx; p.iny = p.sy; } else { p.inx = p.iny = 0; p.sx = p.sy = 0; } // bots ease their stick like a thumb would, except when braking off their own goal line
   if (p.stun > 0 || G.mode !== 'play') { p.charging = false; p.charge = 0; p.throwReq = false; p.boostReq = false; p.blockReq = false; return; }
   if (p.boostT > 0 || p.recT > 0) { p.charging = false; p.charge = 0; p.throwReq = false; p.blockReq = false; p.boostReq = false; p.windT = 0; return; } // mid-dive: committed, nothing else works
-  if (p.windT > 0) { // bot rush wind-up: plant, stare at the target, then launch; cancelled if the target gets protected
+  if (p.windT > 0) { // bot rush wind-up: plant, stare at the target, then launch; cancelled if we caught the disc or target gets protected
     const v = p.windV; p.windT -= dt; p.vx *= Math.exp(-5 * dt); p.vy *= Math.exp(-5 * dt); p.inx = p.iny = 0;
-    if (!v || v.stun > 0 || v.blockT > 0 || v.imm > 0 || p.blockT > 0 || atHome(v)) p.windT = 0;
+    if (disc.holder === p || !v || v.stun > 0 || v.blockT > 0 || v.imm > 0 || p.blockT > 0 || atHome(v)) p.windT = 0;
     else { const [lx, ly] = lungePoint(p, v); aimAt(p, lx, ly); if (p.windT <= 0) p.boostReq = true; }
   }
+  if (CFG.diveDrop && disc.holder === p && (!p.human || AUTO)) p.boostReq = false; // bots never deliberately dive-fumble the disc they just caught
   if (p.blockReq) { doBlock(p); p.blockReq = false; }
   if (p.boostReq) { doBoost(p); p.boostReq = false; }
   if (p.charging) p.charge = Math.min(1, p.charge + dt);
@@ -797,7 +800,8 @@ function moveDisc(dt) {
       if (sp > CFG.discStunSpeed && facing && p.team !== disc.lastTeam && p.boostT <= 0 && CFG.faceDeflect) { // looking at a fast enemy disc lets you knock it away, but not hold it
         const vn = disc.vx * nx + disc.vy * ny; if (vn < 0) { disc.vx -= 1.7 * vn * nx; disc.vy -= 1.7 * vn * ny; } disc.lastTeam = null; disc.thrower = null; p.grabCd = 0.25; sfx('parry', p.x, p.y); continue;
       }
-      if (p.boostT > 0) { p.diveHit = true; p.boostT = Math.min(p.boostT, 0.05); } // a dive that snags the disc pops straight back up
+      if (p.boostT > 0) { p.diveHit = true; p.boostT = Math.min(p.boostT, 0.05); p.vx *= 0.42; p.vy *= 0.42; } // a dive that snags the disc pops straight back up and brakes so you don't slide into the force field
+      p.windT = 0; p.boostReq = false; // catching the disc cancels any pending tackle lunge!
       p.gotFrom = disc.thrower && disc.thrower.team === p.team && disc.thrower !== p ? disc.thrower : null; p.chain = p.gotFrom ? (p.gotFrom.chain || 0) + 1 : 0; // who threw it to me, and how many passes this possession
       // catching a fast teammate pass (>= 22 m/s) primes an instant foosball-style One-Timer redirect for 0.45 s!
       if (p.gotFrom && sp >= 22) { p.oneTimerAt = G.clock; p.oneTimerSp = Math.min(46, sp); } else p.oneTimerAt = -9;
@@ -890,11 +894,11 @@ const diveCrossesOwnGoal = (p, ax, ay, ownY) => {
 };
 function guardCarry(p) {
   const ownY = p.team === 'A' ? GY : -GY, sg = Math.sign(ownY), front = (y) => (ownY - y) * sg; // positive = in front of own goal line, negative = behind it in the back pocket
-  // never walk a carried disc into the back of your own goal force field (it bounces straight back toward your own goal)
-  if (Math.sign(p.y) === sg && Math.abs(p.y) > BARR_Y && Math.abs(p.y) < BARR_Y + 2.4 && Math.abs(p.x) < 5.6 && (p.iny * sg < 0 || p.vy * sg < -1)) {
+  // never walk or swing a carried disc into the back of your own goal force field (it strips the disc straight back toward your own goal)
+  if (Math.sign(p.y) === sg && Math.abs(p.y) > BARR_Y - 0.1 && Math.abs(p.y) < BARR_Y + 2.6 && Math.abs(p.x) < 5.8 && (p.iny * sg < 0 || p.vy * sg < -1 || p.aimy * sg < -0.35)) {
     const side = p.x < 0 ? -1 : 1;
     p.inx = side; p.iny = sg * 0.25; p.guarding = true;
-    if (p.aimy * sg < -0.2 && !p.charging) { p.aimx = side; p.aimy = 0; }
+    if (p.aimy * sg < -0.2 && Math.abs(p.y) < BARR_Y + 1.45) { p.aimx = side; p.aimy = 0; p.charging = false; p.charge = 0; p.throwReq = false; }
   }
   const bx = p.x + p.vx * 0.45, by = p.y + p.vy * 0.45, dx = bx + p.aimx * (p.r + disc.r), dy = by + p.aimy * (p.r + disc.r);
   const discInPocket = front(disc.y) <= 0, bodyInPocket = front(p.y) < 0;
@@ -942,8 +946,11 @@ function aiCore(p, dt) {
     }
     else if (!holder && discInCrease && dsp < 14) {
       const nearMouth = Math.abs(disc.y - ownY) < 3.6 && Math.abs(disc.x) < GW + 2;
+      const dd = Math.hypot(disc.x - p.x, disc.y - p.y);
+      const foeNear = P.some((q) => q.team !== p.team && q.stun <= 0 && Math.hypot(q.x - disc.x, q.y - disc.y) < Math.max(5.5, dd + 2.5));
       steer(p, disc.x + disc.vx * 0.2, disc.y + disc.vy * 0.2, nearMouth ? 5.5 : 10); aimAt(p, disc.x, disc.y);
-      if (Math.hypot(disc.x - p.x, disc.y - p.y) < 6 && p.boostCd <= 0 && !diveCrossesOwnGoal(p, p.aimx, p.aimy, ownY)) p.boostReq = true;
+      // only dive for a loose crease disc if an attacker is actually contesting it (and never dive through your own force field!)
+      if (foeNear && dd < 6 && dd > 1.6 && p.boostCd <= 0 && !diveCrossesOwnGoal(p, p.aimx, p.aimy, ownY) && !fieldCross(p.x, p.y, p.x + p.aimx * 4.5, p.y + p.aimy * 4.5, 0.25)) p.boostReq = true;
     }
     else if (foeInCrease) { steer(p, holder.x, holder.y, 10); ramTarget(p, holder); }
     else {
@@ -1023,9 +1030,9 @@ function aiCore(p, dt) {
     const rank = mates.slice().sort((a, b) => Math.hypot(a.x - holder.x, a.y - holder.y) - Math.hypot(b.x - holder.x, b.y - holder.y));
     const hunter = mates.find((q) => q.persona === 'hunter') || rank[0], hd = Math.hypot(holder.x - p.x, holder.y - p.y), hx = holder.x + holder.vx * 0.3, hy = holder.y + holder.vy * 0.3;
     const th = threatFor(p.team, holder, ownY), blk = p !== hunter && th.lines.length ? blockSpots(th, p.team, mates, hunter, holder).get(p) : null;
-    // Front/Back Goal Split & Shooter Collapse: only when a shooter gets truly deep (< 16 m) so defenders don't camp 2-deep in front of the net all game
+    // Keep the goalie ALONE inside the 2-pt bubble so they get the 50% faster dive cooldown; only collapse if a shooter gets right on top of the crease (< 11 m)
     const gl = P.find((q) => q.team === p.team && q.role === 'goalie' && q.stun <= 0);
-    const goalPartner = p.lg && Math.abs(holder.y - ownY) < 16 && gl ? mates.filter((q) => q !== hunter).reduce((a, q) => (!a || Math.hypot(q.x, q.y - ownY) < Math.hypot(a.x, a.y - ownY) ? q : a), null) : null;
+    const goalPartner = p.lg && Math.abs(holder.y - ownY) < 11.5 && gl ? mates.filter((q) => q !== hunter).reduce((a, q) => (!a || Math.hypot(q.x, q.y - ownY) < Math.hypot(a.x, a.y - ownY) ? q : a), null) : null;
     if (p === hunter || !rank.length) {
       p.act = 'press';
       const [ux, uy] = CFG.standGoal ? (th.main ? norm(th.main[0] - holder.x, th.main[1] - holder.y) : norm(0 - holder.x, ownY - holder.y)) : norm(p.x - holder.x, p.y - holder.y);
@@ -1976,7 +1983,7 @@ function hud(dk) {
   }
   if (v3 && V3.project && (G.mode === 'play' || G.mode === 'count')) { // the three abilities are tiny pips on the ground right under the hero's feet; nothing else sits on the screen
     const [fx, fy] = V3.project(hu.x, 0, hu.y), [ox] = V3.project(hu.x + 1, 0, hu.y), ppm = Math.abs(ox - fx) * W, s = Math.max(0.7, Math.min(1.5, ppm / 34)), cx = fx * W, cy = fy * H + ppm * 1.55;
-    const holding = disc.holder === hu, pips = [['DIVE', 1 - hu.boostCd / CFG.boostCd, hu.boostCd <= 0, '#3ddc6a'], ['THROW', holding ? Math.max(hu.charge, 0.001) : 0, holding, '#ffd23f']];
+    const holding = disc.holder === hu, pips = [['DIVE', 1 - hu.boostCd / (hu.boostCdMax || CFG.boostCd), hu.boostCd <= 0, '#3ddc6a'], ['THROW', holding ? Math.max(hu.charge, 0.001) : 0, holding, '#ffd23f']];
     pips.forEach(([lab, v, ready, c], i) => {
       const x = cx + (i - 1) * 30 * s, w = 24 * s, h = 5 * s, show = lab !== 'THROW' || holding; if (!show) return;
       ctx.globalAlpha = ready ? 0.95 : 0.55; ctx.fillStyle = '#0a1018'; ctx.beginPath(); ctx.roundRect(x - w / 2 - 1.5, cy - 1.5, w + 3, h + 3, h); ctx.fill();
