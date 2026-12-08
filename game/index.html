@@ -555,7 +555,8 @@ function doBlock(p) { if (!CFG.block || p.blockCd > 0 || p.blockT > 0 || p.stun 
 function throwDisc(p) {
   if (disc.holder !== p) return;
   const c = p.charge, hot = G.clock - (p.oneTimerAt || -9) < 0.45;
-  const sp = hot ? Math.max(throwSpeed(c), Math.min(48, (p.oneTimerSp || 32) * 1.08 + c * 14)) : throwSpeed(c), ox = disc.x, oy = disc.y;
+  // one-timer redirect mirrors the incoming pass speed minus ~10% redirect loss (plus any extra charge you put on it)
+  const sp = hot ? Math.max(throwSpeed(c), Math.min(48, (p.oneTimerSp || 26) * 0.9 + c * 8)) : throwSpeed(c), ox = disc.x, oy = disc.y;
   p.oneTimerAt = -9;
   disc.holder = null; disc.kind = p.kind || 'free'; disc.rcv = !p.human && p.pass && /pass/.test(disc.kind) ? p.pass.m : null; if (/pass/.test(disc.kind)) { p.passedAt = G.clock; p.passedY = p.y; } p.kind = null;
   const sx = p.x + p.aimx * (p.r + disc.r + 0.15), sy = p.y + p.aimy * (p.r + disc.r + 0.15);
