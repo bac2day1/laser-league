@@ -90,6 +90,12 @@ body.fe-on .snd { display: none; }
 .setov.inmenu .setbtns button.on { padding: 13px 20px; font-size: 20px; }
 body.v3d .snd { bottom: auto; top: calc(14px * var(--u, 1)); right: calc(var(--mm, 120px) * var(--u, 1)); transform: scale(var(--u, 1)); transform-origin: top right; }
 body.v3d #game { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; border-radius: 0; background: transparent; }
+.perf-chip { display: none; }
+body.v3d .perf-chip { position: absolute; z-index: 25; left: 2.2vw; bottom: 3vh; display: flex; align-items: center; gap: .6em; padding: .42em 1.05em .38em; border-radius: 999px; background: #0f1727d9; border: 2px solid #26324a; backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); font-family: Rajdhani, system-ui, sans-serif; font-weight: 700; font-size: clamp(11px, min(1.9vh, 1.2vw), 26px); letter-spacing: .1em; color: #dbe7ff; pointer-events: none; user-select: none; -webkit-user-select: none; }
+body.v3d .perf-chip b { color: #19e3ff; font-weight: 700; }
+body.v3d .perf-chip .pf-p { color: #9fb4d8; }
+body.v3d .perf-chip .pf-p.warn { color: #ff8a5c; }
+body.v3d .perf-chip em { color: #5f6f8e; font-style: normal; }
 @media (max-width: 640px) { .row { grid-template-columns: 1fr; } .row > div:first-child { border-right: 0; padding-bottom: 0; } }
 </style>
 </head>
@@ -172,7 +178,7 @@ body.v3d #game { position: absolute; inset: 0; width: 100%; height: 100%; border
   <button id="restart">Restart</button>
   <button onclick="location.search='?view=3d'">Play in 3D (V = zoom level, wheel = zoom)</button>
 </div>
-<div class="stage"><canvas id="game" tabindex="0"></canvas></div>
+<div class="stage"><canvas id="game" tabindex="0"></canvas><div class="perf-chip" aria-label="Performance"><b class="pf-f">-- FPS</b><em>·</em><span class="pf-p">0 MS</span></div></div>
 
 <h2>Sources</h2>
 <p class="src">Arena geometry: Echo Hub strategy board, read from the game's arena model in the open-source EchoTools demo-viewer (<a href="https://coleecvr.github.io/echo-hub/board.html">board</a>) · Rules and map terms: <a href="https://www.reddit.com/r/EchoArena/comments/6l17lv/echo_arena_beginners_guide_arena_map_terminology/">Beginner's guide</a>, <a href="https://echopedia.ntsfranz.com/wiki/Strategy">Echopedia: Strategy</a>, <a href="https://echopedia.ntsfranz.com/wiki/Echo_VR_Glossary">Echopedia: Glossary</a> · Possession rule: <a href="https://www.uploadvr.com/echo-arenas-latest-update-subtle-changes-everything/">UploadVR</a> · Physics: Echo Arena wiki "Game Physics" (via search snippet).</p>
@@ -728,7 +734,7 @@ function mkReport(team, pts, far, own) {
 function scoreGoal(side, cx = 0) { // side +1: disc went through the bottom goal (orange scores); -1: top goal (cyan scores); cx: where on the line it crossed
   const team = side < 0 ? 'A' : 'B', gy = side * BUBBLE_Y, own = !!disc.lastTeam && disc.lastTeam !== team, far = !own && Math.hypot(disc.fromX, disc.fromY - gy) > BUBBLE, pts = far ? 3 : 2; // the goal counts from either side, and an own goal still scores for the other team
   if (own) (MT.ownLog = MT.ownLog || []).push({ t: +G.clock.toFixed(1), cause: disc.holder ? 'carry' : G.clock - (disc.fieldAt || -9) < 1.5 ? 'field' : disc.kind || 'loose', who: (disc.holder || disc.thrower || {}).role, team: disc.lastTeam, x: +disc.x.toFixed(1), y: +disc.y.toFixed(1) });
-  G.score[team] += pts; if (far) MT.long[team]++; G.mode = 'goal'; G.t = AUTO || MENU ? 3.4 : TRAIN ? 2.6 : 5; G.msg = `${team === 'A' ? 'CYAN' : 'ORANGE'} +${pts}${far ? ' LONG SHOT' : own ? ' OWN GOAL' : ''}`; G.msgT = G.t; G.next = side; G.rep = RP ? mkReport(team, pts, far, own) : null; sfx('goal', 0, side * GY, pts);
+  G.score[team] += pts; if (far) MT.long[team]++; G.mode = 'goal'; G.t = AUTO ? 3.4 : MENU ? 5.4 : TRAIN ? 2.6 : 5; G.msg = `${team === 'A' ? 'CYAN' : 'ORANGE'} +${pts}${far ? ' LONG SHOT' : own ? ' OWN GOAL' : ''}`; G.msgT = G.t; G.next = side; G.rep = RP ? mkReport(team, pts, far, own) : null; sfx('goal', 0, side * GY, pts);
   if (ST) { ST.goals++; ST.goalPts += pts; ST.pts[team] += pts; ST.goalsBy[team]++; if (far) ST.longGoals++; if (disc.bank > 0) ST.bankGoals++; ST.goalTimes.push(ST.playT); }
   disc.holder = null; disc.vx = disc.vy = 0; disc.x = cx; disc.y = side * GY; disc.frozen = true; // the disc stops dead on the line where it scored and stays put until the next round
 }
@@ -1949,10 +1955,9 @@ function hud(dk) {
   ctx.fillStyle = C.b; ctx.fillRect(-GW, -GY - 0.5, GW * 2, 1.2); ctx.fillStyle = C.a; ctx.fillRect(-GW, GY - 0.7, GW * 2, 1.2);
   for (const p of P) { ctx.beginPath(); ctx.arc(p.x, p.y, p.role === 'goalie' ? 1.9 : 2.3, 0, 7); ctx.fillStyle = p.stun > 0 ? '#8d93a3' : p.team === 'A' ? C.a : C.b; ctx.fill(); ctx.lineWidth = 0.6; ctx.strokeStyle = '#0b0f16'; ctx.stroke(); if (p.human) { ctx.lineWidth = 0.7; ctx.strokeStyle = '#ffd23f'; ctx.beginPath(); ctx.arc(p.x, p.y, 3.3, 0, 7); ctx.stroke(); } }
   { const dc = disc.lastTeam === 'A' ? C.a : disc.lastTeam === 'B' ? C.b : '#ffffff', pu = 0.5 + 0.5 * Math.sin(performance.now() / 160); ctx.beginPath(); ctx.arc(disc.x, disc.y, 4.2 + pu * 1.6, 0, 7); ctx.fillStyle = dc + '44'; ctx.fill(); ctx.beginPath(); ctx.arc(disc.x, disc.y, 2.5, 0, 7); ctx.fillStyle = '#fff'; ctx.fill(); ctx.lineWidth = 0.9; ctx.strokeStyle = dc; ctx.stroke(); } ctx.restore();
-  if (ONLINE) { // a small line in the corner: your ping, or a warning when the host has gone quiet
-    const late = ONLINE.role === 'client' && performance.now() - ONLINE.rx > 2500;
-    ctx.save(); ctx.globalAlpha = 0.85; ctx.font = '700 14px Rajdhani, Fredoka'; ctx.textAlign = 'left'; ctx.lineWidth = 4; ctx.strokeStyle = '#05080d';
-    const txt = late ? 'WAITING FOR THE HOST...' : ONLINE.role === 'client' ? `PING ${ONLINE.ping} MS` : 'HOSTING'; ctx.strokeText(txt, 16, H - 14); ctx.fillStyle = late ? '#ff8a5c' : '#9fb4d8'; ctx.fillText(txt, 16, H - 14); ctx.restore();
+  if (ONLINE && ONLINE.role === 'client' && performance.now() - ONLINE.rx > 2500) { // host disconnect warning (normal ping/host status now lives on the always-on bottom-left chip)
+    ctx.save(); ctx.globalAlpha = 0.9; ctx.font = '700 16px Rajdhani, Fredoka'; ctx.textAlign = 'center'; ctx.lineWidth = 4; ctx.strokeStyle = '#05080d';
+    ctx.strokeText('WAITING FOR THE HOST...', W / 2, 34); ctx.fillStyle = '#ff8a5c'; ctx.fillText('WAITING FOR THE HOST...', W / 2, 34); ctx.restore();
   }
   drawReport();
 }
@@ -2102,10 +2107,25 @@ const flow = window.__flow = { maps: MAPS.map(({ id, name, tip }) => ({ id, name
 newGame(); resize(); drawExplorer(); document.fonts?.load('700 20px Rajdhani'); document.fonts?.load('600 20px Rajdhani');
 $('#lay').textContent = layLabel();
 let last = performance.now(), vis = true, PAUSED = false; // PAUSED: the settings card is open, so the match holds still
+const pfF = $('.pf-f'), pfP = $('.pf-p'); let pfN = 0, pfT = performance.now();
 function frame(now) {
   requestAnimationFrame(frame); // scheduled first so one bad frame can never freeze the game
   try {
-    const dt = Math.min(1 / 30, (now - last) / 1000); last = now; if (ONLINE && ONLINE.role === 'client') clientStep(dt); else { if (!PAUSED) stepSim(dt * TS); if (ONLINE) hostTick(dt); } draw(now / 1000);
+    const dt = Math.min(1 / 30, (now - last) / 1000); last = now;
+    pfN++;
+    if (pfF && now - pfT >= 350) {
+      const fps = Math.round((pfN * 1000) / (now - pfT)); pfN = 0; pfT = now;
+      pfF.textContent = `${fps} FPS`;
+      pfF.style.color = fps >= 50 ? '#19e3ff' : fps >= 30 ? '#ffd23f' : '#ff8a5c';
+      if (ONLINE) {
+        const late = ONLINE.role === 'client' && now - ONLINE.rx > 2500;
+        pfP.textContent = late ? 'LOST' : ONLINE.role === 'client' ? `${ONLINE.ping} MS` : 'HOST · 0 MS';
+        pfP.classList.toggle('warn', late || (ONLINE.role === 'client' && ONLINE.ping > 120));
+      } else {
+        pfP.textContent = '0 MS'; pfP.classList.remove('warn');
+      }
+    }
+    if (ONLINE && ONLINE.role === 'client') clientStep(dt); else { if (!PAUSED) stepSim(dt * TS); if (ONLINE) hostTick(dt); } draw(now / 1000);
     if (audio && audio.ready) { const h = ME(); audio.update(dt, { discX: disc.x, discY: disc.y, discSpeed: Math.hypot(disc.vx, disc.vy), hx: h.x, hy: h.y, play: G.mode === 'play' }); }
   } catch (e) { if (!frame.err) { frame.err = 1; console.error('frame error', e); } }
 }

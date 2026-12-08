@@ -189,7 +189,7 @@ export function start(sim, host) {
   const discs = [];
   { const pyl = new RoundedBoxGeometry(1.8, 1, 1.8, 2, 0.2), pm = solid(0xe9eef9, 0x2a3a62, { roughness: 0.26, metalness: 0.8 });
     for (const s of [-1, 1]) for (const z of [-58, -36, -12, 12, 36, 58]) {
-      const hex = z < -6 ? CB : z > 6 ? CA : VIO, h = 11 + ((z * 7 + s * 3) % 5 + 5) % 5 * 1.6, x = s * (47 + SHIFT);
+      const hex = z < -6 ? CB : z > 6 ? CA : VIO, h = 24 + ((z * 7 + s * 3) % 5 + 5) % 5 * 2.2, x = s * (56 + SHIFT);
       const m = new THREE.Mesh(pyl, pm); m.scale.y = h; m.position.set(x, h / 2, z); m.castShadow = true; envGroup.add(m);
       const band = new THREE.Mesh(new RoundedBoxGeometry(1.95, 0.16, 1.95, 2, 0.06), tint(hex, 1.7, 1.5)); band.position.set(x, h * 0.72, z); envGroup.add(band);
       const cap = new THREE.Mesh(new RoundedBoxGeometry(2.0, 0.22, 2.0, 2, 0.08), tint(hex, 1.5, 1.7)); cap.position.set(x, h + 0.11, z); envGroup.add(cap);
@@ -1033,7 +1033,7 @@ export function start(sim, host) {
     }
 
     // goal flash
-    const sum = G.score.A + G.score.B; if (sum !== scoreSum) { if (sum > scoreSum && G.mode === 'goal') { flashT = 1.6; partyTot = partyDur + (G.rep ? REPORT_LEN : 0); partyT = partyTot; partyFresh = true; dropPend = true; boomT = -BOOM_AT; flashSide = G.msg.startsWith('CYAN') ? 0 : 1; } scoreSum = sum; }
+    const sum = G.score.A + G.score.B; if (sum !== scoreSum) { if (sum > scoreSum && G.mode === 'goal') { flashT = 1.6; partyTot = (sim.MENU ? 5.4 : partyDur) + (G.rep ? REPORT_LEN : 0); partyT = partyTot; partyFresh = true; dropPend = true; boomT = -BOOM_AT; flashSide = G.msg.startsWith('CYAN') ? 0 : 1; } scoreSum = sum; }
     beams.forEach((b, i) => { const on = false; b.visible = on; if (on) { b.material.opacity = Math.min(0.8, flashT * 0.7); b.scale.set(1 + (1.6 - flashT) * 0.3, 1, 1 + (1.6 - flashT) * 0.3); } });
     flashT = Math.max(0, flashT - dt); cheerT = Math.max(0, cheerT - dt); if (DBG_CHEER) { cheerT = 4; flashSide = 0; }
     membranes.forEach((m, i) => { m.material.uniforms.uFlash.value = i === flashSide ? 0.5 * Math.max(0, flashT) / 1.6 : 0; });

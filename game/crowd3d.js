@@ -2,7 +2,7 @@
 // tiny glowing points (lights, glow sticks, camera flashes). No cartoon fans. Excitement comes from the game; nothing here reads the sim.
 import * as THREE from 'three';
 
-const TIERS = 6, TD = 2.4, TH = 1.25, SX_BASE = 23, SL = 70, ZE0 = 49, ET = 5, GOLD = 0xffd23f;
+const TIERS = 11, TD = 2.35, SX_BASE = 23, SL = 74, ZE0 = 49, ET = 10, GOLD = 0xffd23f;
 
 const put = (m, i, x, y, z, qx, qy, qz, qw, sx, sy, sz) => {
   const e = m.instanceMatrix.array, o = i * 16;
@@ -29,16 +29,18 @@ export function createCrowd(parent, { CA, CB, VIO }, shift = 0) { // shift = how
     seats.push({ x, y, z, hex, ph: rnd() * 6.283, sp: 0.6 + rnd() * 1.8, size: 0.2 + rnd() * 0.22, base: 0.32 + rnd() * 0.5, zone, side: s });
   };
   for (const s of [-1, 1]) for (let i = 0; i < TIERS; i++) {
-    const len = SL - i * 3, h = TH * (i + 1), x0 = s * (SX0 + TD * i);
+    // steep colosseum ramp: rises from 1.3 m front row to ~20.3 m in the back (over 2x the 9 m court height)
+    const len = SL + i * 2.2, h = 1.3 + i * 1.45 + i * i * 0.045, x0 = s * (SX0 + TD * i);
     stand(s * (SX0 + TD * i + TD / 2), 0, TD, len, h);
     for (const [z0, z1, hex] of [[-len / 2, -len / 6, CB], [-len / 6, len / 6, VIO], [len / 6, len / 2, CA]]) lines.push({ x: x0 + 0.02 * s, y: h + 0.02, z: (z0 + z1) / 2, sx: 0.07, sz: (z1 - z0) - 0.4, hex });
-    for (let z = -len / 2 + 0.7; z <= len / 2 - 0.7; z += 0.78) for (let r = 0; r < 3; r++) if (rnd() < 0.8) place(x0 + s * (0.4 + r * 0.75 + rnd() * 0.3), h + 0.55 + rnd() * 0.35, z + (rnd() - 0.5) * 0.4, 0, 0, s, false);
+    for (let z = -len / 2 + 0.7; z <= len / 2 - 0.7; z += 0.92) for (let r = 0; r < 3; r++) if (rnd() < 0.78) place(x0 + s * (0.4 + r * 0.75 + rnd() * 0.3), h + 0.55 + rnd() * 0.45, z + (rnd() - 0.5) * 0.45, 0, 0, s, false);
   }
   for (const e of [-1, 1]) for (let i = 0; i < ET; i++) {
-    const w = 42 + shift * 2 - i * 3, h = 0.9 * (i + 1), z0 = e * (ZE0 + TD * i);
+    // end-zone stands ramp equally tall (~19.5 m in the back) behind both goals
+    const w = 46 + shift * 2 + i * 3.0, h = 1.1 + i * 1.62 + i * i * 0.048, z0 = e * (ZE0 + TD * i);
     stand(0, e * (ZE0 + TD * i + TD / 2), w, TD, h);
     for (const [x0, x1, hex] of [[-w / 2, -w / 6, CB], [-w / 6, w / 6, VIO], [w / 6, w / 2, CA]]) lines.push({ x: (x0 + x1) / 2, y: h + 0.02, z: z0 + 0.02 * e, sx: (x1 - x0) - 0.4, sz: 0.07, hex });
-    for (let x = -w / 2 + 0.7; x <= w / 2 - 0.7; x += 0.78) for (let r = 0; r < 3; r++) if (rnd() < 0.8) place(x + (rnd() - 0.5) * 0.4, h + 0.55 + rnd() * 0.35, z0 + e * (0.4 + r * 0.75 + rnd() * 0.3), 0, 0, e, true);
+    for (let x = -w / 2 + 0.7; x <= w / 2 - 0.7; x += 0.92) for (let r = 0; r < 3; r++) if (rnd() < 0.78) place(x + (rnd() - 0.5) * 0.45, h + 0.55 + rnd() * 0.45, z0 + e * (0.4 + r * 0.75 + rnd() * 0.3), 0, 0, e, true);
   }
   const trim = inst(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshBasicMaterial({ toneMapped: false }), lines.length);
   lines.forEach((l, i) => { put(trim, i, l.x, l.y, l.z, 0, 0, 0, 1, l.sx, 0.07, l.sz); trim.setColorAt(i, col.setHex(l.hex).multiplyScalar(1.3)); });
