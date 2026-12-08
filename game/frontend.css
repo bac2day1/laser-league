@@ -116,7 +116,7 @@
 
 .setup .card { position: absolute; left: 5vw; top: 50%; translate: 0 -50%; width: 29em; }
 .map-box { margin-top: .55em; padding: .55em .65em .5em; border-radius: 14px; background: #070e1d; border: 1.5px solid #263858; display: flex; flex-direction: column; align-items: center; gap: .35em; }
-.map-box canvas.map-ov { display: block; width: 100%; height: auto; max-height: 8.6em; object-fit: contain; background: transparent; border: 0; border-radius: 0; }
+.map-box canvas.map-ov { display: block; width: 100%; height: auto; max-height: 8.6em; object-fit: contain; padding: 0; background: transparent; border: 0; border-radius: 0; }
 .map-box .tip { margin-top: 0; text-align: center; font-size: .92em; min-height: 1.2em; }
 .hrow { display: flex; align-items: center; gap: 1em; width: 100%; padding: .5em 1em .45em; text-align: left; background: var(--btn); border: 2px solid var(--line); border-radius: 999px; transition: border-color .15s, background .15s; }
 .hrow:hover { border-color: #3a4d72; background: var(--hov); }
@@ -126,7 +126,7 @@
 .hrow em { font-style: normal; color: var(--acc); font-size: 1em; letter-spacing: .18em; }
 
 /* locker: a big stage on the left, the whole roster on the right */
-.fe canvas.fe-hero { position: absolute; z-index: 2; top: 7vh; height: 86vh; right: 3vw; width: 38vw; border: 0; border-radius: 0; background: transparent; opacity: 0; pointer-events: none; transition: opacity .4s; touch-action: none; cursor: grab; }
+.fe canvas.fe-hero { position: absolute; z-index: 2; top: 7vh; height: 86vh; right: 3vw; width: 38vw; padding: 0; border: 0; border-radius: 0; background: transparent; opacity: 0; pointer-events: none; transition: opacity .4s; touch-action: none; cursor: grab; }
 .fe canvas.fe-hero:active { cursor: grabbing; }
 .scr.setup.on, .scr.locker.on { pointer-events: none; } /* the full-screen layer must not sit on top of the hero stage, or its drag-to-spin never gets the mouse */
 .setup .card, .locker .card { pointer-events: auto; }
@@ -164,7 +164,7 @@
 .tile .ph { position: absolute; inset: 0; }
 .tile img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 8%; opacity: 0; transform: scale(1.04); transition: opacity .35s, transform .35s; }
 .tile img.in { opacity: 1; transform: none; }
-.fe canvas.fe-hov { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; border-radius: 0; background: radial-gradient(circle at 50% 28%, #243d68, #0a1220 75%); opacity: 0; transition: opacity .25s; pointer-events: none; }
+.fe canvas.fe-hov { position: absolute; inset: 0; width: 100%; height: 100%; padding: 0; border: 0; border-radius: 0; background: radial-gradient(circle at 50% 28%, #243d68, #0a1220 75%); opacity: 0; transition: opacity .25s; pointer-events: none; }
 .fe canvas.fe-hov.in { opacity: 1; }
 .tile span { position: absolute; left: 0; right: 0; bottom: 0; padding: 1.4em .3em .3em; background: linear-gradient(0deg, #060b14, #060b14d9 55%, #060b1400); font-size: max(10px, calc(var(--tw) * .142)); line-height: 1; font-weight: 700; text-align: center; letter-spacing: 0; overflow-wrap: anywhere; min-height: 2.1em; display: flex; align-items: flex-end; justify-content: center; color: #eaf2ff; text-transform: uppercase; }
 .tile:hover { transform: translateY(-.15em); border-color: #3a4d72; }

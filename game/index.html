@@ -1747,10 +1747,11 @@ function startPreview(o) {
   PICK = { hero: o.hero, kit: o.kit || 0, trail: trailOk(o.trail) ? o.trail : 'team', stunfx: stunOk(o.stunfx) ? o.stunfx : 'stars' };
   const atk = mkPlayer('A', 'field', 1, false);
   atk.hero = o.hero; atk.kit = o.kit || 0; atk.trail = PICK.trail; atk.stunfx = PICK.stunfx;
-  atk.x = -5.6; atk.y = 0.6; atk.vx = 5.5; atk.vy = 0; atk.aimx = 1; atk.aimy = 0; atk.inx = 1; atk.iny = 0;
+  // 100% obstacle-free 12 m runway along y = 4.5 (-9.8 -> +2.2): clean sprint, long blazing 8 m dive trail, then crunching stun tackle!
+  atk.x = -9.8; atk.y = 4.5; atk.vx = 6.5; atk.vy = 0; atk.aimx = 1; atk.aimy = 0; atk.inx = 1; atk.iny = 0;
   const riv = mkPlayer('B', 'field', 1, false);
   riv.hero = o.rival || 'rogue-hooded'; riv.kit = 0; riv.trail = 'team'; riv.stunfx = 'stars';
-  riv.x = 0.8; riv.y = 0.6; riv.vx = 0; riv.vy = 0; riv.aimx = -1; riv.aimy = 0; riv.inx = 0; riv.iny = 0;
+  riv.x = 2.2; riv.y = 4.5; riv.vx = 0; riv.vy = 0; riv.aimx = -1; riv.aimy = 0; riv.inx = 0; riv.iny = 0;
   P = [atk, riv];
   ZN = mkZN(); disc.holder = riv; disc.frozen = false; disc.x = riv.x - 1; disc.y = riv.y; disc.vx = disc.vy = 0; disc.spin = 0; disc.oneTimer = 0; disc.lastTeam = 'B'; disc.thrower = null; disc.trail.length = 0;
   G.mode = 'play'; G.t = 0; G.msg = ''; G.msgT = 0; G.rep = null;
@@ -1763,24 +1764,25 @@ function stopPreview(silent) {
 }
 function previewStep(dt) {
   const pv = PREVIEW, { atk, riv } = pv;
-  const slow = pv.hitAt > 0 && pv.t - pv.hitAt < 0.42 ? 0.45 : 1;
+  // Slight 0.68x cinematic pace during the dive so the full trail pops vividly, then 0.45x beat right on impact!
+  const inDive = pv.dived && pv.hitAt < 0 && atk.boostT > 0;
+  const slow = pv.hitAt > 0 && pv.t - pv.hitAt < 0.4 ? 0.45 : inDive ? 0.68 : 1;
   const sdt = dt * slow;
   pv.t += sdt;
   if (REEL && MENU) REEL.update(dt);
   G.clock += sdt;
-  // Attacker sprints in from left, fires a REAL physics dive at t=0.38s straight through the rival holding the disc
-  if (!pv.dived && pv.t < 0.38) { atk.inx = 1; atk.iny = 0; atk.aimx = 1; atk.aimy = 0; }
-  else if (!pv.dived) { pv.dived = true; atk.aimx = 1; atk.aimy = 0; atk.boostReq = true; }
+  // Sprint cleanly from -9.8 to -5.5 (0.48 s), then launch a long, full-width blazing 8 m dive straight into the rival at +2.2!
+  if (!pv.dived && pv.t < 0.48) { atk.inx = 1; atk.iny = 0; atk.aimx = 1; atk.aimy = 0; }
+  else if (!pv.dived) { pv.dived = true; atk.aimx = 1; atk.aimy = 0; doBoost(atk); atk.boostT = 0.65; }
   else { atk.inx = 0; atk.iny = 0; }
   riv.inx = 0; riv.iny = 0; riv.aimx = -1; riv.aimy = 0;
-  if (atk.boostReq) { doBoost(atk); atk.boostReq = false; }
   const n = 4, h = sdt / n;
   for (let i = 0; i < n; i++) {
     movePlayer(atk, h); movePlayer(riv, h); collidePlayers(); moveDisc(h);
   }
   if (pv.hitAt < 0 && riv.stun > 0) { pv.hitAt = pv.t; riv.stun = Math.max(riv.stun, 3.1); }
   if (!disc.frozen) { disc.trail.push([disc.x, disc.y]); if (disc.trail.length > 16) disc.trail.shift(); }
-  if (pv.t >= 4.4) stopPreview(false);
+  if (pv.t >= 4.9) stopPreview(false);
 }
 // pick a clean open spawn point for the disc after a goal (never inside a Bow-Tie or other map block!)
 function safeDiscSpawn(side) {

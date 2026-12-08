@@ -174,14 +174,16 @@ export function createReel(api) {
     if (!api.P || !api.G) return;
     api.setTS(1);
     const G = api.G, d = api.disc, pv = api.PREVIEW;
-    // Live Hero Locker Preview: crisp low broadcast close-up (d is a multiplier on ~34 m camDist -> 0.42 ≈ 14.3 m!) centred inside the left .fe-prev window on ANY screen aspect ratio!
+    // Live Hero Locker Preview: crisp low broadcast close-up tracking the attacker's long dive trail right into the tackle & stun!
     if (pv) {
-      const dMul = 0.42, distM = 34 * dMul, asp = Math.max(0.8, window.innerWidth / Math.max(1, window.innerHeight));
+      const dMul = 0.44, distM = 34 * dMul, asp = Math.max(0.8, window.innerWidth / Math.max(1, window.innerHeight));
       const xShift = 0.275 * (2 * distM * Math.tan(20 * Math.PI / 180) * asp);
-      const midX = (pv.atk.x + pv.riv.x) * 0.5, midZ = (pv.atk.y + pv.riv.y) * 0.5;
-      const target = { x: midX + xShift, z: midZ + 1.4, y: 0.45, d: dMul, tilt: 0.44, yaw: 0 };
+      // Track the diving hero smoothly across the runway so the full blazing trail streams across the viewport, then settle on the stunned rival!
+      const focusX = pv.hitAt < 0 ? lerp(pv.atk.x + 1.2, pv.riv.x, 0.22) : (pv.atk.x + pv.riv.x) * 0.5;
+      const focusZ = (pv.atk.y + pv.riv.y) * 0.5;
+      const target = { x: focusX + xShift, z: focusZ + 1.4, y: 0.45, d: dMul, tilt: 0.44, yaw: 0 };
       if (curP !== api.P) { curP = api.P; cutCam(target); }
-      else applyCam(target, dt, 10, 30, 1.5);
+      else applyCam(target, dt, 10, 32, 1.5);
       return;
     }
 
