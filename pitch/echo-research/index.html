@@ -298,7 +298,7 @@ WALLS.forEach((b, i) => (b.key = 'wall' + i)); GATES.forEach((b, i) => (b.key = 
 const LANES = [[-1, 10.2, 21.8], [1, 10.2, 21.8]].map(([s, a, b]) => [s * b, s * a]).map(([y0, y1]) => [Math.min(y0, y1), Math.max(y0, y1)]);
 const TUBE_X = [-2.66, -0.01, 2.63];
 
-const SP = { thrust: 20, accel: 95, coast: 80, cap: 9.2, capHold: 6.4, dive: 14, boostT: 0.34, boostCd: 1.1, drag: 1.3, pr: 0.7, dr: 0.4, slide: 6.5 };
+const SP = { thrust: 20, accel: 95, coast: 80, cap: 9.6, capHold: 7.4, dive: 14, boostT: 0.34, boostCd: 1.1, drag: 1.3, pr: 0.7, dr: 0.4, slide: 6.5 };
 const CFG = { // every tunable the Monte Carlo lab flips
   stun: 0.8, // helpless time: long enough to loosen a nearby player and make space
   counterStun: 1.0, // the attacker's stun when you block in time
@@ -982,12 +982,13 @@ function aimLead(p, tx, ty, sp) {
 // keep moving while winding up a throw: slide across the nearest foe's line instead of standing still
 function evade(p, foes, dt) {
   let f = null, fd = 99; for (const q of foes) { const d = Math.hypot(q.x - p.x, q.y - p.y); if (d < fd) { fd = d; f = q; } }
-  if (!f || fd > 11) { p.inx = p.iny = 0; return; }
+  const atkY = p.team === 'A' ? -GY : GY, dirY = Math.sign(atkY);
+  if (!f || fd > 11) { drive(p, foes, atkY, dirY); return; } // nobody close: keep running upfield at full pace while the throw charges
   p.evT -= dt; if (!(p.evT > 0)) { p.evT = 0.5 + Math.random() * 0.5; p.evSign = Math.random() < 0.5 ? 1 : -1; }
   const [ux, uy] = norm(p.x - f.x, p.y - f.y);
   for (let k = 0; k < 2; k++) {
     const s = p.evSign, tx = p.x + (-uy * s * 0.9 + ux * 0.35) * 5, ty = p.y + (ux * s * 0.9 + uy * 0.35) * 5;
-    if (inPoly(tx, ty, OUT) && !sight().some((b) => hitSolid(b.poly, tx, ty, 1.4))) { steer(p, tx, ty, 6); return; }
+    if (inPoly(tx, ty, OUT) && !sight().some((b) => hitSolid(b.poly, tx, ty, 1.4))) { steer(p, tx, ty, 9); return; }
     p.evSign = -s;
   }
   steer(p, p.x, p.y, 6);
