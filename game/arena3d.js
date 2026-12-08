@@ -328,8 +328,8 @@ export function start(sim, host) {
   const floorGeo = flat(outPts);
   { const p = floorGeo.attributes.position, uv = floorGeo.attributes.uv; for (let i = 0; i < p.count; i++) uv.setXY(i, (p.getX(i) + HW + 1) / XW, (p.getZ(i) + 41.5) / 83); }
   const floorMat = new THREE.MeshStandardMaterial({ map: floorTex, color: 0xffffff, roughness: gfxCfg.mirrorOn ? 0.4 : 0.26, metalness: gfxCfg.mirrorOn ? 0 : 0.22, envMap: tronEnv, envMapIntensity: gfxCfg.mirrorOn ? 0 : 0.75, transparent: gfxCfg.mirrorOn, opacity: gfxCfg.mirrorOn ? 0.8 : 1, emissive: 0xffffff, emissiveMap: glowTexF, emissiveIntensity: 0 });
-  const floor = new THREE.Mesh(floorGeo, floorMat); floor.position.y = 0.01; floor.receiveShadow = true; scene.add(floor);
-  const mirror = new Reflector(new THREE.ShapeGeometry(shapeOf(outPts)), { textureWidth: 768, textureHeight: 768, color: 0xa8b0c4, clipBias: 0.003, multisample: 0 }); mirror.rotation.x = -Math.PI / 2; mirror.position.y = 0.005; mirror.visible = gfxCfg.mirrorOn; scene.add(mirror);
+  const floor = new THREE.Mesh(floorGeo, floorMat); floor.position.y = 0.01; floor.receiveShadow = true; floor.renderOrder = -6; scene.add(floor);
+  const mirror = new Reflector(new THREE.ShapeGeometry(shapeOf(outPts)), { textureWidth: 768, textureHeight: 768, color: 0xa8b0c4, clipBias: 0.003, multisample: 0 }); mirror.rotation.x = -Math.PI / 2; mirror.position.y = 0.005; mirror.visible = gfxCfg.mirrorOn; mirror.renderOrder = -7; scene.add(mirror);
   {
     const draw = mirror.onBeforeRender;
     const savedVis = [];
@@ -498,6 +498,7 @@ export function start(sim, host) {
       blockGroup.add(new THREE.Mesh(mergeGeometries(segs), lit));
       const topRing = tierRing(topT, true).map((p) => [p.x, p.z]);
       const vMesh = new THREE.Mesh(veil(topRing, 0.93, H + 0.04, H + 2.4, hex, 0.6), vm);
+      vMesh.renderOrder = 5; // always draw block light veils AFTER floor (-6) and outer arena walls (-4..-1)!
       blockGroup.add(vMesh); blockMirrorHide.push(vMesh);
       const hg = flat(fpoly, 1.12); hg.translate(0, 0.03, 0);
       if (!haloByHex.has(hex)) haloByHex.set(hex, []); haloByHex.get(hex).push(hg);
@@ -511,7 +512,7 @@ export function start(sim, host) {
     }
     for (const [hex, gs] of haloByHex) {
       const mat = addMat(hex, 0.16, 1.0); mat.userData = { l: 0.16, d: 0.035 }; haloMats.push(mat);
-      const hm = new THREE.Mesh(mergeGeometries(gs), mat); blockGroup.add(hm); blockMirrorHide.push(hm);
+      const hm = new THREE.Mesh(mergeGeometries(gs), mat); hm.renderOrder = 2; blockGroup.add(hm); blockMirrorHide.push(hm);
     }
     for (const [hex, gs] of footByHex) blockGroup.add(new THREE.Mesh(mergeGeometries(gs), tint(hex, 1.9, 1.5)));
     renderer.shadowMap.needsUpdate = true; // re-bake static 2048 arena shadows once for the new map layout
@@ -893,8 +894,8 @@ export function start(sim, host) {
       if (heroes.some((h) => h.p === p)) continue;
       const mine = p.team === 'A' && p.slot === 1, pk = sim.PICK, used = new Set(heroes.filter((h) => h.p.team === p.team).map((h) => h.id)), pool = ROSTER[p.team].filter((h) => !(p.team === 'A' && h === pk.hero) && !used.has(h)), id = p.hero || (mine ? pk.hero : (pool[0] || ROSTER[p.team][0])), R = createHero({ hero: id, team: p.team === 'A' ? 0 : 1, kit: p.hero ? p.kit || 0 : mine ? pk.kit : 0, scale: 1 }), g = new THREE.Group(); g.add(R.root); scene.add(g); // an online match names every player's hero and outfit
       let plate = null; if (p.name) { plate = nameplate(p.name, p.team === 'A' ? '#19e3ff' : '#ff8a1f'); g.add(plate); }
-      const hex = teamHex(p.team), ringM = addMat(hex, 0.5, 1.5); ringM.map = softRingTex; const ring = new THREE.Mesh(ringGeo, ringM); ring.position.y = 0.05; g.add(ring);
-      const shadow = new THREE.Mesh(shadowGeo, shadowMat); shadow.position.y = 0.03; g.add(shadow);
+      const hex = teamHex(p.team), ringM = addMat(hex, 0.5, 1.5); ringM.map = softRingTex; const ring = new THREE.Mesh(ringGeo, ringM); ring.position.y = 0.05; ring.renderOrder = 2; g.add(ring);
+      const shadow = new THREE.Mesh(shadowGeo, shadowMat); shadow.position.y = 0.03; shadow.renderOrder = 1; g.add(shadow);
       const aura = new THREE.Mesh(auraGeo, addMat(hex, 0.12, 1.0)); aura.position.y = 0.04; g.add(aura);
       const bubble = new THREE.Mesh(bubbleGeo, bubbleMat); bubble.visible = false; bubble.position.y = 1; g.add(bubble);
       const crown = new THREE.Group(), cMat = addMat(hex, 1, 2.4), cRing = new THREE.Mesh(crownRing, cMat), dashes = new THREE.Mesh(crownDashesGeo, cMat);

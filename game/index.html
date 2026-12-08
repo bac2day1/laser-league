@@ -108,7 +108,13 @@ body.v3d .perf-chip em { color: #5f6f8e; font-style: normal; }
 #ll-boot .boot-bar { width: 100%; height: 10px; border-radius: 999px; background: #12203b; border: 1.5px solid #263d66; overflow: hidden; }
 #ll-boot .boot-fill { height: 100%; width: 8%; border-radius: 999px; background: linear-gradient(90deg, #19e3ff, #9a7bff, #ff8a1f); box-shadow: 0 0 14px #19e3ffaa; transition: width .22s ease; }
 #ll-boot .boot-sub { font-family: Rajdhani, system-ui, sans-serif; font-weight: 700; font-size: 14px; letter-spacing: .16em; text-transform: uppercase; color: #9fb8df; }
-#ll-boot .boot-tip { font-family: Rajdhani, system-ui, sans-serif; font-weight: 600; font-size: 12px; letter-spacing: .14em; text-transform: uppercase; color: #5f759c; }
+#ll-boot .boot-tip { font-family: Rajdhani, system-ui, sans-serif; font-weight: 600; font-size: 13px; letter-spacing: .14em; text-transform: uppercase; color: #7fa0cc; }
+#ll-boot .boot-meta { display: flex; align-items: center; gap: 14px; font-family: Rajdhani, system-ui, sans-serif; font-weight: 700; font-size: 13px; letter-spacing: .16em; text-transform: uppercase; color: #ffd23f; }
+#ll-boot .boot-go { pointer-events: auto; margin-top: 4px; padding: 10px 28px; border-radius: 999px; border: 2px solid #19e3ff; background: #19e3ff; color: #06121c; font-family: Rajdhani, system-ui, sans-serif; font-weight: 700; font-size: 16px; letter-spacing: .16em; text-transform: uppercase; cursor: pointer; box-shadow: 0 0 22px #19e3ff66; opacity: 0; transform: translateY(6px); pointer-events: none; transition: opacity .25s, transform .25s, background .15s; }
+#ll-boot .boot-go.show { opacity: 1; transform: none; pointer-events: auto; }
+#ll-boot .boot-go:hover { background: #6df2ff; }
+#ll-boot canvas.boot-cv { cursor: grab; }
+#ll-boot canvas.boot-cv.grab { cursor: grabbing; }
 @media (max-width: 640px) { .row { grid-template-columns: 1fr; } .row > div:first-child { border-right: 0; padding-bottom: 0; } }
 </style>
 </head>
@@ -2292,19 +2298,21 @@ if (new URLSearchParams(location.search).get('view') === '3d') {
   document.body.classList.add('v3d'); document.documentElement.style.overflow = 'hidden'; document.documentElement.dataset.theme = 'dark'; // the game is dark only
   document.querySelectorAll('.wrap > *').forEach((e) => { if (!e.contains(cv)) e.style.display = 'none'; }); // the 3D view is full-screen; the article behind it is not needed
   resize();
-  // Dynamic bouncing Tron identity-disc loading screen while 3D arena, heroes, shaders, and shadows pre-warm & cache!
+  // Dynamic click-draggable, throwable bouncing Tron identity-disc loading screen while 3D arena, heroes, shaders, and shadows pre-warm & cache!
   const boot = (() => {
     const el = document.createElement('div'); el.id = 'll-boot';
-    el.innerHTML = '<canvas class="boot-cv"></canvas><div class="boot-ui"><div class="boot-title">LASER LEAGUE</div><div class="boot-bar"><div class="boot-fill"></div></div><div class="boot-sub">Loading 3D engine…</div><div class="boot-tip">Move cursor to flick the disc</div></div>';
+    el.innerHTML = '<canvas class="boot-cv"></canvas><div class="boot-ui"><div class="boot-title">LASER LEAGUE</div><div class="boot-bar"><div class="boot-fill"></div></div><div class="boot-sub">Loading 3D engine…</div><div class="boot-tip">Click, drag &amp; throw the disc to bounce!</div><div class="boot-meta"><span class="boot-bnc">BOUNCES: 0</span></div><button class="boot-go">ENTER ARENA</button></div>';
     document.body.appendChild(el);
-    const bcv = el.querySelector('.boot-cv'), bg = bcv.getContext('2d'), fill = el.querySelector('.boot-fill'), sub = el.querySelector('.boot-sub');
+    const bcv = el.querySelector('.boot-cv'), bg = bcv.getContext('2d'), fill = el.querySelector('.boot-fill'), sub = el.querySelector('.boot-sub'), bncEl = el.querySelector('.boot-bnc'), goBtn = el.querySelector('.boot-go');
     const COLORS = ['#19e3ff', '#ff8a1f', '#9a7bff', '#ffd23f'];
-    let bw = 0, bh = 0, bdpr = 1, alive = true, raf = 0, lastT = performance.now(), colI = 0, spin = 0;
-    const discB = { x: 240, y: 180, vx: 460, vy: 310, r: 24, trail: [] };
-    const sparks = [], rings = [], ptr = { x: -999, y: -999, vx: 0, vy: 0 };
+    let bw = 0, bh = 0, bdpr = 1, alive = true, raf = 0, lastT = performance.now(), colI = 0, spin = 0, bounces = 0;
+    const startedAt = performance.now(), MIN_SHOW_MS = 2800;
+    let readyToHide = false, interacted = false, autoTimer = 0;
+    const discB = { x: 240, y: 180, vx: 520, vy: 340, r: 26, trail: [] };
+    const sparks = [], rings = [], drag = { on: false, pid: -1, x: 0, y: 0, hist: [] };
     const bumpers = () => [
-      { x: bw * 0.2, y: bh * 0.26, r: 28 }, { x: bw * 0.8, y: bh * 0.26, r: 28 },
-      { x: bw * 0.2, y: bh * 0.74, r: 28 }, { x: bw * 0.8, y: bh * 0.74, r: 28 },
+      { x: bw * 0.19, y: bh * 0.25, r: 30 }, { x: bw * 0.81, y: bh * 0.25, r: 30 },
+      { x: bw * 0.19, y: bh * 0.75, r: 30 }, { x: bw * 0.81, y: bh * 0.75, r: 30 },
     ];
     const fitB = () => {
       bdpr = Math.min(devicePixelRatio || 1, 2); bw = innerWidth; bh = innerHeight;
@@ -2313,35 +2321,74 @@ if (new URLSearchParams(location.search).get('view') === '3d') {
     };
     fitB(); discB.x = bw * 0.3; discB.y = bh * 0.35;
     addEventListener('resize', fitB);
-    el.addEventListener('pointermove', (e) => { ptr.vx = (e.clientX - ptr.x) * 18; ptr.vy = (e.clientY - ptr.y) * 18; ptr.x = e.clientX; ptr.y = e.clientY; });
-    const burst = (x, y, col) => {
-      rings.push({ x, y, r: 10, max: 95, a: 1, col });
-      for (let i = 0; i < 12; i++) { const a = Math.random() * 6.283, s = 90 + Math.random() * 260; sparks.push({ x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, life: 0.45 + Math.random() * 0.25, max: 0.7, col }); }
+    const burst = (x, y, col, n = 14) => {
+      rings.push({ x, y, r: 10, max: 110, a: 1, col });
+      for (let i = 0; i < n; i++) { const a = Math.random() * 6.283, s = 100 + Math.random() * 320; sparks.push({ x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, life: 0.45 + Math.random() * 0.3, max: 0.75, col }); }
     };
+    // Click anywhere on the canvas to grab the disc (snaps cleanly to your pointer if clicked near or pulls it in!), drag, and whip-throw!
+    bcv.addEventListener('pointerdown', (e) => {
+      drag.on = true; drag.pid = e.pointerId; drag.x = e.clientX; drag.y = e.clientY;
+      drag.hist = [{ x: e.clientX, y: e.clientY, t: performance.now() }];
+      discB.x = e.clientX; discB.y = e.clientY; discB.vx = 0; discB.vy = 0;
+      interacted = true; clearTimeout(autoTimer);
+      bcv.classList.add('grab');
+      try { bcv.setPointerCapture(e.pointerId); } catch { /* ignore */ }
+    });
+    bcv.addEventListener('pointermove', (e) => {
+      if (!drag.on || e.pointerId !== drag.pid) return;
+      const now = performance.now();
+      drag.x = e.clientX; drag.y = e.clientY;
+      drag.hist.push({ x: e.clientX, y: e.clientY, t: now });
+      while (drag.hist.length > 2 && now - drag.hist[0].t > 75) drag.hist.shift();
+      discB.x = e.clientX; discB.y = e.clientY;
+    });
+    const releaseDrag = (e) => {
+      if (!drag.on || (e && e.pointerId !== drag.pid)) return;
+      drag.on = false; bcv.classList.remove('grab');
+      const now = performance.now(), first = drag.hist[0] || { x: drag.x, y: drag.y, t: now - 16 };
+      const dtS = Math.max(0.016, (now - first.t) / 1000);
+      let tvx = (drag.x - first.x) / dtS, tvy = (drag.y - first.y) / dtS;
+      const tsp = Math.hypot(tvx, tvy);
+      if (tsp < 180) { const a = Math.random() * 6.283; tvx = Math.cos(a) * 720; tvy = Math.sin(a) * 720; }
+      else if (tsp > 1800) { tvx *= 1800 / tsp; tvy *= 1800 / tsp; }
+      discB.vx = tvx; discB.vy = tvy;
+      colI = (colI + 1) % COLORS.length;
+      burst(discB.x, discB.y, COLORS[colI], 18);
+      if (readyToHide) { clearTimeout(autoTimer); autoTimer = setTimeout(hide, 2400); }
+    };
+    bcv.addEventListener('pointerup', releaseDrag);
+    bcv.addEventListener('pointercancel', releaseDrag);
     const drawBoot = (now) => {
       if (!alive) return;
       raf = requestAnimationFrame(drawBoot);
-      const dt = Math.min(0.04, (now - lastT) / 1000 || 0.016); lastT = now; spin += dt * 7;
-      discB.x += discB.vx * dt; discB.y += discB.vy * dt;
-      // Bounce off screen edges
-      let hit = false;
-      if (discB.x < discB.r) { discB.x = discB.r; discB.vx = Math.abs(discB.vx); hit = true; }
-      else if (discB.x > bw - discB.r) { discB.x = bw - discB.r; discB.vx = -Math.abs(discB.vx); hit = true; }
-      if (discB.y < discB.r) { discB.y = discB.r; discB.vy = Math.abs(discB.vy); hit = true; }
-      else if (discB.y > bh - discB.r) { discB.y = bh - discB.r; discB.vy = -Math.abs(discB.vy); hit = true; }
-      // Bounce off 4 glowing diamond bumpers + interactive cursor flick!
-      const bmps = bumpers();
-      for (const b of bmps) {
-        const dx = discB.x - b.x, dy = discB.y - b.y, d = Math.hypot(dx, dy) || 1, rr = discB.r + b.r;
-        if (d < rr) { const nx = dx / d, ny = dy / d, vn = discB.vx * nx + discB.vy * ny; discB.x = b.x + nx * rr; discB.y = b.y + ny * rr; if (vn < 0) { discB.vx -= 2 * vn * nx; discB.vy -= 2 * vn * ny; hit = true; } }
+      const dt = Math.min(0.04, (now - lastT) / 1000 || 0.016); lastT = now;
+      const curSp = Math.hypot(discB.vx, discB.vy);
+      spin += dt * (drag.on ? 14 : 6 + curSp * 0.012);
+      if (!drag.on) {
+        // Sub-step fast throws so a supersonic 1800 px/s throw bounces crisply off every edge and bumper!
+        const sub = Math.min(4, Math.max(1, Math.ceil(curSp * dt / 18))), sdt = dt / sub;
+        let hit = false;
+        const bmps = bumpers();
+        for (let k = 0; k < sub; k++) {
+          discB.x += discB.vx * sdt; discB.y += discB.vy * sdt;
+          if (discB.x < discB.r) { discB.x = discB.r; discB.vx = Math.abs(discB.vx) * 0.96; hit = true; }
+          else if (discB.x > bw - discB.r) { discB.x = bw - discB.r; discB.vx = -Math.abs(discB.vx) * 0.96; hit = true; }
+          if (discB.y < discB.r) { discB.y = discB.r; discB.vy = Math.abs(discB.vy) * 0.96; hit = true; }
+          else if (discB.y > bh - discB.r) { discB.y = bh - discB.r; discB.vy = -Math.abs(discB.vy) * 0.96; hit = true; }
+          for (const b of bmps) {
+            const dx = discB.x - b.x, dy = discB.y - b.y, d = Math.hypot(dx, dy) || 1, rr = discB.r + b.r;
+            if (d < rr) { const nx = dx / d, ny = dy / d, vn = discB.vx * nx + discB.vy * ny; discB.x = b.x + nx * rr; discB.y = b.y + ny * rr; if (vn < 0) { discB.vx -= 2.04 * vn * nx; discB.vy -= 2.04 * vn * ny; hit = true; } }
+          }
+        }
+        // Gently ease back toward energetic cruise speed (540 px/s) after a supersonic throw!
+        const sp = Math.hypot(discB.vx, discB.vy) || 1;
+        const targetSp = sp > 560 ? 560 + (sp - 560) * Math.exp(-dt * 0.65) : 540;
+        discB.vx *= (sp + (targetSp - sp) * Math.min(1, dt * 3)) / sp;
+        discB.vy *= (sp + (targetSp - sp) * Math.min(1, dt * 3)) / sp;
+        if (hit) { bounces++; bncEl.textContent = `BOUNCES: ${bounces}`; colI = (colI + 1) % COLORS.length; burst(discB.x, discB.y, COLORS[colI]); }
       }
-      { const dx = discB.x - ptr.x, dy = discB.y - ptr.y, d = Math.hypot(dx, dy) || 1;
-        if (d < discB.r + 36) { const nx = dx / d, ny = dy / d; discB.vx = nx * 560 + ptr.vx * 0.25; discB.vy = ny * 560 + ptr.vy * 0.25; hit = true; } }
-      const sp = Math.hypot(discB.vx, discB.vy) || 1, targetSp = 540;
-      discB.vx *= (sp + (targetSp - sp) * Math.min(1, dt * 3)) / sp; discB.vy *= (sp + (targetSp - sp) * Math.min(1, dt * 3)) / sp;
-      if (hit) { colI = (colI + 1) % COLORS.length; burst(discB.x, discB.y, COLORS[colI]); }
       const col = COLORS[colI];
-      discB.trail.push([discB.x, discB.y, col]); if (discB.trail.length > 26) discB.trail.shift();
+      discB.trail.push([discB.x, discB.y, col]); if (discB.trail.length > 30) discB.trail.shift();
       bg.setTransform(bdpr, 0, 0, bdpr, 0, 0);
       bg.clearRect(0, 0, bw, bh);
       // Faint Tron court grid
@@ -2349,23 +2396,23 @@ if (new URLSearchParams(location.search).get('view') === '3d') {
       for (let x = 0; x < bw; x += 64) { bg.beginPath(); bg.moveTo(x, 0); bg.lineTo(x, bh); bg.stroke(); }
       for (let y = 0; y < bh; y += 64) { bg.beginPath(); bg.moveTo(0, y); bg.lineTo(bw, y); bg.stroke(); }
       // 4 glowing diamond bumpers
-      for (const b of bmps) {
+      for (const b of bumpers()) {
         bg.save(); bg.translate(b.x, b.y); bg.rotate(Math.PI / 4);
-        bg.fillStyle = '#0c1832'; bg.strokeStyle = '#9a7bffaa'; bg.lineWidth = 2.5;
-        bg.fillRect(-20, -20, 40, 40); bg.strokeRect(-20, -20, 40, 40); bg.restore();
+        bg.fillStyle = '#0c1832'; bg.strokeStyle = '#9a7bffbb'; bg.lineWidth = 2.5;
+        bg.fillRect(-21, -21, 42, 42); bg.strokeRect(-21, -21, 42, 42); bg.restore();
       }
       // Expanding bounce ripples
       for (let i = rings.length - 1; i >= 0; i--) {
-        const rg = rings[i]; rg.r += dt * 260; rg.a -= dt * 2.2;
+        const rg = rings[i]; rg.r += dt * 280; rg.a -= dt * 2.1;
         if (rg.a <= 0) { rings.splice(i, 1); continue; }
-        bg.strokeStyle = rg.col; bg.globalAlpha = rg.a * 0.7; bg.lineWidth = 2.5;
+        bg.strokeStyle = rg.col; bg.globalAlpha = rg.a * 0.72; bg.lineWidth = 2.5;
         bg.beginPath(); bg.arc(rg.x, rg.y, rg.r, 0, 6.283); bg.stroke();
       }
       bg.globalAlpha = 1;
       // Glowing motion ribbon trail
       for (let i = 1; i < discB.trail.length; i++) {
         const f = i / discB.trail.length, a = discB.trail[i - 1], b = discB.trail[i];
-        bg.strokeStyle = b[2]; bg.globalAlpha = f * f * 0.65; bg.lineWidth = 4 + f * 18; bg.lineCap = 'round';
+        bg.strokeStyle = b[2]; bg.globalAlpha = f * f * 0.68; bg.lineWidth = 4 + f * 20; bg.lineCap = 'round';
         bg.beginPath(); bg.moveTo(a[0], a[1]); bg.lineTo(b[0], b[1]); bg.stroke();
       }
       bg.globalAlpha = 1;
@@ -2374,12 +2421,12 @@ if (new URLSearchParams(location.search).get('view') === '3d') {
         const s = sparks[i]; s.life -= dt; if (s.life <= 0) { sparks.splice(i, 1); continue; }
         s.x += s.vx * dt; s.y += s.vy * dt; s.vx *= 0.94; s.vy *= 0.94;
         bg.fillStyle = s.col; bg.globalAlpha = s.life / s.max;
-        bg.beginPath(); bg.arc(s.x, s.y, 2.5, 0, 6.283); bg.fill();
+        bg.beginPath(); bg.arc(s.x, s.y, 2.6, 0, 6.283); bg.fill();
       }
       bg.globalAlpha = 1;
       // Tron Identity Disc (dark metal hub, bright neon outer ring, spinning circuitry arcs)
       bg.save(); bg.translate(discB.x, discB.y); bg.rotate(spin);
-      bg.shadowColor = col; bg.shadowBlur = 22;
+      bg.shadowColor = col; bg.shadowBlur = drag.on ? 32 : 22;
       bg.fillStyle = '#091122'; bg.beginPath(); bg.arc(0, 0, discB.r, 0, 6.283); bg.fill();
       bg.strokeStyle = col; bg.lineWidth = 4.5; bg.beginPath(); bg.arc(0, 0, discB.r - 2, 0, 6.283); bg.stroke();
       bg.lineWidth = 2.2; bg.strokeStyle = '#ffffffcc';
@@ -2391,13 +2438,23 @@ if (new URLSearchParams(location.search).get('view') === '3d') {
     let hidden = false;
     const hide = () => {
       if (hidden) return; hidden = true;
+      clearTimeout(autoTimer);
       el.classList.add('done');
       setTimeout(() => { alive = false; cancelAnimationFrame(raf); removeEventListener('resize', fitB); el.remove(); }, 420);
     };
-    const safety = setTimeout(hide, 6500);
+    goBtn.addEventListener('click', hide);
+    const safety = setTimeout(hide, 12000);
     return {
       step(p, msg) { fill.style.width = `${Math.max(8, Math.min(100, Math.round(p * 100)))}%`; if (msg) sub.textContent = msg; },
-      done() { clearTimeout(safety); fill.style.width = '100%'; sub.textContent = 'Ready!'; setTimeout(hide, 180); },
+      done() {
+        clearTimeout(safety);
+        readyToHide = true;
+        fill.style.width = '100%';
+        sub.textContent = 'Arena Ready!';
+        goBtn.classList.add('show');
+        const remain = Math.max(450, MIN_SHOW_MS - (performance.now() - startedAt));
+        if (!drag.on) autoTimer = setTimeout(() => { if (!drag.on) hide(); }, interacted ? Math.max(remain, 1600) : remain);
+      },
     };
   })();
 
