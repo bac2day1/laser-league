@@ -100,21 +100,30 @@ body.v3d .perf-chip b { color: #19e3ff; font-weight: 700; }
 body.v3d .perf-chip .pf-p { color: #9fb4d8; }
 body.v3d .perf-chip .pf-p.warn { color: #ff8a5c; }
 body.v3d .perf-chip em { color: #5f6f8e; font-style: normal; }
-#ll-boot { position: fixed; inset: 0; z-index: 90; background: radial-gradient(ellipse at 50% 45%, #0c1733 0%, #050a18 70%, #02050d 100%); display: grid; place-items: center; overflow: hidden; transition: opacity .38s ease, visibility 0s .38s; }
+#ll-boot { position: fixed; inset: 0; z-index: 90; background: radial-gradient(ellipse at 50% 45%, #0c1733 0%, #050a18 70%, #02050d 100%); overflow: hidden; transition: opacity .38s ease, visibility 0s .38s; user-select: none; -webkit-user-select: none; }
 #ll-boot.done { opacity: 0; visibility: hidden; pointer-events: none; }
-#ll-boot canvas.boot-cv { position: absolute; inset: 0; width: 100%; height: 100%; padding: 0; border: 0; border-radius: 0; background: transparent; }
-#ll-boot .boot-ui { position: relative; z-index: 2; pointer-events: none; display: flex; flex-direction: column; align-items: center; gap: 14px; padding: 24px 36px; border-radius: 24px; background: #081122c8; border: 2px solid #23385c; backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); box-shadow: 0 20px 60px #000a, 0 0 36px #19e3ff22; min-width: min(360px, 84vw); }
-#ll-boot .boot-title { font-family: Rajdhani, system-ui, sans-serif; font-weight: 700; font-size: clamp(28px, 4.4vw, 48px); letter-spacing: .22em; color: #eaf2ff; text-shadow: 0 0 18px #19e3ff99; margin-right: -.22em; }
-#ll-boot .boot-bar { width: 100%; height: 10px; border-radius: 999px; background: #12203b; border: 1.5px solid #263d66; overflow: hidden; }
-#ll-boot .boot-fill { height: 100%; width: 8%; border-radius: 999px; background: linear-gradient(90deg, #19e3ff, #9a7bff, #ff8a1f); box-shadow: 0 0 14px #19e3ffaa; transition: width .22s ease; }
-#ll-boot .boot-sub { font-family: Rajdhani, system-ui, sans-serif; font-weight: 700; font-size: 14px; letter-spacing: .16em; text-transform: uppercase; color: #9fb8df; }
-#ll-boot .boot-tip { font-family: Rajdhani, system-ui, sans-serif; font-weight: 600; font-size: 13px; letter-spacing: .14em; text-transform: uppercase; color: #7fa0cc; }
-#ll-boot .boot-meta { display: flex; align-items: center; gap: 14px; font-family: Rajdhani, system-ui, sans-serif; font-weight: 700; font-size: 13px; letter-spacing: .16em; text-transform: uppercase; color: #ffd23f; }
-#ll-boot .boot-go { pointer-events: auto; margin-top: 4px; padding: 10px 28px; border-radius: 999px; border: 2px solid #19e3ff; background: #19e3ff; color: #06121c; font-family: Rajdhani, system-ui, sans-serif; font-weight: 700; font-size: 16px; letter-spacing: .16em; text-transform: uppercase; cursor: pointer; box-shadow: 0 0 22px #19e3ff66; opacity: 0; transform: translateY(6px); pointer-events: none; transition: opacity .25s, transform .25s, background .15s; }
-#ll-boot .boot-go.show { opacity: 1; transform: none; pointer-events: auto; }
-#ll-boot .boot-go:hover { background: #6df2ff; }
-#ll-boot canvas.boot-cv { cursor: grab; }
+#ll-boot canvas.boot-cv { position: absolute; inset: 0; width: 100%; height: 100%; padding: 0; border: 0; border-radius: 0; background: transparent; cursor: crosshair; touch-action: none; }
 #ll-boot canvas.boot-cv.grab { cursor: grabbing; }
+#ll-boot .boot-top { position: fixed; top: 14px; left: 22px; right: 22px; z-index: 3; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 14px; padding: 9px 16px; border-radius: 16px; background: #071124dd; border: 1.5px solid #24406e; backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); box-shadow: 0 12px 32px #0009, 0 0 24px #19e3ff1c; font-family: Rajdhani, system-ui, sans-serif; }
+#ll-boot .boot-brand { display: flex; align-items: center; gap: 12px; }
+#ll-boot .boot-logo { font-weight: 700; font-size: 20px; letter-spacing: .18em; color: #eaf4ff; text-shadow: 0 0 14px #19e3ff99; }
+#ll-boot .boot-hole { font-weight: 700; font-size: 13px; letter-spacing: .14em; text-transform: uppercase; color: #ffd23f; padding: 3px 10px; border-radius: 999px; background: #ffd23f18; border: 1px solid #ffd23f55; }
+#ll-boot .boot-stats { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+#ll-boot .boot-chip { font-weight: 700; font-size: 13px; letter-spacing: .12em; color: #8fb0dc; padding: 4px 10px; border-radius: 999px; background: #0e1d38; border: 1px solid #233c66; }
+#ll-boot .boot-chip b { color: #eaf4ff; margin-left: 4px; }
+#ll-boot .boot-pill { padding: 5px 12px; border-radius: 999px; border: 1.5px solid #2f548a; background: #102344; color: #c7e2ff; font-family: inherit; font-weight: 700; font-size: 12px; letter-spacing: .12em; text-transform: uppercase; cursor: pointer; transition: background .15s, border-color .15s, color .15s; }
+#ll-boot .boot-pill:hover { background: #1a3766; border-color: #19e3ff; color: #fff; }
+#ll-boot .boot-load { display: flex; align-items: center; gap: 12px; }
+#ll-boot .boot-prog { display: flex; flex-direction: column; gap: 4px; min-width: 165px; transition: opacity .25s; }
+#ll-boot .boot-prog.ready { display: none; }
+#ll-boot .boot-sub { font-weight: 700; font-size: 12px; letter-spacing: .13em; text-transform: uppercase; color: #9fb8df; white-space: nowrap; }
+#ll-boot .boot-bar { width: 100%; height: 7px; border-radius: 999px; background: #12203b; border: 1px solid #263d66; overflow: hidden; }
+#ll-boot .boot-fill { height: 100%; width: 8%; border-radius: 999px; background: linear-gradient(90deg, #19e3ff, #9a7bff, #ff8a1f); box-shadow: 0 0 12px #19e3ffaa; transition: width .2s ease; }
+#ll-boot .boot-go { display: none; padding: 8px 22px; border-radius: 999px; border: 2px solid #19e3ff; background: #19e3ff; color: #05111c; font-family: inherit; font-weight: 700; font-size: 15px; letter-spacing: .16em; text-transform: uppercase; cursor: pointer; box-shadow: 0 0 22px #19e3ff88; transition: background .15s, transform .15s; }
+#ll-boot .boot-go.show { display: inline-flex; align-items: center; }
+#ll-boot .boot-go:hover { background: #7bf4ff; transform: translateY(-1px); }
+#ll-boot .boot-hint { position: fixed; bottom: 12px; left: 50%; transform: translateX(-50%); z-index: 3; pointer-events: none; font-family: Rajdhani, system-ui, sans-serif; font-weight: 600; font-size: 13px; letter-spacing: .11em; text-transform: uppercase; color: #87a8d4; background: #071124c4; border: 1px solid #1e355c; padding: 5px 16px; border-radius: 14px; max-width: calc(100vw - 28px); text-align: center; line-height: 1.3; }
+#ll-boot .boot-hint b { color: #19e3ff; }
 @media (max-width: 640px) { .row { grid-template-columns: 1fr; } .row > div:first-child { border-right: 0; padding-bottom: 0; } }
 </style>
 </head>
@@ -932,8 +941,16 @@ function ramTarget(p, v) {
   }
 }
 function shoot(p, gx, gy, minCharge, noise = p.noise, kind = 'shot', spin = 0) { // hold the throw until charged, then release
-  p.charging = true; p.spin = spin; aimLead(p, gx + noise, gy, throwSpeed(Math.max(p.charge, minCharge)));
-  if (p.charge >= minCharge) { p.throwReq = true; p.kind = kind; }
+  const n = p.god ? 0 : noise;
+  let need = minCharge;
+  if (p.god && minCharge > 0.12) {
+    const [dx, dy] = norm(gx - p.x, gy - p.y), along = (p.vx * dx + p.vy * dy) * 0.8;
+    const wantAir = throwSpeed(minCharge);
+    const reqThrow = Math.max(wantAir, Math.min(50, wantAir - along));
+    need = Math.min(0.96, Math.pow(Math.max(0, (reqThrow - 14) / 38), 1 / 1.2));
+  }
+  p.charging = true; p.spin = spin; aimLead(p, gx + n, gy, throwSpeed(Math.max(p.charge, need)));
+  if (p.charge >= need) { p.throwReq = true; p.kind = kind; }
 }
 // a bot never gifts a goal. flightIntoOwnGoal follows a throw through its bounces (stopping at a teammate who would catch it); guardCarry stops the carrier walking the disc across his own goal line
 function flightIntoOwnGoal(p, ax, ay, sp, spin = 0) {
@@ -1229,8 +1246,8 @@ function goalForecast(ownY, dirY, maxT) {
 function lgGoalie(p, ownY, dirY, holder) {
   const dsp = Math.hypot(disc.vx, disc.vy), fc = !holder && dsp > 3 ? goalForecast(ownY, dirY, 2.8) : null;
   if (!fc) { p.gSeen = -9; return false; }
-  if (p.gSeen < 0 || p.gSeen === undefined) { p.gSeen = G.clock; p.gErr = (Math.random() - 0.5) * (p.god ? (fc.back ? 1.55 : 1.15) : (fc.back ? 2.1 : 1.65)); }
-  if (G.clock - p.gSeen < p.react * (p.god ? (fc.back ? 0.92 : 0.85) : (fc.back ? 1.15 : dsp > 28 ? 1.18 : 1.0))) return false;
+  if (p.gSeen < 0 || p.gSeen === undefined) { p.gSeen = G.clock; p.gErr = (Math.random() - 0.5) * (p.god ? (fc.back ? 1.15 : 0.72) : (fc.back ? 2.1 : 1.65)); }
+  if (G.clock - p.gSeen < p.react * (p.god ? (fc.back ? 0.68 : 0.58) : (fc.back ? 1.15 : dsp > 28 ? 1.18 : 1.0))) return false;
   const tx = Math.max(-GW - 0.4, Math.min(GW + 0.4, fc.x + p.gErr)), ty = fc.back ? ownY - dirY * 1.9 : ownY + dirY * 2.0, dist = Math.hypot(tx - p.x, ty - p.y), left = fc.t;
   steer(p, tx, ty, 10.5);
   // keep facing the direction the shot is coming from (never spin around toward your own goal line right as you make the catch!)
@@ -1319,7 +1336,7 @@ function bankPath(ax, ay, tx, ty, foes, clr, maxLen) {
 }
 const clearBand = (ax, ay, bx, by, solidsL, w) => { const [ux, uy] = norm(bx - ax, by - ay); return clearLine(ax, ay, bx, by, solidsL) && clearLine(ax - uy * w, ay + ux * w, bx - uy * w, by + ux * w, solidsL) && clearLine(ax + uy * w, ay - ux * w, bx + uy * w, by - ux * w, solidsL); };
 // forward-simulate a candidate throw through real bounces (30 Hz step = 3x faster with no frame-time spikes!)
-function simThrow(p, ax, ay, sp, atkY, foes, maxT = 1.65, spin = 0) {
+function simThrow(p, ax, ay, sp, atkY, foes, maxT = 1.65, spin = 0, padScale = 1) {
   const sx = p.x + ax * (p.r + disc.r + 0.15), sy = p.y + ay * (p.r + disc.r + 0.15);
   if (fieldCross(disc.x, disc.y, sx, sy, disc.r)) return { scored: false, bounces: 0, hitFoe: true, t: 0, endX: sx, endY: sy };
   const e = { x: sx, y: sy, vx: p.vx * 0.8 + ax * sp, vy: p.vy * 0.8 + ay * sp, r: disc.r, spin }, dt = 1 / 30;
@@ -1335,7 +1352,7 @@ function simThrow(p, ax, ay, sp, atkY, foes, maxT = 1.65, spin = 0) {
       }
       if (collideStatic(e, CFG.wallRest, true) > 1.5) bounces++;
     }
-    for (const q of foes) if (Math.hypot(q.x + q.vx * Math.min(t, 0.45) * 0.65 - e.x, q.y + q.vy * Math.min(t, 0.45) * 0.65 - e.y) < q.r + disc.r + (q.role === 'goalie' ? 0.55 : 0.75)) { hitFoe = true; return { scored: false, bounces, hitFoe, t }; }
+    for (const q of foes) if (Math.hypot(q.x + q.vx * Math.min(t, 0.45) * 0.65 - e.x, q.y + q.vy * Math.min(t, 0.45) * 0.65 - e.y) < q.r + disc.r + (q.role === 'goalie' ? 0.55 : 0.75) * padScale) { hitFoe = true; return { scored: false, bounces, hitFoe, t }; }
     const f = Math.exp(-0.03 * dt); e.vx *= f; e.vy *= f;
     if (Math.hypot(e.vx, e.vy) < 4) break;
   }
@@ -1367,14 +1384,27 @@ function simBankPass(p, bx, by, m, sp, foes) {
 // pick a goal point the disc can actually reach: clear straight shot, physics-verified 1-bounce bank, or (for Legends) a verified double-bounce geometry shot
 function findShot(p, atkY, foes) {
   const solidsL = sight(), dirY = Math.sign(atkY), gl = foes.find((q) => q.role === 'goalie'), fieldFoes = foes.filter((q) => q !== gl); let best = null;
+  const hotOT = G.clock - (p.oneTimerAt || -9) < 0.45;
+  const estSp = hotOT ? Math.max(30, (p.oneTimerSp || 30) * 0.92) : throwSpeed(p.god ? 0.72 : 0.68);
+  const edgePad = p.god ? 0.72 : 0.52;
   for (const f of [-1, -0.5, 0, 0.5, 1]) {
-    const gx = f * (GW - 0.52), l = Math.hypot(gx - p.x, atkY - p.y);
-    if (!clearBand(p.x, p.y, gx, atkY, solidsL, 0.45)) continue;
-    // check field defenders strictly (1.25 m) but let strikers snipe corners past the goalie (>= 0.85 m off the goalie's body!)
-    const lane = laneOf(fieldFoes, p.x, p.y, gx, atkY); if (lane < 1.25) continue;
-    const glLane = gl ? segDist(gl.x, gl.y, p.x, p.y, gx, atkY) : 9; if (glLane < 0.85) continue;
-    const awayFromGoalie = gl ? Math.min(3.8, Math.abs(gx - gl.x)) * 1.15 : 0;
-    const score = Math.min(lane, 4) + awayFromGoalie + Math.min(glLane, 3) * 0.6 - l * 0.035;
+    const gx = f * (GW - edgePad), l = Math.hypot(gx - p.x, atkY - p.y);
+    if (p.god && (atkY - p.y) * dirY < 1.8) continue;
+    if (!clearBand(p.x, p.y, gx, atkY, solidsL, 0.48)) continue;
+    const lane = p.god ? dynLane(fieldFoes, p.x, p.y, gx, atkY, estSp) : laneOf(fieldFoes, p.x, p.y, gx, atkY);
+    if (lane < (p.god ? 1.45 : 1.25)) continue;
+    const glLane = gl ? segDist(gl.x, gl.y, p.x, p.y, gx, atkY) : 9; if (glLane < (p.god ? 0.95 : 0.85)) continue;
+    const glGap = gl ? Math.abs(gx - gl.x) : 3.8;
+    if (p.god) {
+      const [dx, dy] = norm(gx - p.x, atkY - p.y), vx0 = p.vx * 0.8, vy0 = p.vy * 0.8;
+      const along = vx0 * dx + vy0 * dy, px = vx0 - along * dx, py = vy0 - along * dy;
+      const reqSp = Math.max(estSp, Math.min(50, estSp - along));
+      const r = Math.min(0.95, Math.hypot(px, py) / reqSp), k = Math.sqrt(1 - r * r);
+      const res = simThrow(p, -px / reqSp + k * dx, -py / reqSp + k * dy, reqSp, atkY, foes, 1.25, 0, 0.45);
+      if (!res.scored || res.hitFoe) continue;
+    }
+    const awayFromGoalie = Math.min(3.8, glGap) * (p.god ? 1.8 : 1.15);
+    const score = Math.min(lane, 4) + awayFromGoalie + Math.min(glLane, 3) * 0.7 - l * 0.03;
     if (!best || score > best.score) best = { ax: gx, ay: atkY, len: l, bank: false, dbl: false, score };
   }
   if (best || !CFG.bank) return best;
@@ -1480,7 +1510,7 @@ function bestMate(p, foes, dirY) {
     let lob = false, rocket = false;
     let sp0 = d < CFG.tossMax ? TOSS : Math.max(CFG.passMin, Math.min(CFG.passMax, d * CFG.passK));
     if (canOneTimer) { rocket = true; sp0 = Math.max(28, Math.min(36, d * 1.9)); }
-    else if (sprinting) {
+    else if (sprinting && !p.god) {
       const lobSp = 16.5, [lx, ly] = interceptPt(p, m, lobSp);
       if (inPoly(lx, ly, OUT) && !solidsL.some((b) => hitSolid(b.poly, lx, ly, 0.8)) && clearBand(p.x, p.y, lx, ly, solidsL, disc.r + 0.08)) {
         const lLane = dynLane(foes, p.x, p.y, lx, ly, lobSp);
@@ -1494,7 +1524,10 @@ function bestMate(p, foes, dirY) {
     for (const q of foes) open = Math.min(open, Math.hypot(q.x - m.x, q.y - m.y), lg ? Math.hypot(q.x + q.vx * tf * 0.6 - tx, q.y + q.vy * tf * 0.6 - ty) : 99);
     // check full disc width (0.48 m) on direct passes so throws stop clipping block corners
     const direct = (lg ? clearBand(p.x, p.y, tx, ty, solidsL, disc.r + 0.08) : clearLine(p.x, p.y, tx, ty, solidsL)) && (!lg || !solidsL.some((b) => hitSolid(b.poly, tx, ty, 0.55)));
-    if (direct) lane = lg ? dynLane(foes, p.x, p.y, tx, ty, sp0) : laneOf(foes, p.x, p.y, tx, ty);
+    if (direct) {
+      lane = lg ? dynLane(foes, p.x, p.y, tx, ty, sp0) : laneOf(foes, p.x, p.y, tx, ty);
+      if (p.god) { const glF = foes.find((q) => q.role === 'goalie'); if (glF && segDist(glF.x, glF.y, p.x, p.y, tx, ty) < 2.6) lane = Math.min(lane, 0.5); }
+    }
     if (!direct || (lg && CFG.bank && CFG.lgBank && lane < CFG.passLane + 0.8)) { // a legend also banks the disc round a covered lane, verified with real inelastic bounce physics
       const bsp = Math.min(CFG.passMax, Math.max(32, d * 2.2));
       const [bx0, by0] = lg ? interceptPt(p, m, bsp * 0.55) : [m.x, m.y];
@@ -1505,8 +1538,10 @@ function bestMate(p, foes, dirY) {
       }
       if (!bank && !direct) { if (ST) ST.rej.los++; continue; }
     }
-    if (lane < (lg ? CFG.lgLane + 0.35 : CFG.passLane) || open < (lg ? CFG.lgOpen + 0.35 : CFG.passOpen)) { if (ST) ST.rej.cov++; continue; }
-    let score = fwd * (lg ? 0.85 : 0.5) + (lg && m.role !== 'goalie' ? Math.max(0, Math.min(4, m.vy * dirY * 0.5)) : 0) + Math.min(open, 9) + Math.min(lane, 5) * 1.55 - (m.role === 'goalie' ? 5 : 0) - (bank ? (lg ? 1.2 : 3) : 0) + (lob ? 2.4 : 0) + (rocket ? 2.2 : 0);
+    const minLane = p.god ? CFG.lgLane + 1.05 : lg ? CFG.lgLane + 0.35 : CFG.passLane;
+    const minOpen = p.god ? CFG.lgOpen + 0.65 : lg ? CFG.lgOpen + 0.35 : CFG.passOpen;
+    if (lane < minLane || open < minOpen) { if (ST) ST.rej.cov++; continue; }
+    let score = fwd * (lg ? 0.85 : 0.5) + (lg && m.role !== 'goalie' ? Math.max(0, Math.min(4, m.vy * dirY * 0.5)) : 0) + Math.min(open, 9) + Math.min(lane, 5) * 1.65 - (m.role === 'goalie' ? 5 : 0) - (bank ? (lg ? 1.2 : 3) : 0) + (lob ? 2.4 : 0) + (rocket ? 2.6 : 0);
     if (lg && p.role !== 'goalie') {
       let nf = 99; for (const q of foes) nf = Math.min(nf, Math.hypot(q.x - p.x, q.y - p.y));
       if (d < 7 && nf > 2.8 && !rocket) continue; // no tap passes unless pressed or firing a rocket one-timer setup
@@ -1651,7 +1686,7 @@ function lgOffense(p, holder, atkY, dirY) {
     let best = null;
     for (const [cx, cy] of cands) {
       if (!ok(cx, cy) || !clearBand(holder.x, holder.y, cx, cy, solids, disc.r + 0.05)) continue;
-      const d = Math.hypot(cx - holder.x, cy - holder.y); if (d < 9.0 || d > 32) continue;
+      const d = Math.hypot(cx - holder.x, cy - holder.y); if (d < (p.god ? 7.5 : 9.0) || d > 30) continue;
       const lane = laneOf(foes, holder.x, holder.y, cx, cy);
       let open = 12; for (const q of foes) open = Math.min(open, Math.hypot(q.x + q.vx * 0.3 - cx, q.y + q.vy * 0.3 - cy));
       if (lane < CFG.lgLane + 0.25 || open < CFG.lgOpen + 0.3) continue;
@@ -1687,6 +1722,10 @@ function lgOffense(p, holder, atkY, dirY) {
     const side = wing || -Math.sign(holder.x || 1), clampX = (x) => Math.max(-13.5, Math.min(13.5, x)), clampY = (y) => Math.max(-33, Math.min(33, y));
     s = bestCand([[side * 6.5, clampY(atkY - dirY * 13)], [side * 11.5, clampY(atkY - dirY * 15)], [side * 4.5, clampY(atkY - dirY * 18)], [side * 10, clampY(holder.y + dirY * 11)]]);
     p.act = 'cut';
+  } else if (p.god) {
+    const side = wing || -Math.sign(holder.x || 1), clampY = (y) => Math.max(-33, Math.min(33, y));
+    s = bestCand([[side * 9.5, clampY(holder.y + dirY * 11)], [side * 12.5, clampY(holder.y + dirY * 8)], [side * 6.5, clampY(holder.y + dirY * 13)], [side * 10.5, clampY(holder.y + dirY * 4)]]);
+    p.act = 'triangle';
   }
   if (s) { p.spot = s; steer(p, s[0], s[1], 9.6); aimAt(p, holder.x, holder.y); return; }
   const o = openSpot(p, holder, atkY, dirY, wing); steer(p, o[0], o[1], 9.6); aimAt(p, holder.x, holder.y);
@@ -1694,9 +1733,9 @@ function lgOffense(p, holder, atkY, dirY) {
 // a Legend defender who can reach a thrown disc by diving does it (and reads passes aimed at his own mark even faster: Bait-and-Jump)
 function lgIntercept(p) {
   const bait = disc.rcv && p.markTarget === disc.rcv;
-  if (disc.holder || disc.lastTeam === p.team || !disc.thrower || p.boostCd > 0 || p.recT > 0 || p.boostT > 0 || p.stun > 0 || disc.throwT < p.react * (bait ? 0.35 : 0.5)) return false;
+  if (disc.holder || disc.lastTeam === p.team || !disc.thrower || p.boostCd > 0 || p.recT > 0 || p.boostT > 0 || p.stun > 0 || disc.throwT < p.react * (p.god ? (bait ? 0.22 : 0.32) : (bait ? 0.35 : 0.5))) return false;
   const sp = Math.hypot(disc.vx, disc.vy); if (sp < 10) return false;
-  const stamp = Math.round((G.clock - disc.throwT) * 20); if (p.icptStamp !== stamp) { p.icptStamp = stamp; p.icptGo = Math.random() < (p.god ? 0.92 : Math.min(0.85, CFG.lgIcpt + (bait ? 0.25 : 0))); }
+  const stamp = Math.round((G.clock - disc.throwT) * 20); if (p.icptStamp !== stamp) { p.icptStamp = stamp; p.icptGo = Math.random() < (p.god ? (bait ? 0.72 : 0.56) : Math.min(0.85, CFG.lgIcpt + (bait ? 0.25 : 0))); }
   if (!p.icptGo) return false;
   const ownY = p.team === 'A' ? GY : -GY;
   for (let t = 0.08; t <= 0.5; t += 0.06) {
@@ -1748,7 +1787,7 @@ function exitBarrier(p, ownY, dirY, foes) {
 function holderAI(p, dt, atkY, dirY) {
   const ownY = -atkY, foes = P.filter((q) => q.team !== p.team && q.stun <= 0);
   if (!p.shootSet) { p.shootSet = true; p.holdT = 0; p.planT = 0; p.pass = null; p.shot = null; p.shootDelay = 0.3 + Math.random() * 0.7; p.noise = (Math.random() - 0.5) * 1.8; p.chargeGoal = 0.45 + Math.random() * 0.5; p.holdMax = 3 + Math.random() * 3; p.passDelay = 0.9 + Math.random() * 0.9;
-    if (p.god) { p.holdMax = 0.72 + Math.random() * 0.35; p.passDelay = 0.02; p.shootDelay = 0.01; p.noise *= 0.14; p.chargeGoal = 0.52 + Math.random() * 0.18; }
+    if (p.god) { p.holdMax = 1.35 + Math.random() * 0.6; p.passDelay = 0.06; p.shootDelay = 0.03; p.noise *= 0.12; p.chargeGoal = 0.56 + Math.random() * 0.16; }
     else {
       if (LG(p, 'pass')) { p.holdMax = CFG.lgHold[0] + Math.random() * CFG.lgHold[1]; p.passDelay = CFG.lgDelay[0] + Math.random() * CFG.lgDelay[1]; if (G.clock - (p.stealAt || -9) < 0.6) p.passDelay = 0.08; }
       if (LG(p, 'shoot')) { p.shootDelay = 0.12 + Math.random() * 0.2; p.noise *= 0.5; p.chargeGoal = 0.6 + Math.random() * 0.3; }
@@ -1756,7 +1795,7 @@ function holderAI(p, dt, atkY, dirY) {
     p.driveT = 0; p.drive = null; }
   let near = 99; for (const q of foes) near = Math.min(near, Math.hypot(q.x - p.x, q.y - p.y));
   const dGoal = Math.hypot(p.x, p.y - atkY), goalie = p.role === 'goalie';
-  p.holdT += dt; p.planT -= dt; if (p.planT <= 0) { p.planT = p.god ? 0.08 : near < 5.5 ? 0.1 : 0.2; let np = bestMate(p, foes, dirY); if (np && passIntoOwnGoal(p, np)) np = null; if (np) { p.pass = np; p.passMiss = 0; } else if (goalie && p.pass && (p.passMiss = (p.passMiss || 0) + 0.2) < 0.8) { /* a goalie rides out a brief lane flicker instead of snapping his aim back and forth */ } else p.pass = null; p.shot = goalie || dGoal > 30 ? null : findShot(p, atkY, foes); }
+  p.holdT += dt; p.planT -= dt; if (p.planT <= 0) { p.planT = near < 5.5 ? 0.1 : 0.18; let np = bestMate(p, foes, dirY); if (np && passIntoOwnGoal(p, np)) np = null; if (np) { p.pass = np; p.passMiss = 0; } else if (goalie && p.pass && (p.passMiss = (p.passMiss || 0) + 0.2) < 0.8) { /* a goalie rides out a brief lane flicker instead of snapping his aim back and forth */ } else p.pass = null; p.shot = goalie || dGoal > 30 ? null : findShot(p, atkY, foes); }
   const lgp = LG(p, 'pass') && !goalie, pressed = lgp ? (near < 3.3 && p.holdT > 0.3) || p.holdT > p.holdMax : near < 4.5 || p.holdT > p.holdMax;
   const shotOpen = !!p.shot && (p.shot.bank ? p.shot.len < 30 : dGoal < (lgp ? (p.shot.score > 4.5 || p.chain >= 1 ? 28 : 24) : 22));
   const danger = foes.some((q) => (q.windT > 0 && q.windV === p) || (q.boostCd <= 0 && q.ramWait <= 0 && Math.hypot(q.x - p.x, q.y - p.y) < CFG.dangerR));
@@ -1777,22 +1816,26 @@ function holderAI(p, dt, atkY, dirY) {
   if (ST) { ST.hFrames++; if (p.pass) ST.hPass++; if (near < 4.5) ST.hPressed++; }
   const hotOneTimer = G.clock - (p.oneTimerAt || -9) < 0.45 && LG(p, 'shoot');
   const godSetup = p.god && p.pass && p.pass.rocket && p.pass.m.offRole === 'sniper' && dGoal > 15 && p.pass.score > 13 && !hotOneTimer;
-  if (!godSetup && shotOpen && (hotOneTimer || p.holdT > p.shootDelay) && (!pressed || !p.pass || dGoal < 18 || hotOneTimer) && !(danger && p.pass && dGoal > 12 && !hotOneTimer)) {
-    const s = p.shot, cg = hotOneTimer && !s.bank && !s.spin ? 0.06 : s.dbl ? 0.92 : s.bank ? 0.84 : s.spin ? 0.78 : danger ? Math.min(p.chargeGoal, 0.4) : p.chargeGoal;
-    evade(p, foes, dt); shoot(p, s.ax, s.ay, cg, s.bank || s.spin ? 0 : p.noise * (hotOneTimer ? 0.15 : 0.45), s.bank ? 'bank' : 'shot', s.spin || 0); return;
+  if (!godSetup && shotOpen && (hotOneTimer || p.holdT > p.shootDelay) && (!pressed || !p.pass || dGoal < 18 || hotOneTimer) && !(danger && (p.pass || p.god) && dGoal > 12 && !hotOneTimer)) {
+    const s = p.shot, cg = hotOneTimer && !s.bank && !s.spin ? 0.06 : s.dbl ? 0.92 : s.bank ? 0.84 : s.spin ? 0.78 : (danger && !p.god) ? Math.min(p.chargeGoal, 0.4) : p.chargeGoal;
+    evade(p, foes, dt); shoot(p, s.ax, s.ay, cg, s.bank || s.spin ? 0 : p.noise * (hotOneTimer ? 0.12 : 0.45), s.bank ? 'bank' : 'shot', s.spin || 0); return;
   }
-  const chainHot = hotOneTimer && p.holdT >= (p.god ? 0.03 : 0.06) && p.pass && !p.pass.bank && !p.pass.lob && p.pass.m !== p.gotFrom && (p.pass.m.y - p.y) * dirY > 5 && p.pass.score > (p.god ? 12.5 : 14.5);
-  if (p.pass && (godSetup || chainHot || (pressed && (!lgp || p.pass.score > CFG.lgPressScore || p.holdT > p.holdMax)) || (danger && !canDodge) || (goalie && p.holdT > (p.god ? 0.12 : p.lg ? 0.25 : 0.5)) || (p.pass.score > (G.clock - (p.stealAt || -9) < 0.8 ? 8 : p.god ? 5 : lgp ? CFG.lgGo : 12) && p.holdT > p.passDelay))) {
-    const { m, d, bank, lob, rocket } = p.pass, toss = d < CFG.tossMax && !bank && !lob && !rocket && !chainHot;
-    const sp = toss ? TOSS : chainHot ? Math.max(26, (p.oneTimerSp || 30) * 0.9) : lob ? 16.5 : rocket ? Math.max(p.god ? 32 : 28, Math.min(p.god ? 40 : 36, d * 2.0)) : bank ? Math.min(CFG.passMax, Math.max(32, d * 2.2)) : Math.max(CFG.passMin, Math.min(CFG.passMax, d * CFG.passK));
-    const need = toss || chainHot ? 0 : Math.pow(Math.max(0, (sp - 14) / 38), 1 / 1.2); p.spin = 0;
+  const chainHot = hotOneTimer && p.holdT >= (p.god ? 0.03 : 0.06) && p.pass && !p.pass.bank && !p.pass.lob && p.pass.m !== p.gotFrom && (p.pass.m.y - p.y) * dirY > (p.god ? 3 : 5) && p.pass.score > (p.god ? 11.5 : 14.5);
+  if (p.pass && p.pass.m.stun <= 0 && (godSetup || chainHot || (pressed && (!lgp || p.pass.score > (p.god ? 4.5 : CFG.lgPressScore) || p.holdT > p.holdMax)) || (danger && !canDodge) || (goalie && p.holdT > (p.god ? 0.16 : p.lg ? 0.25 : 0.5)) || (p.pass.score > (G.clock - (p.stealAt || -9) < 0.8 ? 8 : p.god ? 7.0 : lgp ? CFG.lgGo : 12) && p.holdT > p.passDelay))) {
+    const { m, d, bank, lob, rocket } = p.pass, toss = !p.god && d < CFG.tossMax && !bank && !lob && !rocket && !chainHot;
+    const targetSp = toss ? TOSS : chainHot ? Math.max(27, (p.oneTimerSp || 30) * 0.92) : lob ? 16.5 : rocket ? Math.max(30, Math.min(37, d * 2.0)) : bank ? Math.min(CFG.passMax, Math.max(34, d * 2.2)) : Math.max(p.god ? 29 : CFG.passMin, Math.min(p.god ? 36 : CFG.passMax, d * (p.god ? 1.85 : CFG.passK)));
+    let ix = 0, iy = 0;
+    if (bank) { ix = bank.bx; iy = bank.by; } else { [ix, iy] = interceptPt(p, m, targetSp); }
+    const [pdx, pdy] = norm(ix - p.x, iy - p.y);
+    const alongDrift = (p.vx * pdx + p.vy * pdy) * 0.8;
+    const throwSpReq = toss || chainHot ? targetSp : Math.max(18, Math.min(48, targetSp - alongDrift));
+    const need = toss || chainHot ? 0 : Math.pow(Math.max(0, (throwSpReq - 14) / 38), 1 / 1.2); p.spin = 0;
     if (behindOwn) { const [ex, ey] = exitBarrier(p, ownY, dirY, foes); steer(p, ex, ey, goalie ? 6 : 8); }
     else if (!(goalie && atHome(p))) evade(p, foes, dt); // a goalie in his own area can't be rammed, so he stands and waits for the outlet
-    let ix = 0, iy = 0;
-    if (bank) aimLead(p, bank.bx, bank.by, sp); else { [ix, iy] = interceptPt(p, m, sp); aimLead(p, ix, iy, sp); }
+    aimLead(p, ix, iy, throwSpReq);
     if (need <= 0.02) { p.charge = Math.max(p.charge, need); p.throwReq = true; } else { p.charging = true; if (p.charge >= need) p.throwReq = true; }
-    if (p.throwReq && lgp && !bank && p.holdT <= p.holdMax && near >= 2.6) { // re-verify disc-wide lane at release: a defender may have stepped in during the charge
-      if (!clearBand(p.x, p.y, ix, iy, sight(), disc.r + 0.05) || dynLane(foes, p.x, p.y, ix, iy, sp) < CFG.lgLane * 0.75) { p.throwReq = false; p.charging = false; p.charge = 0; p.pass = null; p.planT = 0; return; }
+    if (p.throwReq && lgp && !bank && p.holdT <= p.holdMax && near >= 2.6) { // re-verify disc-wide lane at release without over-aborting clean passes
+      if (!clearBand(p.x, p.y, ix, iy, sight(), disc.r + 0.05) || dynLane(foes, p.x, p.y, ix, iy, targetSp) < (p.god ? 1.05 : CFG.lgLane * 0.75)) { p.throwReq = false; p.charging = false; p.charge = 0; p.pass = null; p.planT = 0; return; }
     }
     if (p.throwReq) p.kind = bank ? 'passBank' : lob ? 'passLob' : 'pass';
     return;
@@ -1804,6 +1847,14 @@ function holderAI(p, dt, atkY, dirY) {
     return;
   }
   if (goalie) { steer(p, Math.sign(p.x || 1) * 7, ownY + dirY * 10, 6.5); aimAt(p, 0, atkY); if (p.holdT > 2.5) shoot(p, (Math.random() - 0.5) * 20, atkY, 0.7); return; }
+  if (p.god && !goalie && near < 3.4 && p.boostCd <= 0 && (p.jukeT || 0) <= 0 && !atHome(p)) {
+    const f = foes.reduce((a, q) => (!a || Math.hypot(q.x - p.x, q.y - p.y) < Math.hypot(a.x - p.x, a.y - p.y) ? q : a), null);
+    if (f) {
+      const [ux, uy] = norm(p.x - f.x, p.y - f.y), side = p.x >= 0 ? -1 : 1;
+      const [jx, jy] = norm(-uy * side + ux * 0.4, ux * side + uy * 0.4);
+      if (!diveCrossesOwnGoal(p, jx, jy, ownY)) { p.aimx = jx; p.aimy = jy; p.boostReq = true; return; }
+    }
+  }
   aimAt(p, 0, atkY); drive(p, foes, atkY, dirY);
 }
 
@@ -2353,165 +2404,17 @@ if (new URLSearchParams(location.search).get('view') === '3d') {
   document.body.classList.add('v3d'); document.documentElement.style.overflow = 'hidden'; document.documentElement.dataset.theme = 'dark'; // the game is dark only
   document.querySelectorAll('.wrap > *').forEach((e) => { if (!e.contains(cv)) e.style.display = 'none'; }); // the 3D view is full-screen; the article behind it is not needed
   resize();
-  // Dynamic click-draggable, throwable bouncing Tron identity-disc loading screen while 3D arena, heroes, shaders, and shadows pre-warm & cache!
-  const boot = (() => {
-    const el = document.createElement('div'); el.id = 'll-boot';
-    el.innerHTML = '<canvas class="boot-cv"></canvas><div class="boot-ui"><div class="boot-title">LASER LEAGUE</div><div class="boot-bar"><div class="boot-fill"></div></div><div class="boot-sub">Loading 3D engine…</div><div class="boot-tip">Click, drag &amp; throw the disc to bounce!</div><div class="boot-meta"><span class="boot-bnc">BOUNCES: 0</span></div><button class="boot-go">ENTER ARENA</button></div>';
-    document.body.appendChild(el);
-    const bcv = el.querySelector('.boot-cv'), bg = bcv.getContext('2d'), fill = el.querySelector('.boot-fill'), sub = el.querySelector('.boot-sub'), bncEl = el.querySelector('.boot-bnc'), goBtn = el.querySelector('.boot-go');
-    const COLORS = ['#19e3ff', '#ff8a1f', '#9a7bff', '#ffd23f'];
-    let bw = 0, bh = 0, bdpr = 1, alive = true, raf = 0, lastT = performance.now(), colI = 0, spin = 0, bounces = 0;
-    const startedAt = performance.now(), MIN_SHOW_MS = 2800;
-    let readyToHide = false, interacted = false, autoTimer = 0;
-    const discB = { x: 240, y: 180, vx: 520, vy: 340, r: 26, trail: [] };
-    const sparks = [], rings = [], drag = { on: false, pid: -1, x: 0, y: 0, hist: [] };
-    const bumpers = () => [
-      { x: bw * 0.19, y: bh * 0.25, r: 30 }, { x: bw * 0.81, y: bh * 0.25, r: 30 },
-      { x: bw * 0.19, y: bh * 0.75, r: 30 }, { x: bw * 0.81, y: bh * 0.75, r: 30 },
-    ];
-    const fitB = () => {
-      bdpr = Math.min(devicePixelRatio || 1, 2); bw = innerWidth; bh = innerHeight;
-      bcv.width = bw * bdpr; bcv.height = bh * bdpr;
-      discB.x = Math.max(40, Math.min(bw - 40, discB.x)); discB.y = Math.max(40, Math.min(bh - 40, discB.y));
-    };
-    fitB(); discB.x = bw * 0.3; discB.y = bh * 0.35;
-    addEventListener('resize', fitB);
-    const burst = (x, y, col, n = 14) => {
-      rings.push({ x, y, r: 10, max: 110, a: 1, col });
-      for (let i = 0; i < n; i++) { const a = Math.random() * 6.283, s = 100 + Math.random() * 320; sparks.push({ x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, life: 0.45 + Math.random() * 0.3, max: 0.75, col }); }
-    };
-    // Click anywhere on the canvas to grab the disc (snaps cleanly to your pointer if clicked near or pulls it in!), drag, and whip-throw!
-    bcv.addEventListener('pointerdown', (e) => {
-      drag.on = true; drag.pid = e.pointerId; drag.x = e.clientX; drag.y = e.clientY;
-      drag.hist = [{ x: e.clientX, y: e.clientY, t: performance.now() }];
-      discB.x = e.clientX; discB.y = e.clientY; discB.vx = 0; discB.vy = 0;
-      interacted = true; clearTimeout(autoTimer);
-      bcv.classList.add('grab');
-      try { bcv.setPointerCapture(e.pointerId); } catch { /* ignore */ }
-    });
-    bcv.addEventListener('pointermove', (e) => {
-      if (!drag.on || e.pointerId !== drag.pid) return;
-      const now = performance.now();
-      drag.x = e.clientX; drag.y = e.clientY;
-      drag.hist.push({ x: e.clientX, y: e.clientY, t: now });
-      while (drag.hist.length > 2 && now - drag.hist[0].t > 75) drag.hist.shift();
-      discB.x = e.clientX; discB.y = e.clientY;
-    });
-    const releaseDrag = (e) => {
-      if (!drag.on || (e && e.pointerId !== drag.pid)) return;
-      drag.on = false; bcv.classList.remove('grab');
-      const now = performance.now(), first = drag.hist[0] || { x: drag.x, y: drag.y, t: now - 16 };
-      const dtS = Math.max(0.016, (now - first.t) / 1000);
-      let tvx = (drag.x - first.x) / dtS, tvy = (drag.y - first.y) / dtS;
-      const tsp = Math.hypot(tvx, tvy);
-      if (tsp < 180) { const a = Math.random() * 6.283; tvx = Math.cos(a) * 720; tvy = Math.sin(a) * 720; }
-      else if (tsp > 1800) { tvx *= 1800 / tsp; tvy *= 1800 / tsp; }
-      discB.vx = tvx; discB.vy = tvy;
-      colI = (colI + 1) % COLORS.length;
-      burst(discB.x, discB.y, COLORS[colI], 18);
-      if (readyToHide) { clearTimeout(autoTimer); autoTimer = setTimeout(hide, 2400); }
-    };
-    bcv.addEventListener('pointerup', releaseDrag);
-    bcv.addEventListener('pointercancel', releaseDrag);
-    const drawBoot = (now) => {
-      if (!alive) return;
-      raf = requestAnimationFrame(drawBoot);
-      const dt = Math.min(0.04, (now - lastT) / 1000 || 0.016); lastT = now;
-      const curSp = Math.hypot(discB.vx, discB.vy);
-      spin += dt * (drag.on ? 14 : 6 + curSp * 0.012);
-      if (!drag.on) {
-        // Sub-step fast throws so a supersonic 1800 px/s throw bounces crisply off every edge and bumper!
-        const sub = Math.min(4, Math.max(1, Math.ceil(curSp * dt / 18))), sdt = dt / sub;
-        let hit = false;
-        const bmps = bumpers();
-        for (let k = 0; k < sub; k++) {
-          discB.x += discB.vx * sdt; discB.y += discB.vy * sdt;
-          if (discB.x < discB.r) { discB.x = discB.r; discB.vx = Math.abs(discB.vx) * 0.96; hit = true; }
-          else if (discB.x > bw - discB.r) { discB.x = bw - discB.r; discB.vx = -Math.abs(discB.vx) * 0.96; hit = true; }
-          if (discB.y < discB.r) { discB.y = discB.r; discB.vy = Math.abs(discB.vy) * 0.96; hit = true; }
-          else if (discB.y > bh - discB.r) { discB.y = bh - discB.r; discB.vy = -Math.abs(discB.vy) * 0.96; hit = true; }
-          for (const b of bmps) {
-            const dx = discB.x - b.x, dy = discB.y - b.y, d = Math.hypot(dx, dy) || 1, rr = discB.r + b.r;
-            if (d < rr) { const nx = dx / d, ny = dy / d, vn = discB.vx * nx + discB.vy * ny; discB.x = b.x + nx * rr; discB.y = b.y + ny * rr; if (vn < 0) { discB.vx -= 2.04 * vn * nx; discB.vy -= 2.04 * vn * ny; hit = true; } }
-          }
-        }
-        // Gently ease back toward energetic cruise speed (540 px/s) after a supersonic throw!
-        const sp = Math.hypot(discB.vx, discB.vy) || 1;
-        const targetSp = sp > 560 ? 560 + (sp - 560) * Math.exp(-dt * 0.65) : 540;
-        discB.vx *= (sp + (targetSp - sp) * Math.min(1, dt * 3)) / sp;
-        discB.vy *= (sp + (targetSp - sp) * Math.min(1, dt * 3)) / sp;
-        if (hit) { bounces++; bncEl.textContent = `BOUNCES: ${bounces}`; colI = (colI + 1) % COLORS.length; burst(discB.x, discB.y, COLORS[colI]); }
-      }
-      const col = COLORS[colI];
-      discB.trail.push([discB.x, discB.y, col]); if (discB.trail.length > 30) discB.trail.shift();
-      bg.setTransform(bdpr, 0, 0, bdpr, 0, 0);
-      bg.clearRect(0, 0, bw, bh);
-      // Faint Tron court grid
-      bg.strokeStyle = 'rgba(35,66,115,.16)'; bg.lineWidth = 1;
-      for (let x = 0; x < bw; x += 64) { bg.beginPath(); bg.moveTo(x, 0); bg.lineTo(x, bh); bg.stroke(); }
-      for (let y = 0; y < bh; y += 64) { bg.beginPath(); bg.moveTo(0, y); bg.lineTo(bw, y); bg.stroke(); }
-      // 4 glowing diamond bumpers
-      for (const b of bumpers()) {
-        bg.save(); bg.translate(b.x, b.y); bg.rotate(Math.PI / 4);
-        bg.fillStyle = '#0c1832'; bg.strokeStyle = '#9a7bffbb'; bg.lineWidth = 2.5;
-        bg.fillRect(-21, -21, 42, 42); bg.strokeRect(-21, -21, 42, 42); bg.restore();
-      }
-      // Expanding bounce ripples
-      for (let i = rings.length - 1; i >= 0; i--) {
-        const rg = rings[i]; rg.r += dt * 280; rg.a -= dt * 2.1;
-        if (rg.a <= 0) { rings.splice(i, 1); continue; }
-        bg.strokeStyle = rg.col; bg.globalAlpha = rg.a * 0.72; bg.lineWidth = 2.5;
-        bg.beginPath(); bg.arc(rg.x, rg.y, rg.r, 0, 6.283); bg.stroke();
-      }
-      bg.globalAlpha = 1;
-      // Glowing motion ribbon trail
-      for (let i = 1; i < discB.trail.length; i++) {
-        const f = i / discB.trail.length, a = discB.trail[i - 1], b = discB.trail[i];
-        bg.strokeStyle = b[2]; bg.globalAlpha = f * f * 0.68; bg.lineWidth = 4 + f * 20; bg.lineCap = 'round';
-        bg.beginPath(); bg.moveTo(a[0], a[1]); bg.lineTo(b[0], b[1]); bg.stroke();
-      }
-      bg.globalAlpha = 1;
-      // Bounce sparks
-      for (let i = sparks.length - 1; i >= 0; i--) {
-        const s = sparks[i]; s.life -= dt; if (s.life <= 0) { sparks.splice(i, 1); continue; }
-        s.x += s.vx * dt; s.y += s.vy * dt; s.vx *= 0.94; s.vy *= 0.94;
-        bg.fillStyle = s.col; bg.globalAlpha = s.life / s.max;
-        bg.beginPath(); bg.arc(s.x, s.y, 2.6, 0, 6.283); bg.fill();
-      }
-      bg.globalAlpha = 1;
-      // Tron Identity Disc (dark metal hub, bright neon outer ring, spinning circuitry arcs)
-      bg.save(); bg.translate(discB.x, discB.y); bg.rotate(spin);
-      bg.shadowColor = col; bg.shadowBlur = drag.on ? 32 : 22;
-      bg.fillStyle = '#091122'; bg.beginPath(); bg.arc(0, 0, discB.r, 0, 6.283); bg.fill();
-      bg.strokeStyle = col; bg.lineWidth = 4.5; bg.beginPath(); bg.arc(0, 0, discB.r - 2, 0, 6.283); bg.stroke();
-      bg.lineWidth = 2.2; bg.strokeStyle = '#ffffffcc';
-      for (let k = 0; k < 3; k++) { bg.beginPath(); bg.arc(0, 0, discB.r * 0.56, k * 2.094, k * 2.094 + 1.05); bg.stroke(); }
-      bg.fillStyle = '#040812'; bg.beginPath(); bg.arc(0, 0, discB.r * 0.3, 0, 6.283); bg.fill();
-      bg.restore();
-    };
-    raf = requestAnimationFrame(drawBoot);
-    let hidden = false;
-    const hide = () => {
-      if (hidden) return; hidden = true;
-      clearTimeout(autoTimer);
-      el.classList.add('done');
-      setTimeout(() => { alive = false; cancelAnimationFrame(raf); removeEventListener('resize', fitB); el.remove(); }, 420);
-    };
-    goBtn.addEventListener('click', hide);
-    const safety = setTimeout(hide, 12000);
-    return {
-      step(p, msg) { fill.style.width = `${Math.max(8, Math.min(100, Math.round(p * 100)))}%`; if (msg) sub.textContent = msg; },
-      done() {
-        clearTimeout(safety);
-        readyToHide = true;
-        fill.style.width = '100%';
-        sub.textContent = 'Arena Ready!';
-        goBtn.classList.add('show');
-        const remain = Math.max(450, MIN_SHOW_MS - (performance.now() - startedAt));
-        if (!drag.on) autoTimer = setTimeout(() => { if (!drag.on) hide(); }, interacted ? Math.max(remain, 1600) : remain);
-      },
-    };
-  })();
+  // Interactive Bank Shot Lab (Neon Disc Geometry Putt-Putt & Trick-Shot Playground) — stays open after pre-warming until you click ENTER ARENA!
+  let bootImpl = null, lastP = 0.08, lastMsg = 'Loading 3D engine…', isBootDone = false;
+  const boot = {
+    step(p, msg) { lastP = p; if (msg) lastMsg = msg; if (bootImpl) bootImpl.step(p, msg); },
+    done() { isBootDone = true; if (bootImpl) bootImpl.done(); },
+  };
+  import('./bootgame.js').then(({ mountBootGame }) => {
+    bootImpl = mountBootGame(document.body);
+    bootImpl.step(lastP, lastMsg);
+    if (isBootDone) bootImpl.done();
+  }).catch((e) => console.error('Boot game failed', e));
 
   boot.step(0.14, 'Building Tron arena…');
   Promise.all([import('./arena3d.js'), import('./reel.js'), import('./frontend.js')]).then(async ([m, r, f]) => {

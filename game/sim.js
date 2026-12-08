@@ -673,8 +673,17 @@ function ramTarget(p, v) {
   }
 }
 function shoot(p, gx, gy, minCharge, noise = p.noise, kind = 'shot', spin = 0) { // hold the throw until charged, then release
-  p.charging = true; p.spin = spin; aimLead(p, gx + noise, gy, throwSpeed(Math.max(p.charge, minCharge)));
-  if (p.charge >= minCharge) { p.throwReq = true; p.kind = kind; }
+  const n = p.god ? 0 : noise;
+  let need = minCharge;
+  if (p.god && minCharge > 0.12) {
+    // Compensate for backward carrier drift so God shots & bank shots NEVER come out weak!
+    const [dx, dy] = norm(gx - p.x, gy - p.y), along = (p.vx * dx + p.vy * dy) * 0.8;
+    const wantAir = throwSpeed(minCharge);
+    const reqThrow = Math.max(wantAir, Math.min(50, wantAir - along));
+    need = Math.min(0.96, Math.pow(Math.max(0, (reqThrow - 14) / 38), 1 / 1.2));
+  }
+  p.charging = true; p.spin = spin; aimLead(p, gx + n, gy, throwSpeed(Math.max(p.charge, need)));
+  if (p.charge >= need) { p.throwReq = true; p.kind = kind; }
 }
 // a bot never gifts a goal. flightIntoOwnGoal follows a throw through its bounces (stopping at a teammate who would catch it); guardCarry stops the carrier walking the disc across his own goal line
 function flightIntoOwnGoal(p, ax, ay, sp, spin = 0) {
@@ -970,8 +979,8 @@ function goalForecast(ownY, dirY, maxT) {
 function lgGoalie(p, ownY, dirY, holder) {
   const dsp = Math.hypot(disc.vx, disc.vy), fc = !holder && dsp > 3 ? goalForecast(ownY, dirY, 2.8) : null;
   if (!fc) { p.gSeen = -9; return false; }
-  if (p.gSeen < 0 || p.gSeen === undefined) { p.gSeen = G.clock; p.gErr = (Math.random() - 0.5) * (p.god ? (fc.back ? 1.55 : 1.15) : (fc.back ? 2.1 : 1.65)); }
-  if (G.clock - p.gSeen < p.react * (p.god ? (fc.back ? 0.92 : 0.85) : (fc.back ? 1.15 : dsp > 28 ? 1.18 : 1.0))) return false;
+  if (p.gSeen < 0 || p.gSeen === undefined) { p.gSeen = G.clock; p.gErr = (Math.random() - 0.5) * (p.god ? (fc.back ? 1.15 : 0.72) : (fc.back ? 2.1 : 1.65)); }
+  if (G.clock - p.gSeen < p.react * (p.god ? (fc.back ? 0.68 : 0.58) : (fc.back ? 1.15 : dsp > 28 ? 1.18 : 1.0))) return false;
   const tx = Math.max(-GW - 0.4, Math.min(GW + 0.4, fc.x + p.gErr)), ty = fc.back ? ownY - dirY * 1.9 : ownY + dirY * 2.0, dist = Math.hypot(tx - p.x, ty - p.y), left = fc.t;
   steer(p, tx, ty, 10.5);
   // keep facing the direction the shot is coming from (never spin around toward your own goal line right as you make the catch!)
@@ -1060,7 +1069,7 @@ function bankPath(ax, ay, tx, ty, foes, clr, maxLen) {
 }
 const clearBand = (ax, ay, bx, by, solidsL, w) => { const [ux, uy] = norm(bx - ax, by - ay); return clearLine(ax, ay, bx, by, solidsL) && clearLine(ax - uy * w, ay + ux * w, bx - uy * w, by + ux * w, solidsL) && clearLine(ax + uy * w, ay - ux * w, bx + uy * w, by - ux * w, solidsL); };
 // forward-simulate a candidate throw through real bounces (30 Hz step = 3x faster with no frame-time spikes!)
-function simThrow(p, ax, ay, sp, atkY, foes, maxT = 1.65, spin = 0) {
+function simThrow(p, ax, ay, sp, atkY, foes, maxT = 1.65, spin = 0, padScale = 1) {
   const sx = p.x + ax * (p.r + disc.r + 0.15), sy = p.y + ay * (p.r + disc.r + 0.15);
   if (fieldCross(disc.x, disc.y, sx, sy, disc.r)) return { scored: false, bounces: 0, hitFoe: true, t: 0, endX: sx, endY: sy };
   const e = { x: sx, y: sy, vx: p.vx * 0.8 + ax * sp, vy: p.vy * 0.8 + ay * sp, r: disc.r, spin }, dt = 1 / 30;
@@ -1076,7 +1085,7 @@ function simThrow(p, ax, ay, sp, atkY, foes, maxT = 1.65, spin = 0) {
       }
       if (collideStatic(e, CFG.wallRest, true) > 1.5) bounces++;
     }
-    for (const q of foes) if (Math.hypot(q.x + q.vx * Math.min(t, 0.45) * 0.65 - e.x, q.y + q.vy * Math.min(t, 0.45) * 0.65 - e.y) < q.r + disc.r + (q.role === 'goalie' ? 0.55 : 0.75)) { hitFoe = true; return { scored: false, bounces, hitFoe, t }; }
+    for (const q of foes) if (Math.hypot(q.x + q.vx * Math.min(t, 0.45) * 0.65 - e.x, q.y + q.vy * Math.min(t, 0.45) * 0.65 - e.y) < q.r + disc.r + (q.role === 'goalie' ? 0.55 : 0.75) * padScale) { hitFoe = true; return { scored: false, bounces, hitFoe, t }; }
     const f = Math.exp(-0.03 * dt); e.vx *= f; e.vy *= f;
     if (Math.hypot(e.vx, e.vy) < 4) break;
   }
@@ -1108,14 +1117,28 @@ function simBankPass(p, bx, by, m, sp, foes) {
 // pick a goal point the disc can actually reach: clear straight shot, physics-verified 1-bounce bank, or (for Legends) a verified double-bounce geometry shot
 function findShot(p, atkY, foes) {
   const solidsL = sight(), dirY = Math.sign(atkY), gl = foes.find((q) => q.role === 'goalie'), fieldFoes = foes.filter((q) => q !== gl); let best = null;
+  const hotOT = G.clock - (p.oneTimerAt || -9) < 0.45;
+  const estSp = hotOT ? Math.max(30, (p.oneTimerSp || 30) * 0.92) : throwSpeed(p.god ? 0.72 : 0.68);
+  const edgePad = p.god ? 0.72 : 0.52;
   for (const f of [-1, -0.5, 0, 0.5, 1]) {
-    const gx = f * (GW - 0.52), l = Math.hypot(gx - p.x, atkY - p.y);
-    if (!clearBand(p.x, p.y, gx, atkY, solidsL, 0.45)) continue;
-    // check field defenders strictly (1.25 m) but let strikers snipe corners past the goalie (>= 0.85 m off the goalie's body!)
-    const lane = laneOf(fieldFoes, p.x, p.y, gx, atkY); if (lane < 1.25) continue;
-    const glLane = gl ? segDist(gl.x, gl.y, p.x, p.y, gx, atkY) : 9; if (glLane < 0.85) continue;
-    const awayFromGoalie = gl ? Math.min(3.8, Math.abs(gx - gl.x)) * 1.15 : 0;
-    const score = Math.min(lane, 4) + awayFromGoalie + Math.min(glLane, 3) * 0.6 - l * 0.035;
+    const gx = f * (GW - edgePad), l = Math.hypot(gx - p.x, atkY - p.y);
+    if (p.god && (atkY - p.y) * dirY < 1.8) continue; // never shoot straight sideways from behind the goal line
+    if (!clearBand(p.x, p.y, gx, atkY, solidsL, 0.48)) continue;
+    const lane = p.god ? dynLane(fieldFoes, p.x, p.y, gx, atkY, estSp) : laneOf(fieldFoes, p.x, p.y, gx, atkY);
+    if (lane < (p.god ? 1.45 : 1.25)) continue;
+    const glLane = gl ? segDist(gl.x, gl.y, p.x, p.y, gx, atkY) : 9; if (glLane < (p.god ? 0.95 : 0.85)) continue;
+    const glGap = gl ? Math.abs(gx - gl.x) : 3.8;
+    // GOD-MODE EXACT PHYSICS VERIFICATION: forward-simulate the real 30 Hz disc path (posts, force-field poles, blocks, moving foes)!
+    if (p.god) {
+      const [dx, dy] = norm(gx - p.x, atkY - p.y), vx0 = p.vx * 0.8, vy0 = p.vy * 0.8;
+      const along = vx0 * dx + vy0 * dy, px = vx0 - along * dx, py = vy0 - along * dy;
+      const reqSp = Math.max(estSp, Math.min(50, estSp - along));
+      const r = Math.min(0.95, Math.hypot(px, py) / reqSp), k = Math.sqrt(1 - r * r);
+      const res = simThrow(p, -px / reqSp + k * dx, -py / reqSp + k * dy, reqSp, atkY, foes, 1.25, 0, 0.45);
+      if (!res.scored || res.hitFoe) continue;
+    }
+    const awayFromGoalie = Math.min(3.8, glGap) * (p.god ? 1.8 : 1.15);
+    const score = Math.min(lane, 4) + awayFromGoalie + Math.min(glLane, 3) * 0.7 - l * 0.03;
     if (!best || score > best.score) best = { ax: gx, ay: atkY, len: l, bank: false, dbl: false, score };
   }
   if (best || !CFG.bank) return best;
@@ -1221,7 +1244,7 @@ function bestMate(p, foes, dirY) {
     let lob = false, rocket = false;
     let sp0 = d < CFG.tossMax ? TOSS : Math.max(CFG.passMin, Math.min(CFG.passMax, d * CFG.passK));
     if (canOneTimer) { rocket = true; sp0 = Math.max(28, Math.min(36, d * 1.9)); }
-    else if (sprinting) {
+    else if (sprinting && !p.god) {
       const lobSp = 16.5, [lx, ly] = interceptPt(p, m, lobSp);
       if (inPoly(lx, ly, OUT) && !solidsL.some((b) => hitSolid(b.poly, lx, ly, 0.8)) && clearBand(p.x, p.y, lx, ly, solidsL, disc.r + 0.08)) {
         const lLane = dynLane(foes, p.x, p.y, lx, ly, lobSp);
@@ -1235,7 +1258,11 @@ function bestMate(p, foes, dirY) {
     for (const q of foes) open = Math.min(open, Math.hypot(q.x - m.x, q.y - m.y), lg ? Math.hypot(q.x + q.vx * tf * 0.6 - tx, q.y + q.vy * tf * 0.6 - ty) : 99);
     // check full disc width (0.48 m) on direct passes so throws stop clipping block corners
     const direct = (lg ? clearBand(p.x, p.y, tx, ty, solidsL, disc.r + 0.08) : clearLine(p.x, p.y, tx, ty, solidsL)) && (!lg || !solidsL.some((b) => hitSolid(b.poly, tx, ty, 0.55)));
-    if (direct) lane = lg ? dynLane(foes, p.x, p.y, tx, ty, sp0) : laneOf(foes, p.x, p.y, tx, ty);
+    if (direct) {
+      lane = lg ? dynLane(foes, p.x, p.y, tx, ty, sp0) : laneOf(foes, p.x, p.y, tx, ty);
+      // Never zip a pass right across the enemy goalie's gloves in the crease!
+      if (p.god) { const glF = foes.find((q) => q.role === 'goalie'); if (glF && segDist(glF.x, glF.y, p.x, p.y, tx, ty) < 2.6) lane = Math.min(lane, 0.5); }
+    }
     if (!direct || (lg && CFG.bank && CFG.lgBank && lane < CFG.passLane + 0.8)) { // a legend also banks the disc round a covered lane, verified with real inelastic bounce physics
       const bsp = Math.min(CFG.passMax, Math.max(32, d * 2.2));
       const [bx0, by0] = lg ? interceptPt(p, m, bsp * 0.55) : [m.x, m.y];
@@ -1246,8 +1273,10 @@ function bestMate(p, foes, dirY) {
       }
       if (!bank && !direct) { if (ST) ST.rej.los++; continue; }
     }
-    if (lane < (lg ? CFG.lgLane + 0.35 : CFG.passLane) || open < (lg ? CFG.lgOpen + 0.35 : CFG.passOpen)) { if (ST) ST.rej.cov++; continue; }
-    let score = fwd * (lg ? 0.85 : 0.5) + (lg && m.role !== 'goalie' ? Math.max(0, Math.min(4, m.vy * dirY * 0.5)) : 0) + Math.min(open, 9) + Math.min(lane, 5) * 1.55 - (m.role === 'goalie' ? 5 : 0) - (bank ? (lg ? 1.2 : 3) : 0) + (lob ? 2.4 : 0) + (rocket ? 2.2 : 0);
+    const minLane = p.god ? CFG.lgLane + 1.05 : lg ? CFG.lgLane + 0.35 : CFG.passLane;
+    const minOpen = p.god ? CFG.lgOpen + 0.65 : lg ? CFG.lgOpen + 0.35 : CFG.passOpen;
+    if (lane < minLane || open < minOpen) { if (ST) ST.rej.cov++; continue; }
+    let score = fwd * (lg ? 0.85 : 0.5) + (lg && m.role !== 'goalie' ? Math.max(0, Math.min(4, m.vy * dirY * 0.5)) : 0) + Math.min(open, 9) + Math.min(lane, 5) * 1.65 - (m.role === 'goalie' ? 5 : 0) - (bank ? (lg ? 1.2 : 3) : 0) + (lob ? 2.4 : 0) + (rocket ? 2.6 : 0);
     if (lg && p.role !== 'goalie') {
       let nf = 99; for (const q of foes) nf = Math.min(nf, Math.hypot(q.x - p.x, q.y - p.y));
       if (d < 7 && nf > 2.8 && !rocket) continue; // no tap passes unless pressed or firing a rocket one-timer setup
@@ -1363,8 +1392,8 @@ function lgPlan(team, holder, atkY, dirY) {
   for (const q of left.slice()) {
     if (q === holder.gotFrom && G.clock - (q.passedAt || -9) < 1.5) { give(q, 'givego'); break; }
   }
-  // God-Mode Hive-Mind: always assign a dedicated weak-side 'sniper' opposite the enemy goalie for guaranteed 1-touch rocket one-timers!
-  const isGodTeam = holder && holder.god;
+  // God-Mode Hive-Mind: once past midfield (within 40 m of target goal), assign a dedicated weak-side 'sniper' opposite the goalie for rocket one-timers!
+  const isGodTeam = holder && holder.god && Math.abs(holder.y - atkY) < 40;
   if (isGodTeam && left.length) {
     const glFoe = foes.find((q) => q.role === 'goalie');
     const weakSide = glFoe && Math.abs(glFoe.x) > 0.6 ? -Math.sign(glFoe.x) : -Math.sign(holder.x || 1);
@@ -1393,19 +1422,20 @@ function lgOffense(p, holder, atkY, dirY) {
     let best = null;
     for (const [cx, cy] of cands) {
       if (!ok(cx, cy) || !clearBand(holder.x, holder.y, cx, cy, solids, disc.r + 0.05)) continue;
-      const d = Math.hypot(cx - holder.x, cy - holder.y); if (d < 9.0 || d > 32) continue;
+      const d = Math.hypot(cx - holder.x, cy - holder.y); if (d < (p.god ? 7.5 : 9.0) || d > 30) continue;
       const lane = laneOf(foes, holder.x, holder.y, cx, cy);
       let open = 12; for (const q of foes) open = Math.min(open, Math.hypot(q.x + q.vx * 0.3 - cx, q.y + q.vy * 0.3 - cy));
-      if (lane < CFG.lgLane + 0.25 || open < CFG.lgOpen + 0.3) continue;
+      if (lane < CFG.lgLane + 0.35 || open < CFG.lgOpen + 0.3) continue;
       let crowd = 0; for (const m of mates) { const md = Math.hypot(m.x - cx, m.y - cy); if (md < 11) crowd += (11 - md) * 1.5; }
-      const gd = Math.hypot(cx, cy - atkY), shotB = gd < 22 && clearBand(cx, cy, 0, atkY, solids, 0.45) ? 2.5 : 0;
-      const sc = Math.min(lane, 5) * 1.8 + Math.min(open, 9) + shotB - crowd - Math.hypot(cx - p.x, cy - p.y) * 0.1;
+      const gd = Math.hypot(cx, cy - atkY), shotB = gd < 22 && clearBand(cx, cy, 0, atkY, solids, 0.45) ? 3.2 : 0;
+      const sc = Math.min(lane, 5) * 2.0 + Math.min(open, 9) + shotB - crowd - Math.hypot(cx - p.x, cy - p.y) * 0.1;
       if (!best || sc > best.sc) best = { pt: [cx, cy], sc };
     }
     return best ? best.pt : null;
   };
   p.offRole = r ? r.role : 'open'; let s = null; p.act = 'support';
   const et = pl.enfTarget || pl.hunter;
+  const clampY = (y) => Math.max(-33, Math.min(33, y));
   if (r && r.role === 'enforcer' && et && et.stun <= 0 && !atHome(et) && p.boostCd <= 0) {
     const h = et, [lx, ly] = lungePoint(p, h), d = Math.hypot(lx - p.x, ly - p.y);
     p.act = 'enforcer'; p.spot = [lx, ly];
@@ -1413,22 +1443,26 @@ function lgOffense(p, holder, atkY, dirY) {
     if (d < 5.2 && segDist(holder.x, holder.y, p.x, p.y, lx, ly) > 1.3 && h.imm <= 0 && h.blockT <= 0) { p.boostReq = true; }
     return;
   } else if (r && r.role === 'givego') { // sprint straight past the defense upfield on our wing for the one-two return pass
-    const side = wing || (p.x >= 0 ? 1 : -1), clampX = (x) => Math.max(-13.5, Math.min(13.5, x)), clampY = (y) => Math.max(-33, Math.min(33, y));
+    const side = wing || (p.x >= 0 ? 1 : -1), clampX = (x) => Math.max(-13.5, Math.min(13.5, x));
     s = bestCand([[clampX(p.x + side * 3), clampY(p.y + dirY * 14)], [clampX(side * 9), clampY(p.y + dirY * 12)], [clampX(side * 6), clampY(atkY - dirY * 13)]]);
     p.act = 'givego';
   } else if (r && r.role === 'roll') { // sprint wide off the block into our assigned wing
-    const side = wing || (p.x >= 0 ? 1 : -1);
-    const clampX = (x) => Math.max(-13.5, Math.min(13.5, x)), clampY = (y) => Math.max(-33, Math.min(33, y));
+    const side = wing || (p.x >= 0 ? 1 : -1), clampX = (x) => Math.max(-13.5, Math.min(13.5, x));
     s = bestCand([[clampX(side * 10.5), clampY(p.y + dirY * 10)], [clampX(side * 13), clampY(p.y + dirY * 6)], [clampX(side * 8), clampY(p.y + dirY * 14)]]);
     p.act = 'roll';
-  } else if (r && r.role === 'sniper') { // God-Mode Hive-Mind: claim the open weak-side one-timer pocket opposite the enemy goalie!
-    const side = wing || -Math.sign(holder.x || 1), clampY = (y) => Math.max(-33, Math.min(33, y));
-    s = bestCand([[side * 7.8, clampY(atkY - dirY * 13.5)], [side * 10.5, clampY(atkY - dirY * 16)], [side * 5.2, clampY(atkY - dirY * 11)], [side * 9.5, clampY(holder.y + dirY * 13)]]);
+  } else if (r && r.role === 'sniper') { // God-Mode Hive-Mind: weak-side one-timer pocket opposite goalie, with close triangle fallback so carrier ALWAYS has a clean pass!
+    const side = wing || -Math.sign(holder.x || 1);
+    s = bestCand([[side * 7.8, clampY(atkY - dirY * 13.5)], [side * 10.5, clampY(atkY - dirY * 16)], [side * 5.2, clampY(atkY - dirY * 11)], [side * 9.5, clampY(holder.y + dirY * 10)], [side * 8.0, clampY(holder.y + dirY * 6)]]);
     p.act = 'sniper';
-  } else if (r && r.role === 'cut') { // pick the sharpest open attacking cut on our wing (far post, wing slot, or back-door)
-    const side = wing || -Math.sign(holder.x || 1), clampX = (x) => Math.max(-13.5, Math.min(13.5, x)), clampY = (y) => Math.max(-33, Math.min(33, y));
+  } else if (r && r.role === 'cut') {
+    const side = wing || -Math.sign(holder.x || 1);
     s = bestCand([[side * 6.5, clampY(atkY - dirY * 13)], [side * 11.5, clampY(atkY - dirY * 15)], [side * 4.5, clampY(atkY - dirY * 18)], [side * 10, clampY(holder.y + dirY * 11)]]);
     p.act = 'cut';
+  } else if (p.god) {
+    // Dedicated near-support triangle vertex so God carriers ALWAYS have a high-percentage 10-14 m outlet!
+    const side = wing || -Math.sign(holder.x || 1);
+    s = bestCand([[side * 9.5, clampY(holder.y + dirY * 11)], [side * 12.5, clampY(holder.y + dirY * 8)], [side * 6.5, clampY(holder.y + dirY * 13)], [side * 10.5, clampY(holder.y + dirY * 4)]]);
+    p.act = 'triangle';
   }
   if (s) { p.spot = s; steer(p, s[0], s[1], 9.6); aimAt(p, holder.x, holder.y); return; }
   const o = openSpot(p, holder, atkY, dirY, wing); steer(p, o[0], o[1], 9.6); aimAt(p, holder.x, holder.y);
@@ -1436,9 +1470,9 @@ function lgOffense(p, holder, atkY, dirY) {
 // a Legend defender who can reach a thrown disc by diving does it (and reads passes aimed at his own mark even faster: Bait-and-Jump)
 function lgIntercept(p) {
   const bait = disc.rcv && p.markTarget === disc.rcv;
-  if (disc.holder || disc.lastTeam === p.team || !disc.thrower || p.boostCd > 0 || p.recT > 0 || p.boostT > 0 || p.stun > 0 || disc.throwT < p.react * (bait ? 0.35 : 0.5)) return false;
+  if (disc.holder || disc.lastTeam === p.team || !disc.thrower || p.boostCd > 0 || p.recT > 0 || p.boostT > 0 || p.stun > 0 || disc.throwT < p.react * (p.god ? (bait ? 0.22 : 0.32) : (bait ? 0.35 : 0.5))) return false;
   const sp = Math.hypot(disc.vx, disc.vy); if (sp < 10) return false;
-  const stamp = Math.round((G.clock - disc.throwT) * 20); if (p.icptStamp !== stamp) { p.icptStamp = stamp; p.icptGo = Math.random() < (p.god ? 0.92 : Math.min(0.85, CFG.lgIcpt + (bait ? 0.25 : 0))); }
+  const stamp = Math.round((G.clock - disc.throwT) * 20); if (p.icptStamp !== stamp) { p.icptStamp = stamp; p.icptGo = Math.random() < (p.god ? (bait ? 0.72 : 0.56) : Math.min(0.85, CFG.lgIcpt + (bait ? 0.25 : 0))); }
   if (!p.icptGo) return false;
   const ownY = p.team === 'A' ? GY : -GY;
   for (let t = 0.08; t <= 0.5; t += 0.06) {
@@ -1490,7 +1524,7 @@ function exitBarrier(p, ownY, dirY, foes) {
 function holderAI(p, dt, atkY, dirY) {
   const ownY = -atkY, foes = P.filter((q) => q.team !== p.team && q.stun <= 0);
   if (!p.shootSet) { p.shootSet = true; p.holdT = 0; p.planT = 0; p.pass = null; p.shot = null; p.shootDelay = 0.3 + Math.random() * 0.7; p.noise = (Math.random() - 0.5) * 1.8; p.chargeGoal = 0.45 + Math.random() * 0.5; p.holdMax = 3 + Math.random() * 3; p.passDelay = 0.9 + Math.random() * 0.9;
-    if (p.god) { p.holdMax = 0.72 + Math.random() * 0.35; p.passDelay = 0.02; p.shootDelay = 0.01; p.noise *= 0.14; p.chargeGoal = 0.52 + Math.random() * 0.18; }
+    if (p.god) { p.holdMax = 1.35 + Math.random() * 0.6; p.passDelay = 0.06; p.shootDelay = 0.03; p.noise *= 0.12; p.chargeGoal = 0.56 + Math.random() * 0.16; }
     else {
       if (LG(p, 'pass')) { p.holdMax = CFG.lgHold[0] + Math.random() * CFG.lgHold[1]; p.passDelay = CFG.lgDelay[0] + Math.random() * CFG.lgDelay[1]; if (G.clock - (p.stealAt || -9) < 0.6) p.passDelay = 0.08; } // a steal is passed on at once: that is the combo
       if (LG(p, 'shoot')) { p.shootDelay = 0.12 + Math.random() * 0.2; p.noise *= 0.5; p.chargeGoal = 0.6 + Math.random() * 0.3; }
@@ -1498,7 +1532,7 @@ function holderAI(p, dt, atkY, dirY) {
     p.driveT = 0; p.drive = null; }
   let near = 99; for (const q of foes) near = Math.min(near, Math.hypot(q.x - p.x, q.y - p.y));
   const dGoal = Math.hypot(p.x, p.y - atkY), goalie = p.role === 'goalie';
-  p.holdT += dt; p.planT -= dt; if (p.planT <= 0) { p.planT = p.god ? 0.08 : near < 5.5 ? 0.1 : 0.2; let np = bestMate(p, foes, dirY); if (np && passIntoOwnGoal(p, np)) np = null; if (np) { p.pass = np; p.passMiss = 0; } else if (goalie && p.pass && (p.passMiss = (p.passMiss || 0) + 0.2) < 0.8) { /* a goalie rides out a brief lane flicker instead of snapping his aim back and forth */ } else p.pass = null; p.shot = goalie || dGoal > 30 ? null : findShot(p, atkY, foes); }
+  p.holdT += dt; p.planT -= dt; if (p.planT <= 0) { p.planT = near < 5.5 ? 0.1 : 0.18; let np = bestMate(p, foes, dirY); if (np && passIntoOwnGoal(p, np)) np = null; if (np) { p.pass = np; p.passMiss = 0; } else if (goalie && p.pass && (p.passMiss = (p.passMiss || 0) + 0.2) < 0.8) { /* a goalie rides out a brief lane flicker instead of snapping his aim back and forth */ } else p.pass = null; p.shot = goalie || dGoal > 30 ? null : findShot(p, atkY, foes); }
   const lgp = LG(p, 'pass') && !goalie, pressed = lgp ? (near < 3.3 && p.holdT > 0.3) || p.holdT > p.holdMax : near < 4.5 || p.holdT > p.holdMax;
   const shotOpen = !!p.shot && (p.shot.bank ? p.shot.len < 30 : dGoal < (lgp ? (p.shot.score > 4.5 || p.chain >= 1 ? 28 : 24) : 22));
   const danger = foes.some((q) => (q.windT > 0 && q.windV === p) || (q.boostCd <= 0 && q.ramWait <= 0 && Math.hypot(q.x - p.x, q.y - p.y) < CFG.dangerR));
@@ -1520,23 +1554,28 @@ function holderAI(p, dt, atkY, dirY) {
   const hotOneTimer = G.clock - (p.oneTimerAt || -9) < 0.45 && LG(p, 'shoot');
   // God-Mode Hive-Mind: if a weak-side sniper teammate is WIDE OPEN with a guaranteed cross-crease one-timer look AND we're outside 15 m, zip the rocket setup pass first!
   const godSetup = p.god && p.pass && p.pass.rocket && p.pass.m.offRole === 'sniper' && dGoal > 15 && p.pass.score > 13 && !hotOneTimer;
-  if (!godSetup && shotOpen && (hotOneTimer || p.holdT > p.shootDelay) && (!pressed || !p.pass || dGoal < 18 || hotOneTimer) && !(danger && p.pass && dGoal > 12 && !hotOneTimer)) {
-    const s = p.shot, cg = hotOneTimer && !s.bank && !s.spin ? 0.06 : s.dbl ? 0.92 : s.bank ? 0.84 : s.spin ? 0.78 : danger ? Math.min(p.chargeGoal, 0.4) : p.chargeGoal;
-    evade(p, foes, dt); shoot(p, s.ax, s.ay, cg, s.bank || s.spin ? 0 : p.noise * (hotOneTimer ? 0.15 : 0.45), s.bank ? 'bank' : 'shot', s.spin || 0); return;
+  if (!godSetup && shotOpen && (hotOneTimer || p.holdT > p.shootDelay) && (!pressed || !p.pass || dGoal < 18 || hotOneTimer) && !(danger && (p.pass || p.god) && dGoal > 12 && !hotOneTimer)) {
+    const s = p.shot, cg = hotOneTimer && !s.bank && !s.spin ? 0.06 : s.dbl ? 0.92 : s.bank ? 0.84 : s.spin ? 0.78 : (danger && !p.god) ? Math.min(p.chargeGoal, 0.4) : p.chargeGoal;
+    evade(p, foes, dt); shoot(p, s.ax, s.ay, cg, s.bank || s.spin ? 0 : p.noise * (hotOneTimer ? 0.12 : 0.45), s.bank ? 'bank' : 'shot', s.spin || 0); return;
   }
   // only fire a one-touch chain pass when a teammate is genuinely WIDE OPEN upfield (never blind ping-pong back into traffic!)
-  const chainHot = hotOneTimer && p.holdT >= (p.god ? 0.03 : 0.06) && p.pass && !p.pass.bank && !p.pass.lob && p.pass.m !== p.gotFrom && (p.pass.m.y - p.y) * dirY > 5 && p.pass.score > (p.god ? 12.5 : 14.5);
-  if (p.pass && (godSetup || chainHot || (pressed && (!lgp || p.pass.score > CFG.lgPressScore || p.holdT > p.holdMax)) || (danger && !canDodge) || (goalie && p.holdT > (p.god ? 0.12 : p.lg ? 0.25 : 0.5)) || (p.pass.score > (G.clock - (p.stealAt || -9) < 0.8 ? 8 : p.god ? 5 : lgp ? CFG.lgGo : 12) && p.holdT > p.passDelay))) {
-    const { m, d, bank, lob, rocket } = p.pass, toss = d < CFG.tossMax && !bank && !lob && !rocket && !chainHot;
-    const sp = toss ? TOSS : chainHot ? Math.max(26, (p.oneTimerSp || 30) * 0.9) : lob ? 16.5 : rocket ? Math.max(p.god ? 32 : 28, Math.min(p.god ? 40 : 36, d * 2.0)) : bank ? Math.min(CFG.passMax, Math.max(32, d * 2.2)) : Math.max(CFG.passMin, Math.min(CFG.passMax, d * CFG.passK));
-    const need = toss || chainHot ? 0 : Math.pow(Math.max(0, (sp - 14) / 38), 1 / 1.2); p.spin = 0;
+  const chainHot = hotOneTimer && p.holdT >= (p.god ? 0.03 : 0.06) && p.pass && !p.pass.bank && !p.pass.lob && p.pass.m !== p.gotFrom && (p.pass.m.y - p.y) * dirY > (p.god ? 3 : 5) && p.pass.score > (p.god ? 11.5 : 14.5);
+  if (p.pass && p.pass.m.stun <= 0 && (godSetup || chainHot || (pressed && (!lgp || p.pass.score > (p.god ? 4.5 : CFG.lgPressScore) || p.holdT > p.holdMax)) || (danger && !canDodge) || (goalie && p.holdT > (p.god ? 0.16 : p.lg ? 0.25 : 0.5)) || (p.pass.score > (G.clock - (p.stealAt || -9) < 0.8 ? 8 : p.god ? 7.0 : lgp ? CFG.lgGo : 12) && p.holdT > p.passDelay))) {
+    const { m, d, bank, lob, rocket } = p.pass, toss = !p.god && d < CFG.tossMax && !bank && !lob && !rocket && !chainHot;
+    // Target TRUE airspeed (compensate for carrier's forward/backward drift so evading backward NEVER produces weak 16 m/s floater passes!)
+    const targetSp = toss ? TOSS : chainHot ? Math.max(27, (p.oneTimerSp || 30) * 0.92) : lob ? 16.5 : rocket ? Math.max(30, Math.min(37, d * 2.0)) : bank ? Math.min(CFG.passMax, Math.max(34, d * 2.2)) : Math.max(p.god ? 29 : CFG.passMin, Math.min(p.god ? 36 : CFG.passMax, d * (p.god ? 1.85 : CFG.passK)));
+    let ix = 0, iy = 0;
+    if (bank) { ix = bank.bx; iy = bank.by; } else { [ix, iy] = interceptPt(p, m, targetSp); }
+    const [pdx, pdy] = norm(ix - p.x, iy - p.y);
+    const alongDrift = (p.vx * pdx + p.vy * pdy) * 0.8;
+    const throwSpReq = toss || chainHot ? targetSp : Math.max(18, Math.min(48, targetSp - alongDrift));
+    const need = toss || chainHot ? 0 : Math.pow(Math.max(0, (throwSpReq - 14) / 38), 1 / 1.2); p.spin = 0;
     if (behindOwn) { const [ex, ey] = exitBarrier(p, ownY, dirY, foes); steer(p, ex, ey, goalie ? 6 : 8); }
     else if (!(goalie && atHome(p))) evade(p, foes, dt); // a goalie in his own area can't be rammed, so he stands and waits for the outlet
-    let ix = 0, iy = 0;
-    if (bank) aimLead(p, bank.bx, bank.by, sp); else { [ix, iy] = interceptPt(p, m, sp); aimLead(p, ix, iy, sp); }
+    aimLead(p, ix, iy, throwSpReq);
     if (need <= 0.02) { p.charge = Math.max(p.charge, need); p.throwReq = true; } else { p.charging = true; if (p.charge >= need) p.throwReq = true; }
-    if (p.throwReq && lgp && !bank && p.holdT <= p.holdMax && near >= 2.6) { // re-verify disc-wide lane at release: a defender may have stepped in during the charge
-      if (!clearBand(p.x, p.y, ix, iy, sight(), disc.r + 0.05) || dynLane(foes, p.x, p.y, ix, iy, sp) < CFG.lgLane * 0.75) { p.throwReq = false; p.charging = false; p.charge = 0; p.pass = null; p.planT = 0; return; }
+    if (p.throwReq && lgp && !bank && p.holdT <= p.holdMax && near >= 2.6) { // re-verify disc-wide lane at release without over-aborting clean passes
+      if (!clearBand(p.x, p.y, ix, iy, sight(), disc.r + 0.05) || dynLane(foes, p.x, p.y, ix, iy, targetSp) < (p.god ? 1.05 : CFG.lgLane * 0.75)) { p.throwReq = false; p.charging = false; p.charge = 0; p.pass = null; p.planT = 0; return; }
     }
     if (p.throwReq) p.kind = bank ? 'passBank' : lob ? 'passLob' : 'pass';
     return;
@@ -1548,6 +1587,15 @@ function holderAI(p, dt, atkY, dirY) {
     return;
   }
   if (goalie) { steer(p, Math.sign(p.x || 1) * 7, ownY + dirY * 10, 6.5); aimAt(p, 0, atkY); if (p.holdT > 2.5) shoot(p, (Math.random() - 0.5) * 20, atkY, 0.7); return; }
+  // Proactive God Juke: if pressed tight (< 3.4 m) with no open pass/shot and Juke ready, sidestep into open space instead of freezing into a tackle!
+  if (p.god && !goalie && near < 3.4 && p.boostCd <= 0 && (p.jukeT || 0) <= 0 && !atHome(p)) {
+    const f = foes.reduce((a, q) => (!a || Math.hypot(q.x - p.x, q.y - p.y) < Math.hypot(a.x - p.x, a.y - p.y) ? q : a), null);
+    if (f) {
+      const [ux, uy] = norm(p.x - f.x, p.y - f.y), side = p.x >= 0 ? -1 : 1;
+      const [jx, jy] = norm(-uy * side + ux * 0.4, ux * side + uy * 0.4);
+      if (!diveCrossesOwnGoal(p, jx, jy, ownY)) { p.aimx = jx; p.aimy = jy; p.boostReq = true; return; }
+    }
+  }
   aimAt(p, 0, atkY); drive(p, foes, atkY, dirY);
 }
 
