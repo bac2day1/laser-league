@@ -111,7 +111,7 @@ export function mountFrontEnd(flow, host) {
 
   const root = document.createElement('div'); root.className = 'fe'; root.dataset.s = 'home';
   root.innerHTML = `
-    <div class="fe-vig"></div><div class="fe-scrim"></div>
+    <div class="fe-fade"></div><div class="fe-vig"></div><div class="fe-scrim"></div>
     <canvas class="fe-hero"></canvas>
     <div class="fe-prev"><canvas></canvas><div class="tag"><b>PREVIEW</b><i></i></div></div>
     <div class="fe-livebar" hidden><div class="fe-live"><i></i><span>LIVE</span><b class="la">0</b><em>–</em><b class="lb">0</b></div><button class="fe-cam" data-act="cam" title="Switch broadcast camera style (Sideline / Cuts / Hybrid)"><span>SIDELINE</span></button><button class="fe-watch" data-act="watch" aria-pressed="false" aria-label="Watch live match" title="Watch live match">${ICON.eye}</button></div>
@@ -338,13 +338,21 @@ export function mountFrontEnd(flow, host) {
   // ---------------------------------------------------------------- keep in step with the game
   const tick = () => {
     const G = flow.G;
-    if (flow.MENU) { if (!MENUS.includes(screen)) show('home'); L.A.textContent = G.score.A; L.B.textContent = G.score.B; finT = 0; return; }
+    if (flow.MENU) {
+      if (!MENUS.includes(screen)) show('home');
+      L.A.textContent = G.score.A; L.B.textContent = G.score.B; finT = 0;
+      // quick fade-to-dark at the very end of the post-goal lightshow, then reveal cleanly on the reset flying dolly
+      const fading = screen === 'home' && ((G.mode === 'goal' && G.t <= 0.45) || (G.mode === 'count' && G.t > 1.15));
+      root.classList.toggle('fade', fading);
+      return;
+    }
+    root.classList.remove('fade');
     if (G.mode === 'final') { finT += 0.2; if (finT >= 1.6 && screen !== 'final') show('final'); }
     else { finT = 0; if (screen !== 'play') show('play'); }
   };
   mountTrainPanel(flow, host, blip);
   OL = mountOnline({ flow, root, $, $$, S: () => S, kitOf, show, LEVELS, TARGETS });
-  setInterval(tick, 200);
+  setInterval(tick, 100);
   refresh(); show(flow.MENU ? 'home' : 'play'); tick();
   // warm the whole roster in the background so the locker opens already full
   setTimeout(() => { for (const h of POOL) portrait(h.id, kitOf(h.id)); }, 2500);

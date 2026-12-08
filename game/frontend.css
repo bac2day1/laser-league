@@ -7,6 +7,8 @@
 .fe svg path[d^='M7 4.5'] { fill: currentColor; stroke: none; }
 
 /* backdrop pieces */
+.fe-fade { position: absolute; inset: 0; z-index: 1; background: #02050c; opacity: 0; pointer-events: none; transition: opacity .36s ease; }
+.fe.fade .fe-fade { opacity: 1; }
 .fe-vig, .fe-scrim { position: absolute; inset: 0; opacity: 0; transition: opacity .5s; pointer-events: none; }
 .fe-vig { background: linear-gradient(90deg, #03060cf2 0, #03060cd9 26%, #03060c70 46%, #03060c00 70%), linear-gradient(0deg, #03060ccc, #03060c00 28%); }
 .fe[data-s='home'] .fe-vig { opacity: 1; }

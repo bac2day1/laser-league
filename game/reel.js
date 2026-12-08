@@ -191,32 +191,31 @@ export function createReel(api) {
     menuShift += (wantShift - menuShift) * (1 - Math.exp(-dt * 3.0));
     const msX = Math.cos(cam.yaw) * menuShift, msZ = -Math.sin(cam.yaw) * menuShift;
 
-    // ---- Goal celebration (5.4 s): crisp cut if needed to front of scoring goal -> slow low hero orbit showing winners & 20 m crowd
+    // ---- Goal celebration (5.4 s): SMOOTHLY move (no cut!) into the slow orbiting center shot around the scoring goal,
+    // then fade to black in the last 0.45 s so the next round's flying dolly starts cleanly out of darkness
     if (G.mode === 'goal') {
       if (goalT === 0) {
         goalSide = G.next < 0 ? -1 : 1;
         goalDir = d.x >= 0 ? -1 : 1;
         const frontYaw = goalSide < 0 ? 0 : Math.PI;
         goalYaw0 = wrapA(frontYaw + clamp((goalSide < 0 ? -d.x : d.x) * 0.04, -0.28, 0.28));
-        const gy = goalSide * 34.4, gx = clamp(d.x * 0.4, -6, 6);
-        fx = gx; fz = gy;
-        if (Math.abs(wrapA(goalYaw0 - cam.yaw)) > 1.3) {
-          cutCam({ x: gx, z: gy, y: 0.4, d: 0.74, tilt: 0.46, yaw: goalYaw0 });
-        }
         inDolly = false;
       }
       goalT += dt;
       const gy = goalSide * 34.4;
-      const heroPhase = smooth(1.3, 2.6, goalT);
-      const orbit = wrapA(goalYaw0 + goalDir * Math.min(0.42, Math.max(0, goalT - 0.8) * 0.10));
+      const heroPhase = smooth(1.2, 2.5, goalT);
+      const orbit = wrapA(goalYaw0 + goalDir * Math.min(0.48, Math.max(0, goalT - 0.9) * 0.11));
+      fx = lerp(fx, 0, 1 - Math.exp(-dt * 2.8));
+      fz = lerp(fz, gy, 1 - Math.exp(-dt * 2.8));
+      fvx = fvz = 0;
       applyCam({
-        x: clamp(d.x * 0.4 + Math.cos(orbit) * menuShift * 0.35, -6, 6),
-        z: gy,
-        y: lerp(0.4, 2.3, heroPhase),
-        d: lerp(0.74, 0.62, heroPhase),
-        tilt: lerp(0.46, 0.34, heroPhase),
+        x: clamp(fx + Math.cos(orbit) * menuShift * 0.35, -6, 6),
+        z: fz,
+        y: lerp(0.5, 2.3, heroPhase),
+        d: lerp(0.84, 0.62, heroPhase),
+        tilt: lerp(0.48, 0.34, heroPhase),
         yaw: orbit,
-      }, dt, 3.2, 24, 0.22);
+      }, dt, 2.8, 22, 0.82); // smooth glide from sideline into center hero orbit — NEVER cuts!
       return;
     }
     goalT = 0;
