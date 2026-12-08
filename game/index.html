@@ -742,13 +742,13 @@ function scoreGoal(side, cx = 0) { // side +1: disc went through the bottom goal
 function moveDisc(dt) {
   if (disc.frozen) return;
   if (disc.holder) {
-    const p = disc.holder, fresh = disc.hp !== p; let py0 = disc.y, px0 = disc.x; disc.hp = p; disc.x = p.x + p.aimx * (p.r + disc.r - 0.05); disc.y = p.y + p.aimy * (p.r + disc.r - 0.05); disc.vx = p.vx; disc.vy = p.vy; disc.fromX = p.x; disc.fromY = p.y;
-    if (fresh) { py0 = disc.y; px0 = disc.x; } // picking the disc up snaps it in front of the carrier: that jump is not a crossing
+    const p = disc.holder, fresh = disc.hp !== p, grabX = disc.x, grabY = disc.y; let py0 = disc.y, px0 = disc.x; disc.hp = p; disc.x = p.x + p.aimx * (p.r + disc.r - 0.05); disc.y = p.y + p.aimy * (p.r + disc.r - 0.05); disc.vx = p.vx; disc.vy = p.vy; disc.fromX = p.x; disc.fromY = p.y;
+    if (fresh) { py0 = disc.y; px0 = disc.x; } // picking the disc up snaps it in front of the carrier: that jump is not a goal-line crossing
     // carrying the disc through either goal scores immediately in BOTH directions (front-to-back or back-to-front), own goals included — ONLY when the disc itself crosses the goal line, with no invisible walls
     if (G.mode === 'play') for (const s of [-1, 1]) { const gy = s * GY;
       if ((py0 - gy) * (disc.y - gy) < 0 && py0 !== disc.y) { const x = px0 + (disc.x - px0) * ((gy - py0) / (disc.y - py0)); if (Math.abs(x) < GW - 0.1) { disc.lastTeam = p.team; disc.fromX = x; disc.fromY = gy; scoreGoal(s, x); return; } } }
-    // force fields let the player glide through but block a carried disc in BOTH directions (no walking or spinning it through)
-    const fc = G.mode === 'play' ? fieldCross(px0, py0, disc.x, disc.y, disc.r) : null;
+    // force fields let the player glide through but block a carried disc in BOTH directions — checked against grabX/grabY too so a rapid hand-off or grab snap can NEVER pull the disc through glass
+    const fc = G.mode === 'play' ? (fieldCross(grabX, grabY, disc.x, disc.y, disc.r) || fieldCross(p.x, p.y, disc.x, disc.y, disc.r)) : null;
     if (fc) {
       disc.x = fc.px; disc.y = fc.py;
       const vn = disc.vx * fc.nx + disc.vy * fc.ny;
@@ -779,6 +779,7 @@ function moveDisc(dt) {
     for (const p of P) {
       const d = Math.hypot(p.x - disc.x, p.y - disc.y);
       if (d > p.r + disc.r + 0.12 + (p.boostT > 0 ? CFG.diveReach : 0)) continue; // a diver reaches farther
+      if (fieldCross(p.x, p.y, disc.x, disc.y, 0.05)) continue; // cannot reach through a force field to grab a disc on the other side!
       const [nx, ny] = norm(disc.x - p.x, disc.y - p.y);
       if (p.stun > 0) { const vn = disc.vx * nx + disc.vy * ny; if (vn < 0) { disc.vx -= 1.5 * vn * nx; disc.vy -= 1.5 * vn * ny; } continue; }
       const ownThrow = disc.thrower === p && disc.throwT < 0.6;
@@ -918,7 +919,10 @@ function aiCore(p, dt) {
   if (p.role !== 'goalie' || !disc.holder || disc.holder !== p) { const T = zoneOf(p); if (T) { zoneAI(p, T); return; } }  const holder = disc.holder, atkY = p.team === 'A' ? -GY : GY, ownY = -atkY, dirY = Math.sign(atkY);
   if (p.train && trainBot(p, dt, ownY)) return;
   if (p.role === 'goalie') {
-    const ownDisc = Math.abs(disc.y - ownY) < 17, dsp = Math.hypot(disc.vx, disc.vy);
+    const sg = Math.sign(ownY), dsp = Math.hypot(disc.vx, disc.vy);
+    // goalie stays HOME behind the force field (never baited out in front of BARR_Y, leaving the goal wide open)
+    const discInCrease = Math.sign(disc.y) === sg && Math.abs(disc.y) > BARR_Y + 0.4 && Math.abs(disc.x) < 8.5;
+    const foeInCrease = holder && holder.team !== p.team && Math.sign(holder.y) === sg && Math.abs(holder.y) > BARR_Y + 0.8 && Math.hypot(holder.x, holder.y - ownY) < 8.5;
     // where a free disc heading for our goal will cross a line 3 m in front of it
     // (the path is followed through every bounce, so a shot that rebounds off a wall or block is read too)
     const iy = ownY + dirY * 3, pr = !holder && dsp > 3 && disc.lastTeam !== p.team ? predictCross(iy, dirY, 1.7) : null, tI = pr ? pr.t : -1, ix = pr ? pr.x : 0;
@@ -931,16 +935,16 @@ function aiCore(p, dt) {
       steer(p, gx, iy, 11); aimAt(p, disc.x, disc.y);
       if (p.boostCd <= 0 && dist > 2.5 && dist / 6 > tI * (p.lg ? 1.05 : 0.8)) { p.boostReq = true; p.aimx = (gx - p.x) / dist; p.aimy = (iy - p.y) / dist; }
     }
-    else if (!holder && ownDisc && dsp < 14) {
+    else if (!holder && discInCrease && dsp < 14) {
       const nearMouth = Math.abs(disc.y - ownY) < 3.6 && Math.abs(disc.x) < GW + 2;
       steer(p, disc.x + disc.vx * 0.2, disc.y + disc.vy * 0.2, nearMouth ? 5.5 : 10); aimAt(p, disc.x, disc.y);
       if (Math.hypot(disc.x - p.x, disc.y - p.y) < 6 && p.boostCd <= 0 && !diveCrossesOwnGoal(p, p.aimx, p.aimy, ownY)) p.boostReq = true;
     }
-    else if (holder && holder.team !== p.team && Math.abs(holder.y - ownY) < (p.lg ? 17 : 12) && Math.hypot(holder.x - p.x, holder.y - p.y) < (p.lg ? 11 : 8)) { steer(p, holder.x, holder.y, 10); ramTarget(p, holder); }
+    else if (foeInCrease) { steer(p, holder.x, holder.y, 10); ramTarget(p, holder); }
     else {
-      const gs = guardSpot(p, holder, ownY, dirY); // stand where the open lines into the goal (direct and bank) meet in front of it
-      if (gs) { steer(p, gs[0], gs[1], 9.5); aimAt(p, disc.x, disc.y); }
-      else { const [ux, uy] = norm(disc.x, disc.y - ownY); steer(p, Math.max(-4.5, Math.min(4.5, ux * 5)), ownY + uy * 5.2, 9); aimAt(p, disc.x, disc.y); }
+      const gs = guardSpot(p, holder, ownY, dirY); // stay anchored inside the crease behind the force field
+      if (gs) { const gy = sg * Math.max(BARR_Y + 1.8, Math.abs(gs[1])); steer(p, gs[0], gy, 9.5); aimAt(p, disc.x, disc.y); }
+      else { const [ux, uy] = norm(disc.x, disc.y - ownY); const gy = sg * Math.max(BARR_Y + 1.8, Math.abs(ownY + uy * 4.5)); steer(p, Math.max(-4.2, Math.min(4.2, ux * 4.2)), gy, 9); aimAt(p, disc.x, disc.y); }
     }
     return;
   }
@@ -1133,8 +1137,8 @@ function goalForecast(ownY, dirY, maxT) {
 function lgGoalie(p, ownY, dirY, holder) {
   const dsp = Math.hypot(disc.vx, disc.vy), fc = !holder && dsp > 3 ? goalForecast(ownY, dirY, 2.8) : null;
   if (!fc) { p.gSeen = -9; return false; }
-  if (p.gSeen < 0 || p.gSeen === undefined) { p.gSeen = G.clock; p.gErr = (Math.random() - 0.5) * 0.7; }
-  if (G.clock - p.gSeen < p.react * 0.4) return false;
+  if (p.gSeen < 0 || p.gSeen === undefined) { p.gSeen = G.clock; p.gErr = (Math.random() - 0.5) * 1.0; }
+  if (G.clock - p.gSeen < p.react * 0.6) return false;
   const tx = Math.max(-GW - 0.4, Math.min(GW + 0.4, fc.x + p.gErr)), ty = fc.back ? ownY - dirY * 1.9 : ownY + dirY * 2.0, dist = Math.hypot(tx - p.x, ty - p.y), left = fc.t;
   steer(p, tx, ty, 11);
   // keep facing the direction the shot is coming from (never spin around toward your own goal line right as you make the catch!)

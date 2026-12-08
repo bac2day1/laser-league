@@ -31,8 +31,8 @@ const COL = {
 };
 const pick = (l) => l[(Math.random() * l.length) | 0];
 
-// how many particles per second a trail throws while a hero is diving
-const RATE = { ember: 120, frost: 110, volt: 130, rainbow: 150, confetti: 90, sparkle: 110, bloom: 70, void: 90, team: 100, hit: 1 }; // team and hit are only used by the locker preview (the arena has its own team puffs)
+// how many particles per second a trail throws while a hero is diving (kept sleek and close to the floor)
+const RATE = { ember: 78, frost: 72, volt: 85, rainbow: 95, confetti: 58, sparkle: 70, bloom: 48, void: 60, team: 68, hit: 1 };
 
 export function createFX(scene, floorY = 0.04, gain = 1) {
   const gt = glowTex(), st = glintTex();
@@ -100,50 +100,50 @@ export function createFX(scene, floorY = 0.04, gain = 1) {
     }
   }
 
-  // one unit of a trail: (x, z) where it comes from, (dx, dz) the dive direction (particles drift backwards from it), spd scales how fast they fly
+  // one unit of a trail: stays low and grounded along the court surface so dive flourishes never clutter the camera
   function emit(id, c, x, z, dx, dz, spd, jit) {
-    const j = () => rnd(-jit, jit), bx = x - dx * 0.35 + j(), by = 0.2 + rnd(0.7), bz = z - dz * 0.35 + j();
+    const j = () => rnd(-jit, jit), bx = x - dx * 0.35 + j(), by = 0.08 + rnd(0.24), bz = z - dz * 0.35 + j();
     switch (id) {
       case 'ember':
-        glow(bx, by, bz, (-dx * 0.8 + j()) * spd, rnd(1.4, 3.2) * spd, (-dz * 0.8 + j()) * spd, rnd(0.5, 0.95), 0.1, rnd(0.45, 0.85), COL.fire0, COL.fire1, 0.5);
-        if (Math.random() < 0.28) solid('shard', bx, by, bz, (-dx * 2 + rnd(-2, 2)) * spd, rnd(1.5, 4) * spd, (-dz * 2 + rnd(-2, 2)) * spd, rnd(0.1, 0.2), rnd(0.8, 1.3), COL.spark, 14, 18, 0.4);
+        glow(bx, by, bz, (-dx * 0.7 + j()) * spd, rnd(0.35, 1.05) * spd, (-dz * 0.7 + j()) * spd, rnd(0.35, 0.65), 0.08, rnd(0.35, 0.65), COL.fire0, COL.fire1, 0.15);
+        if (Math.random() < 0.24) solid('shard', bx, by, bz, (-dx * 1.6 + rnd(-1.4, 1.4)) * spd, rnd(0.6, 1.7) * spd, (-dz * 1.6 + rnd(-1.4, 1.4)) * spd, rnd(0.08, 0.15), rnd(0.6, 1.0), COL.spark, 13, 16, 0.35);
         break;
       case 'frost':
-        glow(bx, by, bz, (-dx * 0.5 + j()) * spd, rnd(0.1, 0.8) * spd, (-dz * 0.5 + j()) * spd, rnd(0.4, 0.8), rnd(0.9, 1.4), rnd(0.6, 1.0), COL.ice0, COL.ice1, 0, 1.2);
-        if (Math.random() < 0.34) solid('shard', bx, by + 0.2, bz, (-dx * 1.4 + rnd(-1.5, 1.5)) * spd, rnd(1.5, 3.5) * spd, (-dz * 1.4 + rnd(-1.5, 1.5)) * spd, rnd(0.16, 0.3), rnd(1.4, 2.0), COL.ice, 10, 9, 0.32);
-        if (Math.random() < 0.3) glow(bx + j(), by + rnd(0.4), bz + j(), 0, rnd(0.2, 0.7), 0, rnd(0.3, 0.55), 0, rnd(0.45, 0.8), COL.icy, COL.icy, 0, 0, true);
+        glow(bx, by, bz, (-dx * 0.45 + j()) * spd, rnd(0.05, 0.35) * spd, (-dz * 0.45 + j()) * spd, rnd(0.3, 0.58), rnd(0.6, 0.95), rnd(0.45, 0.8), COL.ice0, COL.ice1, 0, 1.4);
+        if (Math.random() < 0.3) solid('shard', bx, by + 0.08, bz, (-dx * 1.2 + rnd(-1.1, 1.1)) * spd, rnd(0.6, 1.6) * spd, (-dz * 1.2 + rnd(-1.1, 1.1)) * spd, rnd(0.12, 0.22), rnd(1.0, 1.5), COL.ice, 10, 9, 0.28);
+        if (Math.random() < 0.24) glow(bx + j(), by + rnd(0.18), bz + j(), 0, rnd(0.08, 0.3), 0, rnd(0.22, 0.4), 0, rnd(0.35, 0.65), COL.icy, COL.icy, 0, 0, true);
         break;
       case 'volt':
-        glow(bx, by, bz, (-dx * 0.5 + j() * 6) * spd, (rnd(-1, 2.5)) * spd, (-dz * 0.5 + j() * 6) * spd, rnd(0.3, 0.55), 0.04, rnd(0.18, 0.34), COL.volt0, COL.volt1);
-        if (Math.random() < 0.5) solid('shard', bx, by, bz, (-dx * 3 + rnd(-5, 5)) * spd, rnd(0.5, 4) * spd, (-dz * 3 + rnd(-5, 5)) * spd, rnd(0.08, 0.16), rnd(0.35, 0.6), COL.voltS, 16, 30, 0.45);
+        glow(bx, by, bz, (-dx * 0.45 + j() * 4) * spd, rnd(0.0, 0.85) * spd, (-dz * 0.45 + j() * 4) * spd, rnd(0.22, 0.4), 0.04, rnd(0.15, 0.28), COL.volt0, COL.volt1);
+        if (Math.random() < 0.4) solid('shard', bx, by, bz, (-dx * 2.2 + rnd(-3, 3)) * spd, rnd(0.4, 1.6) * spd, (-dz * 2.2 + rnd(-3, 3)) * spd, rnd(0.07, 0.13), rnd(0.28, 0.5), COL.voltS, 15, 26, 0.4);
         break;
       case 'rainbow': {
         c.hue = ((c.hue || 0) + 0.035) % 1; tmp.setHSL(c.hue, 0.95, 0.55);
-        const col = [tmp.r * 1.9 * gain, tmp.g * 1.9 * gain, tmp.b * 1.9 * gain]; glow(x - dx * 0.2 + j() * 0.4, 0.55 + rnd(-0.12, 0.12), z - dz * 0.2 + j() * 0.4, 0, rnd(0.05, 0.2), 0, 0.85, 0.5, 0.8, col, col);
+        const col = [tmp.r * 1.65 * gain, tmp.g * 1.65 * gain, tmp.b * 1.65 * gain]; glow(x - dx * 0.2 + j() * 0.3, 0.22 + rnd(-0.08, 0.08), z - dz * 0.2 + j() * 0.3, 0, rnd(0.02, 0.1), 0, 0.55, 0.32, 0.6, col, col);
         break;
       }
       case 'confetti':
-        solid('quad', bx, by + 0.3, bz, (-dx * rnd(0.5, 3.5) + rnd(-2.5, 2.5)) * spd, rnd(3, 6.5) * spd, (-dz * rnd(0.5, 3.5) + rnd(-2.5, 2.5)) * spd, rnd(0.2, 0.34), rnd(1.6, 2.4), pick(COL.conf), 11, 14, 0.4);
+        solid('quad', bx, by + 0.1, bz, (-dx * rnd(0.4, 2.2) + rnd(-1.6, 1.6)) * spd, rnd(1.1, 2.5) * spd, (-dz * rnd(0.4, 2.2) + rnd(-1.6, 1.6)) * spd, rnd(0.15, 0.25), rnd(1.2, 1.9), pick(COL.conf), 10, 12, 0.35);
         break;
       case 'sparkle':
-        glow(bx + j(), by + rnd(0.3), bz + j(), j() * 1.5 * spd, rnd(0.2, 1.2) * spd, j() * 1.5 * spd, rnd(0.35, 0.8), 0, rnd(0.5, 0.95), Math.random() < 0.5 ? COL.gold : COL.white, COL.gold1, 0, 0.8, true);
+        glow(bx + j(), by + rnd(0.16), bz + j(), j() * 1.1 * spd, rnd(0.1, 0.55) * spd, j() * 1.1 * spd, rnd(0.26, 0.55), 0, rnd(0.4, 0.75), Math.random() < 0.5 ? COL.gold : COL.white, COL.gold1, 0, 0.9, true);
         break;
       case 'bloom':
-        solid('quad', bx, by + 0.3, bz, (-dx * rnd(0.3, 2) + rnd(-1.5, 1.5)) * spd, rnd(1, 3) * spd, (-dz * rnd(0.3, 2) + rnd(-1.5, 1.5)) * spd, rnd(0.22, 0.36), rnd(1.8, 2.6), pick(COL.petal), 2.6, 5, 0.3, 5);
-        if (Math.random() < 0.35) glow(bx, by, bz, -dx * 0.4 * spd, rnd(0.2, 0.8), -dz * 0.4 * spd, rnd(0.4, 0.7), 0.9, rnd(0.5, 0.8), COL.pink, COL.pink1);
+        solid('quad', bx, by + 0.1, bz, (-dx * rnd(0.25, 1.4) + rnd(-1.1, 1.1)) * spd, rnd(0.5, 1.4) * spd, (-dz * rnd(0.25, 1.4) + rnd(-1.1, 1.1)) * spd, rnd(0.16, 0.26), rnd(1.3, 2.0), pick(COL.petal), 3.2, 5, 0.25, 3.5);
+        if (Math.random() < 0.28) glow(bx, by, bz, -dx * 0.35 * spd, rnd(0.08, 0.35), -dz * 0.35 * spd, rnd(0.3, 0.52), 0.62, rnd(0.4, 0.65), COL.pink, COL.pink1);
         break;
       case 'void':
-        glow(bx, by, bz, (-dx * 0.4 + j()) * spd, rnd(0.2, 1) * spd, (-dz * 0.4 + j()) * spd, rnd(0.7, 1.1), rnd(1.2, 1.7), rnd(0.7, 1.1), COL.void0, COL.void1, 0.2, 0.6);
-        if (Math.random() < 0.3) glow(bx + j(), by + rnd(0.5), bz + j(), 0, rnd(0.4, 1.2), 0, rnd(0.25, 0.5), 0, rnd(0.5, 0.9), COL.voidS, COL.void0, 0, 0, true);
+        glow(bx, by, bz, (-dx * 0.35 + j()) * spd, rnd(0.08, 0.4) * spd, (-dz * 0.35 + j()) * spd, rnd(0.48, 0.75), rnd(0.75, 1.1), rnd(0.5, 0.85), COL.void0, COL.void1, 0.08, 0.8);
+        if (Math.random() < 0.25) glow(bx + j(), by + rnd(0.2), bz + j(), 0, rnd(0.15, 0.45), 0, rnd(0.18, 0.36), 0, rnd(0.4, 0.7), COL.voidS, COL.void0, 0, 0, true);
         break;
       case 'team': {
         const k = c.col || COL.ice0;
-        glow(bx, by * 0.7, bz, (-dx * 0.5 + j()) * spd, rnd(0.2, 1) * spd, (-dz * 0.5 + j()) * spd, rnd(0.5, 0.9), 0.1, rnd(0.4, 0.7), k, [k[0] * 0.2, k[1] * 0.2, k[2] * 0.2]);
+        glow(bx, by * 0.7, bz, (-dx * 0.45 + j()) * spd, rnd(0.1, 0.45) * spd, (-dz * 0.45 + j()) * spd, rnd(0.35, 0.62), 0.08, rnd(0.32, 0.55), k, [k[0] * 0.2, k[1] * 0.2, k[2] * 0.2]);
         break;
       }
       case 'hit':
-        glow(bx, by + 0.3, bz, (dx + j() * 2) * spd * 2.4, rnd(0.5, 3) * spd, (dz + j() * 2) * spd * 2.4, rnd(0.45, 0.9), 0, rnd(0.3, 0.55), Math.random() < 0.5 ? COL.white : COL.spark, COL.gold1, 0, 1.5, true);
-        if (Math.random() < 0.5) solid('shard', bx, by + 0.3, bz, (dx * 3 + rnd(-3, 3)) * spd, rnd(2, 5) * spd, (dz * 3 + rnd(-3, 3)) * spd, rnd(0.1, 0.2), rnd(0.5, 0.9), COL.spark, 14, 24, 0.4);
+        glow(bx, by + 0.2, bz, (dx + j() * 1.6) * spd * 1.9, rnd(0.35, 1.5) * spd, (dz + j() * 1.6) * spd * 1.9, rnd(0.35, 0.65), 0, rnd(0.25, 0.45), Math.random() < 0.5 ? COL.white : COL.spark, COL.gold1, 0, 1.6, true);
+        if (Math.random() < 0.45) solid('shard', bx, by + 0.2, bz, (dx * 2.4 + rnd(-2.2, 2.2)) * spd, rnd(1.0, 2.6) * spd, (dz * 2.4 + rnd(-2.2, 2.2)) * spd, rnd(0.08, 0.16), rnd(0.45, 0.75), COL.spark, 14, 22, 0.35);
         break;
       default:
     }

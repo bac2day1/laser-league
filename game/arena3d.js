@@ -854,7 +854,7 @@ export function start(sim, host) {
     if (rc) { tx = rc.x; tz = rc.z; dist = camDist * rc.d; tilt = rc.tilt; yawC = rc.yaw; }
     const k = 1 - Math.exp(-dt * (rc ? rc.k : lerp(wide ? 3 : 5, 2.4, cs))); camS.x += (tx - camS.x) * k; camS.z += (tz - camS.z) * k; camS.d += (camS.tD - camS.d) * (1 - Math.exp(-dt * 6));
     const wantFov = wide ? 38 : 40; if (camera.fov !== wantFov) { camera.fov = wantFov; camera.updateProjectionMatrix(); }
-    const dyaw = (DBG_AT && DBG_AT[4] ? DBG_AT[4] : 0) + yawC, dy0 = DBG_AT && DBG_AT[5] ? DBG_AT[5] : 0;
+    const dyaw = (DBG_AT && DBG_AT[4] ? DBG_AT[4] : 0) + yawC, dy0 = (DBG_AT && DBG_AT[5] ? DBG_AT[5] : 0) + (rc && rc.y ? rc.y : 0);
     camera.position.set(camS.x + Math.sin(dyaw) * Math.cos(tilt) * dist, Math.sin(tilt) * dist + dy0, wide || Math.abs(dyaw) > 1e-3 ? camS.z + Math.cos(dyaw) * Math.cos(tilt) * dist : Math.min(60, camS.z + Math.cos(tilt) * dist)); camera.lookAt(camS.x, dy0, camS.z);
     { const hx = camS.x - camera.position.x, hz = camS.z - camera.position.z, hl = Math.hypot(hx, hz) || 1; seeU.uOn.value = wide || DBG_AT ? 0 : 1; seeU.uFoc.value.set(camS.x, camS.z); seeU.uHF.value.set(hx / hl, hz / hl); }
     key.position.set(-14, 44, 20); key.target.position.set(0, 0, 0); // fixed light: a light that slides with the camera makes every shadow edge crawl
@@ -888,11 +888,11 @@ export function start(sim, host) {
       R.root.position.set(-Math.sin(H.face) * 1.0 * sPitch, arcY + 0.3 * sPitch + hop, -Math.cos(H.face) * 1.0 * sPitch);
       H.shadow.scale.setScalar(1 + sPitch * 0.5);
       const tr = p.trail && p.trail !== 'team' ? p.trail : null, dl = Math.hypot(p.dvx, p.dvy) || 1;
-      if (air && !H.wasAir) { if (tr) FX.burst(tr, p.x, p.y, 16, 2.2); else puffBurst(p.x, p.y, p.dvx, p.dvy, 7, 5, H.p.team); }
-      if (!air && H.wasAir) { if (tr) FX.burst(tr, p.x, p.y, 22, 1.6); else puffBurst(p.x, p.y, p.dvx, p.dvy, 12, 3.2, H.p.team); }
+      if (air && !H.wasAir) { if (tr) FX.burst(tr, p.x, p.y, 7, 1.15); else puffBurst(p.x, p.y, p.dvx, p.dvy, 5, 3.0, H.p.team); }
+      if (!air && H.wasAir) { if (tr) FX.burst(tr, p.x, p.y, 9, 0.95); else puffBurst(p.x, p.y, p.dvx, p.dvy, 7, 2.0, H.p.team); }
       H.wasAir = air;
-      if (tr) { // a styled dive trail: thrown behind the whole leap and skid, and only then (running keeps the team-coloured ribbon)
-        if (dive) FX.trail(tr, H.fxc, p.x, p.y, p.dvx / dl, p.dvy / dl, air ? 1 : 0.35 + 0.65 * rt, dt);
+      if (tr) { // a styled dive trail: low, grounded skid-wake behind the leap and slide only
+        if (dive) FX.trail(tr, H.fxc, p.x, p.y, p.dvx / dl, p.dvy / dl, air ? 0.72 : 0.25 + 0.45 * rt, dt);
         else FX.trailEnd(H.fxc);
       }
       if (!tr && slide && rt > 0.3) { H.acc += dt * 55; while (H.acc >= 1) { H.acc -= 1; puff(p.x - p.dvx * 0.6, p.y - p.dvy * 0.6, 0, 0, 0.5 + Math.random() * 0.5, 0.45, H.p.team); } } else H.acc = 0;
