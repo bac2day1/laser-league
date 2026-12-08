@@ -364,7 +364,7 @@ export function start(sim, host) {
         gl_FragColor = vec4(mix(vec3(0.6, 0.8, 1.0), vec3(0.8, 0.6, 1.0), 0.5), a);
       }`,
   });
-  const roof2 = new THREE.Mesh(flat(outPts), roofMat2); roof2.position.y = WALL_H; roof2.renderOrder = 2; scene.add(roof2);
+  const roof2 = new THREE.Mesh(flat(outPts), roofMat2); roof2.position.y = WALL_H; roof2.renderOrder = -1; scene.add(roof2);
   const pillarMat = new THREE.ShaderMaterial({
     transparent: true, depthWrite: false, side: THREE.DoubleSide, fog: false, uniforms: wallU,
     vertexShader: 'attribute vec4 aC; varying vec3 vW; varying vec4 vC; void main(){ vC = aC; vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }',
@@ -398,9 +398,16 @@ export function start(sim, host) {
       }
     }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('aC', new THREE.Float32BufferAttribute(C, 4)); g.setIndex(I);
-    const pm = new THREE.Mesh(g, pillarMat); pm.renderOrder = 1; scene.add(pm);
+    const pm = new THREE.Mesh(g, pillarMat); pm.renderOrder = -2; scene.add(pm);
   }
-  scene.add(new THREE.Mesh(ribbon(outPts, 0, 1.0), skirtMat), new THREE.Mesh(ribbon(outPts, 1.0, WALL_H), glassWallMat), new THREE.Mesh(ribbon(outPts, 0.95, 1.12, sideColor(1.8)), railMat), new THREE.Mesh(ribbon(outPts, WALL_H - 0.14, WALL_H, sideColor(1.5)), railMat), new THREE.Mesh(ribbon(outPts, WALL_H - 0.75, WALL_H - 0.14), beamMat));
+  {
+    const wSkirt = new THREE.Mesh(ribbon(outPts, 0, 1.0), skirtMat); wSkirt.renderOrder = -4;
+    const wGlass = new THREE.Mesh(ribbon(outPts, 1.0, WALL_H), glassWallMat); wGlass.renderOrder = -3;
+    const wRail0 = new THREE.Mesh(ribbon(outPts, 0.95, 1.12, sideColor(1.8)), railMat); wRail0.renderOrder = -3;
+    const wRail1 = new THREE.Mesh(ribbon(outPts, WALL_H - 0.14, WALL_H, sideColor(1.5)), railMat); wRail1.renderOrder = -3;
+    const wBeam = new THREE.Mesh(ribbon(outPts, WALL_H - 0.75, WALL_H - 0.14), beamMat); wBeam.renderOrder = -3;
+    scene.add(wSkirt, wGlass, wRail0, wRail1, wBeam);
+  }
 
   // ------------------------------------------------------------ blocks (monoliths with a belt of team light)
   const blockGroup = new THREE.Group(); scene.add(blockGroup);
@@ -565,7 +572,7 @@ export function start(sim, host) {
     const frame = new THREE.Mesh(new THREE.ExtrudeGeometry(uRing(W / 2, h / 2, fc, ix, iy, ic, yb), { depth: dep, bevelEnabled: true, bevelSize: 0.04, bevelThickness: 0.04, bevelSegments: 1 }).translate(0, 0, -dep / 2), frameMetal); pane.add(frame);
     const lipS = uRing(ix + 0.05, iy + 0.05, ic + 0.04, ix - 0.01, iy - 0.01, ic, yb);
     const lip = new THREE.Mesh(new THREE.ShapeGeometry(lipS), basic(hex, 1.5)); lip.position.z = dep / 2 + 0.06; const lip2 = lip.clone(); lip2.position.z = -dep / 2 - 0.06; pane.add(lip, lip2);
-    const glass = new THREE.Mesh(new THREE.ShapeGeometry(uGlass(ix, iy, ic, yb)), fieldMat(hex, alongX ? [1, 0] : [0, 1], [ix, iy])); pane.add(glass);    pane.position.set((x0 + x1) / 2, h / 2, (y0 + y1) / 2); pane.rotation.y = alongX ? 0 : Math.PI / 2; scene.add(pane);
+    const glass = new THREE.Mesh(new THREE.ShapeGeometry(uGlass(ix, iy, ic, yb)), fieldMat(hex, alongX ? [1, 0] : [0, 1], [ix, iy])); glass.renderOrder = 4; pane.add(glass);    pane.position.set((x0 + x1) / 2, h / 2, (y0 + y1) / 2); pane.rotation.y = alongX ? 0 : Math.PI / 2; scene.add(pane);
     // the power rail: a bright line where the glass meets the floor, with a pool of light spilling onto the (reflective) floor on both sides
     const pool = new THREE.Mesh(new THREE.PlaneGeometry(W - 0.6, 3.4), poolMat(hex)); pool.rotation.x = -Math.PI / 2; pool.position.y = -h / 2 + 0.035; pool.renderOrder = 3; pane.add(pool);
     fields.push({ bb: [x0, y0, x1, y1], discIn: false, pIn: new Map() });
@@ -642,16 +649,16 @@ export function start(sim, host) {
       }
       lintels.push({ lc, ltex, key: '' });
     }
-    const mouth = new THREE.Mesh(new THREE.PlaneGeometry(GW * 2, MH), goalMem(hex, GW, MH)); mouth.position.set(0, MH / 2, gy); scene.add(mouth); membranes.push(mouth);
-    const lane = new THREE.Mesh(new THREE.PlaneGeometry(GW * 2 + 2, 10.4).rotateX(-Math.PI / 2), laneMat(hex, gy, GW)); lane.position.set(0, 0.055, gy); scene.add(lane);
+    const mouth = new THREE.Mesh(new THREE.PlaneGeometry(GW * 2, MH), goalMem(hex, GW, MH)); mouth.position.set(0, MH / 2, gy); mouth.renderOrder = 5; scene.add(mouth); membranes.push(mouth);
+    const lane = new THREE.Mesh(new THREE.PlaneGeometry(GW * 2 + 2, 10.4).rotateX(-Math.PI / 2), laneMat(hex, gy, GW)); lane.position.set(0, 0.055, gy); lane.renderOrder = 4; scene.add(lane);
     for (const dir of [-1, 1]) for (const off of [0, 0.5]) { // portal rings converge on the goal from front and back
       const g = new THREE.Group(), m = addMat(hex, 0, 1.2); g.userData = { dir, off, gy, m };
-      for (const [w, h, x, y] of [[GW * 2 - 0.1, 0.1, 0, MH - 0.05], [GW * 2 - 0.1, 0.1, 0, 0.12], [0.1, MH - 0.1, -GW + 0.05, MH / 2], [0.1, MH - 0.1, GW - 0.05, MH / 2]]) { const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, 0.1), m); b.position.set(x, y, 0); g.add(b); }
+      for (const [w, h, x, y] of [[GW * 2 - 0.1, 0.1, 0, MH - 0.05], [GW * 2 - 0.1, 0.1, 0, 0.12], [0.1, MH - 0.1, -GW + 0.05, MH / 2], [0.1, MH - 0.1, GW - 0.05, MH / 2]]) { const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, 0.1), m); b.position.set(x, y, 0); b.renderOrder = 5; g.add(b); }
       scene.add(g); pulses.push(g);
     }
     const nm = new THREE.MeshBasicMaterial({ map: gridTex, color: new THREE.Color(hex).multiplyScalar(0.9), transparent: true, opacity: 0.4, depthWrite: false, side: THREE.DoubleSide, toneMapped: false });
-    const net = new THREE.Mesh(new THREE.BoxGeometry(GW * 2, MH, 2.2), nm); net.position.set(0, MH / 2, gy + s * 1.1); scene.add(net);
-    const beam = new THREE.Mesh(new THREE.CylinderGeometry(GW * 0.95, GW * 1.15, 34, 28, 1, true), addMat(hex, 0, 1.6)); beam.position.set(0, 17, gy); beam.visible = false; scene.add(beam); beams.push(beam);
+    const net = new THREE.Mesh(new THREE.BoxGeometry(GW * 2, MH, 2.2), nm); net.position.set(0, MH / 2, gy + s * 1.1); net.renderOrder = 4; scene.add(net);
+    const beam = new THREE.Mesh(new THREE.CylinderGeometry(GW * 0.95, GW * 1.15, 34, 28, 1, true), addMat(hex, 0, 1.6)); beam.position.set(0, 17, gy); beam.visible = false; beam.renderOrder = 6; scene.add(beam); beams.push(beam);
   }
 
   // ------------------------------------------------------------ disc, trail, glow
@@ -730,15 +737,15 @@ export function start(sim, host) {
       }`,
     fragmentShader: 'uniform float uT; varying float vS; varying vec3 vC; varying float vB; varying float vL; void main(){ float a = abs(vS), core = exp(-a * a * 70.0), body = exp(-a * a * 9.0), haze = exp(-a * 2.4) * 0.16, dust = 0.84 + 0.16 * sin(vL * 1.9 - uT * 16.0) * sin(vL * 0.55 + uT * 5.0), edge = 1.0 - smoothstep(0.86, 1.0, a); vec3 hot = mix(vC, vec3(1.0), 0.8); gl_FragColor = vec4(min((vC * (body * 1.5 + haze) + hot * core * 1.7) * vB * dust * edge, vec3(12.0)), 1.0); }',
   });
-  const rayMesh = new THREE.Mesh(rbGeo, rayMat); rayMesh.frustumCulled = false; rayMesh.visible = false; scene.add(rayMesh);
-  const haze = new THREE.Mesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: glowTex, color: 0xffffff, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, opacity: 0, toneMapped: false })); haze.visible = false; haze.position.y = 0.12; scene.add(haze);
+  const rayMesh = new THREE.Mesh(rbGeo, rayMat); rayMesh.frustumCulled = false; rayMesh.visible = false; rayMesh.renderOrder = 7; scene.add(rayMesh);
+  const haze = new THREE.Mesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: glowTex, color: 0xffffff, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, opacity: 0, toneMapped: false })); haze.visible = false; haze.position.y = 0.12; haze.renderOrder = 5; scene.add(haze);
   const pTmp = new THREE.Color();
-  const discHalo = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: 0xffffff, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, opacity: 0.22 })); discHalo.scale.setScalar(1.4); discG.add(discHalo);
+  const discHalo = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: 0xffffff, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, opacity: 0.22 })); discHalo.scale.setScalar(1.4); discHalo.renderOrder = 6; discG.add(discHalo);
   const discShadow = new THREE.Mesh(new THREE.CircleGeometry(0.5, 24), new THREE.MeshBasicMaterial({ color: 0x1d2433, transparent: true, opacity: 0.3, depthWrite: false })); discShadow.rotation.x = -Math.PI / 2; discShadow.position.y = 0.03; scene.add(discShadow);
   const TRAIL = 18, trailPos = new Float32Array(TRAIL * 2 * 3), trailCol = new Float32Array(TRAIL * 2 * 3), trailGeo = new THREE.BufferGeometry();
   trailGeo.setAttribute('position', new THREE.BufferAttribute(trailPos, 3)); trailGeo.setAttribute('color', new THREE.BufferAttribute(trailCol, 3));
   { const idx = []; for (let i = 0; i < TRAIL - 1; i++) { const a = i * 2; idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); } trailGeo.setIndex(idx); }
-  const trail = new THREE.Mesh(trailGeo, new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide })); trail.frustumCulled = false; scene.add(trail);
+  const trail = new THREE.Mesh(trailGeo, new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide })); trail.frustumCulled = false; trail.renderOrder = 6; scene.add(trail);
 
   // ------------------------------------------------------------ dust: soft round puffs kicked up by dives and sprints (batched into 1 GPU Points draw call instead of 96 Sprites)
   const PUFF_N = 96, PUFFS = []; window.__puffs = PUFFS;
@@ -839,6 +846,7 @@ export function start(sim, host) {
       const bubble = new THREE.Mesh(bubbleGeo, bubbleMat); bubble.visible = false; bubble.position.y = 1; g.add(bubble);
       const crown = new THREE.Group(), cMat = addMat(hex, 1, 2.4), cRing = new THREE.Mesh(crownRing, cMat), dashes = new THREE.Group(); for (let i = 0; i < 4; i++) { const d = new THREE.Mesh(crownDash, cMat); d.rotation.y = i * Math.PI / 2; dashes.add(d); }
       const chev = new THREE.Mesh(markerGeo, basic(hex, 2.4)), pillar = new THREE.Mesh(pillarGeo, new THREE.MeshBasicMaterial({ color: new THREE.Color(hex).multiplyScalar(1.8), vertexColors: true, toneMapped: false, transparent: true, opacity: 0.5, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.BackSide })); // only the far wall of the column draws, so the hero stands crisp in front of it, lit from behind
+      pillar.renderOrder = 6; // always draw the carrier spotlight AFTER outer enclosure walls so far wall panels/pillars never slice across the beam!
       cRing.position.y = dashes.position.y = 0.06; chev.scale.setScalar(1.6); crown.add(cRing, dashes, chev, pillar); crown.visible = false; g.add(crown);
       let marker = null; if (isMe(p)) { marker = new THREE.Mesh(markerGeo, basic(0xffffff, 1.5)); g.add(marker); }
       R.root.rotation.order = 'YXZ'; // yaw first, then the forward tip used by the dive
@@ -1018,9 +1026,14 @@ export function start(sim, host) {
       R.update(dt * (sim.TS || 1), t, { vx: p.vx, vy: p.vy, face: H.face, speed01: clamp(sp / 6, 0, 1.55) * 0.74, cadence: gait, alive: true, jetting: dive && H.pitch > 0.5, stunned: p.stun > 0, holding: disc.holder === p, charge: p.charge || 0, celebrate: win === p.team, lose: !!win && win !== p.team, dance, danceRate });
       if (p.tpFx) { puffBurst(p.tpFx[0], p.tpFx[1], 0, 0, 14, 4, p.team); puffBurst(p.x, p.y, 0, 0, 14, 4, p.team); p.tpFx = null; } // a reset jump: a puff where they were, and they pop in at their start spot
       { const x = p.tpT > 0 ? 1 - p.tpT / 0.5 - 1 : 0; g.scale.setScalar(p.tpT > 0 ? Math.max(0.02, 1 + 2.70158 * x * x * x + 1.70158 * x * x) : 1); }
-      { // everyone who isn't holding the disc wears a clear ring in their team colour; the carrier trades it for a gold crown ring, chevron and light pillar that nobody can miss
+      { // everyone who isn't holding the disc wears a clear ring in their team colour; the carrier trades it for a gold crown; a lone defender holding the 2-pt box gets a subtle clutch pulse
         const carrier = disc.holder === p;
-        H.ring.material.opacity = p.stun > 0 ? 0.15 : carrier ? 0.15 : isMe(p) ? 0.55 : 0.4; H.aura.visible = false;
+        const ownBy = p.team === 'A' ? BUBBLE_Y : -BUBBLE_Y;
+        const loneCrease = !carrier && p.stun <= 0 && Math.hypot(p.x, p.y - ownBy) < BUBBLE && !sim.P.some((q) => q !== p && q.team === p.team && q.stun <= 0 && Math.hypot(q.x, q.y - ownBy) < BUBBLE);
+        const pulse = loneCrease ? 0.5 + 0.5 * Math.sin(t * 9) : 0;
+        H.ring.material.opacity = p.stun > 0 ? 0.15 : carrier ? 0.15 : loneCrease ? 0.58 + 0.28 * pulse : isMe(p) ? 0.55 : 0.4;
+        H.ring.scale.setScalar(loneCrease ? 1.04 + 0.08 * pulse : 1);
+        H.aura.visible = false;
         H.crown.visible = carrier; if (carrier) { const pu = 0.5 + 0.5 * Math.sin(t * 6); H.dashes.rotation.y = t * 2.2; H.crown.children[0].scale.setScalar(1 + 0.06 * pu); H.chev.position.y = HERO_H + 0.8 + Math.sin(t * 5) * 0.1; H.chev.rotation.y = t * 2.4; H.crown.children[3].material.opacity = 0.45 + 0.2 * pu; const bs = H.beam || 1; H.crown.children[3].scale.set(bs, 1, bs); }
       }
       if (p.stun > 0) { // whatever the attacker picked circles the victim's head
@@ -1124,15 +1137,23 @@ export function start(sim, host) {
     drawScoreboard(); drawLintels();
     discShadow.position.set(discG.position.x, 0.03, discG.position.z); discShadow.scale.setScalar(1 - (discG.position.y - 0.9) * 0.2);
     { discHalo.material.opacity = disc.frozen ? (pOn ? 0.16 : 0.4) : 0.22; }
-    const tr = disc.trail, spd = Math.hypot(disc.vx, disc.vy), show = !held && spd > 5 && tr.length > 2, wakeShow = show && spd > 30; // the screen only ripples for a truly blistering shot; an ordinary loose disc never distorts the picture
+    const tr = disc.trail, spd = Math.hypot(disc.vx, disc.vy), show = !held && spd > 5 && tr.length > 2, wakeShow = show && spd > 30;
+    const isOT = !!disc.oneTimer && show;
+    if (isOT && !render._wasOT) FX.burst('hit', disc.x, disc.y, 9, 1.45);
+    render._wasOT = isOT;
     trail.visible = show;
     if (show) {
-      const n = tr.length, c = new THREE.Color(lt === 'A' ? CA : lt === 'B' ? CB : 0xdfe6f5);
+      const n = tr.length, c = tmpC.setHex(lt === 'A' ? CA : lt === 'B' ? CB : 0xdfe6f5);
+      if (isOT) c.lerp(hazeC.setHex(0xffe066), 0.72); // electric gold-white ribbon on a foosball one-timer rocket!
+      const wMul = isOT ? 1.32 : 1, bMul = isOT ? 2.25 : 1.6;
       for (let i = 0; i < TRAIL; i++) {
         const j = Math.min(n - 1, Math.max(0, i - (TRAIL - n))), q = tr[j], q2 = tr[Math.min(n - 1, j + 1)], q0 = tr[Math.max(0, j - 1)];
-        trailV.set(q2[0] - q0[0], 0, q2[1] - q0[1]); const l = Math.hypot(trailV.x, trailV.z) || 1, nx = -trailV.z / l, nz = trailV.x / l, f = i / (TRAIL - 1), w = 0.04 + 0.34 * f, y = discG.position.y;
-        trailPos.set([q[0] + nx * w, y, q[1] + nz * w, q[0] - nx * w, y, q[1] - nz * w], i * 6);
-        const b = f * f * 1.6; trailCol.set([c.r * b, c.g * b, c.b * b, c.r * b, c.g * b, c.b * b], i * 6);
+        trailV.set(q2[0] - q0[0], 0, q2[1] - q0[1]); const l = Math.hypot(trailV.x, trailV.z) || 1, nx = -trailV.z / l, nz = trailV.x / l, f = i / (TRAIL - 1), w = (0.04 + 0.34 * f) * wMul, y = discG.position.y;
+        const o = i * 6;
+        trailPos[o] = q[0] + nx * w; trailPos[o + 1] = y; trailPos[o + 2] = q[1] + nz * w;
+        trailPos[o + 3] = q[0] - nx * w; trailPos[o + 4] = y; trailPos[o + 5] = q[1] - nz * w;
+        const b = f * f * bMul;
+        trailCol[o] = trailCol[o + 3] = c.r * b; trailCol[o + 1] = trailCol[o + 4] = c.g * b; trailCol[o + 2] = trailCol[o + 5] = c.b * b;
       }
       trailGeo.attributes.position.needsUpdate = true; trailGeo.attributes.color.needsUpdate = true;
     }

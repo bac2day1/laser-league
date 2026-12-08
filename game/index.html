@@ -381,8 +381,13 @@ function mkPlayer(team, role, slot, human) {
   return { team, role, slot, human, trail: human ? PICK.trail : randTrail(), stunfx: human ? PICK.stunfx : randStun(), stunFx: null, x: 0, y: 0, vx: 0, vy: 0, r: SP.pr, inx: 0, iny: 0, aimx: 0, aimy: -1, spin: 0, boostReq: false, boostCd: 0, boostT: 0, recT: 0, dvx: 0, dvy: -1, persona: null, lock: null, pushT: 0, stun: 0, imm: 0, blockT: 0, blockCd: 0, blockReq: false, threatT: 0, react: (0.12 + Math.random() * 0.18) * (1 - Math.min(CFG.skillUp, 0.5)), skill: Math.min(1, 0.5 + Math.random() * 0.45 + CFG.skillUp), skillRoll: true, aggr: 0.3 + Math.random() * 0.5, dodgePref: Math.random() < 0.85, lg: false, ramWait: 0, windT: 0, windV: null, ramGo: true, chaseGo: true, holdT: 0, planT: 0, pass: null, spot: null, spotT: 0, shootSet: false, grabCd: 0, charging: false, charge: 0, chargeGoal: 0.7, throwReq: false, shootDelay: 0, noise: 0 };
 }
 // LEGEND: a ten-thousand-hour player. Sees the play almost at once, reads shots cleanly, passes early and ahead of runners, and goes for every steal; still human (it can be out-run, out-juked and out-banked)
-const applyLegend = (p) => { p.lg = true; p.react = 0.17 + Math.random() * 0.06; p.skill = 0.95; p.aggr = 0.95; p.dodgePref = true; if (CFG.lgP) Object.assign(p, typeof CFG.lgP === 'function' ? CFG.lgP() : CFG.lgP); }; // a player with 10,000 hours: reads the game early and plays it cleanly, but still has human reflexes (about a fifth of a second) and the odd slip
-const LG = (p, k) => p.lg && !(CFG.lgOff || '').includes(k); // lab only: lgOff switches single Legend behaviours off to measure each one
+const applyLegend = (p) => { p.lg = true; p.lgCaps = null; p.react = 0.17 + Math.random() * 0.06; p.skill = 0.95; p.aggr = 0.95; p.dodgePref = true; if (CFG.lgP) Object.assign(p, typeof CFG.lgP === 'function' ? CFG.lgP() : CFG.lgP); }; // a player with 10,000 hours: reads the game early and plays it cleanly, but still has human reflexes (about a fifth of a second) and the odd slip
+const applyTier = (p) => { // smooth ladder from Rookie -> Pro -> All-Star -> Legend so lower tiers feel authentic without a cliff
+  if (CFG.skillUp >= 0.5) { p.lgCaps = 'spot,mate,pass'; p.react = 0.21 + Math.random() * 0.06; p.skill = 0.85; p.aggr = 0.72; }
+  else if (CFG.skillUp >= 0) { p.lgCaps = 'spot'; p.react = 0.26 + Math.random() * 0.08; p.skill = 0.68; p.aggr = 0.52; }
+  else { p.lgCaps = ''; p.react = 0.36 + Math.random() * 0.12; p.skill = 0.38; p.aggr = 0.28; }
+};
+const LG = (p, k) => (p.lg || (p.lgCaps && p.lgCaps.includes(k))) && !(CFG.lgOff || '').includes(k);
 function spawnOf(p) { if (TRAIN) return p.human ? [0, 24] : p.role === 'goalie' ? [0, p.team === 'A' ? 37.6 : -37.6] : [(p.slot - 1.5) * 5, p.team === 'A' ? 26 : -26]; const n = P.filter((q) => q.team === p.team).length; return [(p.slot - (n - 1) / 2) * 2.65, p.team === 'A' ? 37.6 : -37.6]; }
 function resetPlayers() {
   P.forEach((p) => {
@@ -407,7 +412,10 @@ function newGame() {
   disc = { x: 0, y: 0, vx: 0, vy: 0, r: SP.dr, holder: null, lastTeam: null, thrower: null, throwT: 9, fromX: 0, fromY: 0, trail: [], bank: 0, spin: 0 };
   G = { mode: 'count', t: 1.6, score: { A: 0, B: 0 }, msg: 'READY', msgT: 1.6, clock: 0, next: null };
   nameBots();
-  for (const p of P) if ((!p.human || AUTO) && (CFG.skillUp >= 1 || MENU || CFG.legendTeam === p.team) && (!CFG.legendRole || (CFG.legendRole === 'goalie') === (p.role === 'goalie'))) applyLegend(p);
+  for (const p of P) if (!p.human || AUTO) {
+    if ((CFG.skillUp >= 1 || MENU || CFG.legendTeam === p.team) && (!CFG.legendRole || (CFG.legendRole === 'goalie') === (p.role === 'goalie'))) applyLegend(p);
+    else applyTier(p);
+  }
   for (const p of P) if ((!p.human || AUTO) && CFG.tune) Object.assign(p, CFG.tune[p.team] || {}); // lab only
   ZN = mkZN(); resetPlayers(); cam.x = 0; cam.y = 28; rpNew();
 }
@@ -572,8 +580,8 @@ function throwDisc(p) {
   const fc = fieldCross(ox, oy, sx, sy, disc.r); // never spawn a thrown disc on the far side of a force field
   if (fc) { disc.x = fc.px; disc.y = fc.py; const vn = disc.vx * fc.nx + disc.vy * fc.ny; if (vn < 0) { disc.vx -= (1 + CFG.wallRest) * vn * fc.nx; disc.vy -= (1 + CFG.wallRest) * vn * fc.ny; } disc.spin *= 0.45; disc.bank = 1; sfx('field', disc.x, disc.y); }
   else disc.bank = 0;
-  disc.lastTeam = p.team; disc.thrower = p; disc.throwT = 0; disc.fromX = p.x; disc.fromY = p.y; p.grabCd = 0.45;
-  p.vx -= p.aimx * (0.6 + c * 1.6); p.vy -= p.aimy * (0.6 + c * 1.6); sfx('throw', p.x, p.y, c); rpThrow(p);
+  disc.lastTeam = p.team; disc.thrower = p; disc.throwT = 0; disc.fromX = p.x; disc.fromY = p.y; disc.oneTimer = hot ? 1 : 0; p.grabCd = 0.45;
+  p.vx -= p.aimx * (0.6 + c * 1.6); p.vy -= p.aimy * (0.6 + c * 1.6); sfx('throw', p.x, p.y, hot ? 1.35 : c); rpThrow(p);
   if (ST) { ST.throws++; ST.kinds[disc.kind] = (ST.kinds[disc.kind] || 0) + 1; const gy = p.team === 'A' ? -GY : GY, gx = -p.x, gd = Math.hypot(gx, gy - p.y) || 1, shot = (p.aimx * gx + p.aimy * (gy - p.y)) / gd > 0.94 && gd < 30; ST.lastRel = shot ? 'shot' : 'pass'; if (shot) ST.shots++; if (sp > CFG.discStunSpeed) ST.hardThrows++; }
 }
 function atHome(v) { return disc.holder === v && Math.hypot(v.x, v.y - (v.team === 'A' ? BUBBLE_Y : -BUBBLE_Y)) < BUBBLE; } // goalie rule: inside your own 3-point area nobody can ram the disc off the carrier (off-ball defenders camping the paint CAN be dive-tackled!)
@@ -810,7 +818,7 @@ function moveDisc(dt) {
       // catching a fast teammate pass (>= 22 m/s) primes an instant foosball-style One-Timer redirect for 0.45 s!
       if (p.gotFrom && sp >= 22) { p.oneTimerAt = G.clock; p.oneTimerSp = Math.min(46, sp); } else p.oneTimerAt = -9;
       p.stealAt = disc.lastTeam && disc.lastTeam !== p.team ? G.clock : -9;
-      disc.holder = p; disc.lastTeam = p.team; disc.thrower = null; disc.spin = 0; p.charge = 0; p.spin = 0; p.imm = Math.max(p.imm, CFG.grabImm); sfx('grab', p.x, p.y); rpTouch(p);
+      disc.holder = p; disc.lastTeam = p.team; disc.thrower = null; disc.spin = 0; disc.oneTimer = 0; p.charge = 0; p.spin = 0; p.imm = Math.max(p.imm, CFG.grabImm); sfx('grab', p.x, p.y); rpTouch(p);
       if (ST) {
         ST.grabs++; { let nr = 99; for (const q of P) if (q.team !== p.team) nr = Math.min(nr, Math.hypot(q.x - p.x, q.y - p.y)); ST.grabNear.push(nr); }
         if (ST.lastHolderTeam !== p.team) { if (ST.lastHolderTeam) { ST.turnovers++; ST.ends[ST.lastRel] = (ST.ends[ST.lastRel] || 0) + 1; ST.possLens.push(ST.playT - ST.possStart); ST.possPasses.push(ST.curPasses); } ST.poss++; ST.possStart = ST.playT; ST.curPasses = 0; }
@@ -2052,7 +2060,7 @@ function onlineDrop(pid) { // host: a player left mid-match, so a bot takes thei
 function snapOut() {
   const O = ONLINE, s = {
     t: 's', n: ++O.n, g: [G.mode, r2(G.t), G.score.A, G.score.B, G.msg, r2(G.msgT), r2(G.clock), r2(G.discPop || 0), G.next == null ? null : G.next, r2(G.rt || 0)],
-    d: [r2(disc.x), r2(disc.y), r2(disc.vx), r2(disc.vy), P.indexOf(disc.holder), disc.lastTeam, disc.frozen ? 1 : 0, r2(disc.spin || 0)],
+    d: [r2(disc.x), r2(disc.y), r2(disc.vx), r2(disc.vy), P.indexOf(disc.holder), disc.lastTeam, disc.frozen ? 1 : 0, r2(disc.spin || 0), disc.oneTimer ? 1 : 0],
     p: P.map((p) => [r2(p.x), r2(p.y), r2(p.vx), r2(p.vy), r2(p.aimx), r2(p.aimy), r2(p.stun), r2(p.imm), r2(p.boostT), r2(p.boostCd), r2(p.recT), r2(p.recMax || 0), r2(p.blockT), r2(p.charge), p.charging ? 1 : 0, r2(p.tpT || 0), p.stunFx, p.lock, r2(p.dvx), r2(p.dvy)]),
     z: [r2(ZN.A.t), ZN.A.lock ? 1 : 0, r2(ZN.B.t), ZN.B.lock ? 1 : 0, ZN.ev.id, ZN.ev.T], m: [MT.pass.A, MT.pass.B, MT.steal.A, MT.steal.B, MT.long.A, MT.long.B], e: O.ev.splice(0),
   };
@@ -2067,7 +2075,7 @@ function applySnap(s, now) { // client: take on the host's latest picture of the
   const O = ONLINE, g = s.g, d = s.d;
   G.mode = g[0]; G.t = g[1]; G.score.A = g[2]; G.score.B = g[3]; G.msg = g[4]; G.msgT = g[5]; G.clock = g[6]; G.discPop = g[7]; G.next = g[8]; G.rt = g[9];
   if ('rep' in s) G.rep = s.rep;
-  O.dn = { x: d[0], y: d[1], vx: d[2], vy: d[3], t: now }; disc.holder = d[4] >= 0 ? P[d[4]] || null : null; disc.lastTeam = d[5]; disc.frozen = !!d[6]; disc.spin = d[7] || 0;
+  O.dn = { x: d[0], y: d[1], vx: d[2], vy: d[3], t: now }; disc.holder = d[4] >= 0 ? P[d[4]] || null : null; disc.lastTeam = d[5]; disc.frozen = !!d[6]; disc.spin = d[7] || 0; disc.oneTimer = d[8] ? 1 : 0;
   s.p.forEach((a, i) => {
     const p = P[i]; if (!p) return; const n = p.net || (p.net = { snap: true });
     if (a[15] > 0 && !(p.tpT > 0)) { p.tpFx = [p.x, p.y]; n.snap = true; }

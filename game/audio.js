@@ -128,10 +128,12 @@ export function createAudio() {
       voice(t + 0.55, 0.7, 0.22, 0.004, out, (g) => { const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 3600; lp.connect(g); for (const m of [62, 65, 69, 72]) osc('sawtooth', mtof(m), t + 0.55, 0.7, lp, 0, 6); });
     },
     throw: (t, c, out) => {
+      const ot = c > 1.05;
       c = clamp(c, 0, 1);
       voice(t, 0.3, 0.5, 0.01, out, (g) => noise(t, 0.3, g, 'bandpass', 500, 3200 * (0.7 + c), 1.5));
       voice(t, 0.34, 0.3, 0.004, out, (g) => { const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 4200; lp.connect(g); osc('sawtooth', 2600 + c * 1200, t, 0.3, lp, 260); osc('square', 1300 + c * 600, t, 0.3, lp, 130); });
       voice(t, 0.22, 0.7 + c * 0.35, 0.002, out, (g) => osc('sine', 170, t, 0.2, g, 44));
+      if (ot) voice(t, 0.18, 0.42, 0.002, out, (g) => { osc('triangle', 1760, t, 0.16, g, 880); osc('sine', 2640, t, 0.12, g, 1320); }); // electric snap on a foosball one-timer rocket!
     },
     grab: (t, v, out) => {
       voice(t, 0.06, 0.4, 0.002, out, (g) => noise(t, 0.06, g, 'bandpass', 3200, 0, 2.5));
