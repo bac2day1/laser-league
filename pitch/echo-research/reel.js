@@ -33,7 +33,7 @@ export function createReel(api) {
       ease(c, dt, 3.2); return;
     }
     if (G.mode === 'goal') { // after a goal, hold on the scoring end while the celebration plays
-      goalT += dt; const gy = (G.next === 'A' ? 1 : -1) * 36;
+      goalT += dt; const gy = (G.next < 0 ? -1 : 1) * 36; fx = d.x; fz = gy; // G.next is the goal's side (+1 bottom, -1 top): stay at the end where it went in, and resume the follow from there
       ease({ x: clamp(d.x * 0.5, -6, 6), z: gy * 0.8, d: 0.55, tilt: 0.5, yaw: 0.3 * Math.sin(t * 0.8) }, dt, 2.2); return;
     }
     goalT = 0;
