@@ -101,12 +101,34 @@ export function createStage(canvas) {
   };
 }
 
-// ---------------------------------------------------------------- portraits (one at a time, cached)
+// ---------------------------------------------------------------- portraits (one at a time, cached in RAM + persistent IndexedDB so reloads are instant!)
 const PW = 300, PH = 340;
 const frame = (cam) => { cam.fov = 24; cam.aspect = PW / PH; cam.position.set(0.55, 1.55, 5.2); cam.lookAt(0, 1.2, 0); cam.updateProjectionMatrix(); };
 let pr = null, prScene = null, prCam = null, busy = false;
 const cache = new Map(), jobs = [];
+const idbOpen = (() => {
+  let p = null;
+  return () => p || (p = new Promise((res) => {
+    try {
+      const req = indexedDB.open('ll-portraits-v1', 1);
+      req.onupgradeneeded = () => { if (!req.result.objectStoreNames.contains('p')) req.result.createObjectStore('p'); };
+      req.onsuccess = () => res(req.result);
+      req.onerror = () => res(null);
+    } catch { res(null); }
+  }));
+})();
+const idbGet = async (k) => {
+  const db = await idbOpen(); if (!db) return null;
+  return new Promise((res) => { try { const r = db.transaction('p').objectStore('p').get(k); r.onsuccess = () => res(r.result || null); r.onerror = () => res(null); } catch { res(null); } });
+};
+const idbPut = async (k, v) => {
+  const db = await idbOpen(); if (!db || !v) return;
+  try { db.transaction('p', 'readwrite').objectStore('p').put(v, k); } catch { /* ignore quota */ }
+};
 async function render(id, kit) {
+  const key = id + '|' + kit;
+  const hit = await idbGet(key);
+  if (hit) return hit;
   if (!pr) {
     const cv = document.createElement('canvas'); cv.width = PW; cv.height = PH;
     pr = new THREE.WebGLRenderer({ canvas: cv, antialias: true, alpha: true, preserveDrawingBuffer: true }); setup(pr);
@@ -114,8 +136,10 @@ async function render(id, kit) {
   }
   const R = createHero({ hero: id, team: -1, kit, scale: 1 }); await ready(R);
   neon(R, pr); pose(R); fit(R); R.root.rotation.y = -0.3; prScene.add(R.root);
-  pr.render(prScene, prCam); const url = pr.domElement.toDataURL('image/png');
-  prScene.remove(R.root); R.dispose(); return url;
+  pr.render(prScene, prCam); const url = pr.domElement.toDataURL('image/webp', 0.9) || pr.domElement.toDataURL('image/png');
+  prScene.remove(R.root); R.dispose();
+  idbPut(key, url);
+  return url;
 }
 async function pump() {
   if (busy) return; busy = true;

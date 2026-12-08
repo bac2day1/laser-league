@@ -48,14 +48,16 @@ const server = http.createServer((req, res) => {
   if (p.endsWith('/')) p += 'index.html';
   const file = path.join(root, p);
   if (p.includes('\0') || !open(p) || !file.startsWith(root + path.sep) || path.basename(file).startsWith('.') || !fs.existsSync(file) || fs.statSync(file).isDirectory()) { res.writeHead(404).end('not found'); return; }
+  const immutable = /\.(glb|gltf|mp3|ogg|wav|png|jpg|jpeg|webp|woff2)$/i.test(file) || url.pathname.startsWith('/node_modules/three/');
+  const cacheHdr = immutable ? 'public, max-age=86400' : 'no-store';
   const type = types[path.extname(file).toLowerCase()] || 'application/octet-stream', size = fs.statSync(file).size, m = /^bytes=(\d*)-(\d*)$/.exec(req.headers.range || '');
   if (m && (m[1] || m[2])) { // byte ranges let the browser stream and seek long music files
     let a = m[1] ? Number(m[1]) : Math.max(0, size - Number(m[2])), b = m[1] && m[2] ? Math.min(Number(m[2]), size - 1) : size - 1;
     if (a > b || a >= size) { res.writeHead(416, { 'Content-Range': `bytes */${size}` }).end(); return; }
-    res.writeHead(206, { 'Content-Type': type, 'Cache-Control': 'no-store', 'Accept-Ranges': 'bytes', 'Content-Range': `bytes ${a}-${b}/${size}`, 'Content-Length': b - a + 1 });
+    res.writeHead(206, { 'Content-Type': type, 'Cache-Control': cacheHdr, 'Accept-Ranges': 'bytes', 'Content-Range': `bytes ${a}-${b}/${size}`, 'Content-Length': b - a + 1 });
     fs.createReadStream(file, { start: a, end: b }).pipe(res); return;
   }
-  res.writeHead(200, { 'Content-Type': type, 'Cache-Control': 'no-store', 'Accept-Ranges': 'bytes', 'Content-Length': size });
+  res.writeHead(200, { 'Content-Type': type, 'Cache-Control': cacheHdr, 'Accept-Ranges': 'bytes', 'Content-Length': size });
   fs.createReadStream(file).pipe(res);
 });
 

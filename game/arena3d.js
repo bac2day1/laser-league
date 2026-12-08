@@ -260,7 +260,8 @@ export function start(sim, host) {
     const g = new THREE.ExtrudeGeometry(shapeOf(poly, sc), bevel ? { depth, bevelEnabled: true, bevelThickness: bevel, bevelSize: bevel, bevelOffset: -bevel, bevelSegments: 2, curveSegments: 1 } : { depth, bevelEnabled: false, curveSegments: 1 });
     g.rotateX(-Math.PI / 2); return g;
   };
-  const sideColor = (k = 1.6) => (x, y) => { const c = new THREE.Color(), t = clamp(y / 36, -1, 1); c.setHex(CB).lerp(tmpC.setHex(0xe8f0ff), clamp((t + 1) / 0.5, 0, 1)); if (t > 0) c.lerp(tmpC.setHex(CA), clamp((t - 0.35) / 0.4, 0, 1)); return c.multiplyScalar(k); };
+  // Smooth mid-court rail tint (avoids harsh >1.5 white bloom-cliff pulsing on either side of half court as the camera pans!)
+  const sideColor = (k = 1.05) => (x, y) => { const c = new THREE.Color(), t = clamp(y / 36, -1, 1); c.setHex(CB).lerp(tmpC.setHex(0x88a8e6), clamp((t + 1) / 0.5, 0, 1)); if (t > 0) c.lerp(tmpC.setHex(CA), clamp((t - 0.35) / 0.4, 0, 1)); return c.multiplyScalar(k); };
 
   // ------------------------------------------------------------ floor: painted lines + a mirror under it
   const PPM = 30, FW = Math.round(XW * PPM), FH = 2490, fx = (x) => (x + HW + 1) * PPM, fy = (y) => (y + 41.5) * PPM;
@@ -305,7 +306,10 @@ export function start(sim, host) {
       g.closePath();
     }
     g.stroke();
-    g.strokeStyle = 'rgba(120,235,255,.95)'; g.lineWidth = 3; g.beginPath(); g.moveTo(0, fy(0)); g.lineTo(FW, fy(0)); g.stroke(); g.beginPath(); g.arc(fx(0), fy(0), 4.5 * PPM, 0, 7); g.stroke();
+    // Soft anti-aliased halfway line & center circle so mipmaps stay silky-steady with zero camera-pan shimmer
+    g.save(); g.shadowColor = 'rgba(70,210,255,.55)'; g.shadowBlur = 6;
+    g.strokeStyle = 'rgba(105,220,255,.78)'; g.lineWidth = 4.5; g.beginPath(); g.moveTo(0, fy(0)); g.lineTo(FW, fy(0)); g.stroke(); g.beginPath(); g.arc(fx(0), fy(0), 4.5 * PPM, 0, 7); g.stroke();
+    g.restore();
     for (const s of [-1, 1]) {
       const col = s < 0 ? '255,138,31' : '25,227,255', by = s * BUBBLE_Y;
       g.setLineDash([22, 16]); g.strokeStyle = `rgba(${col},.9)`; g.lineWidth = 3; g.beginPath(); g.arc(fx(0), fy(by), BUBBLE * PPM, 0, 7); g.stroke(); g.setLineDash([]);
@@ -422,9 +426,9 @@ export function start(sim, host) {
   {
     const wSkirt = new THREE.Mesh(ribbon(outPts, 0, 1.0), skirtMat); wSkirt.renderOrder = -4;
     const wGlass = new THREE.Mesh(ribbon(outPts, 1.0, WALL_H), glassWallMat); wGlass.renderOrder = -3;
-    const wRail0 = new THREE.Mesh(ribbon(outPts, 0.95, 1.12, sideColor(1.8)), railMat); wRail0.renderOrder = -3;
-    const wRail1 = new THREE.Mesh(ribbon(outPts, WALL_H - 0.14, WALL_H, sideColor(1.5)), railMat); wRail1.renderOrder = -3;
-    const wBeam = new THREE.Mesh(ribbon(outPts, WALL_H - 0.75, WALL_H - 0.14), beamMat); wBeam.renderOrder = -3;
+    const wRail0 = new THREE.Mesh(ribbon(outPts, 0.92, 1.14, sideColor(1.02)), railMat); wRail0.renderOrder = -3;
+    const wRail1 = new THREE.Mesh(ribbon(outPts, WALL_H - 0.18, WALL_H, sideColor(0.95)), railMat); wRail1.renderOrder = -3;
+    const wBeam = new THREE.Mesh(ribbon(outPts, WALL_H - 0.75, WALL_H - 0.18), beamMat); wBeam.renderOrder = -3;
     scene.add(wSkirt, wGlass, wRail0, wRail1, wBeam);
   }
 
@@ -536,7 +540,7 @@ export function start(sim, host) {
       for (const x of [x0, x0 + w]) barGeos.push(new THREE.BoxGeometry(0.14, 0.14, TW.half * 2).translate(x, ROOF_H, 0));
     }
     const rMesh = new THREE.Mesh(mergeGeometries(roofGeos), roofMat);
-    const bMesh = new THREE.Mesh(mergeGeometries(barGeos), basic(0xcfe0ff, 1.5));
+    const bMesh = new THREE.Mesh(mergeGeometries(barGeos), basic(0x88b4ff, 0.95)); // steady cool-blue frame (no >1.1 white bloom strobing on either side of half court!)
     scene.add(rMesh, bMesh);
     mirrorHide.push(rMesh);
   }
@@ -572,9 +576,9 @@ export function start(sim, host) {
         float sheen = exp(-sq((fract(q.x * 0.35 + q.y * 0.2 - uT * 0.07) - 0.5) * 5.0));
         vec2 tc = touch(vW);
         vec3 tint = mix(uC, vec3(0.78, 0.42, 1.0), 0.6);
-        float foot = exp(-vW.y * 2.4), seat = exp(-vW.y * 14.0); // the pane is brightest where it meets the floor: that is where it is powered
-        float a = 0.1 + sheen * 0.09 + lat * 0.26 + edge * 0.3 + foot * 0.3 + seat * 0.4 + tc.x * (0.3 + lat * 0.5) + tc.y * (0.75 + lat * 0.6);
-        vec3 col = tint * (0.7 + lat * 0.9 + edge * 0.6 + foot * 0.8 + seat * 1.5) + vec3(1.0) * (tc.y * 0.5 + tc.x * 0.1 + seat * 0.5);
+        float foot = exp(-vW.y * 2.2), fwY = max(fwidth(vW.y) * 1.5, 0.08), seat = exp(-vW.y / fwY * 0.6) * (0.08 / fwY); // energy-conserving anti-aliased base glow (no sub-pixel camera pulsing!)
+        float a = 0.1 + sheen * 0.09 + lat * 0.24 + edge * 0.28 + foot * 0.28 + seat * 0.25 + tc.x * (0.3 + lat * 0.5) + tc.y * (0.75 + lat * 0.6);
+        vec3 col = tint * (0.68 + lat * 0.8 + edge * 0.55 + foot * 0.65 + seat * 0.65) + vec3(1.0) * (tc.y * 0.45 + tc.x * 0.1 + seat * 0.16);
         gl_FragColor = vec4(col, clamp(a, 0.0, 0.92));
       }`,
   });
@@ -586,11 +590,14 @@ export function start(sim, host) {
     transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, fog: false, uniforms: { ...fieldU, uC: { value: new THREE.Color(hex) } },
     vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
     fragmentShader: `varying vec2 vUv; uniform vec3 uC; uniform float uT; void main(){
-      float d = abs(vUv.y - 0.5) * 3.4, ex = min(vUv.x, 1.0 - vUv.x), along = vUv.x * 40.0;
-      float pulse = 0.88 + 0.12 * sin(along - uT * 4.0), rail = exp(-d * 22.0), spill = exp(-d * 1.7) * 0.5;
-      float ends = smoothstep(0.0, 0.05, ex);
-      vec3 c = uC * (rail * 2.2 + spill) + vec3(1.0) * rail * 0.8;
-      gl_FragColor = vec4(c * pulse * ends, 1.0);
+      float d = abs(vUv.y - 0.5) * 3.4, ex = min(vUv.x, 1.0 - vUv.x);
+      // Energy-conserving screen-space anti-aliasing (fwidth) eliminates sub-pixel bloom pulsing as the camera moves across force-field ground rails!
+      float fw = max(fwidth(d) * 1.8, 0.11);
+      float rail = exp(-d / fw * 0.85) * (0.11 / fw);
+      float spill = exp(-d * 1.65) * 0.38;
+      float ends = smoothstep(0.0, 0.06, ex);
+      vec3 c = uC * (rail * 0.92 + spill) + vec3(1.0) * rail * 0.22;
+      gl_FragColor = vec4(c * ends, 1.0);
     }`,
   });
   const fields = [];
@@ -1265,5 +1272,25 @@ export function start(sim, host) {
     stats.ms = performance.now() - t0; stats.avg = lerp(stats.avg, stats.ms, 0.05);
   }
   const pv = new THREE.Vector3(); const project = (x, y, z) => { pv.set(x, y, z).project(camera); return [(pv.x + 1) / 2, (1 - pv.y) / 2]; }; // world point to 0..1 screen position
-  return { render, resize, pick, project, stats, fields, crowd, setQuality, getQuality, cheer: (side) => { cheerT = 4; flashSide = side; crowd.burst(side); }, get view() { return view; }, set view(v) { view = v; }, renderer, scene, camera, get heroes() { return heroes; } };
+  async function prewarm(onStep = () => {}) {
+    syncHeroes();
+    const list = heroes.slice(), total = Math.max(1, list.length);
+    let done = 0;
+    onStep(0.32, `Loading team heroes (0/${total})…`);
+    await Promise.all(list.map((H) => new Promise((res) => {
+      let settled = false;
+      const fin = () => { if (settled) return; settled = true; done++; onStep(0.32 + (done / total) * 0.44, `Loading team heroes (${done}/${total})…`); res(); };
+      H.R.whenReady(fin);
+      setTimeout(fin, 4500);
+    })));
+    onStep(0.82, 'Compiling shaders & baking arena shadows…');
+    await new Promise((r) => requestAnimationFrame(r));
+    try { renderer.compile(scene, camera); } catch { /* ignore */ }
+    render(performance.now() / 1000, true); // triggers full hidden-object shader warm-up + 2048 static shadow bake!
+    onStep(0.96, 'Warming reflections & effects…');
+    await new Promise((r) => requestAnimationFrame(r));
+    render(performance.now() / 1000, true);
+    onStep(1, 'Ready!');
+  }
+  return { render, resize, pick, project, prewarm, stats, fields, crowd, setQuality, getQuality, cheer: (side) => { cheerT = 4; flashSide = side; crowd.burst(side); }, get view() { return view; }, set view(v) { view = v; }, renderer, scene, camera, get heroes() { return heroes; } };
 }

@@ -100,6 +100,15 @@ body.v3d .perf-chip b { color: #19e3ff; font-weight: 700; }
 body.v3d .perf-chip .pf-p { color: #9fb4d8; }
 body.v3d .perf-chip .pf-p.warn { color: #ff8a5c; }
 body.v3d .perf-chip em { color: #5f6f8e; font-style: normal; }
+#ll-boot { position: fixed; inset: 0; z-index: 90; background: radial-gradient(ellipse at 50% 45%, #0c1733 0%, #050a18 70%, #02050d 100%); display: grid; place-items: center; overflow: hidden; transition: opacity .38s ease, visibility 0s .38s; }
+#ll-boot.done { opacity: 0; visibility: hidden; pointer-events: none; }
+#ll-boot canvas.boot-cv { position: absolute; inset: 0; width: 100%; height: 100%; padding: 0; border: 0; border-radius: 0; background: transparent; }
+#ll-boot .boot-ui { position: relative; z-index: 2; pointer-events: none; display: flex; flex-direction: column; align-items: center; gap: 14px; padding: 24px 36px; border-radius: 24px; background: #081122c8; border: 2px solid #23385c; backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); box-shadow: 0 20px 60px #000a, 0 0 36px #19e3ff22; min-width: min(360px, 84vw); }
+#ll-boot .boot-title { font-family: Rajdhani, system-ui, sans-serif; font-weight: 700; font-size: clamp(28px, 4.4vw, 48px); letter-spacing: .22em; color: #eaf2ff; text-shadow: 0 0 18px #19e3ff99; margin-right: -.22em; }
+#ll-boot .boot-bar { width: 100%; height: 10px; border-radius: 999px; background: #12203b; border: 1.5px solid #263d66; overflow: hidden; }
+#ll-boot .boot-fill { height: 100%; width: 8%; border-radius: 999px; background: linear-gradient(90deg, #19e3ff, #9a7bff, #ff8a1f); box-shadow: 0 0 14px #19e3ffaa; transition: width .22s ease; }
+#ll-boot .boot-sub { font-family: Rajdhani, system-ui, sans-serif; font-weight: 700; font-size: 14px; letter-spacing: .16em; text-transform: uppercase; color: #9fb8df; }
+#ll-boot .boot-tip { font-family: Rajdhani, system-ui, sans-serif; font-weight: 600; font-size: 12px; letter-spacing: .14em; text-transform: uppercase; color: #5f759c; }
 @media (max-width: 640px) { .row { grid-template-columns: 1fr; } .row > div:first-child { border-right: 0; padding-bottom: 0; } }
 </style>
 </head>
@@ -2283,12 +2292,124 @@ if (new URLSearchParams(location.search).get('view') === '3d') {
   document.body.classList.add('v3d'); document.documentElement.style.overflow = 'hidden'; document.documentElement.dataset.theme = 'dark'; // the game is dark only
   document.querySelectorAll('.wrap > *').forEach((e) => { if (!e.contains(cv)) e.style.display = 'none'; }); // the 3D view is full-screen; the article behind it is not needed
   resize();
-  import('./arena3d.js').then((m) => {
+  // Dynamic bouncing Tron identity-disc loading screen while 3D arena, heroes, shaders, and shadows pre-warm & cache!
+  const boot = (() => {
+    const el = document.createElement('div'); el.id = 'll-boot';
+    el.innerHTML = '<canvas class="boot-cv"></canvas><div class="boot-ui"><div class="boot-title">LASER LEAGUE</div><div class="boot-bar"><div class="boot-fill"></div></div><div class="boot-sub">Loading 3D engine…</div><div class="boot-tip">Move cursor to flick the disc</div></div>';
+    document.body.appendChild(el);
+    const bcv = el.querySelector('.boot-cv'), bg = bcv.getContext('2d'), fill = el.querySelector('.boot-fill'), sub = el.querySelector('.boot-sub');
+    const COLORS = ['#19e3ff', '#ff8a1f', '#9a7bff', '#ffd23f'];
+    let bw = 0, bh = 0, bdpr = 1, alive = true, raf = 0, lastT = performance.now(), colI = 0, spin = 0;
+    const discB = { x: 240, y: 180, vx: 460, vy: 310, r: 24, trail: [] };
+    const sparks = [], rings = [], ptr = { x: -999, y: -999, vx: 0, vy: 0 };
+    const bumpers = () => [
+      { x: bw * 0.2, y: bh * 0.26, r: 28 }, { x: bw * 0.8, y: bh * 0.26, r: 28 },
+      { x: bw * 0.2, y: bh * 0.74, r: 28 }, { x: bw * 0.8, y: bh * 0.74, r: 28 },
+    ];
+    const fitB = () => {
+      bdpr = Math.min(devicePixelRatio || 1, 2); bw = innerWidth; bh = innerHeight;
+      bcv.width = bw * bdpr; bcv.height = bh * bdpr;
+      discB.x = Math.max(40, Math.min(bw - 40, discB.x)); discB.y = Math.max(40, Math.min(bh - 40, discB.y));
+    };
+    fitB(); discB.x = bw * 0.3; discB.y = bh * 0.35;
+    addEventListener('resize', fitB);
+    el.addEventListener('pointermove', (e) => { ptr.vx = (e.clientX - ptr.x) * 18; ptr.vy = (e.clientY - ptr.y) * 18; ptr.x = e.clientX; ptr.y = e.clientY; });
+    const burst = (x, y, col) => {
+      rings.push({ x, y, r: 10, max: 95, a: 1, col });
+      for (let i = 0; i < 12; i++) { const a = Math.random() * 6.283, s = 90 + Math.random() * 260; sparks.push({ x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, life: 0.45 + Math.random() * 0.25, max: 0.7, col }); }
+    };
+    const drawBoot = (now) => {
+      if (!alive) return;
+      raf = requestAnimationFrame(drawBoot);
+      const dt = Math.min(0.04, (now - lastT) / 1000 || 0.016); lastT = now; spin += dt * 7;
+      discB.x += discB.vx * dt; discB.y += discB.vy * dt;
+      // Bounce off screen edges
+      let hit = false;
+      if (discB.x < discB.r) { discB.x = discB.r; discB.vx = Math.abs(discB.vx); hit = true; }
+      else if (discB.x > bw - discB.r) { discB.x = bw - discB.r; discB.vx = -Math.abs(discB.vx); hit = true; }
+      if (discB.y < discB.r) { discB.y = discB.r; discB.vy = Math.abs(discB.vy); hit = true; }
+      else if (discB.y > bh - discB.r) { discB.y = bh - discB.r; discB.vy = -Math.abs(discB.vy); hit = true; }
+      // Bounce off 4 glowing diamond bumpers + interactive cursor flick!
+      const bmps = bumpers();
+      for (const b of bmps) {
+        const dx = discB.x - b.x, dy = discB.y - b.y, d = Math.hypot(dx, dy) || 1, rr = discB.r + b.r;
+        if (d < rr) { const nx = dx / d, ny = dy / d, vn = discB.vx * nx + discB.vy * ny; discB.x = b.x + nx * rr; discB.y = b.y + ny * rr; if (vn < 0) { discB.vx -= 2 * vn * nx; discB.vy -= 2 * vn * ny; hit = true; } }
+      }
+      { const dx = discB.x - ptr.x, dy = discB.y - ptr.y, d = Math.hypot(dx, dy) || 1;
+        if (d < discB.r + 36) { const nx = dx / d, ny = dy / d; discB.vx = nx * 560 + ptr.vx * 0.25; discB.vy = ny * 560 + ptr.vy * 0.25; hit = true; } }
+      const sp = Math.hypot(discB.vx, discB.vy) || 1, targetSp = 540;
+      discB.vx *= (sp + (targetSp - sp) * Math.min(1, dt * 3)) / sp; discB.vy *= (sp + (targetSp - sp) * Math.min(1, dt * 3)) / sp;
+      if (hit) { colI = (colI + 1) % COLORS.length; burst(discB.x, discB.y, COLORS[colI]); }
+      const col = COLORS[colI];
+      discB.trail.push([discB.x, discB.y, col]); if (discB.trail.length > 26) discB.trail.shift();
+      bg.setTransform(bdpr, 0, 0, bdpr, 0, 0);
+      bg.clearRect(0, 0, bw, bh);
+      // Faint Tron court grid
+      bg.strokeStyle = 'rgba(35,66,115,.16)'; bg.lineWidth = 1;
+      for (let x = 0; x < bw; x += 64) { bg.beginPath(); bg.moveTo(x, 0); bg.lineTo(x, bh); bg.stroke(); }
+      for (let y = 0; y < bh; y += 64) { bg.beginPath(); bg.moveTo(0, y); bg.lineTo(bw, y); bg.stroke(); }
+      // 4 glowing diamond bumpers
+      for (const b of bmps) {
+        bg.save(); bg.translate(b.x, b.y); bg.rotate(Math.PI / 4);
+        bg.fillStyle = '#0c1832'; bg.strokeStyle = '#9a7bffaa'; bg.lineWidth = 2.5;
+        bg.fillRect(-20, -20, 40, 40); bg.strokeRect(-20, -20, 40, 40); bg.restore();
+      }
+      // Expanding bounce ripples
+      for (let i = rings.length - 1; i >= 0; i--) {
+        const rg = rings[i]; rg.r += dt * 260; rg.a -= dt * 2.2;
+        if (rg.a <= 0) { rings.splice(i, 1); continue; }
+        bg.strokeStyle = rg.col; bg.globalAlpha = rg.a * 0.7; bg.lineWidth = 2.5;
+        bg.beginPath(); bg.arc(rg.x, rg.y, rg.r, 0, 6.283); bg.stroke();
+      }
+      bg.globalAlpha = 1;
+      // Glowing motion ribbon trail
+      for (let i = 1; i < discB.trail.length; i++) {
+        const f = i / discB.trail.length, a = discB.trail[i - 1], b = discB.trail[i];
+        bg.strokeStyle = b[2]; bg.globalAlpha = f * f * 0.65; bg.lineWidth = 4 + f * 18; bg.lineCap = 'round';
+        bg.beginPath(); bg.moveTo(a[0], a[1]); bg.lineTo(b[0], b[1]); bg.stroke();
+      }
+      bg.globalAlpha = 1;
+      // Bounce sparks
+      for (let i = sparks.length - 1; i >= 0; i--) {
+        const s = sparks[i]; s.life -= dt; if (s.life <= 0) { sparks.splice(i, 1); continue; }
+        s.x += s.vx * dt; s.y += s.vy * dt; s.vx *= 0.94; s.vy *= 0.94;
+        bg.fillStyle = s.col; bg.globalAlpha = s.life / s.max;
+        bg.beginPath(); bg.arc(s.x, s.y, 2.5, 0, 6.283); bg.fill();
+      }
+      bg.globalAlpha = 1;
+      // Tron Identity Disc (dark metal hub, bright neon outer ring, spinning circuitry arcs)
+      bg.save(); bg.translate(discB.x, discB.y); bg.rotate(spin);
+      bg.shadowColor = col; bg.shadowBlur = 22;
+      bg.fillStyle = '#091122'; bg.beginPath(); bg.arc(0, 0, discB.r, 0, 6.283); bg.fill();
+      bg.strokeStyle = col; bg.lineWidth = 4.5; bg.beginPath(); bg.arc(0, 0, discB.r - 2, 0, 6.283); bg.stroke();
+      bg.lineWidth = 2.2; bg.strokeStyle = '#ffffffcc';
+      for (let k = 0; k < 3; k++) { bg.beginPath(); bg.arc(0, 0, discB.r * 0.56, k * 2.094, k * 2.094 + 1.05); bg.stroke(); }
+      bg.fillStyle = '#040812'; bg.beginPath(); bg.arc(0, 0, discB.r * 0.3, 0, 6.283); bg.fill();
+      bg.restore();
+    };
+    raf = requestAnimationFrame(drawBoot);
+    let hidden = false;
+    const hide = () => {
+      if (hidden) return; hidden = true;
+      el.classList.add('done');
+      setTimeout(() => { alive = false; cancelAnimationFrame(raf); removeEventListener('resize', fitB); el.remove(); }, 420);
+    };
+    const safety = setTimeout(hide, 6500);
+    return {
+      step(p, msg) { fill.style.width = `${Math.max(8, Math.min(100, Math.round(p * 100)))}%`; if (msg) sub.textContent = msg; },
+      done() { clearTimeout(safety); fill.style.width = '100%'; sub.textContent = 'Ready!'; setTimeout(hide, 180); },
+    };
+  })();
+
+  boot.step(0.14, 'Building Tron arena…');
+  Promise.all([import('./arena3d.js'), import('./reel.js'), import('./frontend.js')]).then(async ([m, r, f]) => {
     V3 = m.start({ SP, CFG, XS, HW, OUT, CURVE_K, get MENU() { return MENU; }, get PICK() { return PICK; }, get ZN() { return ZN; }, ME, WALLS, GATES, BARR, TW, LANES, GY, BUBBLE, BUBBLE_Y, get GW() { return GW; }, get P() { return P; }, get disc() { return disc; }, get G() { return G; }, get BLK() { return BLK; }, get TS() { return TS; }, reelCam: () => (REEL && MENU ? REEL.cam : null) }, cv.parentElement);
     window.__v3 = V3; resize(); cv.focus();
-    import('./reel.js').then((r) => { REEL = r.createReel(reelApi); window.__reel = REEL; }).catch((e) => console.error('reel failed', e));
-    import('./frontend.js').then((f) => f.mountFrontEnd(flow, cv.parentElement)).catch((e) => console.error('front end failed', e));
-  }).catch((e) => console.error('3D view failed', e));
+    REEL = r.createReel(reelApi); window.__reel = REEL;
+    f.mountFrontEnd(flow, cv.parentElement);
+    await V3.prewarm((p, msg) => boot.step(p, msg));
+    boot.done();
+  }).catch((e) => { console.error('3D view failed', e); boot.done(); });
 }
 // ---------------------------------------------------------------- Monte Carlo lab (headless; driven by tests, not the UI)
 const inTunnel = (e) => CFG.tunnels && Math.abs(e.x) > TW.in + TW.thick && Math.abs(e.x) < TW.out && Math.abs(e.y) < TW.half;
