@@ -19,10 +19,10 @@ export function createCrowd(parent, { CA, CB, VIO }, shift = 0) { // shift = how
   const col = new THREE.Color();
   const inst = (geo, mat, n) => { const m = new THREE.InstancedMesh(geo, mat, n); m.frustumCulled = false; parent.add(m); return m; };
 
-  // ---- terraces: black blocks, each tier edged with a thin line of team light
+  // ---- terraces: 42 black stepped blocks batched into 1 InstancedMesh (was 42 separate draw calls!)
   const tierMat = new THREE.MeshStandardMaterial({ color: 0x080d1c, roughness: 0.35 });
-  const lines = [], seats = [];
-  const stand = (x, z, w, d, h) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), tierMat); m.position.set(x, h / 2, z); m.receiveShadow = true; parent.add(m); };
+  const stands = [], lines = [], seats = [];
+  const stand = (x, z, w, d, h) => stands.push({ x, y: h / 2, z, w, h, d });
   const place = (x, y, z, sx, sz, s, e) => { // one point of light
     const c = rnd(), zone = e ? (x > 6 ? 0 : x < -6 ? 1 : -1) : (z > 6 ? 0 : z < -6 ? 1 : -1), team = zone === 0 ? CA : zone === 1 ? CB : VIO;
     const hex = c < 0.34 ? 0xcfeaff : c < 0.72 ? team : c < 0.9 ? 0xffffff : GOLD;
@@ -42,6 +42,9 @@ export function createCrowd(parent, { CA, CB, VIO }, shift = 0) { // shift = how
     for (const [x0, x1, hex] of [[-w / 2, -w / 6, CB], [-w / 6, w / 6, VIO], [w / 6, w / 2, CA]]) lines.push({ x: (x0 + x1) / 2, y: h + 0.02, z: z0 + 0.02 * e, sx: (x1 - x0) - 0.4, sz: 0.07, hex });
     for (let x = -w / 2 + 0.7; x <= w / 2 - 0.7; x += 0.92) for (let r = 0; r < 3; r++) if (rnd() < 0.78) place(x + (rnd() - 0.5) * 0.45, h + 0.55 + rnd() * 0.45, z0 + e * (0.4 + r * 0.75 + rnd() * 0.3), 0, 0, e, true);
   }
+  const tierMesh = inst(new THREE.BoxGeometry(1, 1, 1), tierMat, stands.length);
+  stands.forEach((b, i) => put(tierMesh, i, b.x, b.y, b.z, 0, 0, 0, 1, b.w, b.h, b.d));
+  tierMesh.instanceMatrix.needsUpdate = true;
   const trim = inst(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshBasicMaterial({ toneMapped: false }), lines.length);
   lines.forEach((l, i) => { put(trim, i, l.x, l.y, l.z, 0, 0, 0, 1, l.sx, 0.07, l.sz); trim.setColorAt(i, col.setHex(l.hex).multiplyScalar(1.3)); });
   trim.instanceMatrix.needsUpdate = true;
@@ -75,11 +78,11 @@ export function createCrowd(parent, { CA, CB, VIO }, shift = 0) { // shift = how
   }));
   pts.frustumCulled = false; parent.add(pts);
 
-  // ---- confetti: little light cards with gravity, drag and flutter
+  // ---- confetti: little light cards with gravity, drag and flutter (hidden & 0 GPU uploads between goals!)
   const NC = 420, cm = inst(new THREE.PlaneGeometry(0.24, 0.38), new THREE.MeshBasicMaterial({ toneMapped: false, side: THREE.DoubleSide }), NC);
-  cm.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+  cm.instanceMatrix.setUsage(THREE.DynamicDrawUsage); cm.visible = false;
   const cp = new Float32Array(NC * 6), cr = new Float32Array(NC * 4), life = new Float32Array(NC), eul = new THREE.Euler(), qq = new THREE.Quaternion();
-  let cursor = 0; for (let i = 0; i < NC; i++) { put(cm, i, 0, -50, 0, 0, 0, 0, 1, 0, 0, 0); cm.setColorAt(i, col.setHex(0xffffff)); }
+  let cursor = 0, aliveConf = 0; for (let i = 0; i < NC; i++) { put(cm, i, 0, -50, 0, 0, 0, 0, 1, 0, 0, 0); cm.setColorAt(i, col.setHex(0xffffff)); }
   const burst = (team) => {
     const z0 = team === 0 ? 30 : -30, hues = [team === 0 ? CA : CB, 0xffffff, GOLD, VIO];
     for (let n = 0; n < 240; n++) {
@@ -89,19 +92,23 @@ export function createCrowd(parent, { CA, CB, VIO }, shift = 0) { // shift = how
       cr[i * 4] = rnd() * 6.28; cr[i * 4 + 1] = rnd() * 6.28; cr[i * 4 + 2] = (rnd() - 0.5) * 14; cr[i * 4 + 3] = (rnd() - 0.5) * 14;
       life[i] = 3.2 + rnd() * 1.6; cm.setColorAt(i, col.setHex(hues[(rnd() * hues.length) | 0]).multiplyScalar(1.5));
     }
-    cm.instanceColor.needsUpdate = true;
+    aliveConf = NC; cm.visible = true; cm.instanceColor.needsUpdate = true;
   };
   const stepConfetti = (dt) => {
+    if (aliveConf <= 0) return;
+    let liveN = 0;
     for (let i = 0; i < NC; i++) {
       if (life[i] <= 0) continue;
       life[i] -= dt; const o = i * 6;
       if (life[i] <= 0 || cp[o + 1] < 0.05) { life[i] = 0; put(cm, i, 0, -50, 0, 0, 0, 0, 1, 0, 0, 0); continue; }
+      liveN++;
       cp[o + 4] = Math.max(-2.6, cp[o + 4] - 9.8 * 0.55 * dt); const d = Math.exp(-1.3 * dt); cp[o + 3] *= d; cp[o + 5] *= d;
       cp[o] += cp[o + 3] * dt; cp[o + 1] += cp[o + 4] * dt; cp[o + 2] += cp[o + 5] * dt;
       cr[i * 4] += cr[i * 4 + 2] * dt; cr[i * 4 + 1] += cr[i * 4 + 3] * dt;
       qq.setFromEuler(eul.set(cr[i * 4], cr[i * 4 + 1], 0)); const f = Math.min(1, life[i] * 2);
       put(cm, i, cp[o], cp[o + 1], cp[o + 2], qq.x, qq.y, qq.z, qq.w, f, f, f);
     }
+    aliveConf = liveN; cm.visible = liveN > 0;
     cm.instanceMatrix.needsUpdate = true;
   };
 

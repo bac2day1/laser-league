@@ -1854,7 +1854,18 @@ function poly(g, pts) { g.beginPath(); pts.forEach(([x, y], i) => (i ? g.lineTo(
 const uiScale = (w, h) => Math.max(0.6, Math.min(4, h / 720, w / 1000));
 function draw(t) {
   const dk = isDark(); if (document.body.classList.contains('v3d') && (cv.clientWidth !== W || cv.clientHeight !== H)) resize(); ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-  if (document.body.classList.contains('v3d')) { if (V3) V3.render(t, dk); ctx.clearRect(0, 0, W, H); if (V3) { const u = uiScale(W, H), W0 = W, H0 = H; ctx.save(); ctx.scale(u, u); W = W0 / u; H = H0 / u; try { hud(dk); } catch (e) { if (!draw.warned) { draw.warned = 1; console.error('hud', e); } } finally { W = W0; H = H0; ctx.restore(); } } if (V3 && /[?&]stats/.test(location.search)) { ctx.fillStyle = dk ? '#fff' : '#111'; ctx.font = '600 13px Fredoka'; ctx.textAlign = 'left'; const i = V3.renderer.info.render; ctx.fillText(`3D cpu ${V3.stats.avg.toFixed(1)} ms · ${i.calls} calls · ${(i.triangles / 1000).toFixed(0)}k tris · ${W}x${H}`, 14, 74); } return; }
+  if (document.body.classList.contains('v3d')) {
+    if (V3) V3.render(t, dk);
+    if (MENU && !/[?&]stats/.test(location.search)) {
+      if (!draw.hudClean) { ctx.clearRect(0, 0, W, H); draw.hudClean = true; }
+      return;
+    }
+    draw.hudClean = false;
+    ctx.clearRect(0, 0, W, H);
+    if (V3) { const u = uiScale(W, H), W0 = W, H0 = H; ctx.save(); ctx.scale(u, u); W = W0 / u; H = H0 / u; try { hud(dk); } catch (e) { if (!draw.warned) { draw.warned = 1; console.error('hud', e); } } finally { W = W0; H = H0; ctx.restore(); } }
+    if (V3 && /[?&]stats/.test(location.search)) { ctx.fillStyle = dk ? '#fff' : '#111'; ctx.font = '600 13px Fredoka'; ctx.textAlign = 'left'; const i = V3.renderer.info.render; ctx.fillText(`3D cpu ${V3.stats.avg.toFixed(1)} ms · ${i.calls} calls · ${(i.triangles / 1000).toFixed(0)}k tris · ${W}x${H}`, 14, 74); }
+    return;
+  }
   ctx.fillStyle = dk ? '#05080d' : '#c9d3e2'; ctx.fillRect(0, 0, W, H);
   const hu = ME(); const lx = hu.x + hu.vx * 0.3, ly = hu.y + hu.vy * 0.3, vw = W / zoom, vh = H / zoom;
   cam.x += ((vw >= 2 * HW + 2 ? 0 : Math.max(-(HW - vw / 2), Math.min(HW - vw / 2, lx))) - cam.x) * 0.12;

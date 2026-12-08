@@ -256,6 +256,7 @@ export function mountFrontEnd(flow, host) {
   const setWatch = (on) => {
     watchMode = !!on && screen === 'home';
     root.classList.toggle('watch', watchMode);
+    if (watchMode) peek.stop(); else if (screen === 'home') { peek.start(); peek.show(S.hero, kitOf(S.hero)); }
     watchBtn.setAttribute('aria-pressed', watchMode ? 'true' : 'false');
     watchBtn.innerHTML = watchMode ? ICON.eyeOff : ICON.eye;
     watchBtn.setAttribute('aria-label', watchMode ? 'Show menu' : 'Watch live match');
@@ -409,5 +410,5 @@ export function mountFrontEnd(flow, host) {
   setInterval(tick, 100);
   refresh(); show(flow.MENU ? 'home' : 'play'); tick();
   // warm the whole roster in the background so the locker opens already full
-  setTimeout(() => { for (const h of POOL) portrait(h.id, kitOf(h.id)); }, 2500);
+// Portraits now render ONLY on demand (when you open Hero Locker or Setup) — never blocking Home or live gameplay after page load!
 }
