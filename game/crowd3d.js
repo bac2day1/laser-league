@@ -29,18 +29,18 @@ export function createCrowd(parent, { CA, CB, VIO }, shift = 0) { // shift = how
     seats.push({ x, y, z, hex, ph: rnd() * 6.283, sp: 0.6 + rnd() * 1.8, size: 0.2 + rnd() * 0.22, base: 0.32 + rnd() * 0.5, zone, side: s });
   };
   for (const s of [-1, 1]) for (let i = 0; i < TIERS; i++) {
-    // steep colosseum ramp: rises from 1.3 m front row to ~20.3 m in the back (over 2x the 9 m court height)
+    // steep colosseum ramp: packed ~10,000+ fan stadium bowl (still 1 single GPU Points draw call!)
     const len = SL + i * 2.2, h = 1.3 + i * 1.45 + i * i * 0.045, x0 = s * (SX0 + TD * i);
     stand(s * (SX0 + TD * i + TD / 2), 0, TD, len, h);
     for (const [z0, z1, hex] of [[-len / 2, -len / 6, CB], [-len / 6, len / 6, VIO], [len / 6, len / 2, CA]]) lines.push({ x: x0 + 0.02 * s, y: h + 0.02, z: (z0 + z1) / 2, sx: 0.07, sz: (z1 - z0) - 0.4, hex });
-    for (let z = -len / 2 + 0.7; z <= len / 2 - 0.7; z += 0.92) for (let r = 0; r < 3; r++) if (rnd() < 0.78) place(x0 + s * (0.4 + r * 0.75 + rnd() * 0.3), h + 0.55 + rnd() * 0.45, z + (rnd() - 0.5) * 0.45, 0, 0, s, false);
+    for (let z = -len / 2 + 0.5; z <= len / 2 - 0.5; z += 0.58) for (let r = 0; r < 4; r++) if (rnd() < 0.90) place(x0 + s * (0.28 + r * 0.54 + rnd() * 0.2), h + 0.48 + rnd() * 0.45, z + (rnd() - 0.5) * 0.32, 0, 0, s, false);
   }
   for (const e of [-1, 1]) for (let i = 0; i < ET; i++) {
-    // end-zone stands ramp equally tall (~19.5 m in the back) behind both goals
+    // end-zone stands packed equally full behind both goals
     const w = 46 + shift * 2 + i * 3.0, h = 1.1 + i * 1.62 + i * i * 0.048, z0 = e * (ZE0 + TD * i);
     stand(0, e * (ZE0 + TD * i + TD / 2), w, TD, h);
     for (const [x0, x1, hex] of [[-w / 2, -w / 6, CB], [-w / 6, w / 6, VIO], [w / 6, w / 2, CA]]) lines.push({ x: (x0 + x1) / 2, y: h + 0.02, z: z0 + 0.02 * e, sx: (x1 - x0) - 0.4, sz: 0.07, hex });
-    for (let x = -w / 2 + 0.7; x <= w / 2 - 0.7; x += 0.92) for (let r = 0; r < 3; r++) if (rnd() < 0.78) place(x + (rnd() - 0.5) * 0.45, h + 0.55 + rnd() * 0.45, z0 + e * (0.4 + r * 0.75 + rnd() * 0.3), 0, 0, e, true);
+    for (let x = -w / 2 + 0.5; x <= w / 2 - 0.5; x += 0.58) for (let r = 0; r < 4; r++) if (rnd() < 0.90) place(x + (rnd() - 0.5) * 0.32, h + 0.48 + rnd() * 0.45, z0 + e * (0.28 + r * 0.54 + rnd() * 0.2), 0, 0, e, true);
   }
   const tierMesh = inst(new THREE.BoxGeometry(1, 1, 1), tierMat, stands.length);
   stands.forEach((b, i) => put(tierMesh, i, b.x, b.y, b.z, 0, 0, 0, 1, b.w, b.h, b.d));
@@ -58,23 +58,27 @@ export function createCrowd(parent, { CA, CB, VIO }, shift = 0) { // shift = how
   const geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); geo.setAttribute('color', new THREE.BufferAttribute(colr, 3)); geo.setAttribute('att', new THREE.BufferAttribute(att, 4));
   geo.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 400);
-  const U = { uT: { value: 0 }, uVH: { value: 768 }, uExcite: { value: 0 }, uCheer: { value: 0 }, uSide: { value: 0 }, uDark: { value: 1 }, uWave: { value: -99 } };
+  const U = { uT: { value: 0 }, uVH: { value: 768 }, uExcite: { value: 0 }, uCheer: { value: 0 }, uSide: { value: 0 }, uDark: { value: 1 }, uWave: { value: -99 }, uHotZ: { value: 0 }, uHotAmt: { value: 0 } };
   const pts = new THREE.Points(geo, new THREE.ShaderMaterial({
     transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: U,
-    vertexShader: `attribute vec4 att; attribute vec3 color; uniform float uT, uVH, uExcite, uCheer, uSide, uDark, uWave; varying vec3 vC; varying float vA;
+    vertexShader: `attribute vec4 att; attribute vec3 color; uniform float uT, uVH, uExcite, uCheer, uSide, uDark, uWave, uHotZ, uHotAmt; varying vec3 vC; varying float vA;
       float h11(float x){ return fract(sin(x * 91.3458) * 47453.5453); }
       void main(){
-        vec4 mv = modelViewMatrix * vec4(position, 1.0); float tw = 0.5 + 0.5 * sin(uT * att.y + att.x);
-        float flash = step(0.985 - uExcite * 0.03, h11(floor(uT * 2.0 + att.x * 3.0) + att.x)) * (1.0 - fract(uT * 2.0 + att.x * 3.0));
         float zone = position.z > 6.0 ? 1.0 : position.z < -6.0 ? -1.0 : 0.0;
         float mine = (zone * (uSide < 0.5 ? 1.0 : -1.0)) > 0.5 ? 1.0 : 0.0;
-        float wave = exp(-pow((position.z - uWave) / 6.0, 2.0));
-        float b = att.w * (0.55 + 0.45 * tw) * (1.0 + uExcite * 0.5) + flash * 2.6 + uCheer * mine * (0.5 + 0.5 * h11(floor(uT * 7.0) + att.x)) * 1.5 + wave * 1.1;
-        float dist = length(mv.xyz); vA = b * exp(-dist * 0.0075) * mix(0.5, 1.0, uDark);
+        float wave = exp(-pow((position.z - uWave) / 6.5, 2.0));
+        float localHot = uHotAmt * exp(-pow((position.z - uHotZ) / 14.0, 2.0));
+        // Subtle living stadium bounce during waves, goals, and big plays (strictly outside the glass walls — electric atmosphere, zero court distraction!)
+        float jump = abs(sin(uT * (4.0 + att.y * 1.4) + att.x)) * (0.28 * wave + 0.55 * localHot + 0.75 * uCheer * (0.35 + 0.65 * mine));
+        vec3 wp = position + vec3(0.0, jump, 0.0);
+        vec4 mv = modelViewMatrix * vec4(wp, 1.0); float tw = 0.5 + 0.5 * sin(uT * att.y + att.x);
+        float flash = step(0.986 - uExcite * 0.025 - localHot * 0.055, h11(floor(uT * 2.5 + att.x * 3.0) + att.x)) * (1.0 - fract(uT * 2.5 + att.x * 3.0));
+        float b = att.w * (0.58 + 0.42 * tw) * (1.0 + uExcite * 0.45 + localHot * 0.85) + flash * 2.1 + uCheer * mine * (0.5 + 0.5 * h11(floor(uT * 7.0) + att.x)) * 1.4 + wave * 0.95;
+        float dist = length(mv.xyz); vA = b * exp(-dist * 0.0072) * mix(0.5, 1.0, uDark);
         vC = color; gl_Position = projectionMatrix * mv;
-        gl_PointSize = max(1.6, att.z * (1.0 + flash * 0.8) * uVH * 0.5 * projectionMatrix[1][1] / dist);
+        gl_PointSize = max(1.6, att.z * (1.0 + flash * 0.65 + localHot * 0.25) * uVH * 0.5 * projectionMatrix[1][1] / dist);
       }`,
-    fragmentShader: `varying vec3 vC; varying float vA; void main(){ float d = length(gl_PointCoord - 0.5) * 2.0; float a = clamp(1.0 - d, 0.0, 1.0); a *= a; gl_FragColor = vec4(vC * vA * a * 1.6, 1.0); }`,
+    fragmentShader: `varying vec3 vC; varying float vA; void main(){ float d = length(gl_PointCoord - 0.5) * 2.0; float a = clamp(1.0 - d, 0.0, 1.0); a *= a; gl_FragColor = vec4(vC * vA * a * 1.45, 1.0); }`,
   }));
   pts.frustumCulled = false; parent.add(pts);
 
@@ -112,13 +116,16 @@ export function createCrowd(parent, { CA, CB, VIO }, shift = 0) { // shift = how
     cm.instanceMatrix.needsUpdate = true;
   };
 
-  let waveClock = 0;
+  let waveClock = 0, hotZ = 0, hotAmt = 0;
+  const hype = (z = 0, amt = 0.8) => { hotZ = z; hotAmt = Math.min(1.2, Math.max(hotAmt, amt)); };
   const update = (t, dt, { cheerSide = 0, cheer = 0, excite = 0, dim = 1, vh = 768 } = {}) => {
     const dark = Math.min(1, Math.max(0, (1 - dim) / 0.45));
+    hotAmt = Math.max(0, hotAmt - dt * 0.9);
     U.uT.value = t; U.uVH.value = vh; U.uExcite.value = excite; U.uCheer.value = cheer; U.uSide.value = cheerSide; U.uDark.value = dark;
-    waveClock += dt; const cyc = waveClock % 26; U.uWave.value = cyc < 10 ? -42 + cyc * 9 : -99;
+    U.uHotZ.value = hotZ; U.uHotAmt.value = hotAmt;
+    waveClock += dt; const cyc = waveClock % 20; U.uWave.value = cyc < 9 ? -44 + cyc * 10 : -99;
     tierMat.color.setHex(0xaab6d8).lerp(col.setHex(0x080d1c), dark);
     stepConfetti(dt);
   };
-  return { update, burst, fans: N };
+  return { update, burst, hype, fans: N };
 }

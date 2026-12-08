@@ -1023,28 +1023,28 @@ export function start(sim, host) {
     const wantFov = wide ? 38 : 40; if (camera.fov !== wantFov) { camera.fov = wantFov; camera.updateProjectionMatrix(); }
     const dyaw = (DBG_AT && DBG_AT[4] ? DBG_AT[4] : 0) + yawC, dy0 = (DBG_AT && DBG_AT[5] ? DBG_AT[5] : 0) + (rc && rc.y ? rc.y : 0);
     camera.position.set(camS.x + Math.sin(dyaw) * Math.cos(tilt) * dist, Math.sin(tilt) * dist + dy0, wide || Math.abs(dyaw) > 1e-3 ? camS.z + Math.cos(dyaw) * Math.cos(tilt) * dist : Math.min(60, camS.z + Math.cos(tilt) * dist)); camera.lookAt(camS.x, dy0, camS.z);
-    { // true 3D camera-ray obstacle cutaway: works from ANY angle (play, sideline, cuts, dolly) whenever any player or the disc moves behind a pillar or tunnel wall
+    { // true 3D camera-ray obstacle cutaway: ONLY fades an obstacle when a player or the disc is genuinely BEHIND it from the camera (never when merely touching its front face!), with silky smooth fade-out & fade-in
       const cx0 = camera.position.x, cy0 = camera.position.y, cz0 = camera.position.z;
       const blocksRay = (F, sx, sy, sz) => {
         const dx = sx - cx0, dy = sy - cy0, dz = sz - cz0;
-        const pad = 0.55;
-        let t0 = 0, t1 = 1;
+        const pad = 0.12;
+        let t0 = 0.02, t1 = 0.92;
         const slabTest = (o, d, lo, hi) => {
           if (Math.abs(d) < 1e-5) return o >= lo && o <= hi;
           let a = (lo - o) / d, b = (hi - o) / d; if (a > b) { const tmp = a; a = b; b = tmp; }
           if (a > t0) t0 = a; if (b < t1) t1 = b; return t0 <= t1;
         };
         return slabTest(cx0, dx, F.cx - F.hw - pad, F.cx + F.hw + pad)
-          && slabTest(cy0, dy, 0, F.H + 0.35)
+          && slabTest(cy0, dy, 0.05, F.H + 0.15)
           && slabTest(cz0, dz, F.cz - F.hd - pad, F.cz + F.hd + pad);
       };
       const stepFade = (F) => {
-        let hit = blocksRay(F, disc.x, 1.0, disc.y);
+        let hit = blocksRay(F, disc.x, 0.9, disc.y);
         if (!hit) for (const q of sim.P) {
-          if (Math.abs(q.x - F.cx) > F.hw + 9 || Math.abs(q.y - F.cz) > F.hd + 9) continue;
-          if (blocksRay(F, q.x, 1.0, q.y)) { hit = true; break; }
+          if (Math.abs(q.x - F.cx) > F.hw + 14 || Math.abs(q.y - F.cz) > F.hd + 14) continue;
+          if (blocksRay(F, q.x, 1.05, q.y)) { hit = true; break; }
         }
-        F.v += ((hit ? 0 : 1) - F.v) * (1 - Math.exp(-dt * 11));
+        F.v += ((hit ? 0 : 1) - F.v) * (1 - Math.exp(-dt * (hit ? 7.5 : 5.0)));
         for (const [m, lo] of F.mats) { m.opacity = lo + (1 - lo) * F.v; m.depthWrite = F.v > 0.97 && m.blending !== THREE.AdditiveBlending; }
       };
       for (const F of pilFades) stepFade(F);
@@ -1210,8 +1210,15 @@ export function start(sim, host) {
     { discHalo.material.opacity = disc.frozen ? (pOn ? 0.16 : 0.4) : 0.22; }
     const tr = disc.trail, spd = Math.hypot(disc.vx, disc.vy), show = !held && spd > 5 && tr.length > 2, wakeShow = show && spd > 30;
     const isOT = !!disc.oneTimer && show;
-    if (isOT && !render._wasOT) FX.burst('hit', disc.x, disc.y, 9, 1.45);
+    if (isOT && !render._wasOT) { FX.burst('hit', disc.x, disc.y, 9, 1.45); crowd.hype(disc.y, 0.95); }
     render._wasOT = isOT;
+    // Detect big stuns & clutch goalie saves to ripple the outer stadium stands (never distracting on the court!)
+    let stunCount = 0;
+    for (const q of sim.P) if (q.stun > 0) stunCount++;
+    if (stunCount > (render._stuns || 0)) crowd.hype(disc.y, 0.78);
+    render._stuns = stunCount;
+    if (!held && render._prevSpd > 24 && spd < 10 && Math.abs(disc.y) > 25) crowd.hype(disc.y, 0.85); // clutch save / deflection near goal!
+    render._prevSpd = spd;
     trail.visible = show;
     if (show) {
       const n = tr.length, c = tmpC.setHex(lt === 'A' ? CA : lt === 'B' ? CB : 0xdfe6f5);
