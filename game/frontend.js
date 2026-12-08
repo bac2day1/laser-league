@@ -4,6 +4,7 @@ import { createStage, createHover, createPeek, portrait } from './heroview.js';
 import { TRAILS, STUNS, trailOk, stunOk } from './cosmetics.js';
 import { onlineMarkup, mountOnline } from './online.js';
 import { BADGES, loadRecords, setFreePlay, isUnlocked, unlockHint, recordMatch } from './records.js';
+import { mountMiniGames } from './minigames.js';
 
 const KEY = 'll-fe1';
 const POOL = [...HEROES].sort((a, b) => a.name.localeCompare(b.name, 'en', { numeric: true }));
@@ -28,6 +29,7 @@ const ICON = {
   eye: '<svg viewBox="0 0 24 24"><path d="M2 12s3.8-7 10-7 10 7 10 7-3.8 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/></svg>',
   eyeOff: '<svg viewBox="0 0 24 24"><path d="M17.94 17.94A10.9 10.9 0 0 1 12 19c-6.2 0-10-7-10-7a18.5 18.5 0 0 1 5.06-5.94M9.9 4.24A10.8 10.8 0 0 1 12 4c6.2 0 10 7 10 7a18.5 18.5 0 0 1-2.16 3.19M1 1l22 22"/></svg>',
   trophy: '<svg viewBox="0 0 24 24"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/></svg>',
+  arcade: '<svg viewBox="0 0 24 24"><rect x="3" y="8" width="18" height="12" rx="3"/><path d="M8 14h4M10 12v4M15.5 13h.01M17.5 15h.01M12 8V4"/><circle cx="12" cy="3.5" r="1.5"/></svg>',
 };
 
 // The title: one clean glowing line of wide, flat, monoline capitals in the Tron Legacy manner (the A has no crossbar). Every letter is a single stroke on a 40 x 56 grid.
@@ -121,15 +123,22 @@ export function mountFrontEnd(flow, host) {
 
     <section class="scr home" data-n="home">
       <div class="logo">${wordmark()}<div class="sub"><i></i>DISC. DIVE. DOMINATE.</div></div>
+      <div class="home-util">
+        <button class="hu-btn" data-go="how">${ICON.book}<span>HOW TO PLAY</span></button>
+        <button class="hu-btn" data-act="settings">${ICON.gear}<span>SETTINGS</span></button>
+      </div>
       <div class="menu">
-        <button class="b big" data-go="setup">${ICON.play}<span>PLAY</span></button>
-        <button class="b" data-go="online">${ICON.globe}<span>PLAY ONLINE</span></button>
-        <button class="b" data-act="train">${ICON.target}<span>TRAINING</span></button>
-        <button class="b" data-go="locker">${ICON.locker}<span>HERO LOCKER</span></button>
-        <button class="b" data-go="records">${ICON.trophy}<span>RECORDS</span></button>
-        <button class="b" data-go="how">${ICON.book}<span>HOW TO PLAY</span></button>
-        <button class="b" data-act="settings">${ICON.gear}<span>SETTINGS</span></button>
-        <button class="peek" data-go="locker" tabindex="-1" title="Change hero" aria-label="Change hero"><canvas></canvas></button>
+        <button class="b big" data-go="setup">${ICON.play}<span class="b-txt"><b>PLAY</b><small>SOLO VS BOTS · 6 COURTS</small></span></button>
+        <div class="m-feat">
+          <button class="b feat" data-go="online">${ICON.globe}<span class="b-txt"><b>PLAY ONLINE</b><small>LAN &amp; FRIENDS</small></span></button>
+          <button class="b feat mg" data-act="minigames">${ICON.arcade}<span class="b-txt"><b>MINI-GAMES</b><small>5 SKILL ARCADES</small></span><em class="mg-dot" hidden>● 0</em></button>
+        </div>
+        <div class="m-sub">
+          <button class="b sub-b" data-act="train">${ICON.target}<span>TRAINING</span></button>
+          <button class="b sub-b" data-go="locker">${ICON.locker}<span>LOCKER</span></button>
+          <button class="b sub-b" data-go="records">${ICON.trophy}<span>RECORDS</span></button>
+        </div>
+        <button class="peek" data-go="locker" tabindex="-1" title="Change hero" aria-label="Change hero"><canvas></canvas><span class="peek-tag"><b class="hn"></b></span></button>
       </div>
     </section>
 
@@ -415,6 +424,7 @@ export function mountFrontEnd(flow, host) {
     const a = t.dataset.act; blip();
     if (OL?.act(a)) return;
     if (a === 'settings') flow.openSettings?.();
+    else if (a === 'minigames') MG.open();
     else if (a === 'watch') setWatch(!watchMode);
     else if (a === 'done') show(lockerFrom);
     else if (a === 'freeplay') { setFreePlay(!loadRecords().freePlay); fillRecords(); cosRows(); }
@@ -482,6 +492,20 @@ export function mountFrontEnd(flow, host) {
   };
   mountTrainPanel(flow, host, blip);
   OL = mountOnline({ flow, root, $, $$, S: () => S, kitOf, show, LEVELS, TARGETS });
+  const MG = mountMiniGames(host, {
+    onClose: () => { if (screen === 'records') fillRecords(); },
+    getPlayerName: () => localStorage.getItem('ll-name') || 'PLAYER',
+    setPlayerName: (nm) => { try { localStorage.setItem('ll-name', nm); } catch { /* ignore */ } },
+  });
+  window.__openMiniGames = (id) => MG.open(id || null);
+  const mgDot = $('.mg-dot');
+  setInterval(() => {
+    if (!mgDot) return;
+    const n = MG.liveCount;
+    mgDot.hidden = n <= 0;
+    if (n > 0) mgDot.textContent = `● ${n}`;
+  }, 1500);
+
   setInterval(tick, 100);
   refresh(); show(flow.MENU ? 'home' : 'play'); tick();
   // warm the whole roster in the background so the locker opens already full

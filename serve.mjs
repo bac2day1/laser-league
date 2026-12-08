@@ -22,6 +22,63 @@ const json = (res, o) => { res.writeHead(200, { 'Content-Type': 'application/jso
 const MUSIC_DIR = path.join(root, 'assets', 'audio', 'music');
 const musicList = () => { try { return fs.readdirSync(MUSIC_DIR).filter((f) => /\.(mp3|ogg|m4a|wav|webm)$/i.test(f) && !f.startsWith('.')).sort().map((f) => `/assets/audio/music/${encodeURIComponent(f)}`); } catch { return []; } };
 
+// ---------------------------------------------------------------- mini-games: live LAN ghosts + persistent friend leaderboards
+const MG_FILE = path.join(root, 'game', 'minigame-scores.json');
+const MG_IDS = ['golf', 'drones', 'juke', 'onetimer', 'keeper'];
+const DEFAULT_BOARDS = () => ({
+  golf: [
+    { name: 'APEX · GOD', score: 5400, meta: '7/9 🥇', bot: true, color: '#ffd23f' },
+    { name: 'KAI · LEGEND', score: 3900, meta: '4/9 🥇', bot: true, color: '#ff8a1f' },
+    { name: 'NOVA · PRO', score: 2650, meta: '2/9 🥇', bot: true, color: '#9a7bff' },
+  ],
+  drones: [
+    { name: 'APEX · GOD', score: 6200, meta: '×12', bot: true, color: '#ffd23f' },
+    { name: 'KAI · LEGEND', score: 3800, meta: '×8', bot: true, color: '#ff8a1f' },
+    { name: 'NOVA · PRO', score: 1950, meta: '×5', bot: true, color: '#9a7bff' },
+  ],
+  juke: [
+    { name: 'APEX · GOD', score: 4800, meta: '65s · 9 JUKE', bot: true, color: '#ffd23f' },
+    { name: 'KAI · LEGEND', score: 3100, meta: '44s · 6 JUKE', bot: true, color: '#ff8a1f' },
+    { name: 'NOVA · PRO', score: 1750, meta: '26s · 3 JUKE', bot: true, color: '#9a7bff' },
+  ],
+  onetimer: [
+    { name: 'APEX · GOD', score: 5100, meta: '11 GOALS', bot: true, color: '#ffd23f' },
+    { name: 'KAI · LEGEND', score: 3400, meta: '8 GOALS', bot: true, color: '#ff8a1f' },
+    { name: 'NOVA · PRO', score: 1900, meta: '5 GOALS', bot: true, color: '#9a7bff' },
+  ],
+  keeper: [
+    { name: 'APEX · GOD', score: 4950, meta: '16 SAVES', bot: true, color: '#ffd23f' },
+    { name: 'KAI · LEGEND', score: 3200, meta: '11 SAVES', bot: true, color: '#ff8a1f' },
+    { name: 'NOVA · PRO', score: 1800, meta: '7 SAVES', bot: true, color: '#9a7bff' },
+  ],
+});
+let mgBoards = DEFAULT_BOARDS();
+try {
+  if (fs.existsSync(MG_FILE)) {
+    const parsed = JSON.parse(fs.readFileSync(MG_FILE, 'utf8'));
+    for (const id of MG_IDS) if (Array.isArray(parsed[id])) mgBoards[id] = parsed[id].slice(0, 20);
+  }
+} catch { /* start from defaults */ }
+const saveMgBoards = () => { try { fs.writeFileSync(MG_FILE, JSON.stringify(mgBoards)); } catch { /* ignore */ } };
+const mgRooms = new Map(MG_IDS.map((id) => [id, new Map()])); // gameId -> Map(gid -> { ws, gid, name, color, hole, score, x, y, dx, dy })
+let nextGid = 1;
+const mgCounts = () => { const c = {}; for (const id of MG_IDS) c[id] = mgRooms.get(id).size; return c; };
+const mgBoardPublic = (id) => (mgBoards[id] || []).map(({ ghost, ...rest }) => ({ ...rest, hasGhost: Array.isArray(ghost) && ghost.length > 2 }));
+const mgAllBoards = () => { const o = {}; for (const id of MG_IDS) o[id] = mgBoardPublic(id); return o; };
+function broadcastMgCounts() {
+  const raw = JSON.stringify({ t: 'mgCounts', counts: mgCounts() });
+  for (const client of wss.clients) if (client.readyState === 1 && client.mgWatch) client.send(raw);
+}
+function mgLeave(ws) {
+  const g = ws.mg; if (!g) return; ws.mg = null;
+  const rm = mgRooms.get(g.game);
+  if (rm && rm.delete(g.gid)) {
+    const raw = JSON.stringify({ t: 'mgGone', gid: g.gid });
+    for (const peer of rm.values()) if (peer.ws.readyState === 1) peer.ws.send(raw);
+    broadcastMgCounts();
+  }
+}
+
 // ---------------------------------------------------------------- rooms
 const rooms = new Map(); // code -> { code, name, host, peers: Map(id -> ws), max, listed, nid }
 const MAX_ROOMS = 40, MAX_PEERS = 7; // a host plus seven makes eight people
@@ -78,6 +135,12 @@ const server = http.createServer((req, res) => {
   if (url.pathname === '/api/lan') return json(res, { ips: lanIps(), port: PORT });
   if (url.pathname === '/api/rooms') return json(res, publicRooms());
   if (url.pathname === '/api/music') return json(res, musicList()); // drop a file into assets/audio/music and it joins the playlist
+  if (url.pathname === '/api/minigames') return json(res, { boards: mgAllBoards(), counts: mgCounts() });
+  if (url.pathname === '/api/minigames/ghost') {
+    const g = url.searchParams.get('game') || '', nm = url.searchParams.get('name') || '';
+    const row = (mgBoards[g] || []).find((x) => x.name === nm && Array.isArray(x.ghost));
+    return json(res, { ghost: row ? row.ghost : null, name: nm, score: row ? row.score : 0, color: row ? row.color : '#19e3ff' });
+  }
   let p; try { p = decodeURIComponent(url.pathname); } catch { res.writeHead(400).end('bad request'); return; }
   p = p.replace(/^\/game\/(assets\/)/, '/$1'); // game pages reuse the repo-level assets folder
   if (p.endsWith('/')) p += 'index.html';
@@ -130,11 +193,57 @@ wss.on('connection', (ws, req) => {
       case 'all': if (r && r.host === ws && r.peers.size) { const raw = JSON.stringify({ t: 'msg', d: m.d }); for (const p of r.peers.values()) if (p.readyState === 1) p.send(raw); } break; // encode ONCE and blast to all LAN players
       case 'kick': if (r && r.host === ws) { const p = r.peers.get(m.id); if (p) { send(p, { t: 'closed', why: 'kicked' }); leave(p); } } break;
       case 'leave': leave(ws); break;
+      case 'mgWatch': ws.mgWatch = true; send(ws, { t: 'mgInit', boards: mgAllBoards(), counts: mgCounts() }); break;
+      case 'mgJoin': {
+        mgLeave(ws);
+        const game = MG_IDS.includes(m.game) ? m.game : null; if (!game) break;
+        const gid = nextGid++, name = clean(m.name, 16) || `PLAYER ${gid}`, color = /^#[0-9a-f]{6}$/i.test(m.color || '') ? m.color : '#19e3ff';
+        const entry = { ws, gid, game, name, color, hole: Number(m.hole) || 0, score: 0, x: 0.5, y: 0.5, dx: 0.5, dy: 0.5 };
+        ws.mg = entry; ws.mgWatch = true;
+        const rm = mgRooms.get(game);
+        const peers = [...rm.values()].map((p) => ({ gid: p.gid, name: p.name, color: p.color, hole: p.hole, score: p.score, x: p.x, y: p.y, dx: p.dx, dy: p.dy }));
+        rm.set(gid, entry);
+        send(ws, { t: 'mgJoined', gid, game, peers, board: mgBoardPublic(game), counts: mgCounts() });
+        const joinRaw = JSON.stringify({ t: 'mgPeer', gid, name, color, hole: entry.hole, score: 0, x: entry.x, y: entry.y, dx: entry.dx, dy: entry.dy });
+        for (const p of rm.values()) if (p.ws !== ws && p.ws.readyState === 1) p.ws.send(joinRaw);
+        broadcastMgCounts();
+        break;
+      }
+      case 'mgGhost': {
+        const g = ws.mg; if (!g) break;
+        g.x = Number(m.x) || 0; g.y = Number(m.y) || 0; g.dx = Number(m.dx) || 0; g.dy = Number(m.dy) || 0;
+        g.score = Number(m.score) || 0; g.hole = Number(m.hole) || 0;
+        const rm = mgRooms.get(g.game); if (!rm || rm.size < 2) break;
+        const raw = JSON.stringify({ t: 'mgGhost', gid: g.gid, name: g.name, color: g.color, hole: g.hole, score: g.score, x: g.x, y: g.y, dx: g.dx, dy: g.dy, st: m.st || '' });
+        for (const p of rm.values()) if (p.ws !== ws && p.ws.readyState === 1) p.ws.send(raw);
+        break;
+      }
+      case 'mgScore': {
+        const game = MG_IDS.includes(m.game) ? m.game : null; if (!game) break;
+        const name = clean(m.name, 16) || 'PLAYER', score = Math.max(0, Math.min(999999, Math.round(Number(m.score) || 0)));
+        if (score <= 0) break;
+        const meta = clean(m.meta, 24), color = /^#[0-9a-f]{6}$/i.test(m.color || '') ? m.color : '#19e3ff';
+        const ghost = Array.isArray(m.ghost) ? m.ghost.slice(0, 260) : null;
+        const list = mgBoards[game] || (mgBoards[game] = []);
+        const existing = list.find((e) => !e.bot && e.name.toLowerCase() === name.toLowerCase());
+        if (existing) {
+          if (score >= existing.score) { existing.score = score; existing.meta = meta; existing.color = color; existing.at = Date.now(); if (ghost) existing.ghost = ghost; }
+        } else {
+          list.push({ name, score, meta, color, bot: false, at: Date.now(), ghost });
+        }
+        list.sort((a, b) => b.score - a.score);
+        if (list.length > 20) list.length = 20;
+        saveMgBoards();
+        const raw = JSON.stringify({ t: 'mgBoard', game, board: mgBoardPublic(game) });
+        for (const client of wss.clients) if (client.readyState === 1 && client.mgWatch) client.send(raw);
+        break;
+      }
+      case 'mgLeave': mgLeave(ws); break;
       default:
     }
   });
-  ws.on('close', () => leave(ws));
-  ws.on('error', () => leave(ws));
+  ws.on('close', () => { leave(ws); mgLeave(ws); });
+  ws.on('error', () => { leave(ws); mgLeave(ws); });
 });
 setInterval(() => { for (const ws of wss.clients) { if (!ws.alive) { ws.terminate(); continue; } ws.alive = false; try { ws.ping(); } catch { /* the close handler tidies up */ } } }, 15000).unref();
 

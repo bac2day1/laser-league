@@ -68,12 +68,7 @@ export function mountBootGame(parent = document.body) {
     <div class="boot-top">
       <div class="boot-brand">
         <span class="boot-logo">LASER LEAGUE</span>
-        <span class="boot-hole">HOLE 1/9 · SINGLE BANK · PAR 2</span>
-      </div>
-      <div class="boot-modes">
-        <button class="boot-tab on" data-mode="puzzle">9-HOLE LAB</button>
-        <button class="boot-tab" data-mode="drones">CATCH DRONES</button>
-        <button class="boot-tab" data-mode="free">FREE BOUNCE</button>
+        <span class="boot-hole">WARM-UP · SINGLE BANK</span>
       </div>
       <div class="boot-stats">
         <span class="boot-chip" data-k="score">SCORE <b>0</b></span>
@@ -85,13 +80,14 @@ export function mountBootGame(parent = document.body) {
           <button class="boot-cbtn" data-spin="1">R ⟳</button>
         </span>
         <button class="boot-pill" data-act="recall" title="Instant Recall (Space)">RECALL</button>
-        <button class="boot-pill" data-act="next" title="Next Hole / Reset (N)">NEXT</button>
+        <button class="boot-pill" data-act="next" title="Next Hole (N)">NEXT</button>
       </div>
       <div class="boot-load">
         <div class="boot-prog">
           <div class="boot-sub">Loading 3D arena…</div>
           <div class="boot-bar"><div class="boot-fill"></div></div>
         </div>
+        <button class="boot-pill boot-mg" data-act="arcade" hidden>MINI-GAMES</button>
         <button class="boot-go">ENTER ARENA</button>
       </div>
     </div>
@@ -123,6 +119,7 @@ export function mountBootGame(parent = document.body) {
   const cardEl = el.querySelector('.boot-card');
   const roundEl = el.querySelector('.boot-round');
   const goBtn = el.querySelector('.boot-go');
+  const mgBtn = el.querySelector('.boot-mg');
   const progBox = el.querySelector('.boot-prog');
   const hintEl = el.querySelector('.boot-hint');
   const sfx = makeSynth();
@@ -1012,6 +1009,7 @@ export function mountBootGame(parent = document.body) {
     setTimeout(() => { alive = false; cancelAnimationFrame(raf); el.remove(); }, 420);
   };
   goBtn.addEventListener('click', (e) => { e.stopPropagation(); hide(); });
+  if (mgBtn) mgBtn.addEventListener('click', (e) => { e.stopPropagation(); hide(); setTimeout(() => window.__openMiniGames?.(), 120); });
 
   return {
     step(p, msg) {
@@ -1023,6 +1021,7 @@ export function mountBootGame(parent = document.body) {
       fill.style.width = '100%';
       sub.textContent = 'Arena Ready!';
       progBox.classList.add('ready');
+      if (mgBtn) mgBtn.hidden = false;
       goBtn.classList.add('show');
     },
   };
