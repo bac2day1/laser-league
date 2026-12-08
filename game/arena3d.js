@@ -28,11 +28,11 @@ export function start(sim, host) {
   const XW = 2 * HW + 2, SHIFT = HW - 16; // the field is wider than the original 32 m: everything tied to the width follows
   TEAM_STYLE[0].hue = 192; TEAM_STYLE[1].hue = 26;
 
-  // Graphics presets: keep 100% of animations, dive trails, and FX; tune pixel ratio, shadow resolution, and floor mirror cost
+  // Graphics presets: static 2048 arena shadows are baked ONCE (0 ms/frame!) so every mode gets sharp shadows + 100% animations & dive trails
   const GFX_PRESETS = {
-    comp:  { dpr: 1.25, shadow: 1024, mirrorOn: false, mirrorSkip: 0, nanPass: false },
-    high:  { dpr: 1.5,  shadow: 1024, mirrorOn: true,  mirrorSkip: 2, nanPass: false },
-    ultra: { dpr: 2.0,  shadow: 2048, mirrorOn: true,  mirrorSkip: 1, nanPass: true  },
+    comp:  { dpr: 1.25, shadow: 2048, bloomDiv: 4, mirrorOn: false, mirrorSkip: 0, nanPass: false },
+    high:  { dpr: 1.5,  shadow: 2048, bloomDiv: 4, mirrorOn: true,  mirrorSkip: 4, nanPass: false },
+    ultra: { dpr: 2.0,  shadow: 2048, bloomDiv: 2, mirrorOn: true,  mirrorSkip: 1, nanPass: true  },
   };
   let gfxName = (() => { try { const v = localStorage.getItem('ll-gfx'); return GFX_PRESETS[v] ? v : 'high'; } catch { return 'high'; } })();
   let gfxCfg = GFX_PRESETS[gfxName];
@@ -44,7 +44,7 @@ export function start(sim, host) {
   renderer.info.autoReset = false;
   renderer.setPixelRatio(Math.min(devicePixelRatio || 1, gfxCfg.dpr));
   renderer.toneMapping = THREE.NeutralToneMapping;
-  renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap;
+  renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap; renderer.shadowMap.autoUpdate = false; renderer.shadowMap.needsUpdate = true;
   const scene = new THREE.Scene();
   scene.fog = new THREE.FogExp2(0xe6ebf7, 0.0042);
   const camera = new THREE.PerspectiveCamera(40, 1, 0.5, 900);
@@ -320,7 +320,7 @@ export function start(sim, host) {
   })();
   const floorGeo = flat(outPts);
   { const p = floorGeo.attributes.position, uv = floorGeo.attributes.uv; for (let i = 0; i < p.count; i++) uv.setXY(i, (p.getX(i) + HW + 1) / XW, (p.getZ(i) + 41.5) / 83); }
-  const floorMat = new THREE.MeshStandardMaterial({ map: floorTex, color: 0xffffff, roughness: 0.4, metalness: 0, transparent: gfxCfg.mirrorOn, opacity: gfxCfg.mirrorOn ? 0.8 : 1, emissive: 0xffffff, emissiveMap: glowTexF, emissiveIntensity: 0 });
+  const floorMat = new THREE.MeshStandardMaterial({ map: floorTex, color: 0xffffff, roughness: gfxCfg.mirrorOn ? 0.4 : 0.26, metalness: gfxCfg.mirrorOn ? 0 : 0.22, envMap: tronEnv, envMapIntensity: gfxCfg.mirrorOn ? 0 : 0.75, transparent: gfxCfg.mirrorOn, opacity: gfxCfg.mirrorOn ? 0.8 : 1, emissive: 0xffffff, emissiveMap: glowTexF, emissiveIntensity: 0 });
   const floor = new THREE.Mesh(floorGeo, floorMat); floor.position.y = 0.01; floor.receiveShadow = true; scene.add(floor);
   const mirror = new Reflector(new THREE.ShapeGeometry(shapeOf(outPts)), { textureWidth: 512, textureHeight: 512, color: 0xa8b0c4, clipBias: 0.003 }); mirror.rotation.x = -Math.PI / 2; mirror.position.y = 0.005; mirror.visible = gfxCfg.mirrorOn; scene.add(mirror);
   { const draw = mirror.onBeforeRender; let mirTick = 0; mirror.onBeforeRender = function (...a) { if (!gfxCfg.mirrorOn) return; if (gfxCfg.mirrorSkip > 1 && (mirTick++ % gfxCfg.mirrorSkip) !== 0) return; envGroup.visible = false; draw.apply(this, a); envGroup.visible = true; }; }
@@ -490,6 +490,7 @@ export function start(sim, host) {
       blockGroup.add(new THREE.Mesh(mergeGeometries(gs), mat));
     }
     for (const [hex, gs] of footByHex) blockGroup.add(new THREE.Mesh(mergeGeometries(gs), tint(hex, 1.9, 1.5)));
+    renderer.shadowMap.needsUpdate = true; // re-bake static 2048 arena shadows once for the new map layout
   };
   buildBlocks(sim.BLK);
 
@@ -851,7 +852,7 @@ export function start(sim, host) {
       let marker = null; if (isMe(p)) { marker = new THREE.Mesh(markerGeo, basic(0xffffff, 1.5)); g.add(marker); }
       R.root.rotation.order = 'YXZ'; // yaw first, then the forward tip used by the dive
       const H = { p, id, R, g, ring, shadow, aura, bubble, crown, chev, dashes, stun: null, stunId: '', fxc: {}, marker, plate, seed: sim.P.indexOf(p) * 5 + 1, spin: 0, face: p.team === 'A' ? Math.PI : 0, pitch: 0, acc: 0, wasAir: false, arc: null, arcV: -1 };
-      R.whenReady(() => { R.root.scale.setScalar(HERO_H / R.height); neonSkin(R); R.root.updateMatrixWorld(true); const bb = new THREE.Box3().setFromObject(R.root); H.beam = clamp((Math.max(bb.max.x - bb.min.x, bb.max.z - bb.min.z) / 2 + 0.3) / 1.0, 0.85, 1.7); }); // the carrier's light column is sized to the widest part of the hero (a witch's hat brim, a cape) so it wraps all of it
+      R.whenReady(() => { R.root.scale.setScalar(HERO_H / R.height); R.root.traverse((o) => { if (o.isMesh) o.castShadow = false; }); neonSkin(R); R.root.updateMatrixWorld(true); const bb = new THREE.Box3().setFromObject(R.root); H.beam = clamp((Math.max(bb.max.x - bb.min.x, bb.max.z - bb.min.z) / 2 + 0.3) / 1.0, 0.85, 1.7); }); // heroes use their own smooth dive-reactive floor shadow (H.shadow) so we never re-skin 60k tris in the shadow pass!
       heroes.push(H);
     }
   };
@@ -870,7 +871,7 @@ export function start(sim, host) {
   addEventListener('keydown', (e) => { if (e.key.toLowerCase() === 'v' && document.activeElement === document.getElementById('game')) camS.tD = ZOOMS.find((z) => z > camS.tD + 1) || ZOOMS[0]; });
   addEventListener('wheel', (e) => { if (document.body.classList.contains('v3d')) { camS.tD = clamp(camS.tD * (1 + Math.sign(e.deltaY) * 0.08), 18, 42); } }, { passive: true });
   const pick = (cx, cy) => { const r = canvas.getBoundingClientRect(); ndc.set(((cx - r.left) / r.width) * 2 - 1, -(((cy - r.top) / r.height) * 2 - 1)); ray.setFromCamera(ndc, camera); return ray.ray.intersectPlane(plane, pt) ? [pt.x, pt.z] : null; };
-  const resize = (w, h) => { vpW = w; vpH = h; renderer.setPixelRatio(Math.min(devicePixelRatio || 1, gfxCfg.dpr)); renderer.setSize(w, h, false); composer.setSize(w, h); bloom.setSize(Math.ceil(w / 2), Math.ceil(h / 2)); camera.aspect = w / h; camera.updateProjectionMatrix(); };
+  const resize = (w, h) => { vpW = w; vpH = h; renderer.setPixelRatio(Math.min(devicePixelRatio || 1, gfxCfg.dpr)); renderer.setSize(w, h, false); composer.setSize(w, h); bloom.setSize(Math.ceil(w / gfxCfg.bloomDiv), Math.ceil(h / gfxCfg.bloomDiv)); camera.aspect = w / h; camera.updateProjectionMatrix(); };
   const setQuality = (q) => {
     if (!GFX_PRESETS[q]) return gfxName;
     gfxName = q; gfxCfg = GFX_PRESETS[q];
@@ -879,10 +880,14 @@ export function start(sim, host) {
     mirror.visible = gfxCfg.mirrorOn;
     floorMat.transparent = gfxCfg.mirrorOn;
     floorMat.opacity = gfxCfg.mirrorOn ? mood.fop : 1;
+    floorMat.roughness = gfxCfg.mirrorOn ? 0.4 : 0.26;
+    floorMat.metalness = gfxCfg.mirrorOn ? 0 : 0.22;
+    floorMat.envMapIntensity = gfxCfg.mirrorOn ? 0 : 0.75;
     floorMat.needsUpdate = true;
     if (key.shadow.mapSize.width !== gfxCfg.shadow) {
       key.shadow.mapSize.set(gfxCfg.shadow, gfxCfg.shadow);
       if (key.shadow.map) { key.shadow.map.dispose(); key.shadow.map = null; }
+      renderer.shadowMap.needsUpdate = true;
     }
     resize(vpW, vpH);
     return gfxName;
@@ -906,6 +911,7 @@ export function start(sim, host) {
       warmed = true; const hid = []; scene.traverse((o) => { if (!o.visible) { hid.push(o); o.visible = true; } });
       const ghosted = []; for (const F of pilFades) for (const [m] of F.mats) { ghosted.push([m, m.opacity]); m.opacity = 0.5; } for (const F of fadeSets) for (const m of F.mats) { ghosted.push([m, m.opacity]); m.opacity = 0.5; } // ghosted pillars and goals cast a different shadow shader
       wakePass.enabled = shockPass.enabled = true; try { composer.render(0.016); } catch (e) { console.warn('warm-up', e); } wakePass.enabled = shockPass.enabled = false; hid.forEach((o) => { o.visible = false; }); ghosted.forEach(([m, o]) => { m.opacity = o; });
+      renderer.shadowMap.needsUpdate = true; // bake clean static 2048 arena shadows once after warm-up restores full opacity!
     }
     stepMood(dark, inited ? 1 - Math.exp(-dt * 3) : 1); inited = true;
     fieldU.uT.value = t;
