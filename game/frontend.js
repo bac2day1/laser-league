@@ -171,7 +171,8 @@ export function mountFrontEnd(flow, host) {
         <ul>
           <li>Run into the disc to grab it. Dive into the carrier to knock it loose.</li>
           <li>Goals score 2. Shoot from beyond the dotted line for 3.</li>
-          <li>Inside your own dotted area nobody can ram you.</li>
+          <li>Quick-click right after catching a fast teammate pass for an instant one-timer rocket.</li>
+          <li>Inside your own dotted area nobody can ram you while you hold the disc.</li>
           <li>Hold the disc in your own area: rivals must leave or get blasted out.</li>
         </ul>
         <div class="acts"><button class="b sm" data-go="home">${ICON.back}<span>BACK</span></button><button class="b big" data-go="setup"><span>PLAY</span></button></div>
@@ -341,8 +342,8 @@ export function mountFrontEnd(flow, host) {
     if (flow.MENU) {
       if (!MENUS.includes(screen)) show('home');
       L.A.textContent = G.score.A; L.B.textContent = G.score.B; finT = 0;
-      // quick fade-to-dark at the very end of the post-goal lightshow, then reveal cleanly on the reset flying dolly
-      const fading = screen === 'home' && ((G.mode === 'goal' && G.t <= 0.45) || (G.mode === 'count' && G.t > 1.15));
+      // quick fade-to-dark at the very end of the post-goal lightshow, then reveal immediately on the reset flying dolly
+      const fading = screen === 'home' && ((G.mode === 'goal' && G.t <= 0.28) || (G.mode === 'count' && G.t > 0.22));
       root.classList.toggle('fade', fading);
       return;
     }
