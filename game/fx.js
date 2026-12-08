@@ -28,11 +28,16 @@ const COL = {
   void0: [0.7, 0.2, 1.3], void1: [0.12, 0.0, 0.35], voidS: [1.6, 0.9, 2.4],
   petal: [[1.8, 0.7, 1.1], [2.0, 1.5, 1.7], [1.6, 0.5, 0.95]], pink: [1.5, 0.55, 0.9], pink1: [0.6, 0.1, 0.3],
   conf: [[2.0, 0.45, 1.05], [2.2, 1.8, 0.3], [0.3, 1.7, 2.1], [0.9, 2.0, 0.5], [1.3, 0.8, 2.2], [2.2, 1.0, 0.25]],
+  plas0: [2.4, 0.5, 2.1], plas1: [0.25, 1.7, 2.4], plasS: [2.8, 1.3, 2.6],
+  mat0: [0.4, 2.5, 0.95], mat1: [0.08, 0.95, 0.35], matQ: [[0.35, 2.3, 0.8], [0.9, 2.6, 1.3], [0.15, 1.6, 0.55]],
+  sol0: [2.8, 2.3, 1.1], sol1: [2.1, 0.55, 0.08], solS: [3.0, 2.6, 1.5],
+  tox0: [1.5, 2.6, 0.3], tox1: [0.1, 1.4, 0.8], toxS: [1.8, 2.8, 0.5],
+  gal0: [1.3, 0.55, 2.5], gal1: [0.15, 1.1, 2.2], galS: [2.7, 2.5, 1.9],
 };
 const pick = (l) => l[(Math.random() * l.length) | 0];
 
 // how many particles per second a trail throws while a hero is diving (kept sleek and close to the floor)
-const RATE = { ember: 78, frost: 72, volt: 85, rainbow: 95, confetti: 58, sparkle: 70, bloom: 48, void: 60, team: 68, hit: 1 };
+const RATE = { ember: 78, frost: 72, volt: 85, rainbow: 95, confetti: 58, sparkle: 70, bloom: 48, void: 60, plasma: 82, matrix: 64, solar: 82, toxic: 74, galaxy: 78, team: 68, hit: 1 };
 
 export function createFX(scene, floorY = 0.04, gain = 1) {
   // Single GPU Points draw call for all 400 dive-trail glows & 4-point star glints (was 400 separate Sprite draw calls!).
@@ -194,6 +199,27 @@ export function createFX(scene, floorY = 0.04, gain = 1) {
         glow(bx, by, bz, (-dx * 0.35 + j()) * spd, rnd(0.08, 0.4) * spd, (-dz * 0.35 + j()) * spd, rnd(0.48, 0.75), rnd(0.75, 1.1), rnd(0.5, 0.85), COL.void0, COL.void1, 0.08, 0.8);
         if (Math.random() < 0.25) glow(bx + j(), by + rnd(0.2), bz + j(), 0, rnd(0.15, 0.45), 0, rnd(0.18, 0.36), 0, rnd(0.4, 0.7), COL.voidS, COL.void0, 0, 0, true);
         break;
+      case 'plasma':
+        glow(bx, by, bz, (-dx * 0.6 + j()) * spd, rnd(0.1, 0.6) * spd, (-dz * 0.6 + j()) * spd, rnd(0.36, 0.62), 0.12, rnd(0.35, 0.62), COL.plas0, COL.plas1, 0.1, 0.7);
+        if (Math.random() < 0.32) solid('shard', bx, by, bz, (-dx * 1.9 + rnd(-1.5, 1.5)) * spd, rnd(0.6, 1.7) * spd, (-dz * 1.9 + rnd(-1.5, 1.5)) * spd, rnd(0.08, 0.15), rnd(0.45, 0.8), COL.plasS, 13, 18, 0.38);
+        break;
+      case 'matrix':
+        solid('quad', bx, by + 0.08, bz, (-dx * rnd(0.3, 1.4) + rnd(-0.8, 0.8)) * spd, rnd(0.5, 1.5) * spd, (-dz * rnd(0.3, 1.4) + rnd(-0.8, 0.8)) * spd, rnd(0.11, 0.19), rnd(0.85, 1.4), pick(COL.matQ), 9, 10, 0.3);
+        if (Math.random() < 0.34) glow(bx + j(), by + rnd(0.18), bz + j(), 0, rnd(0.1, 0.4), 0, rnd(0.22, 0.42), 0.05, rnd(0.3, 0.55), COL.mat0, COL.mat1, 0, 0.5, true);
+        break;
+      case 'solar':
+        glow(bx, by, bz, (-dx * 0.65 + j()) * spd, rnd(0.2, 0.9) * spd, (-dz * 0.65 + j()) * spd, rnd(0.42, 0.72), 0.1, rnd(0.38, 0.68), COL.sol0, COL.sol1, 0.2, 0.5);
+        if (Math.random() < 0.28) glow(bx + j(), by + rnd(0.2), bz + j(), (-dx * 0.8 + j()) * spd, rnd(0.2, 0.6) * spd, (-dz * 0.8 + j()) * spd, rnd(0.28, 0.52), 0, rnd(0.3, 0.55), COL.solS, COL.sol1, 0, 0.8, true);
+        if (Math.random() < 0.25) solid('shard', bx, by, bz, (-dx * 1.7 + rnd(-1.4, 1.4)) * spd, rnd(0.7, 1.8) * spd, (-dz * 1.7 + rnd(-1.4, 1.4)) * spd, rnd(0.09, 0.16), rnd(0.55, 0.9), COL.solS, 12, 16, 0.35);
+        break;
+      case 'toxic':
+        glow(bx, by, bz, (-dx * 0.45 + j()) * spd, rnd(0.12, 0.55) * spd, (-dz * 0.45 + j()) * spd, rnd(0.32, 0.62), rnd(0.55, 0.88), rnd(0.45, 0.8), COL.tox0, COL.tox1, 0.12, 1.2);
+        if (Math.random() < 0.3) solid('shard', bx, by + 0.06, bz, (-dx * 1.3 + rnd(-1.2, 1.2)) * spd, rnd(0.7, 1.7) * spd, (-dz * 1.3 + rnd(-1.2, 1.2)) * spd, rnd(0.09, 0.16), rnd(0.7, 1.2), COL.toxS, 11, 14, 0.42);
+        break;
+      case 'galaxy':
+        glow(bx, by, bz, (-dx * 0.4 + j()) * spd, rnd(0.08, 0.42) * spd, (-dz * 0.4 + j()) * spd, rnd(0.45, 0.72), rnd(0.65, 1.0), rnd(0.5, 0.85), COL.gal0, COL.gal1, 0.06, 0.9);
+        if (Math.random() < 0.42) glow(bx + j() * 1.3, by + rnd(0.24), bz + j() * 1.3, 0, rnd(0.1, 0.35), 0, rnd(0.22, 0.46), 0, rnd(0.4, 0.75), COL.galS, COL.gal1, 0, 0.3, true);
+        break;
       case 'team': {
         const k = c.col || COL.ice0;
         glow(bx, by * 0.7, bz, (-dx * 0.45 + j()) * spd, rnd(0.1, 0.45) * spd, (-dz * 0.45 + j()) * spd, rnd(0.35, 0.62), 0.08, rnd(0.32, 0.55), k, [k[0] * 0.2, k[1] * 0.2, k[2] * 0.2]);
@@ -252,6 +278,50 @@ const MK = {
   notes: {
     n: 3, make: (i) => { const g = new THREE.Group(), c = mat([0x7aff9a, 0xffd23f, 0xff7ac8][i % 3], 0.7), h = new THREE.Mesh(new THREE.SphereGeometry(0.06, 12, 10).scale(1.3, 1, 1), c), s = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.24, 6).translate(0.07, 0.12, 0), c), f = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.03, 0.012).translate(0.115, 0.23, 0), c); g.add(h, s, f); return g; },
     anim: (o, t, i, a) => { o.rotation.y = -a + Math.PI / 2; o.rotation.z = Math.sin(t * 6 + i * 2) * 0.25; },
+  },
+  bolts: {
+    n: 3, make: () => {
+      const g = new THREE.Group(), m = new THREE.MeshBasicMaterial({ color: new THREE.Color(0xfff04a).multiplyScalar(1.8), toneMapped: false });
+      const a = new THREE.Mesh(new THREE.BoxGeometry(0.055, 0.16, 0.035).rotateZ(-0.45).translate(0.02, 0.09, 0), m);
+      const b = new THREE.Mesh(new THREE.BoxGeometry(0.055, 0.16, 0.035).rotateZ(0.45).translate(-0.02, -0.04, 0), m);
+      g.add(a, b); return g;
+    },
+    anim: (o, t, i, a) => { o.rotation.y = -a + Math.PI / 2; o.scale.setScalar(0.95 + 0.18 * Math.sin(t * 28 + i * 2)); },
+  },
+  crowns: {
+    n: 3, make: () => {
+      const g = new THREE.Group(), gold = mat(0xffd23f, 0.7), gem = mat(0x19e3ff, 0.9);
+      const base = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.09, 0.07, 12), gold);
+      g.add(base);
+      for (let k = 0; k < 5; k++) { const ang = (k / 5) * TAU; const sp = new THREE.Mesh(new THREE.ConeGeometry(0.032, 0.085, 5), gold); sp.position.set(Math.cos(ang) * 0.09, 0.065, Math.sin(ang) * 0.09); g.add(sp); }
+      const jewel = new THREE.Mesh(new THREE.OctahedronGeometry(0.03, 0), gem); jewel.position.set(0, 0.01, 0.105); g.add(jewel);
+      return g;
+    },
+    anim: (o, t, i) => { o.rotation.y = t * 3 + i; o.rotation.z = Math.sin(t * 4 + i) * 0.2; },
+  },
+  diamonds: {
+    n: 3, make: (i) => new THREE.Mesh(new THREE.OctahedronGeometry(0.125, 0).scale(0.78, 1.25, 0.78), mat([0x19e3ff, 0xff5ce1, 0xffe066][i % 3], 0.85)),
+    anim: (o, t, i) => { o.rotation.y = t * 4.5 + i; o.rotation.x = Math.sin(t * 3 + i) * 0.35; },
+  },
+  flames: {
+    n: 3, make: () => {
+      const g = new THREE.Group();
+      const outer = new THREE.Mesh(new THREE.ConeGeometry(0.095, 0.24, 10), mat(0xff6b1a, 0.85));
+      const inner = new THREE.Mesh(new THREE.ConeGeometry(0.055, 0.16, 8), new THREE.MeshBasicMaterial({ color: new THREE.Color(0xfff08a).multiplyScalar(1.6), toneMapped: false }));
+      inner.position.y = -0.02; g.add(outer, inner); return g;
+    },
+    anim: (o, t, i) => { const f = 0.88 + 0.22 * Math.sin(t * 18 + i * 2.1); o.scale.set(1 / Math.sqrt(f), f, 1 / Math.sqrt(f)); o.rotation.y = t * 3; },
+  },
+  ghosts: {
+    n: 3, make: () => {
+      const g = new THREE.Group(), bm = mat(0xd8f4ff, 0.7), em = new THREE.MeshBasicMaterial({ color: 0x091224 });
+      const head = new THREE.Mesh(new THREE.SphereGeometry(0.09, 12, 10), bm); head.position.y = 0.05;
+      const body = new THREE.Mesh(new THREE.CylinderGeometry(0.088, 0.105, 0.13, 12), bm); body.position.y = -0.02;
+      const eL = new THREE.Mesh(new THREE.SphereGeometry(0.018, 6, 6), em); eL.position.set(-0.032, 0.06, 0.078);
+      const eR = eL.clone(); eR.position.x = 0.032;
+      g.add(head, body, eL, eR); return g;
+    },
+    anim: (o, t, i, a) => { o.rotation.y = -a + Math.PI / 2; o.position.y += Math.sin(t * 10 + i * 2) * 0.025; },
   },
 };
 

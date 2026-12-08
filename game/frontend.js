@@ -3,6 +3,7 @@ import { HEROES } from '../shared/kkroster.js';
 import { createStage, createHover, createPeek, portrait } from './heroview.js';
 import { TRAILS, STUNS, trailOk, stunOk } from './cosmetics.js';
 import { onlineMarkup, mountOnline } from './online.js';
+import { BADGES, loadRecords, setFreePlay, isUnlocked, unlockHint, recordMatch } from './records.js';
 
 const KEY = 'll-fe1';
 const POOL = [...HEROES].sort((a, b) => a.name.localeCompare(b.name, 'en', { numeric: true }));
@@ -25,6 +26,7 @@ const ICON = {
   globe: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.6 2.4 4 5.6 4 9s-1.4 6.6-4 9c-2.6-2.4-4-5.6-4-9s1.4-6.6 4-9z"/></svg>',
   eye: '<svg viewBox="0 0 24 24"><path d="M2 12s3.8-7 10-7 10 7 10 7-3.8 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/></svg>',
   eyeOff: '<svg viewBox="0 0 24 24"><path d="M17.94 17.94A10.9 10.9 0 0 1 12 19c-6.2 0-10-7-10-7a18.5 18.5 0 0 1 5.06-5.94M9.9 4.24A10.8 10.8 0 0 1 12 4c6.2 0 10 7 10 7a18.5 18.5 0 0 1-2.16 3.19M1 1l22 22"/></svg>',
+  trophy: '<svg viewBox="0 0 24 24"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/></svg>',
 };
 
 // The title: one clean glowing line of wide, flat, monoline capitals in the Tron Legacy manner (the A has no crossbar). Every letter is a single stroke on a 40 x 56 grid.
@@ -123,6 +125,7 @@ export function mountFrontEnd(flow, host) {
         <button class="b" data-go="online">${ICON.globe}<span>PLAY ONLINE</span></button>
         <button class="b" data-act="train">${ICON.target}<span>TRAINING</span></button>
         <button class="b" data-go="locker">${ICON.locker}<span>HERO LOCKER</span></button>
+        <button class="b" data-go="records">${ICON.trophy}<span>RECORDS</span></button>
         <button class="b" data-go="how">${ICON.book}<span>HOW TO PLAY</span></button>
         <button class="b" data-act="settings">${ICON.gear}<span>SETTINGS</span></button>
         <button class="peek" data-go="locker" tabindex="-1" title="Change hero" aria-label="Change hero"><canvas></canvas></button>
@@ -180,9 +183,25 @@ export function mountFrontEnd(flow, host) {
       </div>
     </section>
 
+    <section class="scr records" data-n="records">
+      <div class="card rec-card">
+        <div class="rec-head">
+          <h2>RECORDS &amp; UNLOCKS</h2>
+          <button class="rec-fp" data-act="freeplay" title="Toggle Free Play to unlock all trails &amp; stuns immediately"><span>ALL UNLOCKED</span></button>
+        </div>
+        <div class="rec-grid"></div>
+        <div class="lab">MILESTONE UNLOCKS</div>
+        <div class="rec-badges"></div>
+        <div class="lab">RECENT MATCHES</div>
+        <div class="rec-hist"></div>
+        <div class="acts"><button class="b sm" data-go="home">${ICON.back}<span>BACK</span></button><button class="b big" data-go="setup"><span>PLAY</span></button></div>
+      </div>
+    </section>
+
     <section class="scr final" data-n="final">
       <div class="fin">
         <div class="res"></div>
+        <div class="rec-tags"></div>
         <div class="sc"><b class="fa">0</b><i>–</i><b class="fb">0</b></div>
         <div class="who"><span class="c">CYAN</span><span class="o">ORANGE</span></div>
         <div class="stats"></div>
@@ -264,7 +283,7 @@ export function mountFrontEnd(flow, host) {
   };
   // ---------------------------------------------------------------- state -> screen
   let screen = '', finT = 0, lockerFrom = 'home', OL = null;
-  const MENUS = ['home', 'setup', 'locker', 'how', 'online', 'lobby'];
+  const MENUS = ['home', 'setup', 'locker', 'records', 'how', 'online', 'lobby'];
   const show = (s) => {
     if (s === screen && root.dataset.s === s) return;
     screen = s; root.dataset.s = s; document.body.classList.toggle('fe-on', s !== 'play');
@@ -275,6 +294,7 @@ export function mountFrontEnd(flow, host) {
     if (s === 'home') { peek.start(); peek.show(S.hero, kitOf(S.hero)); } else peek.stop();
     $('.fe-livebar').hidden = s !== 'home';
     if (s === 'final') fillFinal();
+    if (s === 'records') fillRecords();
     if (s === 'locker') { layoutGrid(); skinChips(); cosRows(); }
     OL?.onShow(s);
     requestAnimationFrame(() => { const f = $('.scr.on .b.big') || $('.scr.on button'); if (s !== 'play' && f) f.focus({ preventScroll: true }); });
@@ -299,9 +319,36 @@ export function mountFrontEnd(flow, host) {
   // two compact rows of round swatches under the skins: how your dive trails behind you, and what circles the heads of the people you stun
   const cosRows = () => {
     for (const row of $$('.cos')) {
-      const C = COS[row.dataset.k], cur = S[row.dataset.k], on = C.list.find((x) => x.id === cur) || C.list[0];
-      row.innerHTML = `<b>${row.dataset.k === 'trail' ? 'TRAIL' : 'STUN'}<i>${on.name}</i></b>` + C.list.map((x) => `<button data-cos="${x.id}" title="${x.name}" class="${x.id === on.id ? 'on' : ''}"><span style="${x.sw ? `background:${x.sw}` : ''}">${x.ico || ''}</span></button>`).join('');
+      const k = row.dataset.k, C = COS[k], cur = S[k], on = C.list.find((x) => x.id === cur) || C.list[0];
+      row.innerHTML = `<b>${k === 'trail' ? 'TRAIL' : 'STUN'}<i>${on.name}</i></b>` + C.list.map((x) => {
+        const ok = isUnlocked(k, x.id), hint = ok ? x.name : `LOCKED — ${unlockHint(k, x.id)}`;
+        return `<button data-cos="${x.id}" title="${hint}" class="${x.id === on.id ? 'on' : ''}${ok ? '' : ' locked'}"><span style="${x.sw ? `background:${x.sw}` : ''}">${ok ? (x.ico || '') : '🔒'}</span></button>`;
+      }).join('');
     }
+  };
+  const fillRecords = () => {
+    const s = loadRecords();
+    const fpBtn = $('.rec-fp');
+    if (fpBtn) { fpBtn.classList.toggle('on', !!s.freePlay); fpBtn.querySelector('span').textContent = s.freePlay ? 'ALL UNLOCKED: ON' : 'UNLOCK BY PLAYING'; }
+    const winPct = s.matches ? Math.round((s.wins / s.matches) * 100) + '%' : '—';
+    const cards = [
+      [s.wins, 'WINS', `${s.matches} PLAYED · ${winPct}`],
+      [s.bestStreak, 'BEST STREAK', `NOW ${s.streak}`],
+      [s.bestPts, 'HIGH SCORE', 'PTS IN A MATCH'],
+      [s.longestGoal ? `${s.longestGoal}m` : '—', 'LONGEST GOAL', 'RELEASE DISTANCE'],
+      [s.fastestShot ? `${s.fastestShot}` : '—', 'FASTEST SHOT', 'M/S ROCKET'],
+      [s.bestStuns, 'MOST STUNS', 'IN ONE MATCH'],
+      [s.bestPasses, 'MOST PASSES', 'TEAM PLAY'],
+      [s.bestLongs, '3-POINTERS', 'BEST MATCH'],
+    ];
+    $('.rec-grid').innerHTML = cards.map(([v, n, sub]) => `<div class="rk"><b>${v}</b><span>${n}</span><small>${sub}</small></div>`).join('');
+    $('.rec-badges').innerHTML = BADGES.map((b) => {
+      const done = s.badges.includes(b.id);
+      return `<div class="rb${done ? ' done' : ''}"><b>${done ? '✓' : '◇'} ${b.name}</b><small>${b.desc}</small><em>${b.unlock.label}</em></div>`;
+    }).join('');
+    $('.rec-hist').innerHTML = s.history.length
+      ? s.history.slice(0, 5).map((h) => `<div class="rh ${h.won ? 'w' : 'l'}"><b>${h.won ? 'WIN' : 'LOSS'}</b><strong>${h.scoreA}–${h.scoreB}</strong><span>${h.map} · ${h.lvl}</span><em>${h.longest ? h.longest + 'm' : ''} ${h.fastest ? h.fastest + ' m/s' : ''}</em></div>`).join('')
+      : '<div class="rh empty">Finish a Solo or Online match to log your personal records here.</div>';
   };
   const refresh = () => {
     const h = hero(S.hero);
@@ -343,7 +390,7 @@ export function mountFrontEnd(flow, host) {
     const t = e.target.closest('button'); if (!t || !root.contains(t) || t.dataset.ol) return; wake();
     if (t.dataset.go) { blip(); if (t.dataset.go === 'locker') lockerFrom = screen; if (t.dataset.go === 'home' && !flow.MENU) flow.goHome(); show(t.dataset.go); return; }
     if (t.classList.contains('tile')) { S.hero = t.dataset.id; save(); refresh(); skinChips(); blip(0.35); stopCharm(); stage.show(S.hero, kitOf(S.hero)); return; }
-    if (t.dataset.cos) { const row = t.closest('.cos'), k = row.dataset.k; S[k] = t.dataset.cos; save(); cosRows(); blip(0.35); previewCharm(); return; }
+    if (t.dataset.cos) { const row = t.closest('.cos'), k = row.dataset.k; if (!isUnlocked(k, t.dataset.cos)) { blip(0.12); return; } S[k] = t.dataset.cos; save(); cosRows(); blip(0.35); previewCharm(); return; }
     if (t.dataset.kit) { const k = Number(t.dataset.kit); if (k) S.kits[S.hero] = k; else delete S.kits[S.hero]; save(); refresh(); fillTiles(); blip(0.35); stopCharm(); stage.show(S.hero, k); return; }
     const sg = t.closest('.seg');
     if (sg) { const k = sg.dataset.k; S[k] = k === 'map' ? t.dataset.v : Number(t.dataset.v); save(); refresh(); blip(0.35); return; }
@@ -352,6 +399,7 @@ export function mountFrontEnd(flow, host) {
     if (a === 'settings') flow.openSettings?.();
     else if (a === 'watch') setWatch(!watchMode);
     else if (a === 'done') show(lockerFrom);
+    else if (a === 'freeplay') { setFreePlay(!loadRecords().freePlay); fillRecords(); cosRows(); }
     else if (a === 'share') shareResult(t);
     else if (a === 'train') { flow.startTraining({ hero: S.hero, kit: kitOf(S.hero), trail: S.trail, stunfx: S.stunfx, map: S.map }); show('play'); }
     else if (a === 'kick' || a === 'again') { flow.startMatch({ hero: S.hero, kit: kitOf(S.hero), trail: S.trail, stunfx: S.stunfx, target: S.target, skill: S.skill, map: S.map }); show('play'); }
@@ -375,9 +423,18 @@ export function mountFrontEnd(flow, host) {
     $('.final').classList.toggle('on-net', on); $('.final').classList.toggle('on-host', hostOn);
     $('.final [data-go=home] span').textContent = on ? 'LEAVE' : 'HOME';
     const mt = flow.MT;
-    $('.stats').innerHTML = [['PASSES', 'pass'], ['STEALS', 'steal'], ['LONG SHOTS', 'long']].map(([n, k]) => `<div><b class="c">${mt[k].A}</b><span>${n}</span><b class="o">${mt[k].B}</b></div>`).join('');
+    $('.stats').innerHTML = [['PASSES', 'pass'], ['STEALS', 'steal'], ['STUNS', 'stun'], ['LONG SHOTS', 'long']].map(([n, k]) => `<div><b class="c">${mt[k].A}</b><span>${n}</span><b class="o">${mt[k].B}</b></div>`).join('');
     const lv = LEVELS.find((l) => l.id === flow.CFG.skillUp) || LEVELS[1], mp = flow.maps.find((m) => m.id === flow.MAP);
     $('.cfgline').textContent = `${on ? 'ONLINE · ' : ''}${lv.name} · ${mp ? mp.name : 'CLASSIC'} · FIRST TO ${flow.CFG.target}`;
+    // Log match into persistent personal records & show golden NEW RECORD / UNLOCK tags!
+    const rec = recordMatch({
+      won: win, pts: sc[mine], oppPts: sc[theirs],
+      longestGoal: mt.longest?.[mine] || 0, fastestShot: mt.fastest?.[mine] || 0,
+      stuns: mt.stun?.[mine] || 0, passes: mt.pass?.[mine] || 0, longs: mt.long?.[mine] || 0,
+      map: flow.MAP, mapName: mp ? mp.name : 'CLASSIC', lvl: lv.name, skill: flow.CFG.skillUp,
+    });
+    const tags = [...rec.newRecords.map((r) => `<span class="rt">★ ${r}</span>`), ...rec.newBadges.map((b) => `<span class="rt ub">🏆 ${b.name} · ${b.unlock.label}</span>`)];
+    $('.rec-tags').innerHTML = tags.join('');
     shareText = `${win ? 'I beat' : 'I lost to'} ${lv.name} bots ${sc.A}–${sc.B} on ${mp ? mp.name : 'CLASSIC'} in Laser League. DISC. DIVE. DOMINATE. Think you can do better?`;
   }
   let shareText = '';
