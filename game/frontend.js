@@ -166,13 +166,14 @@ export function mountFrontEnd(flow, host) {
           <div><span class="kc">W</span><span class="kc">A</span><span class="kc">S</span><span class="kc">D</span><p>Run</p></div>
           <div><span class="kc w">MOUSE</span><p>Aim</p></div>
           <div><span class="kc w">CLICK</span><p>Toss. Hold to charge; whip mouse (or Q/E) to bend the disc</p></div>
-          <div><span class="kc w">SPACE</span><p>Dive. Steal the disc or dodge (drops the disc if you carry it)</p></div>
+          <div><span class="kc w">SPACE</span><p>Dive tackle (or quick upright <b>juke</b> sidestep while holding the disc, longer cooldown)</p></div>
         </div>
         <ul>
           <li>Run into the disc to grab it. Dive into the carrier to knock it loose.</li>
           <li>Goals score 2. Shoot from beyond the dotted line for 3.</li>
           <li>Quick-click right after catching a fast teammate pass for an instant one-timer rocket.</li>
-          <li>Inside your own dotted area nobody can ram you while you hold the disc — and defending it alone cuts your dive cooldown in half.</li>
+          <li>Ride the purple arrow lanes toward center court for a turbo breakout boost (boosts outlet throws too).</li>
+          <li>Inside your own dotted area nobody can ram you while you hold the disc — and defending it alone cuts your dive cooldown.</li>
           <li>Hold the disc in your own area: rivals must leave or get blasted out.</li>
         </ul>
         <div class="acts"><button class="b sm" data-go="home">${ICON.back}<span>BACK</span></button><button class="b big" data-go="setup"><span>PLAY</span></button></div>

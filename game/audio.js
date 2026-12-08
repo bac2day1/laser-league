@@ -144,6 +144,10 @@ export function createAudio() {
       voice(t, 0.34, 0.42, 0.04, out, (g) => noise(t, 0.34, g, 'bandpass', 300, 3200, 1.1));
       voice(t, 0.3, 0.2, 0.05, out, (g) => { const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 1800; lp.connect(g); osc('sawtooth', 110, t, 0.3, lp, 520); osc('sawtooth', 110, t, 0.3, lp, 524); });
     },
+    juke: (t, v, out) => {
+      voice(t, 0.16, 0.42, 0.004, out, (g) => noise(t, 0.16, g, 'bandpass', 750, 2800, 1.8));
+      voice(t, 0.15, 0.34, 0.003, out, (g) => osc('triangle', 360, t, 0.14, g, 980));
+    },
     block: (t, v, out) => {
       voice(t, 0.34, 0.2, 0.02, out, (g) => { osc('sawtooth', 420, t, 0.3, g, 1700, -8); osc('sawtooth', 420, t, 0.3, g, 1700, 8); });
       voice(t, 0.4, 0.14, 0.06, out, (g) => noise(t, 0.4, g, 'highpass', 5200));
@@ -184,7 +188,7 @@ export function createAudio() {
       voice(t + 0.1, 3.6, 0.55, 0.35, out, (g) => { noise(t + 0.1, 3.6, g, 'bandpass', 520, 0, 0.6); noise(t + 0.1, 3.6, g, 'bandpass', 1500, 0, 0.8); });
     },
   };
-  const COOL = { wall: 0.05, thud: 0.07, field: 0.06, grab: 0.05, stun: 0.04, discHit: 0.04, throw: 0.03, boost: 0.05, block: 0.05, parry: 0.05, counter: 0.1, goal: 1.5, start: 5 };
+  const COOL = { wall: 0.05, thud: 0.07, field: 0.06, grab: 0.05, stun: 0.04, discHit: 0.04, throw: 0.03, boost: 0.05, juke: 0.05, block: 0.05, parry: 0.05, counter: 0.1, goal: 1.5, start: 5 };
 
   // play a named effect at a world position; panned and softened by distance from the human player
   function play(name, x = 0, y = 0, v = 0) {

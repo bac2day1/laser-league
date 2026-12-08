@@ -30,8 +30,8 @@ export function start(sim, host) {
 
   // Graphics presets: static 2048 arena shadows are baked ONCE (0 ms/frame!) so every mode gets sharp shadows + 100% animations & dive trails
   const GFX_PRESETS = {
-    comp:  { dpr: 1.25, shadow: 2048, bloomDiv: 4, mirrorOn: false, mirrorSkip: 0, nanPass: false },
-    high:  { dpr: 1.5,  shadow: 2048, bloomDiv: 4, mirrorOn: true,  mirrorSkip: 1, nanPass: false },
+    comp:  { dpr: 1.25, shadow: 2048, bloomDiv: 2, mirrorOn: false, mirrorSkip: 0, nanPass: false },
+    high:  { dpr: 1.5,  shadow: 2048, bloomDiv: 2, mirrorOn: true,  mirrorSkip: 1, nanPass: false },
     ultra: { dpr: 2.0,  shadow: 2048, bloomDiv: 2, mirrorOn: true,  mirrorSkip: 1, nanPass: true  },
   };
   let gfxName = (() => { try { const v = localStorage.getItem('ll-gfx'); return GFX_PRESETS[v] ? v : 'high'; } catch { return 'high'; } })();
@@ -999,14 +999,16 @@ export function start(sim, host) {
     for (const H of heroes) {
       const { p, R } = H, sp = Math.hypot(p.vx, p.vy), g = H.g;
       g.position.set(p.x, 0, p.y);
-      // heroes look where they aim (so they can run one way and face another); a dive points them along the leap
-      const air = p.boostT > 0, slide = p.recT > 0, dive = air || slide;
+      // heroes look where they aim (so they can run one way and face another); a dive points them along the leap; a juke keeps them upright with a crisp athletic cut
+      const air = p.boostT > 0, slide = p.recT > 0, dive = air || slide, juke = (p.jukeT || 0) > 0;
       const fx = dive ? p.dvx : watch ? disc.x - p.x : p.aimx, fz = dive ? p.dvy : watch ? disc.y - p.y : p.aimy;
       if (p.stun <= 0 && fx * fx + fz * fz > 0.01) H.face += wrap(Math.atan2(fx, fz) - H.face) * (1 - Math.exp(-dt * (dive ? 30 : isMe(p) ? 22 : 13)));
-      // the dive: launch flat, skid along the floor, then push back up
-      const rt = slide ? p.recT / (p.recMax || CFG.diveRec) : 0, pitchT = air ? 1.3 : slide ? (p.recMax < 0.3 ? 0.35 : 1.5) * smooth(0, 0.45, rt) : 0;
-      H.pitch += (pitchT - H.pitch) * (1 - Math.exp(-dt * (air ? 26 : 14)));
-      const sPitch = Math.sin(H.pitch), arcY = air ? Math.sin(Math.PI * clamp(1 - p.boostT / SP.boostT, 0, 1)) * 0.45 : 0;
+      // the dive: launch flat, skid along the floor, then push back up; a juke stays upright with a light agile forward tilt
+      const rt = slide ? p.recT / (p.recMax || CFG.diveRec) : 0, pitchT = air ? 1.3 : slide ? (p.recMax < 0.3 ? 0.35 : 1.5) * smooth(0, 0.45, rt) : juke ? 0.24 : 0;
+      H.pitch += (pitchT - H.pitch) * (1 - Math.exp(-dt * (air || juke ? 26 : 14)));
+      const sPitch = Math.sin(H.pitch), arcY = air ? Math.sin(Math.PI * clamp(1 - p.boostT / SP.boostT, 0, 1)) * 0.45 : juke ? Math.sin(Math.PI * clamp(1 - (p.jukeT || 0) / (SP.jukeT || 0.19), 0, 1)) * 0.18 : 0;
+      if (juke && !H.wasJuke) { FX.burst('hit', p.x, p.y, 6, 1.0); puffBurst(p.x, p.y, -p.dvx, -p.dvy, 5, 2.2, p.team); }
+      H.wasJuke = juke;
       // goal party: nobody steers any more, everybody dances (a new routine every ~1.5 s, scorers bigger with hops and twirls)
       let dance = null, danceRate = 1, hop = 0, lean = 0;
       if (win) {
@@ -1027,7 +1029,7 @@ export function start(sim, host) {
         else FX.trailEnd(H.fxc);
       }
       if (!tr && slide && rt > 0.3) { H.acc += dt * 55; while (H.acc >= 1) { H.acc -= 1; puff(p.x - p.dvx * 0.6, p.y - p.dvy * 0.6, 0, 0, 0.5 + Math.random() * 0.5, 0.45, H.p.team); } } else H.acc = 0;
-      if (sp > 4.5 && !win) { H.aAcc = (H.aAcc || 0) + dt * (sp > 6 ? 16 : 9); while (H.aAcc >= 1) { H.aAcc -= 1; puff(p.x - p.dvx * 0.35, p.y - p.dvy * 0.35, -p.vx * 0.1, -p.vy * 0.1, 0.35 + Math.random() * 0.4, 0.6, p.team); } } // a soft ribbon of team-coloured light kicked up behind anyone sprinting, so cyan and orange read at a glance
+      if (sp > 4.5 && !win) { H.aAcc = (H.aAcc || 0) + dt * (p.inTurbo ? 28 : sp > 6 ? 16 : 9); while (H.aAcc >= 1) { H.aAcc -= 1; puff(p.x - p.dvx * 0.35, p.y - p.dvy * 0.35, -p.vx * 0.1, -p.vy * 0.1, (p.inTurbo ? 0.55 : 0.35) + Math.random() * 0.4, 0.55, p.team, p.inTurbo ? 0xc09bff : null); } } // team sprint ribbon — turns bright electric purple when riding a slingshot lane toward centre!
       const rk = clamp((clamp(sp / 6, 0, 1.55) * 0.74 - 0.3) / 0.3, 0, 1), stride = 1.15 + 0.95 * rk * rk * (3 - 2 * rk), gait = sp > 0.15 ? clamp(sp / stride, 0.5, 3.2) : 0.9; // stride loops/s = ground speed / distance one loop covers (about 1.15 walking, 2.1 sprinting), so planted feet don't skate
       R.update(dt * (sim.TS || 1), t, { vx: p.vx, vy: p.vy, face: H.face, speed01: clamp(sp / 6, 0, 1.55) * 0.74, cadence: gait, alive: true, jetting: dive && H.pitch > 0.5, stunned: p.stun > 0, holding: disc.holder === p, charge: p.charge || 0, celebrate: win === p.team, lose: !!win && win !== p.team, dance, danceRate });
       if (p.tpFx) { puffBurst(p.tpFx[0], p.tpFx[1], 0, 0, 14, 4, p.team); puffBurst(p.x, p.y, 0, 0, 14, 4, p.team); p.tpFx = null; } // a reset jump: a puff where they were, and they pop in at their start spot
@@ -1136,7 +1138,7 @@ export function start(sim, host) {
         for (let s = seg; s < MAXSEG; s++) { const p = s * 12; rb.aBB.fill(0, s * 8, s * 8 + 8); rb.aP.fill(0, p, p + 12); rb.aQ.fill(0, p, p + 12); }
         for (const key2 of ['aP', 'aQ', 'aC', 'aBB', 'aL']) rbGeo.attributes[key2].needsUpdate = true;
       }
-      bloom.strength = mood.bloom * (1 - 0.65 * env); // less bloom while the beams run keeps them sharp
+      bloom.strength = mood.bloom * (1 - 0.82 * env); // keep celebration laser beams razor-sharp!
       if (pOn) { discHalo.scale.setScalar(1.2 + 0.7 * pCharge * pOut + 0.4 * kick * env); pTmp.setHex(pal[pAge < DROP ? 0 : (bi + 1) % pal.length]); hazeD.lerp(pTmp, 1 - Math.exp(-dt * 10)); discHalo.material.color.copy(hazeD); }
       else discHalo.scale.setScalar(disc.frozen ? lerp(discHalo.scale.x, 1.6, 1 - Math.exp(-dt * 3)) : 1.4);
     }
