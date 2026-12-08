@@ -113,7 +113,6 @@ export function mountFrontEnd(flow, host) {
     <canvas class="fe-hero"></canvas>
     <div class="fe-prev"><canvas></canvas><div class="tag"><b>PREVIEW</b><i></i></div></div>
     <div class="fe-live" hidden><i></i><span>LIVE</span><b class="la">0</b><em>–</em><b class="lb">0</b></div>
-    <div class="fe-cap" hidden><b></b><small></small></div>
 
     <section class="scr home" data-n="home">
       <div class="logo">${wordmark()}<div class="sub"><i></i>DISC. DIVE. DOMINATE.</div></div>
@@ -193,13 +192,6 @@ export function mountFrontEnd(flow, host) {
   const stage = createStage($('.fe-hero')), charm = window.__charm = createCharmScene($('.fe-prev canvas')), peek = createPeek($('.peek canvas'));
   const hover = createHover();
   const L = { A: $('.fe-live .la'), B: $('.fe-live .lb') };
-  const capEl = $('.fe-cap');
-  addEventListener('reel-cap', (e) => {
-    if (screen !== 'home') return;
-    capEl.hidden = false; capEl.firstElementChild.textContent = e.detail.title; capEl.lastElementChild.textContent = e.detail.sub;
-    capEl.classList.remove('in'); void capEl.offsetWidth; capEl.classList.add('in');
-  });
-
   // ---------------------------------------------------------------- state -> screen
   let screen = '', finT = 0, lockerFrom = 'home', OL = null;
   const MENUS = ['home', 'setup', 'locker', 'how', 'online', 'lobby'];
@@ -210,7 +202,7 @@ export function mountFrontEnd(flow, host) {
     const heroOn = s === 'setup' || s === 'locker'; if (heroOn) { stage.start(); stage.show(S.hero, kitOf(S.hero)); } else stage.stop();
     if (s !== 'locker') { hover.detach(); charm.stop(); }
     if (s === 'home') { peek.start(); peek.show(S.hero, kitOf(S.hero)); } else peek.stop();
-    $('.fe-live').hidden = s !== 'home'; if (s !== 'home') $('.fe-cap').hidden = true;
+    $('.fe-live').hidden = s !== 'home';
     if (s === 'final') fillFinal();
     if (s === 'locker') { layoutGrid(); skinChips(); cosRows(); }
     OL?.onShow(s);

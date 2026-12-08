@@ -59,12 +59,6 @@
 
 .fe-live { position: absolute; z-index: 3; right: 2.2vw; bottom: 9vh; display: flex; align-items: center; gap: .7em; padding: .45em 1.2em .4em; border-radius: 999px; background: var(--glass); border: 2px solid var(--line); backdrop-filter: blur(6px); font-weight: 700; font-size: 1.15em; letter-spacing: .1em; }
 .fe-live[hidden] { display: none; }
-.fe-cap { position: absolute; z-index: 3; right: 2.2vw; bottom: calc(9vh + 3.6em); display: flex; flex-direction: column; align-items: flex-end; gap: .15em; padding: .5em 1.2em .5em 1.4em; border-radius: 1.2em; background: var(--glass); border: 2px solid var(--line); backdrop-filter: blur(6px); }
-.fe-cap[hidden] { display: none; }
-.fe-cap b { font-size: 1.25em; letter-spacing: .14em; color: var(--acc); }
-.fe-cap small { font-size: .85em; letter-spacing: .06em; color: #dbe7ff; opacity: .85; }
-.fe-cap.in { animation: capin 4.2s cubic-bezier(.2, .9, .2, 1) both; }
-@keyframes capin { 0% { opacity: 0; transform: translateX(2.5em); } 8% { opacity: 1; transform: none; } 82% { opacity: 1; transform: none; } 100% { opacity: 0; transform: translateX(1em); } }
 .fe-live i { width: .65em; height: .65em; border-radius: 50%; background: #ff3d5a; box-shadow: 0 0 .7em #ff3d5a; animation: pulse 1.2s ease-in-out infinite; }
 .fe-live .cap { color: #dbe7ff; letter-spacing: .14em; }
 .fe-live .la { color: var(--acc); font-size: 1.2em; } .fe-live .lb { color: var(--org); font-size: 1.2em; } .fe-live em { color: var(--mut); font-style: normal; }
