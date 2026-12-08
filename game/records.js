@@ -15,6 +15,7 @@ export const BADGES = [
 const BLANK = () => ({
   matches: 0, wins: 0, streak: 0, bestStreak: 0,
   bestPts: 0, longestGoal: 0, fastestShot: 0, bestStuns: 0, bestPasses: 0, bestLongs: 0,
+  labBest9: 0, labGolds: 0, labDroneCombo: 0,
   mapsPlayed: [], badges: [], freePlay: true, // Free Play defaults ON so every cosmetic is immediately tryable in Locker, while still earning badges & records!
   history: [],
 });
@@ -92,6 +93,16 @@ export function recordMatch(m) {
   if (s.history.length > 8) s.history.length = 8;
   save();
   return { newRecords, newBadges };
+}
+
+export function recordLabResult({ score9 = 0, golds = 0, droneCombo = 0 } = {}) {
+  const s = loadRecords();
+  let newBest9 = false, newBestDrone = false;
+  if (score9 > (s.labBest9 || 0)) { s.labBest9 = score9; newBest9 = true; }
+  if (golds > (s.labGolds || 0)) s.labGolds = golds;
+  if (droneCombo > (s.labDroneCombo || 0)) { s.labDroneCombo = droneCombo; newBestDrone = true; }
+  save();
+  return { newBest9, newBestDrone, best9: s.labBest9, bestDrone: s.labDroneCombo };
 }
 
 export function resetRecords() {

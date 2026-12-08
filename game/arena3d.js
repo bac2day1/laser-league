@@ -943,7 +943,7 @@ export function start(sim, host) {
   const AIM_N = 18, aimPos = new Float32Array(AIM_N * 2 * 3), aimGeo = new THREE.BufferGeometry();
   aimGeo.setAttribute('position', new THREE.BufferAttribute(aimPos, 3));
   { const idx = []; for (let i = 0; i < AIM_N - 1; i++) { const a = i * 2; idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); } aimGeo.setIndex(idx); }
-  const aimMat = addMat(0xffffff, 0.72, 1.5), aim = new THREE.Mesh(aimGeo, aimMat); aim.frustumCulled = false; aim.visible = false; scene.add(aim);
+  const aimMat = addMat(0xffffff, 0.82, 1.65), aim = new THREE.Mesh(aimGeo, aimMat); aim.frustumCulled = false; aim.renderOrder = 6; aim.visible = false; scene.add(aim);
 
   // ------------------------------------------------------------ camera, pick, resize
   const camS = { x: 0, z: 22, d: 34, tD: 34 }, ray = new THREE.Raycaster(), plane = new THREE.Plane(new THREE.Vector3(0, 1, 0), -0.5), pt = new THREE.Vector3(), ndc = new THREE.Vector2();
@@ -1150,17 +1150,18 @@ export function start(sim, host) {
         const v = Math.round(p.charge * 48);
         if (v !== H.arcV) { H.arcV = v; if (!H.arc) { H.arc = new THREE.Mesh(arcGeo(v), arcMat[p.team]); H.arc.position.y = 0.08; g.add(H.arc); } else H.arc.geometry = arcGeo(v); }
         if (isMe(p)) {
-          const sp = p.charge < 0.12 ? 8 : 14 + 38 * Math.pow(p.charge, 1.2), len = 4 + p.charge * 16, dtStep = (len / Math.max(8, sp)) / (AIM_N - 1);
-          const rawS = p.charge >= 0.12 ? (p.spin || 0) : 0, spin0 = Math.abs(rawS) >= 0.12 ? rawS : 0;
-          let ax = p.x, az = p.y, vx = p.aimx * sp, vz = p.aimy * sp, s = spin0, ck = sim.CURVE_K || 1.05;
+          const sp = p.charge < 0.12 ? 8 : 14 + 38 * Math.pow(p.charge, 1.2), len = 4 + p.charge * 18, dtStep = (len / Math.max(8, sp)) / (AIM_N - 1);
+          const rawS = p.charge >= 0.12 ? (p.spin || 0) : 0, spin0 = Math.abs(rawS) >= 0.1 ? rawS : 0;
+          let ax = p.x, az = p.y, vx = p.aimx * sp, vz = p.aimy * sp, s = spin0, ck = sim.CURVE_K || 1.38;
+          const curved = Math.abs(spin0) > 0.1;
           for (let i = 0; i < AIM_N; i++) {
-            const l = Math.hypot(vx, vz) || 1, nx = -vz / l, nz = vx / l, w = 0.14 * (1 - (i / (AIM_N - 1)) * 0.45);
-            aimPos.set([ax + nx * w, 0.12, az + nz * w, ax - nx * w, 0.12, az - nz * w], i * 6);
+            const l = Math.hypot(vx, vz) || 1, nx = -vz / l, nz = vx / l, w = (curved ? 0.22 : 0.14) * (1 - (i / (AIM_N - 1)) * 0.4);
+            aimPos.set([ax + nx * w, 0.14, az + nz * w, ax - nx * w, 0.14, az - nz * w], i * 6);
             if (Math.abs(s) > 0.02) { const a = s * ck * Math.min(1, sp / 24) * dtStep, c = Math.cos(a), sn = Math.sin(a), nvx = vx * c - vz * sn; vz = vx * sn + vz * c; vx = nvx; s *= Math.exp(-0.55 * dtStep); }
             ax += vx * dtStep; az += vz * dtStep;
           }
           aimGeo.attributes.position.needsUpdate = true;
-          aimMat.color.setHex(Math.abs(spin0) > 0.12 ? 0x26ecff : 0xffffff).multiplyScalar(1.5);
+          aimMat.color.setHex(Math.abs(spin0) > 0.65 ? 0xff5cf4 : curved ? 0x26ecff : 0xffffff).multiplyScalar(1.65);
           aim.visible = true;
         }
       } else if (H.arc) { g.remove(H.arc); H.arc = null; H.arcV = -1; if (isMe(p)) aim.visible = false; }

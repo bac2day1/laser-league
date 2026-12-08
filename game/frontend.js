@@ -169,7 +169,7 @@ export function mountFrontEnd(flow, host) {
         <div class="keys">
           <div><span class="kc">W</span><span class="kc">A</span><span class="kc">S</span><span class="kc">D</span><p>Run</p></div>
           <div><span class="kc w">MOUSE</span><p>Aim</p></div>
-          <div><span class="kc w">CLICK</span><p>Toss. Hold to charge; whip mouse (or Q/E) to bend the disc</p></div>
+          <div><span class="kc w">CLICK</span><p>Toss or hold to charge · Hold <b>Q/E</b>, <b>scroll wheel</b>, or <b>whip mouse</b> to curve</p></div>
           <div><span class="kc w">SPACE</span><p>Dive tackle (or quick upright <b>juke</b> sidestep while holding the disc, longer cooldown)</p></div>
         </div>
         <ul>
@@ -356,6 +356,8 @@ export function mountFrontEnd(flow, host) {
       [s.bestStuns, 'MOST STUNS', 'IN ONE MATCH'],
       [s.bestPasses, 'MOST PASSES', 'TEAM PLAY'],
       [s.bestLongs, '3-POINTERS', 'BEST MATCH'],
+      [s.labBest9 || '—', 'LAB 9-HOLE', `${s.labGolds || 0}/9 GOLDS`],
+      [s.labDroneCombo ? `×${s.labDroneCombo}` : '—', 'DRONE COMBO', 'CATCH STREAK'],
     ];
     $('.rec-grid').innerHTML = cards.map(([v, n, sub]) => `<div class="rk"><b>${v}</b><span>${n}</span><small>${sub}</small></div>`).join('');
     $('.rec-badges').innerHTML = BADGES.map((b) => {

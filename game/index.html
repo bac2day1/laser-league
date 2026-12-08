@@ -113,6 +113,32 @@ body.v3d .perf-chip em { color: #5f6f8e; font-style: normal; }
 #ll-boot .boot-chip b { color: #eaf4ff; margin-left: 4px; }
 #ll-boot .boot-pill { padding: 5px 12px; border-radius: 999px; border: 1.5px solid #2f548a; background: #102344; color: #c7e2ff; font-family: inherit; font-weight: 700; font-size: 12px; letter-spacing: .12em; text-transform: uppercase; cursor: pointer; transition: background .15s, border-color .15s, color .15s; }
 #ll-boot .boot-pill:hover { background: #1a3766; border-color: #19e3ff; color: #fff; }
+#ll-boot .boot-modes { display: flex; align-items: center; gap: 4px; padding: 3px; border-radius: 999px; background: #0a162d; border: 1px solid #223b68; }
+#ll-boot .boot-tab { padding: 4px 11px; border-radius: 999px; border: 0; background: transparent; color: #87a8d4; font-family: inherit; font-weight: 700; font-size: 12px; letter-spacing: .12em; text-transform: uppercase; cursor: pointer; transition: background .15s, color .15s; }
+#ll-boot .boot-tab:hover { color: #eaf4ff; }
+#ll-boot .boot-tab.on { background: #19e3ff; color: #05111c; box-shadow: 0 0 14px #19e3ff66; }
+#ll-boot .boot-curve { display: inline-flex; align-items: center; border-radius: 999px; overflow: hidden; border: 1.5px solid #59358c; background: #160e2a; }
+#ll-boot .boot-cbtn { padding: 4px 9px; border: 0; background: transparent; color: #d8b8ff; font-family: inherit; font-weight: 700; font-size: 12px; letter-spacing: .09em; cursor: pointer; transition: background .15s, color .15s; }
+#ll-boot .boot-cbtn:hover { background: #2d1b4e; color: #fff; }
+#ll-boot .boot-cbtn.mid { border-left: 1px solid #3f2766; border-right: 1px solid #3f2766; min-width: 78px; color: #b89ae0; }
+#ll-boot .boot-cbtn.mid.hot { background: #ff5cf428; color: #ff8df8; }
+#ll-boot .boot-card { position: fixed; top: 82px; left: 50%; transform: translateX(-50%); z-index: 3; display: flex; align-items: center; gap: 5px; padding: 4px 10px; border-radius: 999px; background: #071124c8; border: 1px solid #1f3c68; pointer-events: none; font-family: Rajdhani, system-ui, sans-serif; }
+#ll-boot .boot-card[hidden] { display: none; }
+#ll-boot .bc-pip { width: 22px; height: 22px; display: grid; place-items: center; border-radius: 999px; font-weight: 700; font-size: 11px; color: #7fa0cc; background: #0f1e3a; border: 1px solid #24406e; }
+#ll-boot .bc-pip.cur { border-color: #19e3ff; color: #19e3ff; box-shadow: 0 0 10px #19e3ff66; }
+#ll-boot .bc-pip.gold { background: #ffd23f2a; border-color: #ffd23f; }
+#ll-boot .bc-pip.silver { background: #c8dcff22; border-color: #b8d2f4; }
+#ll-boot .bc-pip.bronze { background: #ff8a1f22; border-color: #ff9c47; }
+#ll-boot .boot-round { position: fixed; inset: 0; z-index: 5; display: grid; place-content: center; gap: 10px; text-align: center; background: #050a18d8; backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); font-family: Rajdhani, system-ui, sans-serif; }
+#ll-boot .boot-round[hidden] { display: none; }
+#ll-boot .br-kicker { font-weight: 700; font-size: 16px; letter-spacing: .24em; color: #19e3ff; }
+#ll-boot .br-score { font-weight: 700; font-size: clamp(40px, 7vw, 72px); letter-spacing: .06em; color: #ffd23f; text-shadow: 0 0 28px #ffd23f88; }
+#ll-boot .br-medals { font-weight: 700; font-size: 18px; letter-spacing: .12em; color: #eaf4ff; }
+#ll-boot .br-rec { font-weight: 700; font-size: 14px; letter-spacing: .18em; color: #ff8df8; }
+#ll-boot .br-btns { display: flex; justify-content: center; gap: 12px; margin-top: 8px; }
+#ll-boot .br-again, #ll-boot .br-drones { padding: 10px 24px; border-radius: 999px; font-family: inherit; font-weight: 700; font-size: 15px; letter-spacing: .14em; cursor: pointer; }
+#ll-boot .br-again { background: #ffd23f; color: #06111e; border: 2px solid #ffd23f; }
+#ll-boot .br-drones { background: #102548; color: #19e3ff; border: 2px solid #19e3ff; }
 #ll-boot .boot-load { display: flex; align-items: center; gap: 12px; }
 #ll-boot .boot-prog { display: flex; flex-direction: column; gap: 4px; min-width: 165px; transition: opacity .25s; }
 #ll-boot .boot-prog.ready { display: none; }
@@ -122,7 +148,8 @@ body.v3d .perf-chip em { color: #5f6f8e; font-style: normal; }
 #ll-boot .boot-go { display: none; padding: 8px 22px; border-radius: 999px; border: 2px solid #19e3ff; background: #19e3ff; color: #05111c; font-family: inherit; font-weight: 700; font-size: 15px; letter-spacing: .16em; text-transform: uppercase; cursor: pointer; box-shadow: 0 0 22px #19e3ff88; transition: background .15s, transform .15s; }
 #ll-boot .boot-go.show { display: inline-flex; align-items: center; }
 #ll-boot .boot-go:hover { background: #7bf4ff; transform: translateY(-1px); }
-#ll-boot .boot-hint { position: fixed; bottom: 12px; left: 50%; transform: translateX(-50%); z-index: 3; pointer-events: none; font-family: Rajdhani, system-ui, sans-serif; font-weight: 600; font-size: 13px; letter-spacing: .11em; text-transform: uppercase; color: #87a8d4; background: #071124c4; border: 1px solid #1e355c; padding: 5px 16px; border-radius: 14px; max-width: calc(100vw - 28px); text-align: center; line-height: 1.3; }
+#ll-boot .boot-hint { position: fixed; bottom: 8px; left: 50%; transform: translateX(-50%); z-index: 3; pointer-events: none; font-family: Rajdhani, system-ui, sans-serif; font-weight: 600; font-size: 12px; letter-spacing: .09em; text-transform: uppercase; color: #87a8d4; background: #071124c4; border: 1px solid #1e355c; padding: 4px 14px; border-radius: 12px; max-width: calc(100vw - 24px); text-align: center; line-height: 1.25; }
+@media (max-height: 460px) { #ll-boot .boot-hint { display: none; } }
 #ll-boot .boot-hint b { color: #19e3ff; }
 @media (max-width: 640px) { .row { grid-template-columns: 1fr; } .row > div:first-child { border-right: 0; padding-bottom: 0; } }
 </style>
@@ -422,7 +449,7 @@ const CFG = { // every tunable the Monte Carlo lab flips
 setMap('classic');
 let ST = null; // stats collector (only set by the lab)
 const TOSS = 8; // a click is a light toss
-const CURVE_K = 1.05; // Magnus lateral curve rate for a spinning disc (full spin bends ~4.5-5.5 m around a block or force field)
+const CURVE_K = 1.38; // Magnus lateral curve rate for a spinning disc (full spin visibly banana-bends ~5.5-6.5 m around a block or force field)
 const throwSpeed = (c) => (c < 0.12 ? TOSS : 14 + 38 * Math.pow(c, 1.2)); // hold to charge: up to 52 m/s
 const cv = $('#game'), ctx = cv.getContext('2d');
 let W = 0, H = 0, dpr = 1, zoom = +$('#zoom').value;
@@ -637,8 +664,8 @@ function doBlock(p) { if (!CFG.block || p.blockCd > 0 || p.blockT > 0 || p.stun 
 function throwDisc(p) {
   if (disc.holder !== p) return;
   const c = p.charge, hot = G.clock - (p.oneTimerAt || -9) < 0.45;
-  // one-timer redirect mirrors the incoming pass speed minus ~10% redirect loss (plus any extra charge you put on it)
-  const sp = hot ? Math.max(throwSpeed(c), Math.min(48, (p.oneTimerSp || 26) * 0.9 + c * 8)) : throwSpeed(c), ox = disc.x, oy = disc.y;
+  // one-timer redirect unleashes a blistering foosball rocket (38-50 m/s instant snap!)
+  const sp = hot ? Math.max(throwSpeed(c), Math.max(38, Math.min(50, (p.oneTimerSp || 28) * 1.22 + c * 8))) : throwSpeed(c), ox = disc.x, oy = disc.y;
   p.oneTimerAt = -9;
   disc.holder = null; disc.kind = p.kind || 'free'; disc.rcv = !p.human && p.pass && /pass/.test(disc.kind) ? p.pass.m : null; if (/pass/.test(disc.kind)) { p.passedAt = G.clock; p.passedY = p.y; } p.kind = null;
   const sx = p.x + p.aimx * (p.r + disc.r + 0.15), sy = p.y + p.aimy * (p.r + disc.r + 0.15);
@@ -712,22 +739,26 @@ function humanInput(p, dt = 1 / 60) { // this screen's keys and mouse, as a stic
   repick(); const [ax, ay] = norm(mouse.x - p.x, mouse.y - p.y); p.aimx = ax; p.aimy = ay;
   const a = Math.atan2(ay, ax);
   if (p.charging && disc.holder === p) {
-    // whip the mouse sideways while charging (or hold Q / E) to put curve spin on the disc; holding steady stays dead-straight
+    // Three effortless ways to bend the disc while charging: hold Q/E, scroll mouse wheel, or whip mouse sideways (holds peak briefly so releasing click never wipes out your curve!)
     const qKey = keys.has('q') ? -1 : 0, eKey = keys.has('e') ? 1 : 0, kDir = qKey + eKey;
     if (kDir) {
-      p.spin = Math.max(-1, Math.min(1, (p.spin || 0) + kDir * 3.2 * dt));
+      p.spin = Math.max(-1, Math.min(1, (p.spin || 0) + kDir * 3.8 * dt));
+      p.spinHold = 9; // Q/E locks your dialed curve until you release the throw!
     } else if (p.prevAimA != null) {
       const da = Math.atan2(Math.sin(a - p.prevAimA), Math.cos(a - p.prevAimA)), omega = da / Math.max(0.004, dt);
-      if (Math.abs(omega) > 1.1) {
-        const tgt = Math.max(-1, Math.min(1, (omega - Math.sign(omega) * 1.1) / 4.2));
-        p.spin = (p.spin || 0) + (tgt - (p.spin || 0)) * (1 - Math.exp(-14 * dt));
+      if (Math.abs(omega) > 0.65) {
+        const tgt = Math.max(-1, Math.min(1, (omega - Math.sign(omega) * 0.65) / 3.0));
+        p.spin = (p.spin || 0) + (tgt - (p.spin || 0)) * (1 - Math.exp(-16 * dt));
+        p.spinHold = 0.32; // keep whip curve sticky for 320 ms so pausing slightly to release click never erases it
+      } else if ((p.spinHold || 0) > 0) {
+        p.spinHold = Math.max(0, p.spinHold - dt);
       } else {
-        p.spin = (p.spin || 0) * Math.exp(-4.5 * dt);
+        p.spin = (p.spin || 0) * Math.exp(-2.2 * dt);
         if (Math.abs(p.spin) < 0.04) p.spin = 0;
       }
     }
   } else {
-    p.spin = 0;
+    p.spin = 0; p.spinHold = 0;
   }
   p.prevAimA = a;
 }
@@ -943,13 +974,16 @@ function ramTarget(p, v) {
 function shoot(p, gx, gy, minCharge, noise = p.noise, kind = 'shot', spin = 0) { // hold the throw until charged, then release
   const n = p.god ? 0 : noise;
   let need = minCharge;
-  if (p.god && minCharge > 0.12) {
+  const hot = G.clock - (p.oneTimerAt || -9) < 0.45;
+  if (p.god && minCharge > 0.12 && !spin && !hot) {
     const [dx, dy] = norm(gx - p.x, gy - p.y), along = (p.vx * dx + p.vy * dy) * 0.8;
     const wantAir = throwSpeed(minCharge);
-    const reqThrow = Math.max(wantAir, Math.min(50, wantAir - along));
-    need = Math.min(0.96, Math.pow(Math.max(0, (reqThrow - 14) / 38), 1 / 1.2));
+    const reqThrow = Math.max(wantAir, Math.min(48, wantAir - along * 0.75));
+    need = Math.min(0.88, Math.pow(Math.max(0, (reqThrow - 14) / 38), 1 / 1.2));
   }
-  p.charging = true; p.spin = spin; aimLead(p, gx + n, gy, throwSpeed(Math.max(p.charge, need)));
+  const cEff = Math.max(p.charge, need);
+  const aimSp = hot ? Math.max(throwSpeed(cEff), Math.max(38, Math.min(50, (p.oneTimerSp || 28) * 1.22 + cEff * 8))) : throwSpeed(cEff);
+  p.charging = true; p.spin = spin; aimLead(p, gx + n, gy, aimSp);
   if (p.charge >= need) { p.throwReq = true; p.kind = kind; }
 }
 // a bot never gifts a goal. flightIntoOwnGoal follows a throw through its bounces (stopping at a teammate who would catch it); guardCarry stops the carrier walking the disc across his own goal line
@@ -1246,8 +1280,9 @@ function goalForecast(ownY, dirY, maxT) {
 function lgGoalie(p, ownY, dirY, holder) {
   const dsp = Math.hypot(disc.vx, disc.vy), fc = !holder && dsp > 3 ? goalForecast(ownY, dirY, 2.8) : null;
   if (!fc) { p.gSeen = -9; return false; }
-  if (p.gSeen < 0 || p.gSeen === undefined) { p.gSeen = G.clock; p.gErr = (Math.random() - 0.5) * (p.god ? (fc.back ? 1.15 : 0.72) : (fc.back ? 2.1 : 1.65)); }
-  if (G.clock - p.gSeen < p.react * (p.god ? (fc.back ? 0.68 : 0.58) : (fc.back ? 1.15 : dsp > 28 ? 1.18 : 1.0))) return false;
+  const tricky = disc.oneTimer || Math.abs(disc.spin || 0) > 0.3;
+  if (p.gSeen < 0 || p.gSeen === undefined) { p.gSeen = G.clock; p.gErr = (Math.random() - 0.5) * (p.god ? (fc.back ? 1.35 : tricky ? 2.15 : 1.35) : (fc.back ? 2.1 : tricky ? 2.3 : 1.65)); }
+  if (G.clock - p.gSeen < p.react * (p.god ? (fc.back ? 0.9 : tricky ? 1.65 : 1.15) : (fc.back ? 1.15 : dsp > 28 ? 1.18 : 1.0))) return false;
   const tx = Math.max(-GW - 0.4, Math.min(GW + 0.4, fc.x + p.gErr)), ty = fc.back ? ownY - dirY * 1.9 : ownY + dirY * 2.0, dist = Math.hypot(tx - p.x, ty - p.y), left = fc.t;
   steer(p, tx, ty, 10.5);
   // keep facing the direction the shot is coming from (never spin around toward your own goal line right as you make the catch!)
@@ -1393,34 +1428,49 @@ function findShot(p, atkY, foes) {
     if (!clearBand(p.x, p.y, gx, atkY, solidsL, 0.48)) continue;
     const lane = p.god ? dynLane(fieldFoes, p.x, p.y, gx, atkY, estSp) : laneOf(fieldFoes, p.x, p.y, gx, atkY);
     if (lane < (p.god ? 1.45 : 1.25)) continue;
-    const glLane = gl ? segDist(gl.x, gl.y, p.x, p.y, gx, atkY) : 9; if (glLane < (p.god ? 0.95 : 0.85)) continue;
+    const glLane = gl ? segDist(gl.x, gl.y, p.x, p.y, gx, atkY) : 9; if (glLane < (p.god ? 0.9 : 0.85)) continue;
     const glGap = gl ? Math.abs(gx - gl.x) : 3.8;
     if (p.god) {
       const [dx, dy] = norm(gx - p.x, atkY - p.y), vx0 = p.vx * 0.8, vy0 = p.vy * 0.8;
       const along = vx0 * dx + vy0 * dy, px = vx0 - along * dx, py = vy0 - along * dy;
-      const reqSp = Math.max(estSp, Math.min(50, estSp - along));
+      const reqSp = Math.max(estSp, Math.min(48, estSp - along * 0.75));
       const r = Math.min(0.95, Math.hypot(px, py) / reqSp), k = Math.sqrt(1 - r * r);
-      const res = simThrow(p, -px / reqSp + k * dx, -py / reqSp + k * dy, reqSp, atkY, foes, 1.25, 0, 0.45);
+      const res = simThrow(p, -px / reqSp + k * dx, -py / reqSp + k * dy, reqSp, atkY, fieldFoes, 1.25, 0, 0.35);
       if (!res.scored || res.hitFoe) continue;
     }
-    const awayFromGoalie = Math.min(3.8, glGap) * (p.god ? 1.8 : 1.15);
-    const score = Math.min(lane, 4) + awayFromGoalie + Math.min(glLane, 3) * 0.7 - l * 0.03;
+    const awayFromGoalie = Math.min(3.8, glGap) * (p.god ? 1.85 : 1.15);
+    const wrongFoot = p.god && gl && (gx - gl.x) * gl.vx < -1.5 ? 2.2 : 0;
+    const score = Math.min(lane, 4) + awayFromGoalie + wrongFoot + Math.min(glLane, 3) * 0.7 - l * 0.03;
     if (!best || score > best.score) best = { ax: gx, ay: atkY, len: l, bank: false, dbl: false, score };
   }
-  if (best || !CFG.bank) return best;
+  if (best) return best;
+  if (p.god && Math.abs(p.y - atkY) >= 8 && Math.abs(p.y - atkY) <= 26) {
+    const spCurv = throwSpeed(0.76);
+    for (const s of [-1, 1]) for (const off of [4.8, 7.8, 10.5]) {
+      const tx = s * off, ty = atkY, spin = s * dirY * 0.92;
+      const [dx, dy] = norm(tx - p.x, ty - p.y), vx0 = p.vx * 0.8, vy0 = p.vy * 0.8;
+      const along = vx0 * dx + vy0 * dy, px = vx0 - along * dx, py = vy0 - along * dy, r = Math.min(0.95, Math.hypot(px, py) / spCurv), k = Math.sqrt(1 - r * r);
+      const res = simThrow(p, -px / spCurv + k * dx, -py / spCurv + k * dy, spCurv, atkY, fieldFoes, 1.35, spin, 0.35);
+      if (res.scored && !res.hitFoe && res.bounces === 0 && (!gl || Math.abs((res.gx ?? 0) - gl.x) > 0.95)) {
+        return { ax: tx, ay: ty, len: Math.hypot(tx - p.x, ty - p.y), bank: false, dbl: false, spin, score: 5.5 };
+      }
+    }
+  }
+  if (!CFG.bank) return best;
+  const goalieGuardsBack = p.god && gl && gl.stun <= 0 && gl.boostCd < 0.9 && Math.abs(gl.x) < GW + 1.4;
   const spBank = throwSpeed(0.84);
   for (const gx of [0, -1.3, 1.3]) {
     const bk = bankPath(p.x, p.y, gx, atkY, foes, 1.3, 32);
     if (!bk) continue;
+    if (goalieGuardsBack && Math.abs(bk.by) > GY + 0.5) continue;
     const [dx, dy] = norm(bk.bx - p.x, bk.by - p.y), vx0 = p.vx * 0.8, vy0 = p.vy * 0.8;
     const along = vx0 * dx + vy0 * dy, px = vx0 - along * dx, py = vy0 - along * dy, r = Math.min(0.95, Math.hypot(px, py) / spBank), k = Math.sqrt(1 - r * r);
     const res = simThrow(p, -px / spBank + k * dx, -py / spBank + k * dy, spBank, atkY, foes, 1.65);
     if (res.scored && !res.hitFoe && (!best || bk.len < best.len)) best = { ax: bk.bx, ay: bk.by, len: bk.len, bank: true, dbl: res.bounces >= 2, score: 1 };
   }
   if (best || !LG(p, 'shoot') || Math.abs(p.y - atkY) > 25) return best;
-  // Time-slice Legend trick shots (banana curves on even plans, double-bounce on odd plans) to keep per-frame CPU silky flat at 144+ Hz!
   p.trickFlip = !p.trickFlip;
-  if (p.trickFlip) {
+  if (p.trickFlip && !p.god) {
     const spCurv = throwSpeed(0.78);
     for (const s of [-1, 1]) for (const off of [4.8, 7.4]) {
       const tx = s * off, ty = atkY, spin = s * dirY * 0.92;
@@ -1431,7 +1481,7 @@ function findShot(p, atkY, foes) {
         return { ax: tx, ay: ty, len: Math.hypot(tx - p.x, ty - p.y), bank: false, dbl: false, spin, score: 0.9 };
       }
     }
-  } else {
+  } else if (!goalieGuardsBack) {
     const spDbl = throwSpeed(0.92);
     const targets = [];
     for (const s of [-1, 1]) targets.push([s * (HW - 0.4), atkY - dirY * 2.5], [s * (HW - 0.4), atkY - dirY * 7.5], [s * 8.5, atkY + dirY * 3.1]);
@@ -1752,6 +1802,17 @@ function drive(p, foes, atkY, dirY) {
   const arrived = p.drive && Math.hypot(p.drive[0] - p.x, p.drive[1] - p.y) < 2.2;
   const blocked = p.drive && foes.some((q) => Math.hypot(q.x + q.vx * 0.3 - p.drive[0], q.y + q.vy * 0.3 - p.drive[1]) < 3.4);
   p.driveT -= 1 / 60;
+  const dGoal = Math.hypot(p.x, p.y - atkY);
+  const gl = foes.find((q) => q.role === 'goalie');
+  if (p.god && dGoal < 22 && dGoal > 7.5 && near > 4.2 && gl && gl.stun <= 0 && !p.shot) {
+    if (!(p.baitT > 0)) { p.baitSide = p.x >= 0 ? -1 : 1; p.baitT = 0.55; }
+    p.baitT -= 1 / 60;
+    const bx = p.baitSide * Math.min(11.5, Math.max(7.5, Math.abs(p.x) + 4.5));
+    const by = atkY - dirY * Math.max(11.5, Math.min(16.5, Math.abs(p.y - atkY)));
+    if (reelFree(bx, by, p.r + 0.5, true, ownY) && clearLine(p.x, p.y, bx, by, sight())) {
+      steer(p, bx, by, 9.6); return;
+    }
+  }
   // never slow down at a reached waypoint or blindly hold an old route when a defender closes in
   if (p.driveT > 0 && p.drive && !arrived && !blocked && !(near < 5.5 && p.driveT > 0.15)) { steer(p, p.drive[0], p.drive[1], 9.5); return; }
   const [gx, gy] = norm(-p.x * 0.35, atkY - p.y), solidsL = sight(); let best = null;
@@ -1787,7 +1848,7 @@ function exitBarrier(p, ownY, dirY, foes) {
 function holderAI(p, dt, atkY, dirY) {
   const ownY = -atkY, foes = P.filter((q) => q.team !== p.team && q.stun <= 0);
   if (!p.shootSet) { p.shootSet = true; p.holdT = 0; p.planT = 0; p.pass = null; p.shot = null; p.shootDelay = 0.3 + Math.random() * 0.7; p.noise = (Math.random() - 0.5) * 1.8; p.chargeGoal = 0.45 + Math.random() * 0.5; p.holdMax = 3 + Math.random() * 3; p.passDelay = 0.9 + Math.random() * 0.9;
-    if (p.god) { p.holdMax = 1.35 + Math.random() * 0.6; p.passDelay = 0.06; p.shootDelay = 0.03; p.noise *= 0.12; p.chargeGoal = 0.56 + Math.random() * 0.16; }
+    if (p.god) { p.holdMax = 1.35 + Math.random() * 0.6; p.passDelay = 0.06; p.shootDelay = 0.03; p.noise *= 0.12; p.chargeGoal = 0.62 + Math.random() * 0.14; }
     else {
       if (LG(p, 'pass')) { p.holdMax = CFG.lgHold[0] + Math.random() * CFG.lgHold[1]; p.passDelay = CFG.lgDelay[0] + Math.random() * CFG.lgDelay[1]; if (G.clock - (p.stealAt || -9) < 0.6) p.passDelay = 0.08; }
       if (LG(p, 'shoot')) { p.shootDelay = 0.12 + Math.random() * 0.2; p.noise *= 0.5; p.chargeGoal = 0.6 + Math.random() * 0.3; }
@@ -1815,10 +1876,14 @@ function holderAI(p, dt, atkY, dirY) {
   }
   if (ST) { ST.hFrames++; if (p.pass) ST.hPass++; if (near < 4.5) ST.hPressed++; }
   const hotOneTimer = G.clock - (p.oneTimerAt || -9) < 0.45 && LG(p, 'shoot');
-  const godSetup = p.god && p.pass && p.pass.rocket && p.pass.m.offRole === 'sniper' && dGoal > 15 && p.pass.score > 13 && !hotOneTimer;
+  const glFoe = foes.find((q) => q.role === 'goalie');
+  const crossCreaseOpen = p.god && p.pass && !p.pass.bank && p.pass.m.role !== 'goalie' && Math.abs(p.pass.m.y - atkY) < 19 && glFoe && Math.abs(p.pass.m.x - glFoe.x) > 3.5 && p.pass.m.x * glFoe.x <= 0 && p.pass.score > 12.5 && !hotOneTimer;
+  const godSetup = crossCreaseOpen && (!p.shot || p.shot.bank || (dGoal > 16 && p.shot.score < 3.4));
   if (!godSetup && shotOpen && (hotOneTimer || p.holdT > p.shootDelay) && (!pressed || !p.pass || dGoal < 18 || hotOneTimer) && !(danger && (p.pass || p.god) && dGoal > 12 && !hotOneTimer)) {
-    const s = p.shot, cg = hotOneTimer && !s.bank && !s.spin ? 0.06 : s.dbl ? 0.92 : s.bank ? 0.84 : s.spin ? 0.78 : (danger && !p.god) ? Math.min(p.chargeGoal, 0.4) : p.chargeGoal;
-    evade(p, foes, dt); shoot(p, s.ax, s.ay, cg, s.bank || s.spin ? 0 : p.noise * (hotOneTimer ? 0.12 : 0.45), s.bank ? 'bank' : 'shot', s.spin || 0); return;
+    const s = p.shot, cg = hotOneTimer && !s.bank && !s.spin ? 0.06 : s.dbl ? 0.92 : s.bank ? 0.84 : s.spin ? 0.76 : (danger && !p.god) ? Math.min(p.chargeGoal, 0.4) : p.chargeGoal;
+    evade(p, foes, dt); shoot(p, s.ax, s.ay, cg, s.bank || s.spin ? 0 : p.noise * (hotOneTimer ? 0.12 : 0.45), s.bank ? 'bank' : 'shot', s.spin || 0);
+    if (p.throwReq && p.god && !s.bank && !s.spin && !clearBand(p.x, p.y, s.ax, s.ay, sight(), 0.44)) { p.throwReq = false; p.charging = false; p.charge = 0; p.shot = null; p.planT = 0; }
+    return;
   }
   const chainHot = hotOneTimer && p.holdT >= (p.god ? 0.03 : 0.06) && p.pass && !p.pass.bank && !p.pass.lob && p.pass.m !== p.gotFrom && (p.pass.m.y - p.y) * dirY > (p.god ? 3 : 5) && p.pass.score > (p.god ? 11.5 : 14.5);
   if (p.pass && p.pass.m.stun <= 0 && (godSetup || chainHot || (pressed && (!lgp || p.pass.score > (p.god ? 4.5 : CFG.lgPressScore) || p.holdT > p.holdMax)) || (danger && !canDodge) || (goalie && p.holdT > (p.god ? 0.16 : p.lg ? 0.25 : 0.5)) || (p.pass.score > (G.clock - (p.stealAt || -9) < 0.8 ? 8 : p.god ? 7.0 : lgp ? CFG.lgGo : 12) && p.holdT > p.passDelay))) {
@@ -2329,6 +2394,15 @@ function clientStep(dt) {
 const toWorld = (e) => { if (V3) { mouse.cx = e.clientX; mouse.cy = e.clientY; repick(); return; } const r = cv.getBoundingClientRect(); mouse.x = cam.x + (e.clientX - r.left - r.width / 2) / zoom; mouse.y = cam.y + (e.clientY - r.top - r.height / 2) / zoom * (H / r.height); };
 addEventListener('mousemove', toWorld); // on the whole window, so no strip of the screen ever stops the hero from following the cursor
 cv.addEventListener('contextmenu', (e) => e.preventDefault());
+addEventListener('wheel', (e) => {
+  if (MENU || G.mode !== 'play') return;
+  const p = ME();
+  if (p && p.charging && disc.holder === p) {
+    p.spin = Math.max(-1, Math.min(1, (p.spin || 0) + Math.sign(e.deltaY) * 0.34));
+    p.spinHold = 9;
+    e.preventDefault();
+  }
+}, { passive: false });
 const onlineEv = (k) => { if (ONLINE && ONLINE.role === 'client') ONLINE.up({ t: 'ev', k }); }; // a client tells the host what it pressed; the host's own presses act directly
 cv.addEventListener('mousedown', (e) => { cv.focus(); toWorld(e); wakeAudio(); e.preventDefault(); skipReport(); const p = ME(); if (e.button === 2) return; mouse.down = true; if (G.mode === 'play' && p.stun <= 0) { p.charging = true; onlineEv('down'); } });
 addEventListener('mouseup', () => { if (!mouse.down) return; mouse.down = false; const p = ME(); if (p.charging) { if (ONLINE && ONLINE.role === 'client') { onlineEv('up'); p.charging = false; p.charge = 0; } else if (disc.holder === p) p.throwReq = true; else { p.charging = false; p.charge = 0; } } });
