@@ -852,7 +852,9 @@ export function start(sim, host) {
     if (cs > 0.001) { const fin = G.mode === 'final'; tx = lerp(tx, clamp(foX * 0.7, -8, 8), cs); tz = lerp(tz, clamp(fin ? foY - 3 : foY * 0.85, -28, 30), cs); dist = lerp(dist, camDist * (fin ? 0.62 : 0.95), cs); tilt = lerp(tilt, fin ? 0.5 : 0.6, cs); yawC = cs * Math.sin(t * 0.17) * (fin ? 0.6 : 0.42); }
     const rc = cs > 0.5 && !DBG_AT && G.mode !== 'final' ? sim.reelCam() : null; // the highlight reel directs its own camera
     if (rc) { tx = rc.x; tz = rc.z; dist = camDist * rc.d; tilt = rc.tilt; yawC = rc.yaw; }
-    const k = 1 - Math.exp(-dt * (rc ? rc.k : lerp(wide ? 3 : 5, 2.4, cs))); camS.x += (tx - camS.x) * k; camS.z += (tz - camS.z) * k; camS.d += (camS.tD - camS.d) * (1 - Math.exp(-dt * 6));
+    if (rc && rc.snap) { camS.x = tx; camS.z = tz; rc.snap = false; } // crisp TV broadcast cut: jump straight to the new camera with zero dizzying spin
+    else { const k = 1 - Math.exp(-dt * (rc ? rc.k : lerp(wide ? 3 : 5, 2.4, cs))); camS.x += (tx - camS.x) * k; camS.z += (tz - camS.z) * k; }
+    camS.d += (camS.tD - camS.d) * (1 - Math.exp(-dt * 6));
     const wantFov = wide ? 38 : 40; if (camera.fov !== wantFov) { camera.fov = wantFov; camera.updateProjectionMatrix(); }
     const dyaw = (DBG_AT && DBG_AT[4] ? DBG_AT[4] : 0) + yawC, dy0 = (DBG_AT && DBG_AT[5] ? DBG_AT[5] : 0) + (rc && rc.y ? rc.y : 0);
     camera.position.set(camS.x + Math.sin(dyaw) * Math.cos(tilt) * dist, Math.sin(tilt) * dist + dy0, wide || Math.abs(dyaw) > 1e-3 ? camS.z + Math.cos(dyaw) * Math.cos(tilt) * dist : Math.min(60, camS.z + Math.cos(tilt) * dist)); camera.lookAt(camS.x, dy0, camS.z);
