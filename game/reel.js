@@ -1,14 +1,14 @@
-// Televised sports broadcast camera for the home-screen live match (NBA / NHL / SkyCam principles):
+// Televised sports broadcast camera for the home-screen live match (SkyCam / NBA / Echo VR broadcast):
 //  - Preserves the epic opening crane dolly from high above the 20 m stadium bowl straight into kickoff.
-//  - Respects the 180-degree axis of action (never flips ends or whips around; Cyan stays down-screen, Orange up-screen).
-//  - Uses weighted, speed-capped spring damping + a soft dead-zone so 45 m/s laser passes glide smoothly without nausea.
-//  - Adapts framing to every court zone: midfield rail, side-tunnel window, Orange red-zone attack, Cyan corner crane,
-//    behind-goal high angle, and a two-beat 5.4 s goal celebration hero orbit.
+//  - Frames from OVER THE HOLDER'S SHOULDER looking into the defending goal at BOTH ends (never stuck behind the Blue goal!).
+//  - Stays wide enough to keep flanking wings and tunnel runners in frame alongside the carrier.
+//  - Uses critically damped spring focus + soft dead-zone + smooth rate-limited sideline arcs so transitions feel silky, never nauseous.
 
 export function createReel(api) {
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   const lerp = (a, b, k) => a + (b - a) * k;
   const smooth = (a, b, x) => { const u = clamp((x - a) / (b - a), 0, 1); return u * u * (3 - 2 * u); };
+  const wrapA = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 
   const R = { cam: { x: 0, z: 0, y: 0, d: 2.65, tilt: 0.92, yaw: 0.72, k: 60 } };
   const cam = R.cam;
@@ -16,15 +16,15 @@ export function createReel(api) {
 
   let curP = null, t = 0, goalT = 0, goalSide = -1, goalYaw0 = 0, goalDir = 1;
   let fx = 0, fz = 0, fvx = 0, fvz = 0; // critically damped broadcast crane focus
-  let spread = 0, atkLead = 0, menuShift = 0, cornerSign = 1;
+  let spread = 0, wingZoom = 0, atkLead = 0, menuShift = 0;
+  let possTeam = null, possT = 0, baseYaw = 0; // 0 = behind Cyan attacking Orange (-Z); PI = behind Orange attacking Blue/Cyan (+Z)
 
   // weighted crane pan: dead-zone ignores tiny carrier jukes, max speed prevents whip-pan nausea
-  function panFocus(tx, tz, dt, freq = 3.2, maxV = 21, dead = 1.1) {
+  function panFocus(tx, tz, dt, freq = 3.2, maxV = 22, dead = 1.1) {
     const dx = tx - fx, dz = tz - fz, dist = Math.hypot(dx, dz);
     let ex = dx, ez = dz;
     if (dist < dead) { ex = 0; ez = 0; }
     else if (dist > 0.001) { const s = (dist - dead) / dist; ex = dx * s; ez = dz * s; }
-    // critically damped spring: a = w^2 * err - 2 * w * v
     const w = freq;
     fvx += (w * w * ex - 2 * w * fvx) * dt;
     fvz += (w * w * ez - 2 * w * fvz) * dt;
@@ -33,44 +33,63 @@ export function createReel(api) {
     fx += fvx * dt; fz += fvz * dt;
   }
 
-  // rate-limited ease for angle/zoom so yaw NEVER whips fast enough to feel dizzy
   function stepTo(cur, tgt, dt, rate, maxRate) {
     const step = (tgt - cur) * (1 - Math.exp(-dt * rate));
     const lim = maxRate * dt;
     return cur + clamp(step, -lim, lim);
   }
 
-  function applyCam(T, dt, kPos = 4.2, kAng = 2.6, maxYaw = 0.65) {
+  function stepAngle(cur, tgt, dt, rate, maxRate) {
+    const diff = wrapA(tgt - cur);
+    const step = diff * (1 - Math.exp(-dt * rate));
+    const lim = maxRate * dt;
+    return wrapA(cur + clamp(step, -lim, lim));
+  }
+
+  function applyCam(T, dt, kPos = 4.2, kAng = 2.2, maxYaw = 1.15) {
     cam.x = stepTo(cam.x, T.x, dt, kPos, 24);
     cam.z = stepTo(cam.z, T.z, dt, kPos, 24);
     cam.y = stepTo(cam.y, T.y || 0, dt, 2.5, 4);
-    cam.d = stepTo(cam.d, T.d, dt, 2.4, 0.9);
-    cam.tilt = stepTo(cam.tilt, T.tilt, dt, 2.4, 0.45);
-    cam.yaw = stepTo(cam.yaw, T.yaw, dt, kAng, maxYaw);
+    cam.d = stepTo(cam.d, T.d, dt, 2.2, 0.85);
+    cam.tilt = stepTo(cam.tilt, T.tilt, dt, 2.2, 0.45);
+    cam.yaw = stepAngle(cam.yaw, T.yaw, dt, kAng, maxYaw);
     cam.k = 60;
   }
 
-  // where the broadcast eye wants to look: the play's centre of gravity (disc + attacking corridor + open teammates)
+  // where the broadcast eye wants to look: carrier + attacking corridor + live wing-flank spread
   function playFocus(dt) {
     const d = api.disc, h = d.holder, sp = Math.hypot(d.vx, d.vy);
     const team = h ? h.team : d.lastTeam;
-    const wantAtk = team === 'A' ? -1 : team === 'B' ? 1 : 0; // A attacks -Z (Orange), B attacks +Z (Cyan)
-    atkLead += (wantAtk - atkLead) * (1 - Math.exp(-dt * 1.8));
 
-    let x = h ? h.x + h.vx * 0.28 : d.x + clamp(d.vx * 0.22, -7, 7);
-    let z = h ? h.y + h.vy * 0.28 : d.y + clamp(d.vy * 0.22, -9, 9);
+    // debounce possession so brief 0.2 s scrums don't whip the camera around; sustained possession or deep-zone play swings smoothly over the holder's shoulder
+    if (team && team === possTeam) possT += dt;
+    else if (team) { possTeam = team; possT = 0; }
+    if (d.y < -12 || (possTeam === 'A' && possT > 0.35 && d.y < 14)) baseYaw = 0;
+    else if (d.y > 12 || (possTeam === 'B' && possT > 0.35 && d.y > -14)) baseYaw = Math.PI;
 
-    // pull gently ahead toward the goal being attacked so receivers, force field and goalie appear BEFORE the throw
-    z += atkLead * 4.2;
+    const wantAtk = team === 'A' ? -1 : team === 'B' ? 1 : 0; // A attacks -Z (Orange), B attacks +Z (Blue/Cyan)
+    atkLead += (wantAtk - atkLead) * (1 - Math.exp(-dt * 2.0));
 
-    // when a carrier has teammates upfield, gently blend a bit of their spread so passing lanes stay in frame
-    if (h && api.P) {
+    let x = h ? h.x + h.vx * 0.26 : d.x + clamp(d.vx * 0.22, -7, 7);
+    let z = h ? h.y + h.vy * 0.26 : d.y + clamp(d.vy * 0.22, -9, 9);
+
+    // lead ahead toward the goal being attacked so the defenders, force field and goalie appear clearly in front of the holder
+    z += atkLead * 5.2;
+
+    // measure how wide the flanking teammates are so we stay back enough to keep wing flanks & tunnel runners in frame
+    let maxFlank = 0;
+    if (api.P && team) {
       let mx = 0, mz = 0, n = 0;
-      for (const q of api.P) if (q.team === h.team && q !== h && q.role !== 'goalie' && q.stun <= 0) { mx += q.x; mz += q.y; n++; }
-      if (n) { x = lerp(x, mx / n, 0.14); z = lerp(z, mz / n, 0.12); }
+      for (const q of api.P) {
+        if (q.team !== team || q === h || q.role === 'goalie' || q.stun > 0) continue;
+        mx += q.x; mz += q.y; n++;
+        maxFlank = Math.max(maxFlank, Math.abs(q.x - d.x) * 1.15, Math.hypot(q.x - d.x, q.y - d.y) * 0.72);
+      }
+      if (n) { x = lerp(x, mx / n, 0.16); z = lerp(z, mz / n, 0.12); }
     }
 
-    // widen smoothly on blistering throws or spread-out plays so passer & receiver stay in the same shot
+    const wantWing = clamp((maxFlank - 8) / 14, 0, 1);
+    wingZoom += (wantWing - wingZoom) * (1 - Math.exp(-dt * 1.8));
     const speedW = clamp((sp - 10) / 36, 0, 1);
     spread += (speedW - spread) * (1 - Math.exp(-dt * 2.2));
     return { x: clamp(x, -11, 11), z: clamp(z, -31, 31), sp };
@@ -81,99 +100,97 @@ export function createReel(api) {
     api.setTS(1);
     if (api.P !== curP) {
       curP = api.P; t = 0; goalT = 0; fvx = fvz = 0;
-      fx = 0; fz = 0; spread = 0; atkLead = 0;
+      fx = 0; fz = 0; spread = 0; wingZoom = 0; atkLead = 0; possTeam = null; possT = 0; baseYaw = 0;
       cam.x = 0; cam.z = 0; cam.y = 0; cam.d = 2.65; cam.tilt = 0.92; cam.yaw = 0.72;
     }
     t += dt;
     const G = api.G, d = api.disc;
 
-    // menu-safe framing: when the home menu is open on the left, shift focus slightly left so live action sits in the open right ~68%
+    // menu-safe framing: keep live action centered in the open right side when the home menu is visible, dead-center in Watch mode
     const watching = !!document.querySelector('.fe.watch');
     const wantShift = watching ? 0 : -2.6;
     menuShift += (wantShift - menuShift) * (1 - Math.exp(-dt * 3.0));
+    const msX = Math.cos(cam.yaw) * menuShift, msZ = -Math.sin(cam.yaw) * menuShift;
 
     // ---- 0. Epic opening crane dolly: high colosseum establishing shot -> swoop straight into kickoff action
     if (t < INTRO_T) {
       const pf = playFocus(dt);
       panFocus(pf.x, pf.z, dt, 3.0, 20, 0.5);
       const u = smooth(0.35, INTRO_T, t);
-      const tx = lerp(0, clamp(fx * 0.72 + menuShift, -10, 9), u);
-      const tz = lerp(0, clamp(fz * 0.85, -28, 28), u);
+      const tx = lerp(0, clamp(fx * 0.72 + msX, -10, 10), u);
+      const tz = lerp(0, clamp(fz * 0.85 + msZ, -28, 28), u);
       const tgt = {
         x: tx, z: tz, y: lerp(1.5, 0, u),
-        d: lerp(2.65, 0.86, u),
+        d: lerp(2.65, 1.08, u),
         tilt: lerp(0.92, 0.54, u),
         yaw: lerp(0.72, -clamp(fx * 0.032, -0.35, 0.35), u),
       };
       if (t < 0.05) Object.assign(cam, tgt);
-      else applyCam(tgt, dt, 3.6, 2.4, 0.75);
+      else applyCam(tgt, dt, 3.6, 2.4, 0.85);
       return;
     }
 
-    // ---- 6. Goal celebration (5.4 s): Beat 1 impact lock -> Beat 2 low dramatic hero orbit showcasing winners & 20 m crowd
+    // ---- Goal celebration (5.4 s): ALWAYS framed from the FRONT of the scoring goal looking over the scorers into the net & 20 m crowd
     if (G.mode === 'goal') {
       if (goalT === 0) {
-        goalSide = G.next < 0 ? -1 : 1; // -1 = top Orange goal, +1 = bottom Cyan goal
+        goalSide = G.next < 0 ? -1 : 1; // -1 = top Orange goal (front is yaw ~0), +1 = bottom Blue/Cyan goal (front is yaw ~PI)
         goalDir = d.x >= 0 ? -1 : 1;
-        // bottom goal starts from a clean corner crane so the near wall never blocks the celebration
-        goalYaw0 = goalSide > 0 ? goalDir * 0.72 : clamp(-d.x * 0.05, -0.35, 0.35);
+        const frontYaw = goalSide < 0 ? 0 : Math.PI;
+        goalYaw0 = wrapA(frontYaw + clamp((goalSide < 0 ? -d.x : d.x) * 0.045, -0.32, 0.32));
+        baseYaw = frontYaw;
       }
       goalT += dt;
-      const gy = goalSide * 34.8;
-      const heroPhase = smooth(1.3, 2.6, goalT); // Beat 2 starts smoothly right around the light-show drop
-      const orbit = goalYaw0 + goalDir * Math.min(0.55, Math.max(0, goalT - 0.8) * 0.14);
-      const gx = clamp(d.x * 0.45 + menuShift * 0.4, -6, 6);
+      const gy = goalSide * 34.4;
+      const heroPhase = smooth(1.3, 2.6, goalT);
+      const orbit = wrapA(goalYaw0 + goalDir * Math.min(0.5, Math.max(0, goalT - 0.8) * 0.13));
+      const gx = clamp(d.x * 0.45 + msX * 0.4, -6, 6);
       fx = lerp(fx, gx, 1 - Math.exp(-dt * 4)); fz = lerp(fz, gy, 1 - Math.exp(-dt * 4)); fvx = fvz = 0;
       applyCam({
         x: fx, z: fz,
         y: lerp(0.4, 2.3, heroPhase),
-        d: lerp(0.66, 0.56, heroPhase),
-        tilt: lerp(0.46, 0.33, heroPhase),
-        yaw: clamp(orbit, -1.05, 1.05),
-      }, dt, 3.0, 2.2, 0.45);
+        d: lerp(0.74, 0.62, heroPhase),
+        tilt: lerp(0.46, 0.34, heroPhase),
+        yaw: orbit,
+      }, dt, 3.0, 2.2, 0.85);
       return;
     }
     goalT = 0;
 
-    // ---- Live broadcast play: zone-aware framing across the entire 80 m × 32 m court
+    // ---- Live broadcast play: over the holder's shoulder at BOTH ends, pulled back enough to catch wide wing flanks
     const pf = playFocus(dt);
-    panFocus(pf.x, pf.z, dt, 3.3, 21, 1.1);
+    panFocus(pf.x, pf.z, dt, 3.3, 22, 1.1);
 
-    // keep corner-crane side sticky with hysteresis so bottom-end play never flip-flops left/right across x = 0
-    if (fx > 3.0) cornerSign = -1;
-    else if (fx < -3.0) cornerSign = 1;
-
-    // zone weights (smoothly blended so transitions between zones are imperceptible)
-    const topRed = smooth(-12, -26, fz);     // attacking Orange goal (-Z)
-    const botRed = smooth(11, 25, fz);       // attacking Cyan goal (+Z)
-    const behindGoal = smooth(30, 36, Math.abs(d.y)); // back-wall bounce / back-pocket action
+    // attack depth into whichever goal we are currently facing (0 at midfield, 1 deep in red zone)
+    const atkSign = baseYaw === 0 ? -1 : 1;
+    const redZone = smooth(12, 27, fz * atkSign);
+    const behindGoal = smooth(30, 36, Math.abs(d.y));
     const inTunnel = smooth(8.5, 12.2, Math.abs(d.x)) * (1 - smooth(5, 11, Math.abs(d.y)));
 
-    // 1. Broadcast yaw (strictly within [-0.95, +0.95] — never breaks the 180-degree line!)
-    let yaw = -clamp(fx * 0.036, -0.44, 0.44) + 0.08 * Math.sin(t * 0.14); // midfield cross-court depth
-    yaw = lerp(yaw, -clamp(fx * 0.038, -0.42, 0.42), topRed);              // Orange red zone: behind-the-shooter diagonal
-    yaw = lerp(yaw, cornerSign * 0.88, botRed);                            // Cyan red zone: high corner crane across mouth & back pocket
-    if (inTunnel > 0.05) yaw = lerp(yaw, Math.sign(d.x || 1) * 0.48, inTunnel * 0.75); // look cleanly through tunnel roof/window
+    // 1. Over-the-holder's-shoulder yaw: gentle opposite-wing diagonal so the court opens up in 3D, smoothly arcing via the sideline when possession flips ends
+    const sideBias = (baseYaw === 0 ? -1 : 1) * clamp(fx * 0.032, -0.36, 0.36);
+    let yaw = wrapA(baseYaw + sideBias + 0.06 * Math.sin(t * 0.14));
+    if (inTunnel > 0.05) {
+      const tunOff = (baseYaw === 0 ? 1 : -1) * Math.sign(d.x || 1) * 0.45;
+      yaw = wrapA(baseYaw + lerp(sideBias, tunOff, inTunnel * 0.7));
+    }
 
-    // 2. Broadcast elevation (tilt) — slightly lower in Orange red-zone drama, lifted slightly behind goals & in tunnels
-    let tilt = 0.54;
-    tilt = lerp(tilt, 0.46, topRed);
-    tilt = lerp(tilt, 0.57, botRed);
-    tilt += behindGoal * 0.11 + inTunnel * 0.08;
+    // 2. Elevation (tilt): crisp over-the-shoulder angle in the red zone, lifted slightly behind goals & in tunnels
+    let tilt = lerp(0.55, 0.47, redZone) + behindGoal * 0.11 + inTunnel * 0.07;
 
-    // 3. Broadcast zoom (d) — breathes wider on fast passes & midfield, tightens slightly in the scoring red zone
-    let zoom = 0.88 + spread * 0.18;
-    zoom = lerp(zoom, 0.78 + spread * 0.14, topRed);
-    zoom = lerp(zoom, 0.88 + spread * 0.12, botRed);
-    zoom = lerp(zoom, 0.82, inTunnel * 0.6);
+    // 3. Zoom (d): stays wide enough to catch both wing flanks and tunnel runs alongside the carrier
+    const flankPad = wingZoom * 0.28 + spread * 0.18;
+    let zoom = lerp(1.06, 0.96, redZone) + flankPad;
+    if (inTunnel > 0.05) zoom = lerp(zoom, 0.98, inTunnel * 0.45);
 
-    // 4. Focus target: gently anchor toward goal mouth in deep red zones so the goalie + force field + back wall stay framed
-    let tx = fx * 0.78 + menuShift * (1 - botRed * 0.4);
-    let tz = fz * 0.86;
-    if (topRed > 0.01) { tx = lerp(tx, clamp(fx * 0.55, -7, 7) + menuShift * 0.7, topRed * 0.6); tz = lerp(tz, clamp(fz * 0.9 - 2.2, -31, -14), topRed * 0.65); }
-    if (botRed > 0.01) { tx = lerp(tx, clamp(fx * 0.5, -7, 7) + menuShift * 0.5, botRed * 0.6); tz = lerp(tz, clamp(fz * 0.9 + 1.5, 14, 31), botRed * 0.65); }
+    // 4. Focus target: pull slightly toward the defending goal mouth in the red zone so carrier + defenders + force field + goalie all stay in frame
+    let tx = fx * 0.76 + msX;
+    let tz = fz * 0.85 + msZ * 0.6;
+    if (redZone > 0.01) {
+      tx = lerp(tx, clamp(fx * 0.55, -7, 7) + msX * 0.7, redZone * 0.55);
+      tz = lerp(tz, clamp(fz * 0.9 + atkSign * 2.4, -31, 31), redZone * 0.6);
+    }
 
-    applyCam({ x: clamp(tx, -10.5, 10.5), z: clamp(tz, -30, 30), y: 0, d: zoom, tilt, yaw }, dt, 4.6, 2.3, 0.58);
+    applyCam({ x: clamp(tx, -10.5, 10.5), z: clamp(tz, -30, 30), y: 0, d: zoom, tilt, yaw }, dt, 4.4, 2.1, 1.1);
   };
 
   R.info = () => ({
