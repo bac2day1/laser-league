@@ -446,14 +446,22 @@ export function start(sim, host) {
       const halo = new THREE.Mesh(flat(fpoly, 1.12), addMat(hex, 0.16, 1.0)); halo.position.y = 0.03; halo.material.userData = { l: 0.16, d: 0.035 }; haloMats.push(halo.material); blockGroup.add(halo);
       const plinth = new THREE.Mesh(slab(fpoly, 1.04, 0.2, 0.05), plinthMat); plinth.castShadow = plinth.receiveShadow = true; blockGroup.add(plinth);
       const foot = new THREE.Mesh(slab(fpoly, 1.052, 0.03), tint(hex, 1.9, 1.5)); foot.position.y = 0.2; blockGroup.add(foot); // a line of light where the pillar meets its plinth
-      pilFades.push({ x0: cx - w / 2 - 0.9, x1: cx + w / 2 + 0.9, z0: cz - d / 2 - H - 0.3, z1: cz + d / 2 + 0.2, v: 1, mats: [[bodyMat, 0.3], [lit, 0.4], [vm, 0.25]] });
+      pilFades.push({ cx, cz, hw: w / 2, hd: d / 2, H, v: 1, mats: [[bodyMat, 0.25], [lit, 0.38], [vm, 0.2]] });
     }
   };
   buildBlocks(sim.BLK);
 
   // ------------------------------------------------------------ tunnels: walls, glass roofs
-  const wallMat = solid(0xe3e9f6, 0x2b3c66, { roughness: 0.3, metalness: 0.75, map: panelMap, emissive: 0x6a9bff, emissiveMap: panelGlow, emissiveIntensity: 0.5 });
-  for (const w of WALLS) { const [x0, y0, x1, y1] = w.bb; const m = new THREE.Mesh(new THREE.BoxGeometry(x1 - x0, 3.2, y1 - y0), wallMat); m.position.set((x0 + x1) / 2, 1.6, (y0 + y1) / 2); m.castShadow = m.receiveShadow = true; scene.add(m); const t = new THREE.Mesh(new THREE.BoxGeometry(x1 - x0 + 0.04, 0.1, y1 - y0 + 0.04), basic(VIO, 1.5)); t.position.set((x0 + x1) / 2, 3.25, (y0 + y1) / 2); scene.add(t); }
+  const wallBase = solid(0xe3e9f6, 0x2b3c66, { roughness: 0.3, metalness: 0.75, map: panelMap, emissive: 0x6a9bff, emissiveMap: panelGlow, emissiveIntensity: 0.5 });
+  const wallFades = [];
+  for (const w of WALLS) {
+    const [x0, y0, x1, y1] = w.bb, cx = (x0 + x1) / 2, cz = (y0 + y1) / 2, hw = (x1 - x0) / 2, hd = (y1 - y0) / 2;
+    const wm = wallBase.clone(); wm.transparent = true;
+    const tm = basic(VIO, 1.5); tm.transparent = true;
+    const m = new THREE.Mesh(new THREE.BoxGeometry(x1 - x0, 3.2, y1 - y0), wm); m.position.set(cx, 1.6, cz); m.castShadow = m.receiveShadow = true; scene.add(m);
+    const t = new THREE.Mesh(new THREE.BoxGeometry(x1 - x0 + 0.04, 0.1, y1 - y0 + 0.04), tm); t.position.set(cx, 3.25, cz); scene.add(t);
+    wallFades.push({ cx, cz, hw, hd, H: 3.3, v: 1, mats: [[wm, 0.22], [tm, 0.35]] });
+  }
   const roofMat = tint(0xbcd0f4, 1, 0.4, { transparent: true, opacity: 0.2, side: THREE.DoubleSide, depthWrite: false });
   for (const s of [-1, 1]) {
     const x0 = s > 0 ? TW.in + TW.thick : -TW.out, w = TW.out - TW.in - TW.thick, cx = x0 + w / 2;
@@ -838,10 +846,6 @@ export function start(sim, host) {
     let foX = hu.x, foY = hu.y;
     if (sim.MENU) { foX = disc.x; foY = disc.y; }
     else if (G.mode === 'final') { const wt = G.msg.startsWith('ORANGE') ? 'B' : 'A'; let sx = 0, sy = 0, cnt = 0; for (const e of sim.P) if (e.team === wt) { sx += e.x; sy += e.y; cnt++; } if (cnt) { foX = sx / cnt; foY = sy / cnt; } }
-    for (const F of pilFades) { // a pillar ghosts out while the hero stands in its shadow (the camera looks from +Z), so tall obstacles never hide the player
-      const want = foX > F.x0 && foX < F.x1 && foY > F.z0 && foY < F.z1 ? 0 : 1; F.v += (want - F.v) * (1 - Math.exp(-dt * 9));
-      for (const [m, lo] of F.mats) { m.opacity = lo + (1 - lo) * F.v; m.depthWrite = F.v > 0.97 && m.blending !== THREE.AdditiveBlending; }
-    }
 
     // camera
     // every screen frames the same 27 m of arena height, so bigger or sharper screens simply show heroes larger (only a very narrow window widens the view to keep the sides in sight)
@@ -858,6 +862,33 @@ export function start(sim, host) {
     const wantFov = wide ? 38 : 40; if (camera.fov !== wantFov) { camera.fov = wantFov; camera.updateProjectionMatrix(); }
     const dyaw = (DBG_AT && DBG_AT[4] ? DBG_AT[4] : 0) + yawC, dy0 = (DBG_AT && DBG_AT[5] ? DBG_AT[5] : 0) + (rc && rc.y ? rc.y : 0);
     camera.position.set(camS.x + Math.sin(dyaw) * Math.cos(tilt) * dist, Math.sin(tilt) * dist + dy0, wide || Math.abs(dyaw) > 1e-3 ? camS.z + Math.cos(dyaw) * Math.cos(tilt) * dist : Math.min(60, camS.z + Math.cos(tilt) * dist)); camera.lookAt(camS.x, dy0, camS.z);
+    { // true 3D camera-ray obstacle cutaway: works from ANY angle (play, sideline, cuts, dolly) whenever any player or the disc moves behind a pillar or tunnel wall
+      const cx0 = camera.position.x, cy0 = camera.position.y, cz0 = camera.position.z;
+      const blocksRay = (F, sx, sy, sz) => {
+        const dx = sx - cx0, dy = sy - cy0, dz = sz - cz0;
+        const pad = 0.55;
+        let t0 = 0, t1 = 1;
+        const slabTest = (o, d, lo, hi) => {
+          if (Math.abs(d) < 1e-5) return o >= lo && o <= hi;
+          let a = (lo - o) / d, b = (hi - o) / d; if (a > b) { const tmp = a; a = b; b = tmp; }
+          if (a > t0) t0 = a; if (b < t1) t1 = b; return t0 <= t1;
+        };
+        return slabTest(cx0, dx, F.cx - F.hw - pad, F.cx + F.hw + pad)
+          && slabTest(cy0, dy, 0, F.H + 0.35)
+          && slabTest(cz0, dz, F.cz - F.hd - pad, F.cz + F.hd + pad);
+      };
+      const stepFade = (F) => {
+        let hit = blocksRay(F, disc.x, 1.0, disc.y);
+        if (!hit) for (const q of sim.P) {
+          if (Math.abs(q.x - F.cx) > F.hw + 9 || Math.abs(q.y - F.cz) > F.hd + 9) continue;
+          if (blocksRay(F, q.x, 1.0, q.y)) { hit = true; break; }
+        }
+        F.v += ((hit ? 0 : 1) - F.v) * (1 - Math.exp(-dt * 11));
+        for (const [m, lo] of F.mats) { m.opacity = lo + (1 - lo) * F.v; m.depthWrite = F.v > 0.97 && m.blending !== THREE.AdditiveBlending; }
+      };
+      for (const F of pilFades) stepFade(F);
+      for (const F of wallFades) stepFade(F);
+    }
     { const hx = camS.x - camera.position.x, hz = camS.z - camera.position.z, hl = Math.hypot(hx, hz) || 1; seeU.uOn.value = wide || DBG_AT ? 0 : 1; seeU.uFoc.value.set(camS.x, camS.z); seeU.uHF.value.set(hx / hl, hz / hl); }
     key.position.set(-14, 44, 20); key.target.position.set(0, 0, 0); // fixed light: a light that slides with the camera makes every shadow edge crawl
 

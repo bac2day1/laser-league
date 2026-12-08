@@ -1675,10 +1675,11 @@ function holderAI(p, dt, atkY, dirY) {
     const s = p.shot, cg = hotOneTimer && !s.bank && !s.spin ? 0.08 : s.dbl ? 0.92 : s.bank ? 0.84 : s.spin ? 0.78 : danger ? Math.min(p.chargeGoal, 0.4) : p.chargeGoal;
     evade(p, foes, dt); shoot(p, s.ax, s.ay, cg, s.bank || s.spin ? 0 : p.noise * (hotOneTimer ? 0.25 : 0.5), s.bank ? 'bank' : 'shot', s.spin || 0); return;
   }
-  if (p.pass && ((pressed && (!lgp || p.pass.score > CFG.lgPressScore || p.holdT > p.holdMax)) || (danger && !canDodge) || (goalie && p.holdT > (p.lg ? 0.25 : 0.5)) || (p.pass.score > (G.clock - (p.stealAt || -9) < 0.8 ? 8 : lgp ? CFG.lgGo : 12) && p.holdT > p.passDelay))) {
-    const { m, d, bank, lob, rocket } = p.pass, toss = d < CFG.tossMax && !bank && !lob && !rocket;
-    const sp = toss ? TOSS : lob ? 16.5 : rocket ? Math.max(34, Math.min(44, d * 2.2)) : bank ? Math.min(CFG.passMax, Math.max(32, d * 2.2)) : Math.max(CFG.passMin, Math.min(CFG.passMax, d * CFG.passK));
-    const need = toss ? 0 : Math.pow(Math.max(0, (sp - 14) / 38), 1 / 1.2); p.spin = 0;
+  const chainHot = hotOneTimer && p.pass && !p.pass.bank && !p.pass.lob && p.pass.score > 8; // tic-tac-toe one-touch chain pass anywhere on the court!
+  if (p.pass && (chainHot || (pressed && (!lgp || p.pass.score > CFG.lgPressScore || p.holdT > p.holdMax)) || (danger && !canDodge) || (goalie && p.holdT > (p.lg ? 0.25 : 0.5)) || (p.pass.score > (G.clock - (p.stealAt || -9) < 0.8 ? 8 : lgp ? CFG.lgGo : 12) && p.holdT > p.passDelay))) {
+    const { m, d, bank, lob, rocket } = p.pass, toss = d < CFG.tossMax && !bank && !lob && !rocket && !chainHot;
+    const sp = toss ? TOSS : chainHot ? Math.max(24, (p.oneTimerSp || 28) * 0.9) : lob ? 16.5 : rocket ? Math.max(34, Math.min(44, d * 2.2)) : bank ? Math.min(CFG.passMax, Math.max(32, d * 2.2)) : Math.max(CFG.passMin, Math.min(CFG.passMax, d * CFG.passK));
+    const need = toss || chainHot ? 0 : Math.pow(Math.max(0, (sp - 14) / 38), 1 / 1.2); p.spin = 0;
     if (behindOwn) { const [ex, ey] = exitBarrier(p, ownY, dirY, foes); steer(p, ex, ey, goalie ? 6 : 8); }
     else if (!(goalie && atHome(p))) evade(p, foes, dt); // a goalie in his own area can't be rammed, so he stands and waits for the outlet
     let ix = 0, iy = 0;
