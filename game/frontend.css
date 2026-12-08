@@ -110,7 +110,8 @@
 .card .tip { margin-top: .6em; color: #9fb4d8; font-size: 1em; font-weight: 600; min-height: 1.3em; }
 .acts { display: flex; gap: .8em; justify-content: flex-end; align-items: center; margin-top: 1.3em; }
 .seg { display: flex; gap: .4em; }
-.seg button { flex: 1; font-size: 1.1em; padding: .5em .6em .45em; border-radius: 999px; color: #dbe7ff; background: var(--btn); border: 2px solid var(--line); transition: background .12s, border-color .12s; white-space: nowrap; }
+.seg[data-k='map'] { display: grid; grid-template-columns: repeat(3, 1fr); gap: .38em; }
+.seg button { flex: 1; font-size: 1.05em; padding: .46em .55em .42em; border-radius: 999px; color: #dbe7ff; background: var(--btn); border: 2px solid var(--line); transition: background .12s, border-color .12s; white-space: nowrap; }
 .seg button:hover { background: var(--hov); border-color: #3a4d72; }
 .seg button.on { background: var(--acc); border-color: var(--acc); color: #06121c; }
 

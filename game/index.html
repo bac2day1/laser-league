@@ -270,17 +270,25 @@ const LAYOUTS = [['slice', 'mid-plane slice', SLICE], ['named', 'named blocks', 
 // Extra courts. Every obstacle is mirrored left/right and top/bottom, so both teams always get the identical court. Cyan owns y > 0 blocks, orange y < 0, and the centre line is neutral.
 const mirrorSet = (spec) => {
   const out = [];
-  for (const [kind, cx, cy, a, b] of spec) for (const sx of cx === 0 ? [1] : [-1, 1]) for (const sy of cy === 0 ? [1] : [-1, 1]) {
-    const x = cx * sx, y = cy * sy, poly = kind === 'dia' ? [[x, y - a], [x + a, y], [x, y + a], [x - a, y]] : [[x - a / 2, y - b / 2], [x + a / 2, y - b / 2], [x + a / 2, y + b / 2], [x - a / 2, y + b / 2]];
+  for (const [kind, cx, cy, a, b, ang = 0] of spec) for (const sx of cx === 0 ? [1] : [-1, 1]) for (const sy of cy === 0 ? [1] : [-1, 1]) {
+    const x = cx * sx, y = cy * sy;
+    let poly;
+    if (kind === 'dia') poly = [[x, y - a], [x + a, y], [x, y + a], [x - a, y]];
+    else if (kind === 'rot') {
+      const th = ang * sx * sy, ca = Math.cos(th), sa = Math.sin(th), hw = a / 2, hh = b / 2;
+      poly = [[-hw, -hh], [hw, -hh], [hw, hh], [-hw, hh]].map(([px, py]) => [x + px * ca - py * sa, y + px * sa + py * ca]);
+    } else poly = [[x - a / 2, y - b / 2], [x + a / 2, y - b / 2], [x + a / 2, y + b / 2], [x - a / 2, y + b / 2]];
     out.push({ poly, bb: bbox(poly), team: y === 0 ? 'm' : y < 0 ? 'o' : 'b', name: '', ids: [], h: [0, 3], key: `m${out.length}` });
   }
   return out;
 };
 const MAPS = [
-  { id: 'classic', name: 'CLASSIC', tip: 'The original court. Tight lanes, big bank shots.', blocks: SLICE },
-  { id: 'open', name: 'OPEN COURT', tip: 'Almost nothing in the way. Long shots, fast breaks.', blocks: mirrorSet([['box', 13, 15, 2.4, 2.4], ['box', 6, 0, 3, 2], ['box', 7, 24, 1.6, 1.6]]) },
-  { id: 'pinball', name: 'PINBALL', tip: 'Diamond bumpers everywhere. Bank it off anything.', blocks: mirrorSet([['dia', 10, 12, 2.0], ['dia', 16, 24, 1.6], ['dia', 0, 19, 2.0]]) },
-  { id: 'fortress', name: 'FORTRESS', tip: 'Walls guard each goal. Find the gap, or go around.', blocks: mirrorSet([['box', 7, 23, 6, 1.4], ['box', 15, 13, 1.6, 5], ['box', 6, 0, 1.4, 4.5]]) },
+  { id: 'classic',   name: 'CLASSIC',    tip: 'The original court. Tight lanes, big bank shots.', blocks: SLICE },
+  { id: 'colosseum', name: 'COLOSSEUM',  tip: 'Sim-tuned tournament court. Wide slingshot lanes, clean one-timers.', blocks: mirrorSet([['dia', 8.5, 11, 2.2], ['box', 12.5, 24, 2.2, 2.2]]) },
+  { id: 'ricochet',  name: 'RICOCHET',   tip: 'Angled neon deflectors built for bank passes & corner trick shots.', blocks: mirrorSet([['rot', 13.0, 18.5, 5.2, 1.3, 0.55], ['rot', 14.5, 6.5, 4.4, 1.2, -0.45]]) },
+  { id: 'open',      name: 'OPEN COURT', tip: 'Almost nothing in the way. Long shots, fast breaks.', blocks: mirrorSet([['box', 13, 15, 2.4, 2.4], ['box', 6, 0, 3, 2], ['box', 7, 24, 1.6, 1.6]]) },
+  { id: 'pinball',   name: 'PINBALL',    tip: 'Diamond bumpers everywhere. Bank it off anything.', blocks: mirrorSet([['dia', 10, 12, 2.0], ['dia', 16, 24, 1.6], ['dia', 0, 19, 2.0]]) },
+  { id: 'fortress',  name: 'FORTRESS',   tip: 'Walls guard each goal. Find the gap, or go around.', blocks: mirrorSet([['box', 7, 23, 6, 1.4], ['box', 15, 13, 1.6, 5], ['box', 6, 0, 1.4, 4.5]]) },
 ];
 let MAP = 'classic';
 const setMap = (id) => { const m = MAPS.find((q) => q.id === id) || MAPS[0]; MAP = m.id; layIdx = 0; BLK = m.blocks; };
