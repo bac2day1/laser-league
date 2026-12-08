@@ -739,24 +739,34 @@ export function start(sim, host) {
     g.lineWidth = 8; g.strokeStyle = '#05080dcc'; g.lineJoin = 'round'; g.strokeText(name.toUpperCase(), 128, 34); g.fillStyle = col; g.shadowColor = col; g.shadowBlur = 8; g.fillText(name.toUpperCase(), 128, 34);
     const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, transparent: true, depthWrite: false, depthTest: false, toneMapped: false })); s.scale.set(3.2, 0.8, 1); s.position.y = HERO_H + 0.85; s.renderOrder = 20; return s;
   };
+  const shadowGeo = new THREE.CircleGeometry(0.85, 24).rotateX(-Math.PI / 2), shadowMat = new THREE.MeshBasicMaterial({ color: 0x1d2433, transparent: true, opacity: 0.22, depthWrite: false });
+  const auraGeo = new THREE.CircleGeometry(1.5, 32).rotateX(-Math.PI / 2), bubbleGeo = new THREE.SphereGeometry(1, 28, 18);
   const syncHeroes = () => {
     // heroes whose player is still in the game stay as they are (a training bot can join or leave without rebuilding everyone)
-    for (const h of heroes) if (!sim.P.includes(h.p)) { h.R.dispose(); scene.remove(h.g); }
+    for (const h of heroes) if (!sim.P.includes(h.p)) {
+      h.R.dispose(); h.stun?.dispose();
+      h.ring.material.dispose(); h.aura.material.dispose();
+      h.crown.children[0].material.dispose(); h.crown.children[2].material.dispose(); h.crown.children[3].material.dispose();
+      if (h.marker) h.marker.material.dispose();
+      if (h.plate) { h.plate.material.map?.dispose(); h.plate.material.dispose(); }
+      for (const f of fields) f.pIn.delete(h.p);
+      scene.remove(h.g);
+    }
     heroes = heroes.filter((h) => sim.P.includes(h.p)); lastP = sim.P; lastN = sim.P.length;
     for (const p of sim.P) {
       if (heroes.some((h) => h.p === p)) continue;
       const mine = p.team === 'A' && p.slot === 1, pk = sim.PICK, used = new Set(heroes.filter((h) => h.p.team === p.team).map((h) => h.id)), pool = ROSTER[p.team].filter((h) => !(p.team === 'A' && h === pk.hero) && !used.has(h)), id = p.hero || (mine ? pk.hero : (pool[0] || ROSTER[p.team][0])), R = createHero({ hero: id, team: p.team === 'A' ? 0 : 1, kit: p.hero ? p.kit || 0 : mine ? pk.kit : 0, scale: 1 }), g = new THREE.Group(); g.add(R.root); scene.add(g); // an online match names every player's hero and outfit
-      if (p.name) g.add(nameplate(p.name, p.team === 'A' ? '#19e3ff' : '#ff8a1f'));
+      let plate = null; if (p.name) { plate = nameplate(p.name, p.team === 'A' ? '#19e3ff' : '#ff8a1f'); g.add(plate); }
       const hex = teamHex(p.team), ringM = addMat(hex, 0.5, 1.5); ringM.map = softRingTex; const ring = new THREE.Mesh(ringGeo, ringM); ring.position.y = 0.05; g.add(ring);
-      const shadow = new THREE.Mesh(new THREE.CircleGeometry(0.85, 24).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0x1d2433, transparent: true, opacity: 0.22, depthWrite: false })); shadow.position.y = 0.03; g.add(shadow);
-      const aura = new THREE.Mesh(new THREE.CircleGeometry(1.5, 32).rotateX(-Math.PI / 2), addMat(hex, 0.12, 1.0)); aura.position.y = 0.04; g.add(aura);
-      const bubble = new THREE.Mesh(new THREE.SphereGeometry(1, 28, 18), bubbleMat); bubble.visible = false; bubble.position.y = 1; g.add(bubble);
+      const shadow = new THREE.Mesh(shadowGeo, shadowMat); shadow.position.y = 0.03; g.add(shadow);
+      const aura = new THREE.Mesh(auraGeo, addMat(hex, 0.12, 1.0)); aura.position.y = 0.04; g.add(aura);
+      const bubble = new THREE.Mesh(bubbleGeo, bubbleMat); bubble.visible = false; bubble.position.y = 1; g.add(bubble);
       const crown = new THREE.Group(), cMat = addMat(hex, 1, 2.4), cRing = new THREE.Mesh(crownRing, cMat), dashes = new THREE.Group(); for (let i = 0; i < 4; i++) { const d = new THREE.Mesh(crownDash, cMat); d.rotation.y = i * Math.PI / 2; dashes.add(d); }
       const chev = new THREE.Mesh(markerGeo, basic(hex, 2.4)), pillar = new THREE.Mesh(pillarGeo, new THREE.MeshBasicMaterial({ color: new THREE.Color(hex).multiplyScalar(1.8), vertexColors: true, toneMapped: false, transparent: true, opacity: 0.5, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.BackSide })); // only the far wall of the column draws, so the hero stands crisp in front of it, lit from behind
       cRing.position.y = dashes.position.y = 0.06; chev.scale.setScalar(1.6); crown.add(cRing, dashes, chev, pillar); crown.visible = false; g.add(crown);
       let marker = null; if (isMe(p)) { marker = new THREE.Mesh(markerGeo, basic(0xffffff, 1.5)); g.add(marker); }
       R.root.rotation.order = 'YXZ'; // yaw first, then the forward tip used by the dive
-      const H = { p, id, R, g, ring, shadow, aura, bubble, crown, chev, dashes, stun: null, stunId: '', fxc: {}, marker, seed: sim.P.indexOf(p) * 5 + 1, spin: 0, face: p.team === 'A' ? Math.PI : 0, pitch: 0, acc: 0, wasAir: false, arc: null, arcV: -1 };
+      const H = { p, id, R, g, ring, shadow, aura, bubble, crown, chev, dashes, stun: null, stunId: '', fxc: {}, marker, plate, seed: sim.P.indexOf(p) * 5 + 1, spin: 0, face: p.team === 'A' ? Math.PI : 0, pitch: 0, acc: 0, wasAir: false, arc: null, arcV: -1 };
       R.whenReady(() => { R.root.scale.setScalar(HERO_H / R.height); neonSkin(R); R.root.updateMatrixWorld(true); const bb = new THREE.Box3().setFromObject(R.root); H.beam = clamp((Math.max(bb.max.x - bb.min.x, bb.max.z - bb.min.z) / 2 + 0.3) / 1.0, 0.85, 1.7); }); // the carrier's light column is sized to the widest part of the hero (a witch's hat brim, a cape) so it wraps all of it
       heroes.push(H);
     }
@@ -825,9 +835,11 @@ export function start(sim, host) {
       for (const g of pulses) { const { dir, off, gy, m } = g.userData, ph = (t * 0.45 + off) % 1; g.position.z = gy + dir * (0.3 + (1 - ph) * 6.5); m.opacity = Math.sin(ph * Math.PI) * (0.05 + prox * 0.2); }
     }
     const { disc, G } = sim, hu = sim.ME ? sim.ME() : sim.P[0], cine = sim.MENU || G.mode === 'final';
-    const fo = (() => { if (sim.MENU) return disc; if (G.mode !== 'final') return hu; const wt = G.msg.startsWith('ORANGE') ? 'B' : 'A', q = sim.P.filter((e) => e.team === wt); return { x: q.reduce((a, e) => a + e.x, 0) / q.length, y: q.reduce((a, e) => a + e.y, 0) / q.length }; })();
+    let foX = hu.x, foY = hu.y;
+    if (sim.MENU) { foX = disc.x; foY = disc.y; }
+    else if (G.mode === 'final') { const wt = G.msg.startsWith('ORANGE') ? 'B' : 'A'; let sx = 0, sy = 0, cnt = 0; for (const e of sim.P) if (e.team === wt) { sx += e.x; sy += e.y; cnt++; } if (cnt) { foX = sx / cnt; foY = sy / cnt; } }
     for (const F of pilFades) { // a pillar ghosts out while the hero stands in its shadow (the camera looks from +Z), so tall obstacles never hide the player
-      const want = fo.x > F.x0 && fo.x < F.x1 && fo.y > F.z0 && fo.y < F.z1 ? 0 : 1; F.v += (want - F.v) * (1 - Math.exp(-dt * 9));
+      const want = foX > F.x0 && foX < F.x1 && foY > F.z0 && foY < F.z1 ? 0 : 1; F.v += (want - F.v) * (1 - Math.exp(-dt * 9));
       for (const [m, lo] of F.mats) { m.opacity = lo + (1 - lo) * F.v; m.depthWrite = F.v > 0.97 && m.blending !== THREE.AdditiveBlending; }
     }
 
@@ -837,11 +849,11 @@ export function start(sim, host) {
     const wide = view === 1; let tx = DBG_AT ? DBG_AT[0] : wide ? 0 : clamp(hu.x * 0.9 + clamp(hu.vx, -7, 7) * 0.2, -9 - SHIFT * 0.8, 9 + SHIFT * 0.8); let tz = DBG_AT ? DBG_AT[1] : wide ? 0 : clamp(hu.y - 4 * lead + clamp(hu.vy, -7, 7) * 0.25 * lead, -29, 33); let dist = DBG_AT ? DBG_AT[2] : wide ? 98 : camDist, tilt = DBG_AT && DBG_AT[3] ? DBG_AT[3] : wide ? 1.2 : 0.8;
     // menu and match-end shots: the camera eases off the hero and drifts around the action (the attract match follows the disc, the winners' dance is framed up close)
     camS.c = (camS.c || 0) + ((cine && !DBG_AT ? 1 : 0) - (camS.c || 0)) * (1 - Math.exp(-dt * 2.2)); const cs = smooth(0, 1, camS.c); let yawC = 0;
-    if (cs > 0.001) { const fin = G.mode === 'final'; tx = lerp(tx, clamp(fo.x * 0.7, -8, 8), cs); tz = lerp(tz, clamp(fin ? fo.y - 3 : fo.y * 0.85, -28, 30), cs); dist = lerp(dist, camDist * (fin ? 0.62 : 0.95), cs); tilt = lerp(tilt, fin ? 0.5 : 0.6, cs); yawC = cs * Math.sin(t * 0.17) * (fin ? 0.6 : 0.42); }
+    if (cs > 0.001) { const fin = G.mode === 'final'; tx = lerp(tx, clamp(foX * 0.7, -8, 8), cs); tz = lerp(tz, clamp(fin ? foY - 3 : foY * 0.85, -28, 30), cs); dist = lerp(dist, camDist * (fin ? 0.62 : 0.95), cs); tilt = lerp(tilt, fin ? 0.5 : 0.6, cs); yawC = cs * Math.sin(t * 0.17) * (fin ? 0.6 : 0.42); }
     const rc = cs > 0.5 && !DBG_AT && G.mode !== 'final' ? sim.reelCam() : null; // the highlight reel directs its own camera
     if (rc) { tx = rc.x; tz = rc.z; dist = camDist * rc.d; tilt = rc.tilt; yawC = rc.yaw; }
     const k = 1 - Math.exp(-dt * (rc ? rc.k : lerp(wide ? 3 : 5, 2.4, cs))); camS.x += (tx - camS.x) * k; camS.z += (tz - camS.z) * k; camS.d += (camS.tD - camS.d) * (1 - Math.exp(-dt * 6));
-    camera.fov = wide ? 38 : 40; camera.updateProjectionMatrix();
+    const wantFov = wide ? 38 : 40; if (camera.fov !== wantFov) { camera.fov = wantFov; camera.updateProjectionMatrix(); }
     const dyaw = (DBG_AT && DBG_AT[4] ? DBG_AT[4] : 0) + yawC, dy0 = DBG_AT && DBG_AT[5] ? DBG_AT[5] : 0;
     camera.position.set(camS.x + Math.sin(dyaw) * Math.cos(tilt) * dist, Math.sin(tilt) * dist + dy0, wide || Math.abs(dyaw) > 1e-3 ? camS.z + Math.cos(dyaw) * Math.cos(tilt) * dist : Math.min(60, camS.z + Math.cos(tilt) * dist)); camera.lookAt(camS.x, dy0, camS.z);
     { const hx = camS.x - camera.position.x, hz = camS.z - camera.position.z, hl = Math.hypot(hx, hz) || 1; seeU.uOn.value = wide || DBG_AT ? 0 : 1; seeU.uFoc.value.set(camS.x, camS.z); seeU.uHF.value.set(hx / hl, hz / hl); }

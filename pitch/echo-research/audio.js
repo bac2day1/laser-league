@@ -19,7 +19,7 @@ export function createAudio() {
   const S = { muted: false, vol: 0.9, sfxOn: true, sfxVol: 1, musOn: true, musVol: 1 }; // sound effects and music each have their own switch and level (0..1), remembered between visits
   try { if (localStorage.getItem('ll-mute2') === '1') S.sfxOn = S.musOn = false; const o = JSON.parse(localStorage.getItem('ll-audio3') || '{}'); for (const k of Object.keys(S)) if (k in o && typeof o[k] === typeof S[k] && k !== 'muted') S[k] = o[k]; } catch { /* storage may be blocked */ }
   const st = { intensity: 0.3, heat: 0, lx: 0, ly: 0, duck: 0 };
-  let voices = 0, nextStep = 0, stepN = 0, timer = 0, lastLayerSet = 0, padFilter, crowdGain, crowdFilter, crowdLfo;
+  let voices = 0, nextStep = 0, stepN = 0, timer = 0, lastLayerSet = 0, padFilter;
   const lastPlay = {};
 
   // ---------------------------------------------------------------- building blocks
@@ -60,10 +60,6 @@ export function createAudio() {
     for (const n of ['pad', 'bass', 'stab', 'arp']) L[n] = gainNode(0, sideBus);
     for (const n of ['kick', 'clap', 'hat', 'lead']) L[n] = gainNode(0, musBus);
     padFilter = ctx.createBiquadFilter(); padFilter.type = 'lowpass'; padFilter.frequency.value = 900; padFilter.connect(L.pad);
-    // crowd bed: band-passed noise that swells with the action
-    crowdGain = gainNode(0, comp); crowdFilter = ctx.createBiquadFilter(); crowdFilter.type = 'bandpass'; crowdFilter.frequency.value = 700; crowdFilter.Q.value = 0.55;
-    const cs = ctx.createBufferSource(); cs.buffer = noiseBuf; cs.loop = true; cs.connect(crowdFilter).connect(crowdGain); cs.start();
-    crowdLfo = ctx.createOscillator(); crowdLfo.frequency.value = 0.23; const lg = gainNode(160); crowdLfo.connect(lg).connect(crowdFilter.frequency); crowdLfo.start();
     nextStep = ctx.currentTime + 0.12; timer = setInterval(schedule, 30);
     fileBus = gainNode(0, comp); mf.timer = setInterval(fileTick, 200); loadList().then(fileTick);
     play('start');
@@ -106,7 +102,7 @@ export function createAudio() {
       if (old) { old.g.gain.cancelScheduledValues(t); old.g.gain.setValueCurveAtTime(curve((x) => Math.cos(x * Math.PI / 2)), t, dur); tr.fadeEnd = t + dur; mf.nxt = tr; } else mf.cur = tr;
       el.onplaying = () => { mf.fails = 0; };
       el.onended = () => { if (mf.cur === tr) { killTrack(tr); mf.cur = null; } };
-      el.onerror = () => { mf.fails++; mf.retryAt = ctx.currentTime + Math.min(30, mf.fails * 2); if (mf.nxt === tr) { mf.nxt = null; old.g.gain.cancelScheduledValues(ctx.currentTime); old.g.gain.value = 1; } else if (mf.cur === tr) mf.cur = null; killTrack(tr); };
+      el.onerror = () => { mf.fails++; mf.retryAt = ctx.currentTime + Math.min(30, mf.fails * 2); if (mf.nxt === tr) { mf.nxt = null; if (old && !old.dead) { old.g.gain.cancelScheduledValues(ctx.currentTime); old.g.gain.value = 1; } } else if (mf.cur === tr) mf.cur = null; killTrack(tr); };
       mf.last = url; el.play().catch(() => { /* retried by the timer */ });
     } finally { mf.busy = false; }
   }
@@ -294,7 +290,6 @@ export function createAudio() {
       // calm play is slightly muffled; the filter opens as the action heats up
       musLp.frequency.setTargetAtTime(S.muted ? 400 : 2400 + 14000 * smooth(0.2, 0.8, I) - 1800 * smooth(0, 0.7, st.duck), t, 0.35);
       musBus.gain.setTargetAtTime(S.muted || !S.musOn || fileMode() ? 0 : 0.8 * S.musVol * (1 - 0.6 * smooth(0, 0.7, st.duck)), t, 0.12);
-      crowdGain.gain.setTargetAtTime(0, t, 0.2); // no constant crowd hiss; goal roars are separate one-shots
     }
   }
 

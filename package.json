@@ -3,12 +3,10 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "Neon arena laser dodging game: up to 4v4, bots, localhost authoritative server.",
+  "description": "Laser League Disc Arena: 3D web disc sport for up to 4v4 players with bots and online play.",
   "scripts": {
-    "build": "node tools/build.mjs",
-    "start": "node tools/build.mjs && node server/server.js",
-    "dev": "node tools/build.mjs --watch",
-    "test": "node tests/sim.test.mjs"
+    "start": "node pitch/serve.mjs",
+    "build": "node tools/build.mjs"
   },
   "dependencies": {
     "three": "^0.187.0",

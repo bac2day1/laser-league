@@ -39,6 +39,7 @@ function leave(ws) {
 
 const server = http.createServer((req, res) => {
   const url = new URL(req.url, 'http://x');
+  if (url.pathname === '/' || url.pathname === '/index.html') { res.writeHead(302, { Location: '/pitch/echo-research/index.html?view=3d' }).end(); return; }
   if (url.pathname === '/api/lan') return json(res, { ips: lanIps(), port: PORT });
   if (url.pathname === '/api/rooms') return json(res, publicRooms());
   if (url.pathname === '/api/music') return json(res, musicList()); // drop a file into assets/audio/music and it joins the playlist
