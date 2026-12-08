@@ -35,17 +35,65 @@ const pick = (l) => l[(Math.random() * l.length) | 0];
 const RATE = { ember: 78, frost: 72, volt: 85, rainbow: 95, confetti: 58, sparkle: 70, bloom: 48, void: 60, team: 68, hit: 1 };
 
 export function createFX(scene, floorY = 0.04, gain = 1) {
-  const gt = glowTex(), st = glintTex();
-  const GN = 400, glows = [], tmp = new THREE.Color();
+  // Single GPU Points draw call for all 400 dive-trail glows & 4-point star glints (was 400 separate Sprite draw calls!).
+  const GN = 400, glows = [], tmp = new THREE.Color(), vpSize = new THREE.Vector2();
+  const posArr = new Float32Array(GN * 3), colArr = new Float32Array(GN * 3);
+  const sizeArr = new Float32Array(GN), alphaArr = new Float32Array(GN), starArr = new Float32Array(GN);
+  const gGeo = new THREE.BufferGeometry();
+  const aPos = new THREE.BufferAttribute(posArr, 3).setUsage(THREE.DynamicDrawUsage);
+  const aCol = new THREE.BufferAttribute(colArr, 3).setUsage(THREE.DynamicDrawUsage);
+  const aSize = new THREE.BufferAttribute(sizeArr, 1).setUsage(THREE.DynamicDrawUsage);
+  const aAlpha = new THREE.BufferAttribute(alphaArr, 1).setUsage(THREE.DynamicDrawUsage);
+  const aStar = new THREE.BufferAttribute(starArr, 1).setUsage(THREE.DynamicDrawUsage);
+  gGeo.setAttribute('position', aPos);
+  gGeo.setAttribute('aCol', aCol);
+  gGeo.setAttribute('aSize', aSize);
+  gGeo.setAttribute('aAlpha', aAlpha);
+  gGeo.setAttribute('aStar', aStar);
+  const gMat = new THREE.ShaderMaterial({
+    uniforms: { uScale: { value: 600 } },
+    transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false,
+    vertexShader: `attribute vec3 aCol; attribute float aSize; attribute float aAlpha; attribute float aStar;
+      uniform float uScale; varying vec3 vCol; varying float vAlpha; varying float vStar;
+      void main() {
+        vCol = aCol; vAlpha = aAlpha; vStar = aStar;
+        vec4 mv = modelViewMatrix * vec4(position, 1.0);
+        gl_Position = projectionMatrix * mv;
+        gl_PointSize = clamp(aSize * (uScale / max(0.5, -mv.z)), 1.0, 256.0);
+      }`,
+    fragmentShader: `varying vec3 vCol; varying float vAlpha; varying float vStar;
+      void main() {
+        vec2 p = (gl_PointCoord - 0.5) * 2.0;
+        float r = length(p);
+        if (r > 1.0) discard;
+        float soft = exp(-r * r * 3.6) * (1.0 - r);
+        float a = soft;
+        if (vStar > 0.5) {
+          vec2 ap = abs(p);
+          float crossRay = max(exp(-ap.y * 14.0 - ap.x * 2.4), exp(-ap.x * 14.0 - ap.y * 2.4));
+          a = clamp(soft * 0.9 + crossRay * (1.0 - r) * 0.95, 0.0, 1.0);
+        }
+        float outA = a * vAlpha;
+        if (outA < 0.004) discard;
+        gl_FragColor = vec4(vCol * outA, outA);
+      }`,
+  });
+  const gPoints = new THREE.Points(gGeo, gMat);
+  gPoints.frustumCulled = false; gPoints.visible = false;
+  gPoints.onBeforeRender = (renderer, _sc, camera) => {
+    renderer.getDrawingBufferSize(vpSize);
+    const fov = (camera.fov || 40) * Math.PI / 180;
+    gMat.uniforms.uScale.value = (vpSize.y || 720) / (2 * Math.tan(fov * 0.5));
+  };
+  scene.add(gPoints);
   for (let i = 0; i < GN; i++) {
-    const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: gt, color: 0xffffff, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: 0, toneMapped: false }));
-    s.visible = false; s.frustumCulled = false; scene.add(s);
-    glows.push({ s, life: 0, max: 1, vx: 0, vy: 0, vz: 0, ay: 0, drag: 0, s0: 1, s1: 1, c0: new THREE.Color(), c1: new THREE.Color(), star: false, ph: 0 });
+    glows.push({ life: 0, max: 1, x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, ay: 0, drag: 0, s0: 1, s1: 1, r0: 1, g0: 1, b0: 1, r1: 1, g1: 1, b1: 1, star: 0, ph: 0 });
   }
   let gi = 0;
   const glow = (x, y, z, vx, vy, vz, s0, s1, life, c0, c1, ay = 0, drag = 0, star = false) => {
-    const q = glows[gi++ % GN]; q.life = q.max = life; q.vx = vx; q.vy = vy; q.vz = vz; q.ay = ay; q.drag = drag; q.s0 = s0; q.s1 = s1; q.star = star; q.ph = rnd(TAU);
-    q.c0.setRGB(c0[0] * gain, c0[1] * gain, c0[2] * gain); q.c1.setRGB(c1[0] * gain, c1[1] * gain, c1[2] * gain); q.s.material.map = star ? st : gt; q.s.position.set(x, y, z); q.s.visible = true;
+    const q = glows[gi++ % GN]; q.life = q.max = life; q.x = x; q.y = y; q.z = z; q.vx = vx; q.vy = vy; q.vz = vz; q.ay = ay; q.drag = drag; q.s0 = s0; q.s1 = s1; q.star = star ? 1 : 0; q.ph = rnd(TAU);
+    q.r0 = c0[0] * gain; q.g0 = c0[1] * gain; q.b0 = c0[2] * gain;
+    q.r1 = c1[0] * gain; q.g1 = c1[1] * gain; q.b1 = c1[2] * gain;
   };
 
   // solid pieces share one instanced mesh per shape, so a thousand flakes cost two draw calls
@@ -89,14 +137,24 @@ export function createFX(scene, floorY = 0.04, gain = 1) {
     }
   }
   function stepGlows(dt) {
+    let n = 0;
     for (const q of glows) {
-      if (q.life <= 0) continue; q.life -= dt; if (q.life <= 0) { q.s.visible = false; continue; }
-      const u = 1 - q.life / q.max, f = Math.exp(-q.drag * dt), p = q.s.position;
-      q.vy += q.ay * dt; q.vx *= f; q.vz *= f; if (q.drag) q.vy *= f; p.x += q.vx * dt; p.y += q.vy * dt; p.z += q.vz * dt;
+      if (q.life <= 0) continue; q.life -= dt; if (q.life <= 0) continue;
+      const u = 1 - q.life / q.max, f = Math.exp(-q.drag * dt);
+      q.vy += q.ay * dt; q.vx *= f; q.vz *= f; if (q.drag) q.vy *= f;
+      q.x += q.vx * dt; q.y += q.vy * dt; q.z += q.vz * dt;
       const a = Math.min(1, (1 - u) * 2) * Math.min(1, u / 0.08);
-      if (q.star) q.s.scale.setScalar(q.s0 * Math.sin(Math.PI * Math.min(1, u * 1.04)) * (0.82 + 0.18 * Math.sin(u * 40 + q.ph)));
-      else q.s.scale.setScalar(lerp(q.s0, q.s1, u));
-      q.s.material.color.copy(q.c0).lerp(q.c1, u); q.s.material.opacity = a;
+      const sz = q.star ? q.s0 * Math.sin(Math.PI * Math.min(1, u * 1.04)) * (0.82 + 0.18 * Math.sin(u * 40 + q.ph)) : lerp(q.s0, q.s1, u);
+      const i3 = n * 3;
+      posArr[i3] = q.x; posArr[i3 + 1] = q.y; posArr[i3 + 2] = q.z;
+      colArr[i3] = lerp(q.r0, q.r1, u); colArr[i3 + 1] = lerp(q.g0, q.g1, u); colArr[i3 + 2] = lerp(q.b0, q.b1, u);
+      sizeArr[n] = sz; alphaArr[n] = a; starArr[n] = q.star;
+      n++;
+    }
+    gPoints.visible = n > 0;
+    if (n > 0) {
+      gGeo.setDrawRange(0, n);
+      aPos.needsUpdate = aCol.needsUpdate = aSize.needsUpdate = aAlpha.needsUpdate = aStar.needsUpdate = true;
     }
   }
 
@@ -162,7 +220,7 @@ export function createFX(scene, floorY = 0.04, gain = 1) {
     // a pop of the style in every direction: the take-off and the landing
     burst(id, x, z, n, spd = 1.6) { if (!RATE[id]) return; const c = { hue: rnd() }; for (let i = 0; i < n; i++) { const a = rnd(TAU); emit(id, c, x, z, Math.cos(a), Math.sin(a), spd, 0.3); } },
     step(dt) { stepGlows(dt); stepSolids(dt); },
-    clear() { for (const q of glows) { q.life = 0; q.s.visible = false; } for (const k in KINDS) for (const q of KINDS[k].list) q.life = 0; },
+    clear() { for (const q of glows) q.life = 0; gPoints.visible = false; for (const k in KINDS) for (const q of KINDS[k].list) q.life = 0; },
   };
 }
 

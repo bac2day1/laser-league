@@ -28,11 +28,21 @@ export function start(sim, host) {
   const XW = 2 * HW + 2, SHIFT = HW - 16; // the field is wider than the original 32 m: everything tied to the width follows
   TEAM_STYLE[0].hue = 192; TEAM_STYLE[1].hue = 26;
 
+  // Graphics presets: keep 100% of animations, dive trails, and FX; tune pixel ratio, shadow resolution, and floor mirror cost
+  const GFX_PRESETS = {
+    comp:  { dpr: 1.25, shadow: 1024, mirrorOn: false, mirrorSkip: 0, nanPass: false },
+    high:  { dpr: 1.5,  shadow: 1024, mirrorOn: true,  mirrorSkip: 2, nanPass: false },
+    ultra: { dpr: 2.0,  shadow: 2048, mirrorOn: true,  mirrorSkip: 1, nanPass: true  },
+  };
+  let gfxName = (() => { try { const v = localStorage.getItem('ll-gfx'); return GFX_PRESETS[v] ? v : 'high'; } catch { return 'high'; } })();
+  let gfxCfg = GFX_PRESETS[gfxName];
+  let vpW = 1280, vpH = 900;
+
   // ------------------------------------------------------------ renderer, scene, post
   const canvas = document.createElement('canvas'); canvas.className = 'gl3d'; host.prepend(canvas);
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
   renderer.info.autoReset = false;
-  renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 1.5));
+  renderer.setPixelRatio(Math.min(devicePixelRatio || 1, gfxCfg.dpr));
   renderer.toneMapping = THREE.NeutralToneMapping;
   renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap;
   const scene = new THREE.Scene();
@@ -40,8 +50,10 @@ export function start(sim, host) {
   const camera = new THREE.PerspectiveCamera(40, 1, 0.5, 900);
   const composer = new EffectComposer(renderer);
   composer.addPass(new RenderPass(scene, camera));
-  // a single bad pixel (NaN or Infinity from a stretched bone or an over-bright additive stack) would be smeared over the whole screen by the bloom blur and read as a white flash, so the picture is cleaned before bloom sees it
-  composer.addPass(new ShaderPass({ uniforms: { tDiffuse: { value: null } }, vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }', fragmentShader: 'uniform sampler2D tDiffuse; varying vec2 vUv; void main(){ vec4 c = texture2D(tDiffuse, vUv); if (!(c.r == c.r) || !(c.g == c.g) || !(c.b == c.b)) c = vec4(0.0, 0.0, 0.0, 1.0); gl_FragColor = vec4(clamp(c.rgb, 0.0, 24.0), 1.0); }' }));
+  // optional NaN-clamp pass (enabled on Ultra; skipped on High/144Hz MAX to save a full-screen 4K pass)
+  const nanPass = new ShaderPass({ uniforms: { tDiffuse: { value: null } }, vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }', fragmentShader: 'uniform sampler2D tDiffuse; varying vec2 vUv; void main(){ vec4 c = texture2D(tDiffuse, vUv); if (!(c.r == c.r) || !(c.g == c.g) || !(c.b == c.b)) c = vec4(0.0, 0.0, 0.0, 1.0); gl_FragColor = vec4(clamp(c.rgb, 0.0, 24.0), 1.0); }' });
+  nanPass.enabled = gfxCfg.nanPass;
+  composer.addPass(nanPass);
   // the disc drags a ripple in the air behind it: a screen-space heat-haze wake bent around the last few trail points
   const WAKE_N = 8;
   const wakePass = new ShaderPass({
@@ -111,7 +123,7 @@ export function start(sim, host) {
     const T = dark ? MOODS.dark : MOODS.light;
     for (const n of ['top', 'mid', 'hor', 'fog', 'floor', 'ground', 'sky', 'gnd']) mood[n].lerp(tmpC.set(T[n]), k);
     for (const n of ['fogD', 'hemi', 'key', 'bloom', 'expo', 'dk', 'fop', 'bk']) mood[n] = lerp(mood[n], T[n], k);
-    groundU.uBase.value.copy(mood.ground); groundU.uFog.value.copy(mood.fog); groundU.uFogD.value = mood.fogD; groundU.uDk.value = mood.dk; floorMat.opacity = mood.fop; floorMat.emissiveIntensity = mood.bk;
+    groundU.uBase.value.copy(mood.ground); groundU.uFog.value.copy(mood.fog); groundU.uFogD.value = mood.fogD; groundU.uDk.value = mood.dk; floorMat.opacity = gfxCfg.mirrorOn ? mood.fop : 1; floorMat.emissiveIntensity = mood.bk;
     for (const t of tints) t.mat.color.setHex(t.hex).multiplyScalar(lerp(t.kL, t.kD, mood.bk));
     for (const s of solids) s.mat.color.setHex(s.light).lerp(tmpC.setHex(s.dark), mood.bk);
     for (const h of haloMats) h.opacity = lerp(h.userData.l, h.userData.d, mood.bk);
@@ -144,8 +156,8 @@ export function start(sim, host) {
   // ------------------------------------------------------------ lights
   const hemi = new THREE.HemisphereLight(0xeaf1ff, 0x98a3bd, 1); scene.add(hemi);
   const key = new THREE.DirectionalLight(0xfff2e2, 2.6); key.castShadow = true;
-  key.shadow.mapSize.set(2048, 2048); key.shadow.bias = -0.0004; key.shadow.normalBias = 0.04;
-  Object.assign(key.shadow.camera, { left: -(HW + 20), right: HW + 20, top: 44, bottom: -44, near: 5, far: 140 });
+  key.shadow.mapSize.set(gfxCfg.shadow, gfxCfg.shadow); key.shadow.bias = -0.0004; key.shadow.normalBias = 0.04;
+  Object.assign(key.shadow.camera, { left: -(HW + 6), right: HW + 6, top: 42, bottom: -42, near: 8, far: 130 });
   scene.add(key, key.target);
   const lA = new THREE.PointLight(CA, 2, 20, 1.6); lA.position.set(0, 5, GY - 3); scene.add(lA);
   const lB = new THREE.PointLight(CB, 2, 20, 1.6); lB.position.set(0, 5, -GY + 3); scene.add(lB);
@@ -185,15 +197,26 @@ export function start(sim, host) {
   const envGroup = new THREE.Group(); scene.add(envGroup); // hidden while the floor mirror renders, so the crowd isn't drawn twice
   const crowd = createCrowd(envGroup, { CA, CB, VIO }, SHIFT);
 
-  // dark glass pylons ringed with a thin line of team light, and the identity discs drifting in the sky
+  // dark glass pylons ringed with a thin line of team light (instanced: 3 draw calls instead of 36), and the identity discs drifting in the sky
   const discs = [];
-  { const pyl = new RoundedBoxGeometry(1.8, 1, 1.8, 2, 0.2), pm = solid(0xe9eef9, 0x2a3a62, { roughness: 0.26, metalness: 0.8 });
-    for (const s of [-1, 1]) for (const z of [-58, -36, -12, 12, 36, 58]) {
+  { const pyl = new RoundedBoxGeometry(1.8, 1, 1.8, 2, 0.2), bandGeo = new RoundedBoxGeometry(1.95, 0.16, 1.95, 2, 0.06), capGeo = new RoundedBoxGeometry(2.0, 0.22, 2.0, 2, 0.08), pm = solid(0xe9eef9, 0x2a3a62, { roughness: 0.26, metalness: 0.8 });
+    const zs = [-58, -36, -12, 12, 36, 58], Np = zs.length * 2;
+    const bodies = new THREE.InstancedMesh(pyl, pm, Np);
+    const bands = new THREE.InstancedMesh(bandGeo, tint(0xffffff, 1.7, 1.5), Np);
+    const caps = new THREE.InstancedMesh(capGeo, tint(0xffffff, 1.5, 1.7), Np);
+    const dm = new THREE.Matrix4(), dq = new THREE.Quaternion(), dp = new THREE.Vector3(), ds = new THREE.Vector3(), dc = new THREE.Color();
+    let idx = 0;
+    for (const s of [-1, 1]) for (const z of zs) {
       const hex = z < -6 ? CB : z > 6 ? CA : VIO, h = 24 + ((z * 7 + s * 3) % 5 + 5) % 5 * 2.2, x = s * (56 + SHIFT);
-      const m = new THREE.Mesh(pyl, pm); m.scale.y = h; m.position.set(x, h / 2, z); m.castShadow = true; envGroup.add(m);
-      const band = new THREE.Mesh(new RoundedBoxGeometry(1.95, 0.16, 1.95, 2, 0.06), tint(hex, 1.7, 1.5)); band.position.set(x, h * 0.72, z); envGroup.add(band);
-      const cap = new THREE.Mesh(new RoundedBoxGeometry(2.0, 0.22, 2.0, 2, 0.08), tint(hex, 1.5, 1.7)); cap.position.set(x, h + 0.11, z); envGroup.add(cap);
+      dc.setHex(hex);
+      ds.set(1, h, 1); dp.set(x, h / 2, z); dm.compose(dp, dq, ds); bodies.setMatrixAt(idx, dm);
+      ds.set(1, 1, 1); dp.set(x, h * 0.72, z); dm.compose(dp, dq, ds); bands.setMatrixAt(idx, dm); bands.setColorAt(idx, dc);
+      dp.set(x, h + 0.11, z); dm.compose(dp, dq, ds); caps.setMatrixAt(idx, dm); caps.setColorAt(idx, dc);
+      idx++;
     }
+    bodies.instanceMatrix.needsUpdate = bands.instanceMatrix.needsUpdate = caps.instanceMatrix.needsUpdate = true;
+    bands.instanceColor.needsUpdate = caps.instanceColor.needsUpdate = true;
+    envGroup.add(bodies, bands, caps);
     for (let i = 0; i < 6; i++) { // Tron identity discs drifting in the sky
       const hex = [CA, CB, VIO][i % 3], r = 6 + (i % 3) * 2.5, g = new THREE.Group();
       g.add(new THREE.Mesh(new THREE.CylinderGeometry(r, r, 0.7, 48), solid(0x1b2440, 0x2a3a62, { roughness: 0.28, metalness: 0.75 })));
@@ -297,10 +320,10 @@ export function start(sim, host) {
   })();
   const floorGeo = flat(outPts);
   { const p = floorGeo.attributes.position, uv = floorGeo.attributes.uv; for (let i = 0; i < p.count; i++) uv.setXY(i, (p.getX(i) + HW + 1) / XW, (p.getZ(i) + 41.5) / 83); }
-  const floorMat = new THREE.MeshStandardMaterial({ map: floorTex, color: 0xffffff, roughness: 0.4, metalness: 0, transparent: true, opacity: 0.8, emissive: 0xffffff, emissiveMap: glowTexF, emissiveIntensity: 0 });
+  const floorMat = new THREE.MeshStandardMaterial({ map: floorTex, color: 0xffffff, roughness: 0.4, metalness: 0, transparent: gfxCfg.mirrorOn, opacity: gfxCfg.mirrorOn ? 0.8 : 1, emissive: 0xffffff, emissiveMap: glowTexF, emissiveIntensity: 0 });
   const floor = new THREE.Mesh(floorGeo, floorMat); floor.position.y = 0.01; floor.receiveShadow = true; scene.add(floor);
-  const mirror = new Reflector(new THREE.ShapeGeometry(shapeOf(outPts)), { textureWidth: 1024, textureHeight: 1024, color: 0xa8b0c4, clipBias: 0.003 }); mirror.rotation.x = -Math.PI / 2; mirror.position.y = 0.005; scene.add(mirror); // Reflector wants a plane facing +Z that the mesh then lays flat
-  { const draw = mirror.onBeforeRender; mirror.onBeforeRender = function (...a) { envGroup.visible = false; draw.apply(this, a); envGroup.visible = true; }; }
+  const mirror = new Reflector(new THREE.ShapeGeometry(shapeOf(outPts)), { textureWidth: 512, textureHeight: 512, color: 0xa8b0c4, clipBias: 0.003 }); mirror.rotation.x = -Math.PI / 2; mirror.position.y = 0.005; mirror.visible = gfxCfg.mirrorOn; scene.add(mirror);
+  { const draw = mirror.onBeforeRender; let mirTick = 0; mirror.onBeforeRender = function (...a) { if (!gfxCfg.mirrorOn) return; if (gfxCfg.mirrorSkip > 1 && (mirTick++ % gfxCfg.mirrorSkip) !== 0) return; envGroup.visible = false; draw.apply(this, a); envGroup.visible = true; }; }
 
   // ------------------------------------------------------------ outer wall: a tall glass enclosure (Tron arena): low solid skirt, clear glass, dark pillars with a line of team light, a top beam and a faint glass roof
   // everything tall fades away near the camera so the near wall never blocks the view
@@ -429,6 +452,8 @@ export function start(sim, host) {
   const edgeSeg = (a, b, th) => { const L = a.distanceTo(b), g = new THREE.BoxGeometry(th, th, L + th); objTmp.position.copy(a).add(b).multiplyScalar(0.5); objTmp.lookAt(b); objTmp.updateMatrix(); g.applyMatrix4(objTmp.matrix); return g; };
   const buildBlocks = (list) => {
     blockGroup.clear(); blockList = list; pilFades.length = 0;
+    // Batch all static non-fading plinths (1 mesh) and team-colored halos/feet (1 mesh per team color) instead of 60 separate meshes
+    const plinthGeos = [], haloByHex = new Map(), footByHex = new Map();
     for (const b of list) {
       const hex = b.team === 'o' ? CB : b.team === 'b' ? CA : VIO;
       const w = b.bb[2] - b.bb[0], d = b.bb[3] - b.bb[1], cx = (b.bb[0] + b.bb[2]) / 2, cz = (b.bb[1] + b.bb[3]) / 2, kind = pilShape(b), fr = blockFrame(b), fpoly = framePoly(fr), tiers = pilTiers(kind, fr.cx, fr.cz, fr.w, fr.d, fr.rot), topT = tiers[tiers.length - 1], H = topT.y + topT.h;
@@ -442,12 +467,22 @@ export function start(sim, host) {
       }
       blockGroup.add(new THREE.Mesh(mergeGeometries(segs), lit));
       const topRing = tierRing(topT, true).map((p) => [p.x, p.z]);
-      blockGroup.add(new THREE.Mesh(veil(topRing, 0.93, H + 0.04, H + 2.4, hex, 0.6), vm)); // the glow rises straight up off the top and fades out
-      const halo = new THREE.Mesh(flat(fpoly, 1.12), addMat(hex, 0.16, 1.0)); halo.position.y = 0.03; halo.material.userData = { l: 0.16, d: 0.035 }; haloMats.push(halo.material); blockGroup.add(halo);
-      const plinth = new THREE.Mesh(slab(fpoly, 1.04, 0.2, 0.05), plinthMat); plinth.castShadow = plinth.receiveShadow = true; blockGroup.add(plinth);
-      const foot = new THREE.Mesh(slab(fpoly, 1.052, 0.03), tint(hex, 1.9, 1.5)); foot.position.y = 0.2; blockGroup.add(foot); // a line of light where the pillar meets its plinth
+      blockGroup.add(new THREE.Mesh(veil(topRing, 0.93, H + 0.04, H + 2.4, hex, 0.6), vm));
+      const hg = flat(fpoly, 1.12); hg.translate(0, 0.03, 0);
+      if (!haloByHex.has(hex)) haloByHex.set(hex, []); haloByHex.get(hex).push(hg);
+      plinthGeos.push(slab(fpoly, 1.04, 0.2, 0.05));
+      const fg = slab(fpoly, 1.052, 0.03); fg.translate(0, 0.2, 0);
+      if (!footByHex.has(hex)) footByHex.set(hex, []); footByHex.get(hex).push(fg);
       pilFades.push({ cx, cz, hw: w / 2, hd: d / 2, H, v: 1, mats: [[bodyMat, 0.25], [lit, 0.38], [vm, 0.2]] });
     }
+    if (plinthGeos.length) {
+      const pl = new THREE.Mesh(mergeGeometries(plinthGeos), plinthMat); pl.castShadow = pl.receiveShadow = true; blockGroup.add(pl);
+    }
+    for (const [hex, gs] of haloByHex) {
+      const mat = addMat(hex, 0.16, 1.0); mat.userData = { l: 0.16, d: 0.035 }; haloMats.push(mat);
+      blockGroup.add(new THREE.Mesh(mergeGeometries(gs), mat));
+    }
+    for (const [hex, gs] of footByHex) blockGroup.add(new THREE.Mesh(mergeGeometries(gs), tint(hex, 1.9, 1.5)));
   };
   buildBlocks(sim.BLK);
 
@@ -705,18 +740,51 @@ export function start(sim, host) {
   { const idx = []; for (let i = 0; i < TRAIL - 1; i++) { const a = i * 2; idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); } trailGeo.setIndex(idx); }
   const trail = new THREE.Mesh(trailGeo, new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide })); trail.frustumCulled = false; scene.add(trail);
 
-  // ------------------------------------------------------------ dust: soft round puffs kicked up by dives and hard landings (no hard shapes)
-  const PUFFS = []; window.__puffs = PUFFS; // lab hook: lets tests count live dust/aura puffs
-  for (let i = 0; i < 96; i++) { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: 0xffffff, transparent: true, depthWrite: false, opacity: 0 })); s.visible = false; scene.add(s); PUFFS.push({ s, life: 0, max: 1, vx: 0, vy: 0, vz: 0, size: 1 }); }
+  // ------------------------------------------------------------ dust: soft round puffs kicked up by dives and sprints (batched into 1 GPU Points draw call instead of 96 Sprites)
+  const PUFF_N = 96, PUFFS = []; window.__puffs = PUFFS;
+  const pPos = new Float32Array(PUFF_N * 3), pCol = new Float32Array(PUFF_N * 3), pSz = new Float32Array(PUFF_N), pAl = new Float32Array(PUFF_N);
+  const pGeo = new THREE.BufferGeometry();
+  const apPos = new THREE.BufferAttribute(pPos, 3).setUsage(THREE.DynamicDrawUsage);
+  const apCol = new THREE.BufferAttribute(pCol, 3).setUsage(THREE.DynamicDrawUsage);
+  const apSz = new THREE.BufferAttribute(pSz, 1).setUsage(THREE.DynamicDrawUsage);
+  const apAl = new THREE.BufferAttribute(pAl, 1).setUsage(THREE.DynamicDrawUsage);
+  pGeo.setAttribute('position', apPos); pGeo.setAttribute('aCol', apCol); pGeo.setAttribute('aSize', apSz); pGeo.setAttribute('aAlpha', apAl);
+  const pVp = new THREE.Vector2(), pCtmp = new THREE.Color();
+  const pMat = new THREE.ShaderMaterial({
+    uniforms: { uScale: { value: 600 } },
+    transparent: true, depthWrite: false,
+    vertexShader: `attribute vec3 aCol; attribute float aSize; attribute float aAlpha; uniform float uScale; varying vec3 vCol; varying float vAlpha;
+      void main(){ vCol = aCol; vAlpha = aAlpha; vec4 mv = modelViewMatrix * vec4(position, 1.0); gl_Position = projectionMatrix * mv; gl_PointSize = clamp(aSize * (uScale / max(0.5, -mv.z)), 1.0, 220.0); }`,
+    fragmentShader: `varying vec3 vCol; varying float vAlpha;
+      void main(){ vec2 p = (gl_PointCoord - 0.5) * 2.0; float r = length(p); if (r > 1.0) discard; float a = exp(-r * r * 3.2) * (1.0 - r) * vAlpha; if (a < 0.003) discard; gl_FragColor = vec4(vCol, a); }`,
+  });
+  const pPts = new THREE.Points(pGeo, pMat); pPts.frustumCulled = false; pPts.visible = false;
+  pPts.onBeforeRender = (r, _sc, cam) => { r.getDrawingBufferSize(pVp); pMat.uniforms.uScale.value = (pVp.y || 720) / (2 * Math.tan(((cam.fov || 40) * Math.PI) / 360)); };
+  scene.add(pPts);
+  for (let i = 0; i < PUFF_N; i++) PUFFS.push({ life: 0, max: 1, x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, size: 1, r: 1, g: 1, b: 1 });
   let puffI = 0;
   const puff = (x, z, vx, vz, size, life, team, col) => {
     const q = PUFFS[puffI++ % PUFFS.length]; q.life = q.max = life * (0.8 + Math.random() * 0.4); q.vx = vx + (Math.random() - 0.5) * 0.8; q.vz = vz + (Math.random() - 0.5) * 0.8; q.vy = 0.5 + Math.random() * 0.8; q.size = size;
-    q.s.position.set(x + (Math.random() - 0.5) * 0.4, 0.2, z + (Math.random() - 0.5) * 0.4); q.s.material.color.setHex(col ?? (team === 'A' ? 0xa8f0ff : 0xffd2a0)); q.s.visible = true;
+    q.x = x + (Math.random() - 0.5) * 0.4; q.y = 0.2; q.z = z + (Math.random() - 0.5) * 0.4;
+    pCtmp.setHex(col ?? (team === 'A' ? 0xa8f0ff : 0xffd2a0)); q.r = pCtmp.r; q.g = pCtmp.g; q.b = pCtmp.b;
   };
   const puffBurst = (x, z, dx, dz, n, speed, team) => { for (let i = 0; i < n; i++) { const a = Math.random() * 6.283, k = 0.4 + Math.random() * 0.6; puff(x, z, Math.cos(a) * speed * k + dx * 1.5, Math.sin(a) * speed * k + dz * 1.5, 0.8 + Math.random() * 0.8, 0.5, team); } };
   const FX = createFX(scene, 0.06); window.__fx = FX;
   for (const s of STUNS) { const w = makeStun(s.id); w.group.visible = false; scene.add(w.group); } // hidden, so the warm-up pass compiles every stun object before play
-  const stepPuffs = (dt) => { for (const q of PUFFS) { if (q.life <= 0) continue; q.life -= dt; if (q.life <= 0) { q.s.visible = false; continue; } const u = 1 - q.life / q.max; q.s.position.x += q.vx * dt; q.s.position.z += q.vz * dt; q.s.position.y += q.vy * dt; q.vx *= 0.94; q.vz *= 0.94; q.s.scale.setScalar(q.size * (0.7 + u * 1.5)); q.s.material.opacity = 0.42 * (1 - u) * (1 - u); } };
+  const stepPuffs = (dt) => {
+    let n = 0;
+    for (const q of PUFFS) {
+      if (q.life <= 0) continue; q.life -= dt; if (q.life <= 0) continue;
+      const u = 1 - q.life / q.max; q.x += q.vx * dt; q.z += q.vz * dt; q.y += q.vy * dt; q.vx *= 0.94; q.vz *= 0.94;
+      const i3 = n * 3;
+      pPos[i3] = q.x; pPos[i3 + 1] = q.y; pPos[i3 + 2] = q.z;
+      pCol[i3] = q.r; pCol[i3 + 1] = q.g; pCol[i3 + 2] = q.b;
+      pSz[n] = q.size * (0.7 + u * 1.5); pAl[n] = 0.42 * (1 - u) * (1 - u);
+      n++;
+    }
+    pPts.visible = n > 0;
+    if (n > 0) { pGeo.setDrawRange(0, n); apPos.needsUpdate = apCol.needsUpdate = apSz.needsUpdate = apAl.needsUpdate = true; }
+  };
 
   // ------------------------------------------------------------ heroes
   // a soft, out-of-focus ring of team light on the floor (a blurred glow, not a hard line)
@@ -794,8 +862,24 @@ export function start(sim, host) {
   addEventListener('keydown', (e) => { if (e.key.toLowerCase() === 'v' && document.activeElement === document.getElementById('game')) camS.tD = ZOOMS.find((z) => z > camS.tD + 1) || ZOOMS[0]; });
   addEventListener('wheel', (e) => { if (document.body.classList.contains('v3d')) { camS.tD = clamp(camS.tD * (1 + Math.sign(e.deltaY) * 0.08), 18, 42); } }, { passive: true });
   const pick = (cx, cy) => { const r = canvas.getBoundingClientRect(); ndc.set(((cx - r.left) / r.width) * 2 - 1, -(((cy - r.top) / r.height) * 2 - 1)); ray.setFromCamera(ndc, camera); return ray.ray.intersectPlane(plane, pt) ? [pt.x, pt.z] : null; };
-  let vpH = 900;
-  const resize = (w, h) => { vpH = h; renderer.setSize(w, h, false); composer.setSize(w, h); bloom.setSize(w, h); camera.aspect = w / h; camera.updateProjectionMatrix(); };
+  const resize = (w, h) => { vpW = w; vpH = h; renderer.setPixelRatio(Math.min(devicePixelRatio || 1, gfxCfg.dpr)); renderer.setSize(w, h, false); composer.setSize(w, h); bloom.setSize(Math.ceil(w / 2), Math.ceil(h / 2)); camera.aspect = w / h; camera.updateProjectionMatrix(); };
+  const setQuality = (q) => {
+    if (!GFX_PRESETS[q]) return gfxName;
+    gfxName = q; gfxCfg = GFX_PRESETS[q];
+    try { localStorage.setItem('ll-gfx', q); } catch { /* ignore */ }
+    nanPass.enabled = gfxCfg.nanPass;
+    mirror.visible = gfxCfg.mirrorOn;
+    floorMat.transparent = gfxCfg.mirrorOn;
+    floorMat.opacity = gfxCfg.mirrorOn ? mood.fop : 1;
+    floorMat.needsUpdate = true;
+    if (key.shadow.mapSize.width !== gfxCfg.shadow) {
+      key.shadow.mapSize.set(gfxCfg.shadow, gfxCfg.shadow);
+      if (key.shadow.map) { key.shadow.map.dispose(); key.shadow.map = null; }
+    }
+    resize(vpW, vpH);
+    return gfxName;
+  };
+  const getQuality = () => gfxName;
   renderer.domElement.addEventListener('webglcontextlost', (e) => { e.preventDefault(); stats.lost = (stats.lost || 0) + 1; console.warn('webgl context lost'); });
 
   // ------------------------------------------------------------ per frame
@@ -1093,5 +1177,5 @@ export function start(sim, host) {
     stats.ms = performance.now() - t0; stats.avg = lerp(stats.avg, stats.ms, 0.05);
   }
   const pv = new THREE.Vector3(); const project = (x, y, z) => { pv.set(x, y, z).project(camera); return [(pv.x + 1) / 2, (1 - pv.y) / 2]; }; // world point to 0..1 screen position
-  return { render, resize, pick, project, stats, fields, crowd, cheer: (side) => { cheerT = 4; flashSide = side; crowd.burst(side); }, get view() { return view; }, set view(v) { view = v; }, renderer, scene, camera, get heroes() { return heroes; } };
+  return { render, resize, pick, project, stats, fields, crowd, setQuality, getQuality, cheer: (side) => { cheerT = 4; flashSide = side; crowd.burst(side); }, get view() { return view; }, set view(v) { view = v; }, renderer, scene, camera, get heroes() { return heroes; } };
 }

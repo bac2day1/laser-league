@@ -59,12 +59,13 @@ const server = http.createServer((req, res) => {
   fs.createReadStream(file).pipe(res);
 });
 
-const wss = new WebSocketServer({ server, path: '/ws', maxPayload: 64 * 1024 });
-wss.on('connection', (ws) => {
+const wss = new WebSocketServer({ server, path: '/ws', maxPayload: 64 * 1024, perMessageDeflate: false });
+wss.on('connection', (ws, req) => {
+  try { req?.socket?.setNoDelay?.(true); ws._socket?.setNoDelay?.(true); } catch { /* ignore */ }
   ws.room = null; ws.pid = 0; ws.alive = true; ws.win = Date.now(); ws.cnt = 0;
   ws.on('pong', () => { ws.alive = true; });
   ws.on('message', (buf) => {
-    const now = Date.now(); if (now - ws.win > 1000) { ws.win = now; ws.cnt = 0; } if (++ws.cnt > 240) return; // a runaway client is ignored, not relayed
+    const now = Date.now(); if (now - ws.win > 1000) { ws.win = now; ws.cnt = 0; } if (++ws.cnt > 600) return; // generous 60 Hz 8-player LAN ceiling; still blocks runaway spam
     let m; try { m = JSON.parse(buf.toString()); } catch { return; }
     if (!m || typeof m.t !== 'string') return;
     const r = ws.room;
@@ -86,7 +87,7 @@ wss.on('connection', (ws) => {
       case 'listed': if (r && r.host === ws) r.listed = !!m.v; break;
       case 'up': if (r && r.host !== ws) send(r.host, { t: 'from', id: ws.pid, d: m.d }); break; // player -> host
       case 'to': if (r && r.host === ws) { const p = r.peers.get(m.id); if (p) send(p, { t: 'msg', d: m.d }); } break; // host -> one player
-      case 'all': if (r && r.host === ws) for (const p of r.peers.values()) send(p, { t: 'msg', d: m.d }); break; // host -> everyone
+      case 'all': if (r && r.host === ws && r.peers.size) { const raw = JSON.stringify({ t: 'msg', d: m.d }); for (const p of r.peers.values()) if (p.readyState === 1) p.send(raw); } break; // encode ONCE and blast to all LAN players
       case 'kick': if (r && r.host === ws) { const p = r.peers.get(m.id); if (p) { send(p, { t: 'closed', why: 'kicked' }); leave(p); } } break;
       case 'leave': leave(ws); break;
       default:

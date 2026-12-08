@@ -83,6 +83,10 @@ body.fe-on .snd { display: none; }
 .setrow.off input[type=range] { background: linear-gradient(90deg, #4a5875 var(--p, 100%), #26324a var(--p, 100%)); }
 .setrow input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 26px; height: 26px; border-radius: 50%; background: #eaf2ff; border: 3px solid #19e3ff; box-shadow: 0 2px 6px #0008; }
 .setrow input[type=range]::-moz-range-thumb { width: 20px; height: 20px; border-radius: 50%; background: #eaf2ff; border: 3px solid #19e3ff; }
+.setgfx { grid-column: 1 / 3; display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.setgfx button { padding: 8px 6px; font-size: 14px; font-weight: 700; letter-spacing: .06em; border-radius: 12px; background: #142038; border: 2px solid #26324a; color: #9fb4d8; cursor: pointer; transition: background .15s, border-color .15s, color .15s, box-shadow .15s; }
+.setgfx button:hover { border-color: #19e3ff88; color: #eaf2ff; }
+.setgfx button.on { background: #19e3ff; border-color: #19e3ff; color: #06121c; box-shadow: 0 0 14px #19e3ff55; }
 .setbtns { display: flex; gap: 8px; flex-wrap: wrap; padding: 5px; background: #0b1220e6; border: 2px solid #26324a; border-radius: 999px; justify-content: center; }
 .setbtns button { padding: 10px 20px; font-size: 17px; letter-spacing: .08em; }
 .setbtns button.on { flex: 1 1 auto; box-shadow: 0 0 18px #19e3ff55; }
@@ -550,7 +554,7 @@ function doBoost(p) {
     sfx('thud', p.x, p.y, 10);
   }
   const lone = inZone(p, p.team) && !P.some((q) => q !== p && q.team === p.team && q.stun <= 0 && inZone(q, p.team));
-  const cd = lone ? CFG.boostCd * 0.5 : CFG.boostCd;
+  const cd = lone ? CFG.boostCd * 0.6 : CFG.boostCd;
   p.dvx = dx; p.dvy = dy; p.vx = dx * SP.dive + p.vx * 0.1; p.vy = dy * SP.dive + p.vy * 0.1; p.boostT = SP.boostT; p.boostCd = cd; p.boostCdMax = cd; p.charging = false; p.charge = 0; sfx('boost', p.x, p.y); if (ST) ST.boosts++;
 }
 function doBlock(p) { if (!CFG.block || p.blockCd > 0 || p.blockT > 0 || p.stun > 0 || p.recT > 0 || p.boostT > 0) return; p.blockT = CFG.blockT; p.blockCd = CFG.blockCd; sfx('block', p.x, p.y); if (ST) ST.blocks++; }
@@ -1152,8 +1156,8 @@ function goalForecast(ownY, dirY, maxT) {
 function lgGoalie(p, ownY, dirY, holder) {
   const dsp = Math.hypot(disc.vx, disc.vy), fc = !holder && dsp > 3 ? goalForecast(ownY, dirY, 2.8) : null;
   if (!fc) { p.gSeen = -9; return false; }
-  if (p.gSeen < 0 || p.gSeen === undefined) { p.gSeen = G.clock; p.gErr = (Math.random() - 0.5) * (fc.back ? 1.85 : 1.35); }
-  if (G.clock - p.gSeen < p.react * (fc.back ? 1.05 : 0.9)) return false;
+  if (p.gSeen < 0 || p.gSeen === undefined) { p.gSeen = G.clock; p.gErr = (Math.random() - 0.5) * (fc.back ? 2.1 : 1.65); }
+  if (G.clock - p.gSeen < p.react * (fc.back ? 1.15 : dsp > 28 ? 1.18 : 1.0)) return false;
   const tx = Math.max(-GW - 0.4, Math.min(GW + 0.4, fc.x + p.gErr)), ty = fc.back ? ownY - dirY * 1.9 : ownY + dirY * 2.0, dist = Math.hypot(tx - p.x, ty - p.y), left = fc.t;
   steer(p, tx, ty, 10.5);
   // keep facing the direction the shot is coming from (never spin around toward your own goal line right as you make the catch!)
@@ -1289,14 +1293,15 @@ function simBankPass(p, bx, by, m, sp, foes) {
 }
 // pick a goal point the disc can actually reach: clear straight shot, physics-verified 1-bounce bank, or (for Legends) a verified double-bounce geometry shot
 function findShot(p, atkY, foes) {
-  const solidsL = sight(), dirY = Math.sign(atkY), gl = foes.find((q) => q.role === 'goalie'); let best = null;
+  const solidsL = sight(), dirY = Math.sign(atkY), gl = foes.find((q) => q.role === 'goalie'), fieldFoes = foes.filter((q) => q !== gl); let best = null;
   for (const f of [-1, -0.5, 0, 0.5, 1]) {
-    const gx = f * (GW - 0.55), l = Math.hypot(gx - p.x, atkY - p.y);
+    const gx = f * (GW - 0.52), l = Math.hypot(gx - p.x, atkY - p.y);
     if (!clearBand(p.x, p.y, gx, atkY, solidsL, 0.45)) continue;
-    const lane = laneOf(foes, p.x, p.y, gx, atkY); if (lane < 1.35) continue;
-    // snipe the open corner AWAY from the goalie's body instead of shooting straight into the goalie's chest!
-    const awayFromGoalie = gl ? Math.min(3.5, Math.abs(gx - gl.x)) * 0.95 : 0;
-    const score = lane + awayFromGoalie - l * 0.04;
+    // check field defenders strictly (1.25 m) but let strikers snipe corners past the goalie (>= 0.85 m off the goalie's body!)
+    const lane = laneOf(fieldFoes, p.x, p.y, gx, atkY); if (lane < 1.25) continue;
+    const glLane = gl ? segDist(gl.x, gl.y, p.x, p.y, gx, atkY) : 9; if (glLane < 0.85) continue;
+    const awayFromGoalie = gl ? Math.min(3.8, Math.abs(gx - gl.x)) * 1.15 : 0;
+    const score = Math.min(lane, 4) + awayFromGoalie + Math.min(glLane, 3) * 0.6 - l * 0.035;
     if (!best || score > best.score) best = { ax: gx, ay: atkY, len: l, bank: false, dbl: false, score };
   }
   if (best || !CFG.bank) return best;
@@ -1395,12 +1400,12 @@ function bestMate(p, foes, dirY) {
     const lg = LG(p, 'mate');
     // alley-oop lead lob: when a Legend sees a teammate sprinting upfield into open space, drop a touch lob (16.5 m/s) ahead of their stride so they scoop it at full speed
     const sprinting = lg && m.role !== 'goalie' && m.vy * dirY > 5.2 && d >= 8 && d <= 17 && fwd > 3;
-    // foosball rocket chain pass: when a teammate has a clean look at the goal, zip a 34-44 m/s laser pass so they can fire an instant one-timer before defenders slide across
+    // foosball rocket chain pass: crisp 28-36 m/s laser pass (quick 0.35 s charge so carriers don't pump-fake into tackles!)
     const atkY = dirY * GY;
-    const canOneTimer = lg && m.role !== 'goalie' && Math.abs(m.y - atkY) < 26 && d >= 6 && d <= 28 && clearBand(m.x, m.y, 0, atkY, solidsL, 0.45);
+    const canOneTimer = lg && m.role !== 'goalie' && Math.abs(m.y - atkY) < 25 && d >= 6 && d <= 26 && clearBand(m.x, m.y, 0, atkY, solidsL, 0.45);
     let lob = false, rocket = false;
     let sp0 = d < CFG.tossMax ? TOSS : Math.max(CFG.passMin, Math.min(CFG.passMax, d * CFG.passK));
-    if (canOneTimer) { rocket = true; sp0 = Math.max(34, Math.min(44, d * 2.2)); }
+    if (canOneTimer) { rocket = true; sp0 = Math.max(28, Math.min(36, d * 1.9)); }
     else if (sprinting) {
       const lobSp = 16.5, [lx, ly] = interceptPt(p, m, lobSp);
       if (inPoly(lx, ly, OUT) && !solidsL.some((b) => hitSolid(b.poly, lx, ly, 0.8)) && clearBand(p.x, p.y, lx, ly, solidsL, disc.r + 0.08)) {
@@ -1426,8 +1431,8 @@ function bestMate(p, foes, dirY) {
       }
       if (!bank && !direct) { if (ST) ST.rej.los++; continue; }
     }
-    if (lane < (lg ? CFG.lgLane : CFG.passLane) || open < (lg ? CFG.lgOpen : CFG.passOpen)) { if (ST) ST.rej.cov++; continue; }
-    let score = fwd * (lg ? 0.85 : 0.5) + (lg && m.role !== 'goalie' ? Math.max(0, Math.min(4, m.vy * dirY * 0.5)) : 0) + Math.min(open, 9) + Math.min(lane, 5) * 1.4 - (m.role === 'goalie' ? 5 : 0) - (bank ? (lg ? 1.2 : 3) : 0) + (lob ? 2.4 : 0) + (rocket ? 2.8 : 0);
+    if (lane < (lg ? CFG.lgLane + 0.35 : CFG.passLane) || open < (lg ? CFG.lgOpen + 0.35 : CFG.passOpen)) { if (ST) ST.rej.cov++; continue; }
+    let score = fwd * (lg ? 0.85 : 0.5) + (lg && m.role !== 'goalie' ? Math.max(0, Math.min(4, m.vy * dirY * 0.5)) : 0) + Math.min(open, 9) + Math.min(lane, 5) * 1.55 - (m.role === 'goalie' ? 5 : 0) - (bank ? (lg ? 1.2 : 3) : 0) + (lob ? 2.4 : 0) + (rocket ? 2.2 : 0);
     if (lg && p.role !== 'goalie') {
       let nf = 99; for (const q of foes) nf = Math.min(nf, Math.hypot(q.x - p.x, q.y - p.y));
       if (d < 7 && nf > 2.8 && !rocket) continue; // no tap passes unless pressed or firing a rocket one-timer setup
@@ -1660,7 +1665,7 @@ function holderAI(p, dt, atkY, dirY) {
   const dGoal = Math.hypot(p.x, p.y - atkY), goalie = p.role === 'goalie';
   p.holdT += dt; p.planT -= dt; if (p.planT <= 0) { p.planT = near < 5.5 ? 0.1 : 0.2; let np = bestMate(p, foes, dirY); if (np && passIntoOwnGoal(p, np)) np = null; if (np) { p.pass = np; p.passMiss = 0; } else if (goalie && p.pass && (p.passMiss = (p.passMiss || 0) + 0.2) < 0.8) { /* a goalie rides out a brief lane flicker instead of snapping his aim back and forth */ } else p.pass = null; p.shot = goalie || dGoal > 30 ? null : findShot(p, atkY, foes); }
   const lgp = LG(p, 'pass') && !goalie, pressed = lgp ? (near < 3.3 && p.holdT > 0.3) || p.holdT > p.holdMax : near < 4.5 || p.holdT > p.holdMax;
-  const shotOpen = !!p.shot && (p.shot.bank ? p.shot.len < 30 : dGoal < (lgp && p.chain >= 2 ? 26 : 22));
+  const shotOpen = !!p.shot && (p.shot.bank ? p.shot.len < 30 : dGoal < (lgp ? (p.shot.score > 4.5 || p.chain >= 1 ? 28 : 24) : 22));
   const danger = foes.some((q) => (q.windT > 0 && q.windV === p) || (q.boostCd <= 0 && q.ramWait <= 0 && Math.hypot(q.x - p.x, q.y - p.y) < CFG.dangerR));
   const canDodge = CFG.dodge && !CFG.diveDrop && p.boostCd <= 0 && p.dodgePref; // a carrier who can still dive without dropping the disc sidesteps a rush instead of giving the disc away
   const behindOwn = Math.sign(p.y) === Math.sign(ownY) && Math.abs(p.y) > BARR_Y - 1.5 && Math.abs(p.x) < 6.0;
@@ -1678,14 +1683,15 @@ function holderAI(p, dt, atkY, dirY) {
   }
   if (ST) { ST.hFrames++; if (p.pass) ST.hPass++; if (near < 4.5) ST.hPressed++; }
   const hotOneTimer = G.clock - (p.oneTimerAt || -9) < 0.45 && LG(p, 'shoot');
-  if (shotOpen && (hotOneTimer || p.holdT > p.shootDelay) && (!pressed || !p.pass || dGoal < 14 || hotOneTimer) && !(danger && p.pass && dGoal > 9 && !hotOneTimer)) {
+  if (shotOpen && (hotOneTimer || p.holdT > p.shootDelay) && (!pressed || !p.pass || dGoal < 18 || hotOneTimer) && !(danger && p.pass && dGoal > 12 && !hotOneTimer)) {
     const s = p.shot, cg = hotOneTimer && !s.bank && !s.spin ? 0.08 : s.dbl ? 0.92 : s.bank ? 0.84 : s.spin ? 0.78 : danger ? Math.min(p.chargeGoal, 0.4) : p.chargeGoal;
-    evade(p, foes, dt); shoot(p, s.ax, s.ay, cg, s.bank || s.spin ? 0 : p.noise * (hotOneTimer ? 0.25 : 0.5), s.bank ? 'bank' : 'shot', s.spin || 0); return;
+    evade(p, foes, dt); shoot(p, s.ax, s.ay, cg, s.bank || s.spin ? 0 : p.noise * (hotOneTimer ? 0.2 : 0.45), s.bank ? 'bank' : 'shot', s.spin || 0); return;
   }
-  const chainHot = hotOneTimer && p.pass && !p.pass.bank && !p.pass.lob && p.pass.score > 8; // tic-tac-toe one-touch chain pass anywhere on the court!
+  // only fire a one-touch chain pass when a teammate is genuinely WIDE OPEN upfield (never blind ping-pong back into traffic!)
+  const chainHot = hotOneTimer && p.holdT >= 0.06 && p.pass && !p.pass.bank && !p.pass.lob && p.pass.m !== p.gotFrom && (p.pass.m.y - p.y) * dirY > 5 && p.pass.score > 14.5;
   if (p.pass && (chainHot || (pressed && (!lgp || p.pass.score > CFG.lgPressScore || p.holdT > p.holdMax)) || (danger && !canDodge) || (goalie && p.holdT > (p.lg ? 0.25 : 0.5)) || (p.pass.score > (G.clock - (p.stealAt || -9) < 0.8 ? 8 : lgp ? CFG.lgGo : 12) && p.holdT > p.passDelay))) {
     const { m, d, bank, lob, rocket } = p.pass, toss = d < CFG.tossMax && !bank && !lob && !rocket && !chainHot;
-    const sp = toss ? TOSS : chainHot ? Math.max(24, (p.oneTimerSp || 28) * 0.9) : lob ? 16.5 : rocket ? Math.max(34, Math.min(44, d * 2.2)) : bank ? Math.min(CFG.passMax, Math.max(32, d * 2.2)) : Math.max(CFG.passMin, Math.min(CFG.passMax, d * CFG.passK));
+    const sp = toss ? TOSS : chainHot ? Math.max(24, (p.oneTimerSp || 28) * 0.9) : lob ? 16.5 : rocket ? Math.max(28, Math.min(36, d * 1.9)) : bank ? Math.min(CFG.passMax, Math.max(32, d * 2.2)) : Math.max(CFG.passMin, Math.min(CFG.passMax, d * CFG.passK));
     const need = toss || chainHot ? 0 : Math.pow(Math.max(0, (sp - 14) / 38), 1 / 1.2); p.spin = 0;
     if (behindOwn) { const [ex, ey] = exitBarrier(p, ownY, dirY, foes); steer(p, ex, ey, goalie ? 6 : 8); }
     else if (!(goalie && atHome(p))) evade(p, foes, dt); // a goalie in his own area can't be rammed, so he stands and waits for the outlet
@@ -1766,7 +1772,7 @@ function stepSim(dt) {
   else if (G.mode === 'goal') { G.t -= dt; if (G.t <= 0) { if (TRAIN) trainDisc(); else if (CFG.target && !AUTO && Math.max(G.score.A, G.score.B) >= CFG.target) { G.mode = 'final'; G.t = 0; G.rep = null; G.msgT = 0; } else if (MENU && Math.max(G.score.A, G.score.B) >= 9) { G.score.A = G.score.B = 0; resetRound(G.next); } else if (G.rep) { G.mode = 'report'; G.t = REPORT_T; G.rt = 0; } else resetRound(G.next); } }
   else if (G.mode === 'report') { G.t -= dt; G.rt += dt; if (G.t <= 0) startGlide(); }
   else if (G.mode === 'glide') { G.t -= dt; if (G.t <= 0) { resetRound(G.next); return; } glideStep(dt); return; }
-  const n = 4, h = dt / n;
+  const n = Math.max(2, Math.min(4, Math.ceil(dt * 240))), h = dt / n; // 240–288 Hz physics whether on 60 Hz or 144+ Hz monitors
   if (G.mode === 'play') zoneStep(dt);
   for (const p of P) controls(p, dt);
   for (let i = 0; i < n; i++) { for (const p of P) movePlayer(p, h); collidePlayers(); moveDisc(h); }
@@ -2007,7 +2013,7 @@ function hud(dk) {
 
 
 // ---------------------------------------------------------------- online play: the host runs the whole match and streams it 30 times a second; everyone else sends their stick, aim and button presses and draws what comes back
-const NET_DT = 1 / 30, r2 = (v) => Math.round(v * 100) / 100, fin = (v, d = 0) => (Number.isFinite(v) ? v : d);
+const NET_DT = 1 / 60, r2 = (v) => Math.round(v * 100) / 100, fin = (v, d = 0) => (Number.isFinite(v) ? v : d);
 function onlineRoster() { // one entry per seat: { team, slot, pid (null = bot), name, hero, kit, trail, stunfx }; slot 0 is the goalie; the order is the same on every machine
   const O = ONLINE; meP = null;
   return O.roster.map((r) => {
@@ -2075,29 +2081,44 @@ function applySnap(s, now) { // client: take on the host's latest picture of the
 function clientStep(dt) {
   const O = ONLINE, now = performance.now(), me = meP;
   if (O.pend) { const s = O.pend; O.pend = null; applySnap(s, now); }
-  if (me) { // this machine's stick, aim and curve spin go to the host; presses go the moment they happen
+  if (me) { // 60 Hz client input + instant local prediction for zero-lag movement & dive feel on LAN!
+    const wantBoost = me.boostReq;
     me.boostReq = false; humanInput(me, dt);
+    if (wantBoost && G.mode === 'play') doBoost(me);
     const m = { t: 'in', ix: r2(me.inx), iy: r2(me.iny), ax: Math.round(me.aimx * 1000) / 1000, ay: Math.round(me.aimy * 1000) / 1000, sp: r2(me.spin || 0) }, key = `${m.ix},${m.iy},${m.ax},${m.ay},${m.sp}`;
-    O.inT += dt; if ((key !== O.inKey && O.inT >= 0.033) || O.inT >= 0.25) { O.inKey = key; O.inT = 0; O.up(m); }
+    O.inT += dt; if ((key !== O.inKey && O.inT >= 0.016) || O.inT >= 0.2) { O.inKey = key; O.inT = 0; O.up(m); }
+    // run local movement physics on frame 0 so WASD & dives respond immediately, then gently reconcile with host truth below
+    if (G.mode === 'play') {
+      const sub = 2, h = dt / sub;
+      for (let i = 0; i < sub; i++) movePlayer(me, h);
+    }
   }
   for (const p of P) {
     const n = p.net; if (!n || n.t == null) continue;
-    const raw = (now - n.t) / 1000, age = Math.min(raw, 0.1), tx = n.x + n.vx * age, ty = n.y + n.vy * age;
-    if (n.snap || Math.hypot(tx - p.x, ty - p.y) > 5) { p.x = tx; p.y = ty; n.snap = false; } else { const k = 1 - Math.exp(-dt * (p.me ? 28 : 18)); p.x += (tx - p.x) * k; p.y += (ty - p.y) * k; }
-    p.vx = n.vx; p.vy = n.vy; p.stun = Math.max(0, n.stun - raw); p.imm = Math.max(0, n.imm - raw); p.boostT = Math.max(0, n.boostT - raw); p.boostCd = Math.max(0, n.boostCd - raw); p.recT = Math.max(0, n.recT - raw); p.blockT = Math.max(0, n.blockT - raw); p.tpT = Math.max(0, n.tpT - raw);
+    const raw = (now - n.t) / 1000, age = Math.min(raw, 0.07), tx = n.x + n.vx * age, ty = n.y + n.vy * age;
     if (p.me) {
+      // smooth authoritative reconciliation: ignore tiny prediction drift (< 0.08 m), gently correct medium drift, snap on teleports/resets
+      const err = Math.hypot(tx - p.x, ty - p.y);
+      if (n.snap || err > 4.5 || G.mode !== 'play') { p.x = tx; p.y = ty; p.vx = n.vx; p.vy = n.vy; n.snap = false; }
+      else if (err > 0.08) { const k = 1 - Math.exp(-dt * (err > 1.5 ? 24 : 14)); p.x += (tx - p.x) * k; p.y += (ty - p.y) * k; }
+      p.stun = Math.max(0, n.stun - raw); p.imm = Math.max(0, n.imm - raw); p.blockT = Math.max(0, n.blockT - raw); p.tpT = Math.max(0, n.tpT - raw);
+      if (n.boostT > p.boostT + 0.06) p.boostT = Math.max(0, n.boostT - raw);
+      if (n.recT > p.recT + 0.06) p.recT = Math.max(0, n.recT - raw);
+      if (Math.abs(n.boostCd - raw - p.boostCd) > 0.25) p.boostCd = Math.max(0, n.boostCd - raw);
       if (p.stun > 0 || G.mode !== 'play') { p.charging = false; p.charge = 0; p.chT = 0; }
       else if (p.charging) { p.charge = Math.min(1, p.charge + dt); p.chT = (p.chT || 0) + dt; if (!n.charging && p.chT > 0.4) { p.charging = false; p.charge = 0; } }
       else p.chT = 0;
     } else {
-      const k = 1 - Math.exp(-dt * 20); p.aimx += (n.ax - p.aimx) * k; p.aimy += (n.ay - p.aimy) * k; const l = Math.hypot(p.aimx, p.aimy) || 1; p.aimx /= l; p.aimy /= l;
+      if (n.snap || Math.hypot(tx - p.x, ty - p.y) > 5) { p.x = tx; p.y = ty; n.snap = false; } else { const k = 1 - Math.exp(-dt * 24); p.x += (tx - p.x) * k; p.y += (ty - p.y) * k; }
+      p.vx = n.vx; p.vy = n.vy; p.stun = Math.max(0, n.stun - raw); p.imm = Math.max(0, n.imm - raw); p.boostT = Math.max(0, n.boostT - raw); p.boostCd = Math.max(0, n.boostCd - raw); p.recT = Math.max(0, n.recT - raw); p.blockT = Math.max(0, n.blockT - raw); p.tpT = Math.max(0, n.tpT - raw);
+      const k = 1 - Math.exp(-dt * 24); p.aimx += (n.ax - p.aimx) * k; p.aimy += (n.ay - p.aimy) * k; const l = Math.hypot(p.aimx, p.aimy) || 1; p.aimx /= l; p.aimy /= l;
       p.charge = n.charge; p.charging = !!n.charging;
     }
   }
   const dn = O.dn;
   if (dn && !disc.frozen) {
     if (disc.holder) { const h = disc.holder; disc.x = h.x + h.aimx * (h.r + disc.r - 0.05); disc.y = h.y + h.aimy * (h.r + disc.r - 0.05); disc.vx = h.vx; disc.vy = h.vy; }
-    else { const age = Math.min((now - dn.t) / 1000, 0.1), tx = dn.x + dn.vx * age, ty = dn.y + dn.vy * age; if (Math.hypot(tx - disc.x, ty - disc.y) > 6) { disc.x = tx; disc.y = ty; } else { const k = 1 - Math.exp(-dt * 30); disc.x += (tx - disc.x) * k; disc.y += (ty - disc.y) * k; } disc.vx = dn.vx; disc.vy = dn.vy; }
+    else { const age = Math.min((now - dn.t) / 1000, 0.07), tx = dn.x + dn.vx * age, ty = dn.y + dn.vy * age; if (Math.hypot(tx - disc.x, ty - disc.y) > 6) { disc.x = tx; disc.y = ty; } else { const k = 1 - Math.exp(-dt * 36); disc.x += (tx - disc.x) * k; disc.y += (ty - disc.y) * k; } disc.vx = dn.vx; disc.vy = dn.vy; }
     disc.trail.push([disc.x, disc.y]); if (disc.trail.length > 16) disc.trail.shift();
   } else if (dn) { disc.x = dn.x; disc.y = dn.y; disc.vx = disc.vy = 0; }
   for (const e of O.evq.splice(0)) if (audio && !MENU) audio.play(e[0], e[1], e[2], e[3]);
@@ -2121,16 +2142,22 @@ $('#theme').onclick = (e) => { const d = isDark(); document.documentElement.data
 addEventListener('resize', () => { resize(); if (!document.body.classList.contains('v3d')) drawExplorer(); });
 const flow = window.__flow = { maps: MAPS.map(({ id, name, tip }) => ({ id, name, tip })), get MT() { return MT; }, get MAP() { return MAP; }, get MENU() { return MENU; }, get G() { return G; }, get CFG() { return CFG; }, get PICK() { return PICK; }, get audio() { return audio; }, get TRAIN() { return TRAIN; }, startTraining(o) { ONLINE = null; meP = null; MENU = false; PAUSED = false; setMap(o.map || 'classic'); PICK = { hero: o.hero, kit: o.kit, trail: trailOk(o.trail) ? o.trail : 'team', stunfx: stunOk(o.stunfx) ? o.stunfx : 'stars' }; CFG.target = 0; CFG.skillUp = 0; TRAIN = { bots: [], nid: 1 }; newGame(); cv.focus(); }, train: { summon: trainDisc, add: (o) => trainAdd(o), set: trainSet, remove: trainRemove, setMap(id) { if (!TRAIN || id === MAP) return; setMap(id); newGame(); }, get bots() { return TRAIN ? TRAIN.bots : []; } }, startMatch(o) { ONLINE = null; meP = null; MENU = false; PAUSED = false; TRAIN = null; setMap(o.map); PICK = { hero: o.hero, kit: o.kit, trail: trailOk(o.trail) ? o.trail : 'team', stunfx: stunOk(o.stunfx) ? o.stunfx : 'stars' }; CFG.target = o.target; CFG.skillUp = o.skill; newGame(); cv.focus(); }, goHome(keepNet) { if (ONLINE) { const l = ONLINE.leave; ONLINE = null; meP = null; if (!keepNet && l) l(); } MENU = true; PAUSED = false; TRAIN = null; setMap('classic'); CFG.target = 0; CFG.skillUp = 0; keys.clear(); newGame(); }, restart() { newGame(); cv.focus(); }, wake: wakeAudio, ME, get ONLINE() { return ONLINE; }, startOnline, onlineIn, onlineDrop, onlineFromHost };
 { // settings: a gear button opens a pause card (sound and music switches + levels, resume, restart, leave); any first click, tap or key press also unlocks the browser's audio and starts the music
-  const ICON = { gear: '<svg viewBox="0 0 24 24"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg>', vol: '<svg viewBox="0 0 24 24"><path d="M11 5 6 9H2v6h4l5 4V5z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M19 5a10 10 0 0 1 0 14"/></svg>', note: '<svg viewBox="0 0 24 24"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>', x: '<svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg>' };
+  const ICON = { gear: '<svg viewBox="0 0 24 24"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg>', vol: '<svg viewBox="0 0 24 24"><path d="M11 5 6 9H2v6h4l5 4V5z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M19 5a10 10 0 0 1 0 14"/></svg>', note: '<svg viewBox="0 0 24 24"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>', gfx: '<svg viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="14" rx="2"/><path d="M8 21h8M12 18v3"/></svg>', x: '<svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg>' };
   const A = () => audio || (audio = window.__audio = createAudio());
   const stage = cv.parentElement, gear = document.createElement('button'); gear.className = 'snd'; gear.title = 'Settings'; gear.setAttribute('aria-label', 'Settings'); gear.innerHTML = ICON.gear;
   const ov = document.createElement('div'); ov.className = 'setov'; ov.hidden = true;
   const ROWS = [{ on: 'sfxOn', vol: 'sfxVol', name: 'SOUND', icon: ICON.vol }, { on: 'musOn', vol: 'musVol', name: 'MUSIC', icon: ICON.note }];
   ov.innerHTML = `<div class="setcard" role="dialog" aria-label="Settings"><div class="sethead"><span>SETTINGS</span><button class="setx" data-a="resume" aria-label="Close">${ICON.x}</button></div>`
     + ROWS.map((r) => `<div class="setrow" data-k="${r.on}"><div class="lab"><b>${r.icon}</b>${r.name}</div><button class="tg" aria-label="${r.name} on or off"></button><div class="sl"><input type="range" min="0" max="100" step="1" aria-label="${r.name} volume"><span class="pct"></span></div></div>`).join('')
+    + `<div class="setrow"><div class="lab"><b>${ICON.gfx}</b>GRAPHICS</div><span></span><div class="setgfx"><button data-q="comp">144Hz MAX</button><button data-q="high">HIGH</button><button data-q="ultra">ULTRA 4K</button></div></div>`
     + '<div class="setbtns"><button class="on" data-a="resume">RESUME</button><button data-a="restart">RESTART MATCH</button><button data-a="leave">LEAVE MATCH</button></div></div>';
   stage.append(gear, ov);
-  const refresh = () => { const S = A().settings; for (const r of ROWS) { const row = ov.querySelector(`[data-k="${r.on}"]`), v = Math.round(S[r.vol] * 100), rg = row.querySelector('input'); row.classList.toggle('off', !S[r.on]); row.querySelector('.tg').setAttribute('aria-pressed', S[r.on]); rg.value = v; rg.style.setProperty('--p', v + '%'); row.querySelector('.pct').textContent = v + '%'; } };
+  const getGfx = () => V3?.getQuality?.() || (() => { try { return localStorage.getItem('ll-gfx') || 'high'; } catch { return 'high'; } })();
+  const refresh = () => {
+    const S = A().settings; for (const r of ROWS) { const row = ov.querySelector(`[data-k="${r.on}"]`), v = Math.round(S[r.vol] * 100), rg = row.querySelector('input'); row.classList.toggle('off', !S[r.on]); row.querySelector('.tg').setAttribute('aria-pressed', S[r.on]); rg.value = v; rg.style.setProperty('--p', v + '%'); row.querySelector('.pct').textContent = v + '%'; }
+    const q = getGfx(); ov.querySelectorAll('.setgfx button').forEach((b) => b.classList.toggle('on', b.dataset.q === q));
+  };
+  ov.querySelectorAll('.setgfx button').forEach((b) => { b.onclick = () => { if (V3?.setQuality) V3.setQuality(b.dataset.q); else try { localStorage.setItem('ll-gfx', b.dataset.q); } catch { /* ignore */ } refresh(); }; });
   const blip = () => A().play('grab', ME().x, ME().y);
   for (const r of ROWS) {
     const row = ov.querySelector(`[data-k="${r.on}"]`), rg = row.querySelector('input');
