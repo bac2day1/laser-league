@@ -164,7 +164,7 @@ export function mountFrontEnd(flow, host) {
           <div><span class="kc">W</span><span class="kc">A</span><span class="kc">S</span><span class="kc">D</span><p>Run</p></div>
           <div><span class="kc w">MOUSE</span><p>Aim</p></div>
           <div><span class="kc w">CLICK</span><p>Toss. Hold to charge a hard throw</p></div>
-          <div><span class="kc w">SPACE</span><p>Dive. Steal the disc or dodge</p></div>
+          <div><span class="kc w">SPACE</span><p>Dive. Steal the disc or dodge (drops the disc if you carry it)</p></div>
         </div>
         <ul>
           <li>Run into the disc to grab it. Dive into the carrier to knock it loose.</li>
