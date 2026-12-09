@@ -4,3 +4,4 @@ dist/
 assets_src/
 srv.log
 srv.err
+game/minigame-scores.json

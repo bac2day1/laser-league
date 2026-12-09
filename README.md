@@ -11,12 +11,12 @@ A high-speed, 144Hz-ready **4v4 3D Tron-inspired arena disc sport** built for in
 ## ✨ Highlights & Features
 
 - **⚡ High-Speed 4v4 Disc Combat**
-  - **Fiery Solar Overcharge:** Hold throw to max charge and release inside the glowing `0.28s` pulse to unleash a **`70 m/s` blazing solar comet** — catchers physically absorb its recoil or ride its momentum!
-  - **Effortless Curve Shots & One-Timers:** Hold **`Q`/`E`**, **scroll wheel**, or **whip your mouse** while charging to bend banana curves around force fields; quick-click after catching a fast teammate pass for an instant foosball **One-Timer rocket**.
+  - **Fiery Solar Overcharge:** Hold throw to max charge and release inside the glowing `0.28s` pulse to unleash a **`70 m/s` blazing solar comet** that stays ablaze through its 1st bounce — catchers physically absorb its recoil or ride its momentum!
+  - **Effortless Curve Shots & Escalating Chain Shots:** Hold **`Q`/`E`**, **scroll wheel**, or **whip your mouse** while charging to bend banana curves around force fields; quick-click after catching a fast teammate pass to launch an escalating **Chain Shot** that *gains* speed every chain (`x1 → x2 → fiery x3+ comet`).
   - **Ankle-Breaker Hop Juke:** Tap **`A`/`D` + `SPACE`** while holding the disc for a crisp directional sidestep hop that makes lunging defenders overshoot & stumble (refunding 40% cooldown on clutch dodges!).
   - **Grippy Purple Turbo Lanes:** Ride the one-way purple arrow lanes toward midfield for instant high-traction speed surges.
 - **🏟️ 6 Bespoke Esports Courts:** **Classic**, **Colosseum**, **Ricochet** *(angled deflectors + split twin shields)*, **Hyperlane** *(mid-court force gate + outer expressways)*, **Fortress**, and **Pinball** — each rebuilt dynamically in 3D with a live tactical blueprint.
-- **🤖 5 AI Skill Tiers (up to GOD-Mode Hive-Mind):** Rookie, Pro, All-Star, Legend, and **GOD** — coordinated cross-crease One-Timers, goalie-baiting lateral drags, banana curves, and zero hesitation.
+- **🤖 5 AI Skill Tiers (up to GOD-Mode Hive-Mind):** Rookie, Pro, All-Star, Legend, and **GOD** — coordinated cross-crease Chain Shots, goalie-baiting lateral drags, banana curves, and zero hesitation.
 - **🌐 120 Hz Dedicated LAN & Online Server:** All match physics and AI run authoritatively on the server (`serve.mjs`) with instant event push (`< 1 ms` on LAN) and frame-0 client prediction so every player enjoys silky 144+ FPS.
 - **🎬 Post-Match Broadcast Finale & 3D Highlight Replays:** Automatic slow-motion **3D Highlight Replays** of your match's goals, Hero Portrait MVP/Playmaker/Impact awards, Scoring Momentum Timeline, and visual Tug-of-War stat bars.
 
@@ -30,12 +30,12 @@ Pick your hero, court, difficulty, and match length — or flip straight to **On
 ![Unified Play Arena](./docs/img/play-arena.png)
 
 ### Hero Locker — 63 Heroes, Alternate Skins, 14 Dive Trails & 11 3D Stun FX
-Browse 63 playable 3D heroes with live hover animations, alternate outfits, labeled Dive Trail & 3D Stun FX selectors, and a live gameplay-proportioned 1v1 tackle preview.
+Browse 63 playable 3D heroes across a crisp 3-tab Locker (**Heroes**, **Dive Trails**, **Stun FX**) with custom animated effect cards, alternate outfits, and a contained live 3D 1v1 tackle preview.
 
 ![Hero Locker](./docs/img/hero-locker.png)
 
-### Skill Arcade — 5 Mini-Games & Live LAN Force-Ghosts
-Sharpen every match skill in **Disc Golf** *(Shooting)*, **Drone Pass** *(Passing)*, **Juke Rush** *(Juking)*, **One-Timer Blitz** *(One-Timers)*, and **Keeper Wall** *(Goaltending)* — compete on shared friend leaderboards and race your friends' translucent **Force-Ghost discs** live on the court!
+### Skill Arcade — 5 Mini-Games & Shared Friend Leaderboards
+Sharpen every match skill in **Disc Golf** *(Shooting)*, **Drone Pass** *(Passing)*, **Juke Rush** *(Juking)*, **Chain Blitz** *(Chain Shots)*, and **Keeper Wall** *(Goaltending)* — watch live playable previews and compete on shared LAN friend leaderboards!
 
 ![Skill Arcade Hub](./docs/img/skill-arcade.png)
 
@@ -59,7 +59,7 @@ Run Laser League on your own PC, a spare laptop, or a home server and let friend
 Open a terminal (PowerShell on Windows, Terminal on macOS/Linux) and run:
 
 ```bash
-git clone https://github.com/<your-username>/laser-league.git
+git clone https://github.com/bac2day1/laser-league.git
 cd laser-league
 npm install
 ```
@@ -120,7 +120,7 @@ Drop any `.mp3`, `.ogg`, `.wav`, or `.m4a` tracks into `assets/audio/music/` —
 | :--- | :--- |
 | **`W` `A` `S` `D`** | Move / Sprint |
 | **`Mouse`** | Aim |
-| **`Left Click` (Tap)** | Quick toss / Instant **One-Timer** right after catching a fast pass |
+| **`Left Click` (Tap)** | Quick toss / Escalating **Chain Shot** right after catching a fast pass *(faster every chain!)* |
 | **`Left Click` (Hold)** | Charge throw · Release during the **🔥 fiery pulse** at 100% for a **`70 m/s` Solar Overcharge** |
 | **`Q` / `E` or `Scroll Wheel`** | Curve left / right while charging *(or whip your mouse sideways)* |
 | **`Space` (Empty-Handed)** | **Dive Tackle** (stuns rivals & reaches farther for loose discs; faster CD when lone defender in your crease) |
@@ -135,3 +135,4 @@ Open **Settings (Gear Icon)** anytime to tune visuals for your monitor:
 - **`HIGH`** *(Default)*: Crisp bloom, dynamic mirror floor reflections, baked 2048 shadows.
 - **`ULTRA 4K`**: Maximum fidelity for high-end GPUs.
 - **`ACTION HUD`:** Switch between **`COMPACT`** *(centered under-hero micro-capsule + sleek bottom throw/overcharge bar)*, **`BAR ONLY`**, or **`MINIMAL`**.
+- **`AIM STYLE`:** Switch live between **`DOTS`**, **`BRACKETS`**, or **`RAIL`**.
