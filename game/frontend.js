@@ -52,44 +52,62 @@ const load = (maps = []) => { try { const s = { ...DEF, ...JSON.parse(localStora
 const hero = (id) => HEROES.find((h) => h.id === id);
 const skinLabel = (h, k) => h.skinNames?.[k] || (k ? 'ALT ' + k : 'ORIGINAL');
 
-// The training room panel: summon a fresh disc, add practice bots and give each one a role and a level.
+// The training lab dock: 1-click drill presets, instant disc summon, 3x2 court picker, active bot chips & collapsible custom bot builder.
 const ROLES = [['goalie', 'GOALIE'], ['presser', 'PRESSER'], ['shadow', 'SHADOW']], BLVL = [['rookie', 'ROOKIE'], ['regular', 'REGULAR'], ['pro', 'PRO'], ['legend', 'LEGEND']];
-const ROLE_TIP = { goalie: 'Guards a goal and saves shots', presser: 'Chases you and tries to steal the disc', shadow: 'Hangs back and blocks lanes, only lunges when you get close' };
+const ROLE_TIP = { goalie: 'Guards goal & saves shots', presser: 'Chases & tries to steal', shadow: 'Blocks lanes, lunges close' };
 function mountTrainPanel(flow, host, blip) {
   const el = document.createElement('aside'); el.className = 'fe-tr'; el.hidden = true;
   el.innerHTML = `
-    <div class="th"><h3>TRAINING</h3><button class="tc" data-a="fold" title="Show or hide">–</button></div>
+    <div class="th">
+      <h3>TRAINING LAB</h3>
+      <div class="th-acts">
+        <button class="tc quit-top" data-a="leave" title="Exit Training">EXIT</button>
+        <button class="tc" data-a="fold" title="Collapse">–</button>
+      </div>
+    </div>
     <div class="tbody">
-      <button class="tb hot" data-a="disc"><span>NEW DISC</span><kbd>R</kbd></button>
+      <div class="tr-quick">
+        <button class="tb hot" data-a="disc"><span>NEW DISC</span><kbd>R</kbd></button>
+        <button class="tb clr" data-a="clear" title="Clear all bots"><span>CLEAR</span></button>
+      </div>
+      <div class="tl">1-CLICK DRILLS</div>
+      <div class="tr-pre">
+        <button class="tp" data-pre="goalie"><b>🥅 1v1 GOALIE</b><small>Shooting &amp; Curves</small></button>
+        <button class="tp" data-pre="juke"><b>⚡ JUKE DRILL</b><small>2 Pressers · Hops</small></button>
+        <button class="tp" data-pre="shootout"><b>🎯 SHOOTOUT</b><small>Goalie + Defender</small></button>
+        <button class="tp" data-pre="scrimmage"><b>⚔️ SCRIMMAGE</b><small>3v3 Live Practice</small></button>
+      </div>
       <div class="tl">COURT</div>
-      <div class="tseg" data-k="map">${flow.maps.map((m) => `<button data-v="${m.id}">${m.name}</button>`).join('')}</div>
-      <div class="tl">PRACTICE BOTS</div>
+      <div class="tseg maps" data-k="map">${flow.maps.map((m) => `<button data-v="${m.id}">${m.name}</button>`).join('')}</div>
+      <div class="tl-row"><span class="tl">BOTS (<b class="bcnt">0</b>)</span><button class="tadd-tog" data-a="addtog">+ CUSTOM BOT</button></div>
       <div class="rows"></div>
-      <div class="empty">No bots yet. Add one below to practise against.</div>
-      <div class="add">
-        <div class="tl">ADD A BOT</div>
+      <div class="empty">Solo court — pick a drill above or add a custom bot.</div>
+      <div class="add" hidden>
         <div class="tseg" data-k="role">${ROLES.map(([v, n]) => `<button data-v="${v}">${n}</button>`).join('')}</div>
         <div class="tseg" data-k="lvl">${BLVL.map(([v, n]) => `<button data-v="${v}">${n}</button>`).join('')}</div>
         <div class="tseg" data-k="team"><button data-v="B">RIVAL</button><button data-v="A">TEAMMATE</button></div>
         <div class="tip"></div>
-        <button class="tb" data-a="add"><span>+ ADD BOT</span></button>
-        <div class="note"></div>
+        <button class="tb addgo" data-a="add"><span>+ SPAWN BOT</span></button>
       </div>
-      <button class="tb quit" data-a="leave"><span>LEAVE TRAINING</span></button>
+      <div class="note"></div>
     </div>`;
   host.appendChild(el);
-  const $ = (s) => el.querySelector(s), pick = { role: 'presser', lvl: 'regular', team: 'B' }, nm = (list, v) => (list.find((x) => x[0] === v) || [v, v])[1], cyc = (list, v) => list[(list.findIndex((x) => x[0] === v) + 1) % list.length][0];
-  let sig = '', noteT = 0;
-  const note = (m) => { $('.note').textContent = m; clearTimeout(noteT); noteT = setTimeout(() => { $('.note').textContent = ''; }, 2600); };
+  const $ = (s) => el.querySelector(s), pick = { role: 'presser', lvl: 'pro', team: 'B' }, nm = (list, v) => (list.find((x) => x[0] === v) || [v, v])[1], cyc = (list, v) => list[(list.findIndex((x) => x[0] === v) + 1) % list.length][0];
+  let sig = '', noteT = 0, addOpen = false;
+  const note = (m) => { $('.note').textContent = m; clearTimeout(noteT); noteT = setTimeout(() => { $('.note').textContent = ''; }, 2400); };
   const draw = () => {
-    const bots = flow.train.bots, s = JSON.stringify([bots.map((b) => [b.id, b.role, b.lvl, b.team]), pick, flow.MAP]); if (s === sig) return; sig = s;
-    $('.rows').innerHTML = bots.map((b) => `<div class="row" data-id="${b.id}"><button class="rp r" data-c="role" title="${ROLE_TIP[b.role]}">${nm(ROLES, b.role)}</button><button class="rp l" data-c="lvl">${nm(BLVL, b.lvl)}</button><button class="rp t${b.team}" data-c="team">${b.team === 'B' ? 'RIVAL' : 'TEAM'}</button><button class="rx" data-c="del" title="Remove">×</button></div>`).join('');
+    const bots = flow.train.bots, s = JSON.stringify([bots.map((b) => [b.id, b.role, b.lvl, b.team]), pick, flow.MAP, addOpen]); if (s === sig) return; sig = s;
+    $('.bcnt').textContent = String(bots.length);
+    $('.add').hidden = !addOpen;
+    $('.tadd-tog').textContent = addOpen ? '− HIDE' : '+ CUSTOM BOT';
+    $('.rows').innerHTML = bots.map((b) => `<div class="row t${b.team}" data-id="${b.id}"><button class="rp r" data-c="role" title="${ROLE_TIP[b.role]}">${nm(ROLES, b.role)}</button><button class="rp l" data-c="lvl">${nm(BLVL, b.lvl)}</button><button class="rp t${b.team}" data-c="team">${b.team === 'B' ? 'RIVAL' : 'TEAM'}</button><button class="rx" data-c="del" title="Remove">×</button></div>`).join('');
     $('.empty').hidden = bots.length > 0;
     for (const sg of el.querySelectorAll('.tseg')) for (const b of sg.children) b.classList.toggle('on', (sg.dataset.k === 'map' ? flow.MAP : pick[sg.dataset.k]) === b.dataset.v);
     $('.add .tip').textContent = ROLE_TIP[pick.role];
   };
   el.addEventListener('click', (e) => {
     const b = e.target.closest('button'); if (!b) return; b.blur(); document.getElementById('game')?.focus?.(); blip(0.35);
+    if (b.dataset.pre) { flow.train.preset(b.dataset.pre); sig = ''; draw(); return; }
     const sg = b.closest('.tseg'); if (sg) { if (sg.dataset.k === 'map') flow.train.setMap(b.dataset.v); else pick[sg.dataset.k] = b.dataset.v; sig = ''; draw(); return; }
     const row = b.closest('.row'), a = b.dataset.a, c = b.dataset.c;
     if (row) {
@@ -101,7 +119,9 @@ function mountTrainPanel(flow, host, blip) {
       sig = ''; draw(); return;
     }
     if (a === 'disc') flow.train.summon();
-    else if (a === 'add') { if (!flow.train.add({ ...pick })) note(pick.role === 'goalie' ? 'That side already has a goalie (or is full).' : 'That side is full.'); sig = ''; draw(); }
+    else if (a === 'clear') { flow.train.clear(); sig = ''; draw(); }
+    else if (a === 'addtog') { addOpen = !addOpen; sig = ''; draw(); }
+    else if (a === 'add') { if (!flow.train.add({ ...pick })) note(pick.role === 'goalie' ? 'That side already has a goalie.' : 'That side is full.'); sig = ''; draw(); }
     else if (a === 'leave') flow.goHome();
     else if (a === 'fold') { el.classList.toggle('fold'); b.textContent = el.classList.contains('fold') ? '+' : '–'; }
   });
@@ -240,13 +260,23 @@ export function mountFrontEnd(flow, host) {
     </section>
 
     <section class="scr final" data-n="final">
-      <div class="fin">
-        <div class="res"></div>
-        <div class="rec-tags"></div>
-        <div class="sc"><b class="fa">0</b><i>–</i><b class="fb">0</b></div>
-        <div class="who"><span class="c">CYAN</span><span class="o">ORANGE</span></div>
-        <div class="stats"></div>
-        <div class="cfgline"></div>
+      <div class="hl-bar" hidden>
+        <span class="hl-live"><i></i><b class="hl-lbl">HIGHLIGHT 1/1</b></span>
+        <button class="hl-btn" data-act="hl-prev" title="Previous highlight">◀</button>
+        <button class="hl-btn" data-act="hl-tog" title="Pause / Play">⏸</button>
+        <button class="hl-btn" data-act="hl-next" title="Next highlight">▶</button>
+        <button class="hl-btn hot" data-act="hl-full">WATCH FULL REEL</button>
+      </div>
+      <div class="fin fin-pro">
+        <div class="fin-top">
+          <div class="res"></div>
+          <div class="fin-score"><span class="c">CYAN</span><b class="fa">0</b><i>–</i><b class="fb">0</b><span class="o">ORANGE</span></div>
+          <div class="cfgline"></div>
+          <div class="rec-tags"></div>
+        </div>
+        <div class="fin-awards"></div>
+        <div class="fin-tl-wrap" hidden><div class="fin-tl-lab">SCORING MOMENTUM</div><div class="fin-tl"></div></div>
+        <div class="stats fin-bars"></div>
         <div class="waitline">WAITING FOR THE HOST</div>
         <div class="acts"><button class="b big" data-act="again"><span>REMATCH</span></button><button class="b" data-act="tolobby"><span>LOBBY</span></button><button class="b" data-act="share">${ICON.share}<span>SHARE</span></button><button class="b" data-go="home"><span>HOME</span></button></div>
       </div>
@@ -468,6 +498,10 @@ export function mountFrontEnd(flow, host) {
     if (a === 'settings') flow.openSettings?.();
     else if (a === 'minigames') MG.open();
     else if (a === 'watch') setWatch(!watchMode);
+    else if (a === 'hl-prev') { flow.hl?.play((flow.hl.idx || 0) - 1); syncHlBar(); }
+    else if (a === 'hl-next') { flow.hl?.play((flow.hl.idx || 0) + 1); syncHlBar(); }
+    else if (a === 'hl-tog') { flow.hl?.toggle(); syncHlBar(); }
+    else if (a === 'hl-full') { const f = $('.final'); f.classList.toggle('reel-full'); syncHlBar(); }
     else if (a === 'done') show(lockerFrom);
     else if (a === 'freeplay') { setFreePlay(!loadRecords().freePlay); fillRecords(); cosRows(); }
     else if (a === 'share') shareResult(t);
@@ -485,15 +519,77 @@ export function mountFrontEnd(flow, host) {
     const i = list.indexOf(document.activeElement), d = k === 'ArrowDown' || k === 'ArrowRight' ? 1 : -1; list[(i + d + list.length) % list.length].focus(); e.preventDefault();
   });
 
-  // ---------------------------------------------------------------- the end screen
+  // ---------------------------------------------------------------- the end screen (Broadcast Finale + Avatar Awards + Visual Stat Bars + Live 3D Highlight Reel!)
+  function syncHlBar() {
+    const hl = flow.hl, bar = $('.hl-bar'), fin = $('.final');
+    if (!hl || !bar) return;
+    const clips = hl.clips || [];
+    bar.hidden = !clips.length;
+    if (!clips.length) return;
+    const i = hl.idx % clips.length, c = clips[i];
+    $('.hl-lbl', bar).textContent = `HIGHLIGHT ${i + 1}/${clips.length} · ${c.msg}`;
+    $('[data-act="hl-tog"]', bar).textContent = hl.paused ? '▶' : '⏸';
+    $('[data-act="hl-full"]', bar).textContent = fin.classList.contains('reel-full') ? 'SHOW STATS' : 'WATCH FULL REEL';
+  }
+  setInterval(() => { if (screen === 'final' && flow.hl?.playing) syncHlBar(); }, 450);
+
   function fillFinal() {
+    const finEl = $('.final'); finEl.classList.remove('reel-full');
     const sc = flow.G.score, on = !!flow.ONLINE, hostOn = on && (flow.ONLINE.role === 'host' || flow.ONLINE.leader), mine = on ? flow.ME().team : 'A', theirs = mine === 'A' ? 'B' : 'A', win = sc[mine] > sc[theirs];
     $('.res').textContent = win ? 'VICTORY' : 'DEFEAT'; $('.res').className = 'res ' + (win ? 'w' : 'l');
     $('.fa').textContent = sc.A; $('.fb').textContent = sc.B;
-    $('.final').classList.toggle('on-net', on); $('.final').classList.toggle('on-host', hostOn);
+    finEl.classList.toggle('on-net', on); finEl.classList.toggle('on-host', hostOn);
     $('.final [data-go=home] span').textContent = on ? 'LEAVE' : 'HOME';
-    const mt = flow.MT;
-    $('.stats').innerHTML = [['PASSES', 'pass'], ['STEALS', 'steal'], ['STUNS', 'stun'], ['LONG SHOTS', 'long']].map(([n, k]) => `<div><b class="c">${mt[k].A}</b><span>${n}</span><b class="o">${mt[k].B}</b></div>`).join('');
+
+    // Start live 3D Highlight Reel playback right behind the Finale UI!
+    if (flow.hl?.clips?.length) { flow.hl.play(flow.hl.clips.length - 1); } // start with the winning final goal!
+    syncHlBar();
+
+    // 1) 3 Glowing Avatar Highlight Award Cards with real Hero Portraits!
+    const mt = flow.MT, psList = (mt.pStats || []).length ? mt.pStats : (flow.P || []).map((p, i) => ({ p, idx: i, team: p.team, name: p.human ? 'YOU' : `BOT ${i + 1}`, hero: p.hero || (p.human ? S.hero : POOL[i % POOL.length].id), kit: p.kit || 0, pts: 0, goals: 0, passes: 0, stuns: 0, jukes: 0 }));
+    const pickTop = (fn, fallback) => psList.reduce((a, b) => (!a || fn(b) > fn(a) ? b : a), null) || fallback;
+    const mvp = pickTop((x) => x.pts * 10 + x.passes * 2 + x.stuns * 2 + (x.team === (sc.A >= sc.B ? 'A' : 'B') ? 5 : 0), psList[0]);
+    const playmaker = pickTop((x) => x.passes * 10 + (x !== mvp ? 2 : 0), psList[1] || mvp);
+    const impact = pickTop((x) => (x.stuns + x.jukes) * 10 + (x !== mvp && x !== playmaker ? 2 : 0), psList[2] || mvp);
+    const awards = [
+      { tag: '👑 MATCH MVP', who: mvp, stat: mvp?.pts ? `${mvp.pts} PTS · ${mvp.goals}G` : `${sc[mvp?.team || 'A']} TEAM PTS`, cls: 'gold' },
+      { tag: '⚡ PLAYMAKER', who: playmaker, stat: `${playmaker?.passes || mt.pass[playmaker?.team || 'A'] || 0} PASSES`, cls: 'cyan' },
+      { tag: '💥 IMPACT STAR', who: impact, stat: impact?.jukes > impact?.stuns ? `${impact.jukes} ANKLE BREAKS` : `${impact?.stuns || mt.stun[impact?.team || 'A'] || 0} STUNS`, cls: 'vio' },
+    ];
+    const awEl = $('.fin-awards');
+    awEl.innerHTML = awards.map((a, idx) => {
+      const hId = a.who?.hero || (a.who?.human ? S.hero : POOL[(idx * 7 + 3) % POOL.length].id);
+      const hKit = a.who?.kit || (a.who?.human ? kitOf(S.hero) : 0);
+      const tm = a.who?.team || 'A';
+      return `<div class="faw ${a.cls} t${tm}"><img class="faw-img" data-h="${hId}" data-k="${hKit}" alt=""><div class="faw-info"><span class="faw-tag">${a.tag}</span><b class="faw-nm">${a.who?.name || 'STAR'}</b><small class="faw-st">${a.stat}</small></div></div>`;
+    }).join('');
+    $$('.faw-img', awEl).forEach((im) => portrait(im.dataset.h, Number(im.dataset.k), true).then((u) => { if (u) im.src = u; }));
+
+    // 2) Visual Scoring Momentum Timeline
+    const goals = mt.goals || [], tlWrap = $('.fin-tl-wrap'), tlEl = $('.fin-tl');
+    tlWrap.hidden = !goals.length;
+    if (goals.length) {
+      const maxT = Math.max(10, goals[goals.length - 1].t || 60);
+      tlEl.innerHTML = '<div class="ftl-line"></div>' + goals.map((gl, idx) => {
+        const pct = Math.max(4, Math.min(96, Math.round((gl.t / maxT) * 100)));
+        return `<span class="ftl-dot t${gl.team}" style="left:${pct}%" title="${gl.scorer} · +${gl.pts}${gl.ov ? ' SOLAR' : gl.far ? ' 3PT' : ''}"><b>${gl.ov ? '🔥' : '+' + gl.pts}</b></span>`;
+      }).join('');
+    }
+
+    // 3) Visualized Tug-of-War Stat Bars (Cyan Left <-> Orange Right!)
+    const rows = [
+      ['PASSES', mt.pass.A, mt.pass.B, ''],
+      ['STEALS', mt.steal.A, mt.steal.B, ''],
+      ['STUNS', mt.stun.A, mt.stun.B, ''],
+      ['3-POINTERS', mt.long.A, mt.long.B, ''],
+      ['FASTEST SHOT', Math.round(mt.fastest.A || 0), Math.round(mt.fastest.B || 0), ' m/s'],
+      ['LONGEST GOAL', +(mt.longest.A || 0).toFixed(1), +(mt.longest.B || 0).toFixed(1), 'm'],
+    ];
+    $('.stats').innerHTML = rows.map(([n, a, b, u]) => {
+      const tot = Math.max(1, a + b), pA = Math.round((a / tot) * 100), pB = 100 - pA;
+      return `<div class="fb-row"><b class="c">${a}${u}</b><div class="fb-mid"><span>${n}</span><div class="fb-bar"><i class="a" style="width:${a || b ? pA : 50}%"></i><i class="b" style="width:${a || b ? pB : 50}%"></i></div></div><b class="o">${b}${u}</b></div>`;
+    }).join('');
+
     const lv = LEVELS.find((l) => l.id === flow.CFG.skillUp) || LEVELS[1], mp = flow.maps.find((m) => m.id === flow.MAP);
     $('.cfgline').textContent = `${on ? 'ONLINE · ' : ''}${lv.name} · ${mp ? mp.name : 'CLASSIC'} · FIRST TO ${flow.CFG.target}`;
     // Log match into persistent personal records & show golden NEW RECORD / UNLOCK tags!

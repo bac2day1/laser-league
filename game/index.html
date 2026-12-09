@@ -371,7 +371,7 @@ const setMap = (id) => {
 };
 const TUBE_X = [-2.66, -0.01, 2.63];
 
-const SP = { thrust: 20, accel: 95, coast: 80, cap: 9.6, capHold: 8.64, dive: 14, boostT: 0.34, juke: 13.8, jukeT: 0.19, boostCd: 1.1, drag: 1.3, pr: 0.7, dr: 0.4, slide: 6.5 };
+const SP = { thrust: 20, accel: 95, coast: 80, cap: 9.6, capHold: 8.64, dive: 14, boostT: 0.34, juke: 15.2, jukeT: 0.16, boostCd: 1.1, drag: 1.3, pr: 0.7, dr: 0.4, slide: 6.5 };
 const CFG = { // every tunable the Monte Carlo lab flips
   stun: 0.8, // helpless time: long enough to loosen a nearby player and make space
   counterStun: 1.0, // the attacker's stun when you block in time
@@ -452,9 +452,54 @@ function resetPlayers() {
     [p.x, p.y] = spawnOf(p); p.vx = p.vy = 0; p.stun = 0; p.imm = 0; p.lock = null; p.pushT = 0; p.blockT = 0; p.blockCd = 0; p.blockReq = false; p.threatT = 0; p.boostCd = 0; p.boostT = 0; p.recT = 0; p.grabCd = 0; p.charging = false; p.charge = 0; p.throwReq = false; p.shootDelay = 0.4 + Math.random() * 0.6; p.aimx = 0; p.aimy = down ? -1 : 1;
   });
 }
-const MT = { pass: { A: 0, B: 0 }, steal: { A: 0, B: 0 }, long: { A: 0, B: 0 }, stun: { A: 0, B: 0 }, longest: { A: 0, B: 0 }, fastest: { A: 0, B: 0 } }; // running tally for end-of-match & high-score records
+const MT = { pass: { A: 0, B: 0 }, steal: { A: 0, B: 0 }, long: { A: 0, B: 0 }, stun: { A: 0, B: 0 }, juke: { A: 0, B: 0 }, longest: { A: 0, B: 0 }, fastest: { A: 0, B: 0 }, goals: [], highlights: [], pStats: [] }; // running tally + 3D highlight clips + per-player awards
+const HL = { ring: [], acc: 0, playing: false, idx: 0, t: 0, paused: false };
+function hlFrameSnap() {
+  return {
+    d: [disc.x, disc.y, disc.vx, disc.vy, disc.holder ? P.indexOf(disc.holder) : -1, disc.lastTeam, disc.spin || 0, disc.oneTimer ? 1 : 0, disc.overcharge ? 1 : 0],
+    p: P.map((q) => [q.x, q.y, q.vx, q.vy, q.aimx, q.aimy, q.stun, q.boostT, q.recT, q.jukeT || 0, q.charge, q.charging ? 1 : 0, q.slipT || 0, q.dvx || 0, q.dvy || 0]),
+  };
+}
+function hlRecord(dt) {
+  if (MENU || TRAIN || G.mode !== 'play') return;
+  HL.acc += dt;
+  if (HL.acc < 1 / 30) return;
+  HL.acc -= 1 / 30;
+  HL.ring.push(hlFrameSnap());
+  if (HL.ring.length > 110) HL.ring.shift(); // 3.6 s rolling buffer at 30 Hz
+}
+function hlStep(dt) {
+  const clips = MT.highlights;
+  if (!HL.playing || G.mode !== 'final' || !clips.length) return false;
+  const clip = clips[HL.idx % clips.length];
+  if (!clip || !clip.frames.length) return false;
+  if (!HL.paused) HL.t += dt * 30 * 0.68; // sleek 0.68x broadcast slow-mo!
+  const n = clip.frames.length;
+  if (HL.t >= n + 26) { HL.t = 0; HL.idx = (HL.idx + 1) % clips.length; } // brief hold on the scored disc, then smoothly advance to next highlight!
+  const i0 = Math.min(n - 1, Math.floor(HL.t)), i1 = Math.min(n - 1, i0 + 1), f = Math.min(1, Math.max(0, HL.t - i0));
+  const A0 = clip.frames[i0], B0 = clip.frames[i1], lr = (a, b) => a + (b - a) * f;
+  const d0 = A0.d, d1 = B0.d;
+  disc.x = lr(d0[0], d1[0]); disc.y = lr(d0[1], d1[1]); disc.vx = d0[2]; disc.vy = d0[3];
+  disc.holder = d0[4] >= 0 ? P[d0[4]] || null : null; disc.lastTeam = d0[5]; disc.spin = d0[6]; disc.oneTimer = d0[7]; disc.overcharge = d0[8];
+  disc.frozen = i0 >= n - 1;
+  disc.trail.push([disc.x, disc.y]); if (disc.trail.length > 20) disc.trail.shift();
+  for (let i = 0; i < P.length && i < A0.p.length; i++) {
+    const q = P[i], a = A0.p[i], b = B0.p[i] || a;
+    q.x = lr(a[0], b[0]); q.y = lr(a[1], b[1]); q.vx = a[2]; q.vy = a[3]; q.aimx = a[4]; q.aimy = a[5];
+    q.stun = a[6]; q.boostT = a[7]; q.recT = a[8]; q.jukeT = a[9]; q.charge = a[10]; q.charging = !!a[11]; q.slipT = a[12]; q.dvx = a[13]; q.dvy = a[14];
+  }
+  return true;
+}
+function ensurePStat(p) {
+  if (!p) return null;
+  let ps = MT.pStats.find((x) => x.p === p);
+  if (!ps) { ps = { p, idx: P.indexOf(p), team: p.team, name: repName(p), hero: p.hero || (p.human ? PICK.hero : null), kit: p.kit || (p.human ? PICK.kit : 0), human: !!p.human, pts: 0, goals: 0, passes: 0, stuns: 0, jukes: 0 }; MT.pStats.push(ps); }
+  return ps;
+}
 function newGame() {
   for (const k in MT) if (MT[k] && typeof MT[k] === 'object' && 'A' in MT[k]) MT[k].A = MT[k].B = 0;
+  MT.goals = []; MT.highlights = []; MT.pStats = [];
+  HL.ring = []; HL.acc = 0; HL.playing = false; HL.idx = 0; HL.t = 0; HL.paused = false;
   if (TRAIN) { newTraining(); return; }
   P = []; if (!ONLINE) meP = null;
   if (ONLINE) P = onlineRoster();
@@ -611,11 +656,29 @@ function fieldCross(ox, oy, nx, ny, r) {
 // a dive (empty-handed): a committed leap along the ground that stuns whoever it slams into and reaches farther for a loose disc.
 // a juke (holding the disc): a crisp upright sidestep dash in any direction — keeps the disc safely in hand, no fall/skid, does not stun, longer 4.0 s cooldown.
 function doBoost(p) {
-  if (p.boostCd > 0 || p.stun > 0 || p.blockT > 0 || p.recT > 0 || p.boostT > 0 || (p.jukeT || 0) > 0) return;
+  if (p.boostCd > 0 || p.stun > 0 || (p.slipT || 0) > 0 || p.blockT > 0 || p.recT > 0 || p.boostT > 0 || (p.jukeT || 0) > 0) return;
   let dx = p.aimx, dy = p.aimy; if (p.human && !AUTO && (p.inx || p.iny)) [dx, dy] = norm(p.inx, p.iny);
   if (disc.holder === p) {
+    // True Ankle-Breaker Sidestep Hop: crisp lateral hop in your WASD direction (or perpendicular to aim if standing still) + overshoots & stumbles nearby defenders!
+    if (p.human && !AUTO && !p.inx && !p.iny) [dx, dy] = [-p.aimy, p.aimx];
     p.dvx = dx; p.dvy = dy; p.vx = dx * SP.juke; p.vy = dy * SP.juke;
-    p.jukeT = SP.jukeT; p.boostCd = CFG.jukeCd; p.boostCdMax = CFG.jukeCd; p.charging = false; p.charge = 0;
+    p.jukeT = SP.jukeT; p.charging = false; p.charge = 0; p.overT = 0; p.overFired = false;
+    let brokeClutch = false;
+    for (const q of P) {
+      if (q.team === p.team || q.stun > 0) continue;
+      const d = Math.hypot(q.x - p.x, q.y - p.y);
+      if (d < 4.4) {
+        const rushing = q.boostT > 0 || q.windT > 0;
+        if (rushing) brokeClutch = true;
+        q.windT = 0; q.slipT = Math.max(q.slipT || 0, rushing ? 0.55 : 0.42);
+        const [ux, uy] = norm(p.x - q.x, p.y - q.y);
+        q.vx = q.vx * 0.55 + ux * 6.5; q.vy = q.vy * 0.55 + uy * 6.5;
+        MT.juke[p.team] = (MT.juke[p.team] || 0) + 1;
+        const ps = ensurePStat(p); if (ps) ps.jukes++;
+      }
+    }
+    const cd = brokeClutch ? CFG.jukeCd * 0.6 : CFG.jukeCd;
+    p.boostCd = cd; p.boostCdMax = cd;
     sfx('juke', p.x, p.y); if (ST) ST.boosts++;
     return;
   }
@@ -627,8 +690,8 @@ function doBlock(p) { if (!CFG.block || p.blockCd > 0 || p.blockT > 0 || p.stun 
 function throwDisc(p) {
   if (disc.holder !== p) return;
   const c = p.charge, hot = G.clock - (p.oneTimerAt || -9) < 0.45, ov = !hot && (p.overT || 0) > 0;
-  // one-timer redirect unleashes a blistering foosball rocket (38-50 m/s); timed fiery Overcharge unleashes a 62 m/s Solar Rocket!
-  const sp = ov ? 62 : hot ? Math.max(throwSpeed(c), Math.max(38, Math.min(50, (p.oneTimerSp || 28) * 1.22 + c * 8))) : throwSpeed(c), ox = disc.x, oy = disc.y;
+  // one-timer redirect unleashes a blistering foosball rocket (38-50 m/s); timed fiery Overcharge unleashes a 70 m/s Solar Comet!
+  const sp = ov ? 70 : hot ? Math.max(throwSpeed(c), Math.max(38, Math.min(50, (p.oneTimerSp || 28) * 1.22 + c * 8))) : throwSpeed(c), ox = disc.x, oy = disc.y;
   p.oneTimerAt = -9; p.overT = 0; p.overFired = false;
   disc.holder = null; disc.kind = p.kind || 'free'; disc.rcv = !p.human && p.pass && /pass/.test(disc.kind) ? p.pass.m : null; if (/pass/.test(disc.kind)) { p.passedAt = G.clock; p.passedY = p.y; } p.kind = null;
   const sx = p.x + p.aimx * (p.r + disc.r + 0.15), sy = p.y + p.aimy * (p.r + disc.r + 0.15);
@@ -670,7 +733,7 @@ function zoneFire(T) {
 }
 function stunPlayer(v, dur, kx, ky, kind, by) {
   if (v.stun > 0 || v.imm > 0 || (kind === 'ram' && atHome(v))) return false; const wasHolder = disc.holder === v; v.stun = dur; v.stunFx = by && by.stunfx || null; v.charging = false; v.charge = 0; v.grabCd = dur; v.blockT = 0; v.boostT = 0; v.recT = 0;
-  if (by && by.team) MT.stun[by.team]++;
+  if (by && by.team) { MT.stun[by.team]++; const ps = ensurePStat(by); if (ps) ps.stuns++; }
   if (disc.holder === v) { disc.holder = null; disc.vx = v.vx + kx * 3 + (Math.random() - 0.5) * 3; disc.vy = v.vy + ky * 3 + (Math.random() - 0.5) * 3; disc.throwT = 9; if (ST) { ST.drops++; ST.lastRel = 'stun'; } }
   v.vx = v.vy = 0; sfx(kind === 'disc' ? 'discHit' : kind === 'counter' ? 'counter' : 'stun', v.x, v.y);
   if (ST) { ST.stuns[kind] = (ST.stuns[kind] || 0) + 1; ST.stunOn[v.team]++; if (wasHolder) ST.holderStuns++; }
@@ -750,12 +813,15 @@ function controls(p, dt) {
 
 function movePlayer(p, dt) {
   p.ox = p.x; p.oy = p.y;
-  p.boostCd = Math.max(0, p.boostCd - dt); p.jukeT = Math.max(0, (p.jukeT || 0) - dt); { const air = p.boostT > 0; p.boostT = Math.max(0, p.boostT - dt); if (air && p.boostT <= 0) { p.recMax = p.diveHit ? CFG.diveRecHit : CFG.diveRec; p.recT = p.recMax; p.diveHit = false; } p.recT = Math.max(0, p.recT - dt); } p.grabCd = Math.max(0, p.grabCd - dt); p.blockT = Math.max(0, p.blockT - dt);   p.blockCd = Math.max(0, p.blockCd - dt); p.imm = Math.max(0, p.imm - dt); p.ramWait = Math.max(0, p.ramWait - dt);
+  p.boostCd = Math.max(0, p.boostCd - dt);
+  p.slipT = Math.max(0, (p.slipT || 0) - dt);
+  { const wasJ = (p.jukeT || 0) > 0; p.jukeT = Math.max(0, (p.jukeT || 0) - dt); if (wasJ && p.jukeT <= 0) { p.vx *= 0.52; p.vy *= 0.52; } }
+  { const air = p.boostT > 0; p.boostT = Math.max(0, p.boostT - dt); if (air && p.boostT <= 0) { p.recMax = p.diveHit ? CFG.diveRecHit : CFG.diveRec; p.recT = p.recMax; p.diveHit = false; } p.recT = Math.max(0, p.recT - dt); } p.grabCd = Math.max(0, p.grabCd - dt); p.blockT = Math.max(0, p.blockT - dt);   p.blockCd = Math.max(0, p.blockCd - dt); p.imm = Math.max(0, p.imm - dt); p.ramWait = Math.max(0, p.ramWait - dt);
   const wasStunned = p.stun > 0; p.stun = Math.max(0, p.stun - dt); if (wasStunned && p.stun <= 0) p.imm = CFG.imm;
   const ld = laneDir(p), withLane = ld !== 0 && p.stun <= 0 && p.blockT <= 0 && p.recT <= 0 && (p.iny * ld > 0.25 || p.vy * ld > 2.5);
   p.inTurbo = withLane;
   const live = p.stun <= 0 && G.mode === 'play' && p.blockT <= 0 && p.boostT <= 0 && p.recT <= 0 && p.jukeT <= 0;
-  const cap = (disc.holder === p ? SP.capHold : SP.cap) + (withLane ? 3.8 : 0);
+  const cap = ((disc.holder === p ? SP.capHold : SP.cap) + (withLane ? 3.8 : 0)) * ((p.slipT || 0) > 0 ? 0.45 : 1);
   if (p.stun > 0 && p.pushT <= 0) { p.vx = p.vy = 0; p.jukeT = 0; } // a stunned player stays put (only the zone wave carries one away)
   if (p.blockT > 0) { const f = Math.exp(-2 * dt); p.vx *= f; p.vy *= f; }
   if (p.recT > 0) { const f = Math.exp(-SP.slide * dt); p.vx *= f; p.vy *= f; } // skidding along the floor after the leap
@@ -800,7 +866,7 @@ function collidePlayers() {
 let RP = null;
 function rpNew() { RP = AUTO || MENU ? null : { t: 0, acc: 0, pacc: 0, poss: P.map(() => 0), throws: P.map(() => 0), passes: P.map(() => 0), tl: [], path: [], chain: [], ev: [], lastSteal: -9, bounces: 0, last: -1, prev: -1 }; }
 function rpEv(k, p, extra) { if (MT[k]) MT[k][p.team]++; RP.ev.push({ k, t: RP.t, x: p.x, y: p.y, team: p.team, ...extra }); if (RP.ev.length > 80) RP.ev.shift(); } // throw, pass (a teammate catches it) or steal (the other team takes it), for the recap map
-function rpTouch(p) { if (!RP) return; const i = P.indexOf(p); if (i === RP.last) return; if (RP.last >= 0 && P[RP.last].team === p.team) { RP.prev = RP.last; RP.passes[RP.last]++; rpEv('pass', p); } else { RP.prev = -1; if (RP.last >= 0 && RP.t - RP.lastSteal >= 0.7) { rpEv('steal', p); RP.lastSteal = RP.t; } } RP.last = i; RP.chain.push(i); if (RP.chain.length > 24) RP.chain.shift(); }
+function rpTouch(p) { if (!RP) return; const i = P.indexOf(p); if (i === RP.last) return; if (RP.last >= 0 && P[RP.last].team === p.team) { RP.prev = RP.last; RP.passes[RP.last]++; rpEv('pass', p); const ps = ensurePStat(P[RP.last]); if (ps) ps.passes++; } else { RP.prev = -1; if (RP.last >= 0 && RP.t - RP.lastSteal >= 0.7) { rpEv('steal', p); RP.lastSteal = RP.t; } } RP.last = i; RP.chain.push(i); if (RP.chain.length > 24) RP.chain.shift(); }
 function rpThrow(p) { if (!RP) return; rpTouch(p); RP.throws[P.indexOf(p)]++; rpEv('throw', p, { ax: p.aimx, ay: p.aimy }); }
 function rpTick(dt) {
   if (!RP) return; RP.t += dt; const h = disc.holder ? P.indexOf(disc.holder) : -1;
@@ -825,7 +891,19 @@ function mkReport(team, pts, far, own) {
 function scoreGoal(side, cx = 0) { // side +1: disc went through the bottom goal (orange scores); -1: top goal (cyan scores); cx: where on the line it crossed
   const team = side < 0 ? 'A' : 'B', gy = side * BUBBLE_Y, own = !!disc.lastTeam && disc.lastTeam !== team, far = !own && Math.hypot(disc.fromX, disc.fromY - gy) > BUBBLE, pts = far ? 3 : 2; // the goal counts from either side, and an own goal still scores for the other team
   if (own) (MT.ownLog = MT.ownLog || []).push({ t: +G.clock.toFixed(1), cause: disc.holder ? 'carry' : G.clock - (disc.fieldAt || -9) < 1.5 ? 'field' : disc.kind || 'loose', who: (disc.holder || disc.thrower || {}).role, team: disc.lastTeam, x: +disc.x.toFixed(1), y: +disc.y.toFixed(1) });
-  G.score[team] += pts; if (far) MT.long[team]++; if (!own) { const sd = Math.hypot(disc.fromX - cx, disc.fromY - side * GY); if (sd > MT.longest[team]) MT.longest[team] = +sd.toFixed(1); } G.mode = 'goal'; G.t = AUTO ? 3.4 : MENU ? 5.4 : TRAIN ? 2.6 : 5; G.msg = `${team === 'A' ? 'CYAN' : 'ORANGE'} +${pts}${far ? ' LONG SHOT' : own ? ' OWN GOAL' : ''}`; G.msgT = G.t; G.next = side; G.rep = RP ? mkReport(team, pts, far, own) : null; sfx('goal', 0, side * GY, pts);
+  G.score[team] += pts; if (far) MT.long[team]++; if (!own) { const sd = Math.hypot(disc.fromX - cx, disc.fromY - side * GY); if (sd > MT.longest[team]) MT.longest[team] = +sd.toFixed(1); } G.mode = 'goal'; G.t = AUTO ? 3.4 : MENU ? 5.4 : TRAIN ? 2.6 : 5; G.msg = `${team === 'A' ? 'CYAN' : 'ORANGE'} +${pts}${far ? ' LONG SHOT' : disc.overcharge ? ' 🔥 SOLAR' : own ? ' OWN GOAL' : ''}`; G.msgT = G.t; G.next = side; G.rep = RP ? mkReport(team, pts, far, own) : null; sfx('goal', 0, side * GY, pts);
+  if (!MENU && !TRAIN) {
+    const scorer = (!own && disc.thrower && disc.thrower.team === team) ? disc.thrower : (RP && RP.last >= 0 && P[RP.last]?.team === team ? P[RP.last] : P.find((q) => q.team === team && q.human) || P.find((q) => q.team === team));
+    const ps = ensurePStat(scorer); if (ps) { ps.goals++; ps.pts += pts; }
+    MT.goals.push({ team, pts, far, ov: !!disc.overcharge, bank: disc.bank > 0, t: +G.clock.toFixed(1), scorer: ps ? ps.name : team });
+    if (HL.ring.length >= 6) {
+      const endFrame = hlFrameSnap(); endFrame.d[0] = cx; endFrame.d[1] = side * GY; endFrame.d[2] = 0; endFrame.d[3] = 0;
+      const frames = [...HL.ring, endFrame];
+      MT.highlights.push({ msg: G.msg, team, pts, far, ov: !!disc.overcharge, bank: disc.bank > 0, scorer: ps ? ps.name : team, t: +G.clock.toFixed(1), frames });
+      if (MT.highlights.length > 6) MT.highlights.shift();
+    }
+    HL.ring = [];
+  }
   if (ST) { ST.goals++; ST.goalPts += pts; ST.pts[team] += pts; ST.goalsBy[team]++; if (far) ST.longGoals++; if (disc.bank > 0) ST.bankGoals++; ST.goalTimes.push(ST.playT); }
   disc.holder = null; disc.vx = disc.vy = 0; disc.x = cx; disc.y = side * GY; disc.frozen = true; // the disc stops dead on the line where it scored and stays put until the next round
 }
@@ -853,7 +931,7 @@ function moveDisc(dt) {
     disc.throwT += dt; disc.hp = null;
     { const ld = laneDir(disc); if (ld !== 0 && disc.vy * ld > 2) disc.vy += ld * 18 * dt; } // purple slingshot boosts discs fired toward centre court!
     const f = Math.exp(-0.03 * dt); disc.vx *= f; disc.vy *= f;
-    const sp = Math.hypot(disc.vx, disc.vy); if (sp > 60) { disc.vx *= 60 / sp; disc.vy *= 60 / sp; }
+    const sp = Math.hypot(disc.vx, disc.vy), maxSp = disc.overcharge ? 74 : 60; if (sp > maxSp) { disc.vx *= maxSp / sp; disc.vy *= maxSp / sp; }
     // sub-step fast discs so a hard throw can never tunnel through a thin force field or pole in either direction
     const sub = Math.min(5, Math.max(1, Math.ceil(Math.hypot(disc.vx, disc.vy) * dt / 0.2))), sdt = dt / sub;
     let maxHit = 0;
@@ -2221,46 +2299,68 @@ function hud(dk) {
     }
   }
   if (v3 && (G.mode === 'play' || G.mode === 'count')) {
-    // Option B — Sleek Bottom-Center Glass Ability HUD (shown when ACTION HUD is 'bar' or 'both'; pure 'ring' uses the 3D Tron floor ring with zero 2D clutter!)
-    const hm = V3?.getHudMode?.() || 'ring';
-    if (hm === 'bar' || hm === 'both') {
-      const holding = disc.holder === hu, ownBy = hu.team === 'A' ? BUBBLE_Y : -BUBBLE_Y;
-      const loneCrease = !holding && hu.stun <= 0 && Math.hypot(hu.x, hu.y - ownBy) < BUBBLE && !P.some((q) => q !== hu && q.team === hu.team && q.stun <= 0 && Math.hypot(q.x, q.y - ownBy) < BUBBLE);
-      const cdMax = hu.boostCdMax || (holding ? CFG.jukeCd : CFG.boostCd), cdFrac = Math.max(0, Math.min(1, 1 - (hu.boostCd || 0) / Math.max(0.1, cdMax))), cdRdy = (hu.boostCd || 0) <= 0.01;
-      const ov = holding && (hu.overT || 0) > 0, ot = holding && G.clock - (hu.oneTimerAt || -9) < 0.45;
-      const turbo = sp > 10.0, spFrac = Math.min(1, sp / 13.4);
-      const bw = 396, bh = 50, bx = W / 2 - bw / 2, by = H - bh - 16;
-      ctx.save();
-      ctx.fillStyle = 'rgba(7,15,32,0.84)'; ctx.strokeStyle = ov ? '#ff7b1c' : '#24406e'; ctx.lineWidth = ov ? 2.2 : 1.5;
-      ctx.beginPath(); ctx.roundRect(bx, by, bw, bh, 16); ctx.fill(); ctx.stroke();
-      // Slot 1: DIVE / JUKE (SPACE)
+    const hm = V3?.getHudMode?.() || 'compact';
+    const holding = disc.holder === hu, ownBy = hu.team === 'A' ? BUBBLE_Y : -BUBBLE_Y;
+    const loneCrease = !holding && hu.stun <= 0 && Math.hypot(hu.x, hu.y - ownBy) < BUBBLE && !P.some((q) => q !== hu && q.team === hu.team && q.stun <= 0 && Math.hypot(q.x, q.y - ownBy) < BUBBLE);
+    const cdMax = hu.boostCdMax || (holding ? CFG.jukeCd : CFG.boostCd), cdFrac = Math.max(0, Math.min(1, 1 - (hu.boostCd || 0) / Math.max(0.1, cdMax))), cdRdy = (hu.boostCd || 0) <= 0.01;
+    const ov = holding && (hu.overT || 0) > 0, ot = holding && G.clock - (hu.oneTimerAt || -9) < 0.45;
+    const turbo = sp > 10.0;
+
+    // 1) Compact, dead-centered under-hero micro-capsule (DIVE/JUKE bar + 4-pip kinetic speed meter — replaces the old off-center green bar & raw decimal!)
+    if (hm !== 'bar' && V3.project) {
+      const [fx, fy] = V3.project(hu.x, 0, hu.y), [ox] = V3.project(hu.x + 1, 0, hu.y), ppm = Math.abs(ox - fx) * W, s = Math.max(0.75, Math.min(1.25, ppm / 34));
+      const cx = fx * W, cy = fy * H + ppm * 1.32;
+      const cw = 64 * s, ch = 12 * s, x0 = cx - cw / 2, y0 = cy - ch / 2;
       const c1 = holding ? '#19e3ff' : loneCrease ? '#ffd23f' : '#38ef7d';
-      const l1 = holding ? 'JUKE' : loneCrease ? 'CLUTCH DIVE' : 'DIVE';
-      ctx.fillStyle = cdRdy ? c1 : '#7a8fae'; ctx.font = '700 11px Rajdhani, Fredoka'; ctx.textAlign = 'left';
-      ctx.fillText(`${l1}  [SPACE]`, bx + 14, by + 18);
-      ctx.fillStyle = '#12203b'; ctx.beginPath(); ctx.roundRect(bx + 14, by + 26, 108, 12, 6); ctx.fill();
-      ctx.fillStyle = cdRdy ? c1 : '#5f7699'; if (cdRdy) { ctx.shadowColor = c1; ctx.shadowBlur = 10; }
-      ctx.beginPath(); ctx.roundRect(bx + 14, by + 26, Math.max(8, 108 * cdFrac), 12, 6); ctx.fill(); ctx.shadowBlur = 0;
-      // Slot 2: THROW / FIERY OVERCHARGE
-      const c2 = ov ? '#ff6b1a' : ot ? '#ffd23f' : '#19e3ff';
-      const l2 = ov ? '🔥 OVERCHARGE!' : ot ? '⚡ ONE-TIMER' : holding ? 'THROW CHARGE' : 'NO DISC';
-      ctx.fillStyle = holding ? c2 : '#5c6e8c'; ctx.textAlign = 'left';
-      ctx.fillText(l2, bx + 138, by + 18);
-      ctx.fillStyle = '#12203b'; ctx.beginPath(); ctx.roundRect(bx + 138, by + 26, 134, 12, 6); ctx.fill();
-      if (holding) {
-        const ch = Math.max(0.06, hu.charge || 0);
-        ctx.fillStyle = c2; if (ov || ot) { ctx.shadowColor = c2; ctx.shadowBlur = 14; }
-        ctx.beginPath(); ctx.roundRect(bx + 138, by + 26, 134 * ch, 12, 6); ctx.fill(); ctx.shadowBlur = 0;
+      ctx.save();
+      ctx.fillStyle = 'rgba(7,14,28,0.82)'; ctx.strokeStyle = cdRdy ? c1 + '88' : 'rgba(56,82,126,0.55)'; ctx.lineWidth = 1.2 * s;
+      ctx.beginPath(); ctx.roundRect(x0, y0, cw, ch, ch / 2); ctx.fill(); ctx.stroke();
+      // Left: sleek DIVE / JUKE micro-bar
+      const bw = 30 * s, bh = 5 * s, bx = x0 + 5 * s, by = cy - bh / 2;
+      ctx.fillStyle = '#14223d'; ctx.beginPath(); ctx.roundRect(bx, by, bw, bh, bh / 2); ctx.fill();
+      ctx.fillStyle = cdRdy ? c1 : '#6b82a8';
+      if (cdRdy) { ctx.shadowColor = c1; ctx.shadowBlur = 7; }
+      ctx.beginPath(); ctx.roundRect(bx, by, Math.max(bh, bw * cdFrac), bh, bh / 2); ctx.fill(); ctx.shadowBlur = 0;
+      // Right: 4 crisp kinetic speed pips (blue while running, electric violet on turbo lane!)
+      const activePips = turbo ? 4 : sp > 7.6 ? 3 : sp > 4.2 ? 2 : sp > 1.0 ? 1 : 0;
+      for (let k = 0; k < 4; k++) {
+        const px = x0 + 39 * s + k * 5.2 * s, ph = (3.4 + k * 0.9) * s, py = cy - ph / 2;
+        const on = k < activePips, pCol = turbo ? '#c69bff' : '#58b4ff';
+        ctx.fillStyle = on ? pCol : '#1b2c4c';
+        if (on && turbo) { ctx.shadowColor = '#b688ff'; ctx.shadowBlur = 6; }
+        ctx.beginPath(); ctx.roundRect(px, py, 3.4 * s, ph, 1.4 * s); ctx.fill(); ctx.shadowBlur = 0;
       }
-      // Sweet-spot notch at right end of throw bar
-      ctx.fillStyle = ov ? '#fff2a8' : '#ff8a1f88'; ctx.beginPath(); ctx.roundRect(bx + 262, by + 24, 10, 16, 4); ctx.fill();
-      // Slot 3: SPEED / TURBO SURGE
-      const c3 = turbo ? '#b688ff' : '#8fb0dc';
-      ctx.fillStyle = c3; ctx.textAlign = 'left';
-      ctx.fillText(turbo ? '⚡ TURBO' : 'SPEED', bx + 288, by + 18);
-      ctx.fillStyle = '#12203b'; ctx.beginPath(); ctx.roundRect(bx + 288, by + 26, 94, 12, 6); ctx.fill();
-      ctx.fillStyle = turbo ? '#b688ff' : '#4a85c5'; if (turbo) { ctx.shadowColor = '#b688ff'; ctx.shadowBlur = 10; }
-      ctx.beginPath(); ctx.roundRect(bx + 288, by + 26, Math.max(6, 94 * spFrac), 12, 6); ctx.fill(); ctx.shadowBlur = 0;
+      ctx.restore();
+    }
+
+    // 2) Sleek, closer lower-center Throw & Fiery Overcharge timing bar (compact & easy to catch in peripheral vision!)
+    if (hm === 'bar' || (hm === 'compact' && (holding || ot))) {
+      const bw = 228, bh = 28, bx = W / 2 - bw / 2, by = H - bh - 34;
+      const c2 = ov ? '#ff7b1c' : ot ? '#ffd23f' : '#19e3ff';
+      ctx.save();
+      ctx.fillStyle = 'rgba(7,14,30,0.84)'; ctx.strokeStyle = ov ? '#ff9d2e' : ot ? '#ffd23f' : '#264473'; ctx.lineWidth = ov ? 2 : 1.4;
+      ctx.beginPath(); ctx.roundRect(bx, by, bw, bh, 999); ctx.fill(); ctx.stroke();
+      const barX = bx + 12, barY = by + 15, barW = bw - 24, barH = 7;
+      ctx.font = '700 10px Rajdhani, Fredoka'; ctx.textAlign = 'left'; ctx.fillStyle = ov ? '#ffe566' : ot ? '#ffd23f' : '#9dc4f0';
+      ctx.fillText(ov ? '🔥 OVERCHARGE — RELEASE!' : ot ? '⚡ ONE-TIMER READY' : holding ? 'THROW CHARGE' : (cdRdy ? (loneCrease ? 'CLUTCH DIVE READY' : 'DIVE READY [SPACE]') : 'RECHARGING'), barX, by + 11);
+      ctx.fillStyle = '#132240'; ctx.beginPath(); ctx.roundRect(barX, barY, barW, barH, barH / 2); ctx.fill();
+      if (holding) {
+        const ch = Math.max(0.05, hu.charge || 0);
+        if (ov) {
+          const gr = ctx.createLinearGradient(barX, 0, barX + barW, 0);
+          gr.addColorStop(0, '#ff3b00'); gr.addColorStop(0.6, '#ff9914'); gr.addColorStop(1, '#fff6b0');
+          ctx.fillStyle = gr; ctx.shadowColor = '#ff7b1c'; ctx.shadowBlur = 14;
+        } else { ctx.fillStyle = c2; if (ot) { ctx.shadowColor = c2; ctx.shadowBlur = 10; } }
+        ctx.beginPath(); ctx.roundRect(barX, barY, barW * ch, barH, barH / 2); ctx.fill(); ctx.shadowBlur = 0;
+        // Glowing sweet-spot fire zone at the right tip!
+        const fl = 0.55 + 0.45 * Math.sin(performance.now() * 0.028);
+        ctx.fillStyle = ov ? `rgba(255,248,180,${0.75 + fl * 0.25})` : 'rgba(255,140,36,0.75)';
+        ctx.beginPath(); ctx.roundRect(barX + barW - 14, barY - 2, 14, barH + 4, 4); ctx.fill();
+      } else {
+        const c1 = loneCrease ? '#ffd23f' : '#38ef7d';
+        ctx.fillStyle = cdRdy ? c1 : '#6b82a8';
+        ctx.beginPath(); ctx.roundRect(barX, barY, Math.max(barH, barW * cdFrac), barH, barH / 2); ctx.fill();
+      }
       ctx.restore();
     }
   }
@@ -2422,7 +2522,7 @@ $('#restart').onclick = () => { newGame(); };
 $('#lay').onclick = (e) => { layIdx = (layIdx + 1) % LAYOUTS.length; BLK = LAYOUTS[layIdx][2]; e.target.textContent = layLabel(); e.target.className = layIdx ? '' : 'on'; newGame(); };
 $('#theme').onclick = (e) => { const d = isDark(); document.documentElement.dataset.theme = d ? 'light' : 'dark'; e.target.textContent = d ? 'Dark page' : 'Light page'; drawExplorer(); };
 addEventListener('resize', () => { resize(); if (!document.body.classList.contains('v3d')) drawExplorer(); });
-const flow = window.__flow = { maps: MAPS.map(({ id, name, tip, gw, tunnels, barrMode, barrW, lanes, blocks }) => ({ id, name, tip, gw, tunnels, barrMode, barrW, lanes, blocks })), mapGeo: { OUT, BARR, LANES, WALLS, GATES, GY, HW, GW, BUBBLE, BUBBLE_Y, TW }, get MT() { return MT; }, get MAP() { return MAP; }, get MENU() { return MENU; }, get G() { return G; }, get CFG() { return CFG; }, get PICK() { return PICK; }, get audio() { return audio; }, get TRAIN() { return TRAIN; }, startPreview, stopPreview, startTraining(o) { stopPreview(true); ONLINE = null; meP = null; MENU = false; PAUSED = false; setMap(o.map || 'classic'); PICK = { hero: o.hero, kit: o.kit, trail: trailOk(o.trail) ? o.trail : 'team', stunfx: stunOk(o.stunfx) ? o.stunfx : 'stars' }; CFG.target = 0; CFG.skillUp = 0; TRAIN = { bots: [], nid: 1 }; newGame(); cv.focus(); }, train: { summon: trainDisc, add: (o) => trainAdd(o), set: trainSet, remove: trainRemove, setMap(id) { if (!TRAIN || id === MAP) return; setMap(id); newGame(); }, get bots() { return TRAIN ? TRAIN.bots : []; } }, startMatch(o) { stopPreview(true); ONLINE = null; meP = null; MENU = false; PAUSED = false; TRAIN = null; setMap(o.map); PICK = { hero: o.hero, kit: o.kit, trail: trailOk(o.trail) ? o.trail : 'team', stunfx: stunOk(o.stunfx) ? o.stunfx : 'stars' }; CFG.target = o.target; CFG.skillUp = o.skill; newGame(); cv.focus(); }, goHome(keepNet) { stopPreview(true); if (ONLINE) { const l = ONLINE.leave; ONLINE = null; meP = null; if (!keepNet && l) l(); } MENU = true; PAUSED = false; TRAIN = null; setMap('classic'); CFG.target = 0; CFG.skillUp = 0; keys.clear(); newGame(); }, restart() { stopPreview(true); newGame(); cv.focus(); }, wake: wakeAudio, ME, get ONLINE() { return ONLINE; }, startOnline, onlineIn, onlineDrop, onlineFromHost };
+const flow = window.__flow = { maps: MAPS.map(({ id, name, tip, gw, tunnels, barrMode, barrW, lanes, blocks }) => ({ id, name, tip, gw, tunnels, barrMode, barrW, lanes, blocks })), mapGeo: { OUT, BARR, LANES, WALLS, GATES, GY, HW, GW, BUBBLE, BUBBLE_Y, TW }, get MT() { return MT; }, get P() { return P; }, get MAP() { return MAP; }, get MENU() { return MENU; }, get G() { return G; }, get CFG() { return CFG; }, get PICK() { return PICK; }, get audio() { return audio; }, get TRAIN() { return TRAIN; }, hl: { get clips() { return MT.highlights; }, get idx() { return HL.idx; }, get playing() { return HL.playing; }, get paused() { return HL.paused; }, play(i = 0) { if (!MT.highlights.length) return; HL.idx = ((i % MT.highlights.length) + MT.highlights.length) % MT.highlights.length; HL.t = 0; HL.playing = true; HL.paused = false; disc.trail.length = 0; }, toggle() { HL.paused = !HL.paused; }, stop() { HL.playing = false; HL.paused = false; } }, startPreview, stopPreview, startTraining(o) { stopPreview(true); ONLINE = null; meP = null; MENU = false; PAUSED = false; setMap(o.map || 'classic'); PICK = { hero: o.hero, kit: o.kit, trail: trailOk(o.trail) ? o.trail : 'team', stunfx: stunOk(o.stunfx) ? o.stunfx : 'stars' }; CFG.target = 0; CFG.skillUp = 0; TRAIN = { bots: [], nid: 1 }; newGame(); cv.focus(); }, train: { summon: trainDisc, add: (o) => trainAdd(o), set: trainSet, remove: trainRemove, clear() { if (!TRAIN) return; for (const b of [...TRAIN.bots]) trainRemove(b.id); }, preset(kind) { if (!TRAIN) return; for (const b of [...TRAIN.bots]) trainRemove(b.id); if (kind === 'goalie') { trainAdd({ role: 'goalie', lvl: 'legend', team: 'B' }); } else if (kind === 'juke') { trainAdd({ role: 'presser', lvl: 'pro', team: 'B' }); trainAdd({ role: 'presser', lvl: 'regular', team: 'B' }); } else if (kind === 'shootout') { trainAdd({ role: 'goalie', lvl: 'legend', team: 'B' }); trainAdd({ role: 'shadow', lvl: 'pro', team: 'B' }); } else if (kind === 'scrimmage') { trainAdd({ role: 'goalie', lvl: 'pro', team: 'A' }); trainAdd({ role: 'presser', lvl: 'pro', team: 'A' }); trainAdd({ role: 'goalie', lvl: 'pro', team: 'B' }); trainAdd({ role: 'presser', lvl: 'pro', team: 'B' }); trainAdd({ role: 'shadow', lvl: 'pro', team: 'B' }); } trainDisc(); }, setMap(id) { if (!TRAIN || id === MAP) return; setMap(id); newGame(); }, get bots() { return TRAIN ? TRAIN.bots : []; } }, startMatch(o) { stopPreview(true); ONLINE = null; meP = null; MENU = false; PAUSED = false; TRAIN = null; setMap(o.map); PICK = { hero: o.hero, kit: o.kit, trail: trailOk(o.trail) ? o.trail : 'team', stunfx: stunOk(o.stunfx) ? o.stunfx : 'stars' }; CFG.target = o.target; CFG.skillUp = o.skill; newGame(); cv.focus(); }, goHome(keepNet) { stopPreview(true); HL.playing = false; if (ONLINE) { const l = ONLINE.leave; ONLINE = null; meP = null; if (!keepNet && l) l(); } MENU = true; PAUSED = false; TRAIN = null; setMap('classic'); CFG.target = 0; CFG.skillUp = 0; keys.clear(); newGame(); }, restart() { stopPreview(true); HL.playing = false; newGame(); cv.focus(); }, wake: wakeAudio, ME, get ONLINE() { return ONLINE; }, startOnline, onlineIn, onlineDrop, onlineFromHost };
 { // settings: a gear button opens a pause card (sound and music switches + levels, resume, restart, leave); any first click, tap or key press also unlocks the browser's audio and starts the music
   const ICON = { gear: '<svg viewBox="0 0 24 24"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg>', vol: '<svg viewBox="0 0 24 24"><path d="M11 5 6 9H2v6h4l5 4V5z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M19 5a10 10 0 0 1 0 14"/></svg>', note: '<svg viewBox="0 0 24 24"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>', gfx: '<svg viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="14" rx="2"/><path d="M8 21h8M12 18v3"/></svg>', x: '<svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg>' };
   const A = () => audio || (audio = window.__audio = createAudio());
@@ -2432,11 +2532,11 @@ const flow = window.__flow = { maps: MAPS.map(({ id, name, tip, gw, tunnels, bar
   ov.innerHTML = `<div class="setcard" role="dialog" aria-label="Settings"><div class="sethead"><span>SETTINGS</span><button class="setx" data-a="resume" aria-label="Close">${ICON.x}</button></div>`
     + ROWS.map((r) => `<div class="setrow" data-k="${r.on}"><div class="lab"><b>${r.icon}</b>${r.name}</div><button class="tg" aria-label="${r.name} on or off"></button><div class="sl"><input type="range" min="0" max="100" step="1" aria-label="${r.name} volume"><span class="pct"></span></div></div>`).join('')
     + `<div class="setrow"><div class="lab"><b>${ICON.gfx}</b>GRAPHICS</div><span></span><div class="setgfx"><button data-q="comp">144Hz MAX</button><button data-q="high">HIGH</button><button data-q="ultra">ULTRA 4K</button></div></div>`
-    + `<div class="setrow"><div class="lab"><b>${ICON.gfx}</b>ACTION HUD</div><span></span><div class="setgfx sethud"><button data-h="ring">3D RING</button><button data-h="bar">BOTTOM HUD</button><button data-h="both">BOTH</button></div></div>`
+    + `<div class="setrow"><div class="lab"><b>${ICON.gfx}</b>ACTION HUD</div><span></span><div class="setgfx sethud"><button data-h="compact">COMPACT</button><button data-h="bar">BAR ONLY</button><button data-h="min">MINIMAL</button></div></div>`
     + '<div class="setbtns"><button class="on" data-a="resume">RESUME</button><button data-a="restart">RESTART MATCH</button><button data-a="leave">LEAVE MATCH</button></div></div>';
   stage.append(gear, ov);
   const getGfx = () => V3?.getQuality?.() || (() => { try { return localStorage.getItem('ll-gfx') || 'high'; } catch { return 'high'; } })();
-  const getHud = () => V3?.getHudMode?.() || (() => { try { return localStorage.getItem('ll-hud') || 'ring'; } catch { return 'ring'; } })();
+  const getHud = () => V3?.getHudMode?.() || (() => { try { return localStorage.getItem('ll-hud') || 'compact'; } catch { return 'compact'; } })();
   const refresh = () => {
     const S = A().settings; for (const r of ROWS) { const row = ov.querySelector(`[data-k="${r.on}"]`), v = Math.round(S[r.vol] * 100), rg = row.querySelector('input'); row.classList.toggle('off', !S[r.on]); row.querySelector('.tg').setAttribute('aria-pressed', S[r.on]); rg.value = v; rg.style.setProperty('--p', v + '%'); row.querySelector('.pct').textContent = v + '%'; }
     const q = getGfx(); ov.querySelectorAll('.setgfx:not(.sethud) button').forEach((b) => b.classList.toggle('on', b.dataset.q === q));
@@ -2481,7 +2581,11 @@ function frame(now) {
         pfP.textContent = '0 MS'; pfP.classList.remove('warn');
       }
     }
-    if (ONLINE && ONLINE.role === 'client') clientStep(dt); else { if (!PAUSED) stepSim(dt * TS); if (ONLINE) hostTick(dt); } draw(now / 1000);
+    if (!hlStep(dt)) {
+      if (ONLINE && ONLINE.role === 'client') clientStep(dt); else { if (!PAUSED) stepSim(dt * TS); if (ONLINE) hostTick(dt); }
+      hlRecord(dt);
+    }
+    draw(now / 1000);
     if (audio && audio.ready) { const h = ME(); audio.update(dt, { discX: disc.x, discY: disc.y, discSpeed: Math.hypot(disc.vx, disc.vy), hx: h.x, hy: h.y, play: G.mode === 'play' }); }
   } catch (e) { if (!frame.err) { frame.err = 1; console.error('frame error', e); } }
 }

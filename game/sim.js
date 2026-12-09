@@ -157,7 +157,7 @@ const setMap = (id) => {
 };
 const TUBE_X = [-2.66, -0.01, 2.63];
 
-const SP = { thrust: 20, accel: 95, coast: 80, cap: 9.6, capHold: 8.64, dive: 14, boostT: 0.34, juke: 13.8, jukeT: 0.19, boostCd: 1.1, drag: 1.3, pr: 0.7, dr: 0.4, slide: 6.5 };
+const SP = { thrust: 20, accel: 95, coast: 80, cap: 9.6, capHold: 8.64, dive: 14, boostT: 0.34, juke: 15.2, jukeT: 0.16, boostCd: 1.1, drag: 1.3, pr: 0.7, dr: 0.4, slide: 6.5 };
 const CFG = { // every tunable the Monte Carlo lab flips
   stun: 0.8, // helpless time: long enough to loosen a nearby player and make space
   counterStun: 1.0, // the attacker's stun when you block in time
@@ -380,11 +380,28 @@ function fieldCross(ox, oy, nx, ny, r) {
 // a dive (empty-handed): a committed leap along the ground that stuns whoever it slams into and reaches farther for a loose disc.
 // a juke (holding the disc): a crisp upright sidestep dash in any direction — keeps the disc safely in hand, no fall/skid, does not stun, longer 4.0 s cooldown.
 function doBoost(p) {
-  if (p.boostCd > 0 || p.stun > 0 || p.blockT > 0 || p.recT > 0 || p.boostT > 0 || (p.jukeT || 0) > 0) return;
+  if (p.boostCd > 0 || p.stun > 0 || (p.slipT || 0) > 0 || p.blockT > 0 || p.recT > 0 || p.boostT > 0 || (p.jukeT || 0) > 0) return;
   let dx = p.aimx, dy = p.aimy; if (p.human && !AUTO && (p.inx || p.iny)) [dx, dy] = norm(p.inx, p.iny);
   if (disc.holder === p) {
+    // True Ankle-Breaker Sidestep Hop: crisp lateral hop in your WASD direction (or perpendicular to aim if standing still) + overshoots & stumbles nearby defenders!
+    if (p.human && !AUTO && !p.inx && !p.iny) [dx, dy] = [-p.aimy, p.aimx];
     p.dvx = dx; p.dvy = dy; p.vx = dx * SP.juke; p.vy = dy * SP.juke;
-    p.jukeT = SP.jukeT; p.boostCd = CFG.jukeCd; p.boostCdMax = CFG.jukeCd; p.charging = false; p.charge = 0;
+    p.jukeT = SP.jukeT; p.charging = false; p.charge = 0; p.overT = 0; p.overFired = false;
+    let brokeClutch = false;
+    for (const q of P) {
+      if (q.team === p.team || q.stun > 0) continue;
+      const d = Math.hypot(q.x - p.x, q.y - p.y);
+      if (d < 4.4) {
+        const rushing = q.boostT > 0 || q.windT > 0;
+        if (rushing) brokeClutch = true;
+        q.windT = 0; q.slipT = Math.max(q.slipT || 0, rushing ? 0.55 : 0.42);
+        // Overshoot defender past where the carrier just hopped away from!
+        const [ux, uy] = norm(p.x - q.x, p.y - q.y);
+        q.vx = q.vx * 0.55 + ux * 6.5; q.vy = q.vy * 0.55 + uy * 6.5;
+      }
+    }
+    const cd = brokeClutch ? CFG.jukeCd * 0.6 : CFG.jukeCd;
+    p.boostCd = cd; p.boostCdMax = cd;
     sfx('juke', p.x, p.y); if (ST) ST.boosts++;
     return;
   }
@@ -396,8 +413,8 @@ function doBlock(p) { if (!CFG.block || p.blockCd > 0 || p.blockT > 0 || p.stun 
 function throwDisc(p) {
   if (disc.holder !== p) return;
   const c = p.charge, hot = G.clock - (p.oneTimerAt || -9) < 0.45, ov = !hot && (p.overT || 0) > 0;
-  // one-timer redirect unleashes a blistering foosball rocket (38-50 m/s); timed fiery Overcharge unleashes a 62 m/s Solar Rocket!
-  const sp = ov ? 62 : hot ? Math.max(throwSpeed(c), Math.max(38, Math.min(50, (p.oneTimerSp || 28) * 1.22 + c * 8))) : throwSpeed(c), ox = disc.x, oy = disc.y;
+  // one-timer redirect unleashes a blistering foosball rocket (38-50 m/s); timed fiery Overcharge unleashes a 70 m/s Solar Comet!
+  const sp = ov ? 70 : hot ? Math.max(throwSpeed(c), Math.max(38, Math.min(50, (p.oneTimerSp || 28) * 1.22 + c * 8))) : throwSpeed(c), ox = disc.x, oy = disc.y;
   p.oneTimerAt = -9; p.overT = 0; p.overFired = false;
   disc.holder = null; disc.kind = p.kind || 'free'; disc.rcv = !p.human && p.pass && /pass/.test(disc.kind) ? p.pass.m : null; if (/pass/.test(disc.kind)) { p.passedAt = G.clock; p.passedY = p.y; } p.kind = null;
   const sx = p.x + p.aimx * (p.r + disc.r + 0.15), sy = p.y + p.aimy * (p.r + disc.r + 0.15);
@@ -488,12 +505,15 @@ function controls(p, dt) {
 
 function movePlayer(p, dt) {
   p.ox = p.x; p.oy = p.y;
-  p.boostCd = Math.max(0, p.boostCd - dt); p.jukeT = Math.max(0, (p.jukeT || 0) - dt); { const air = p.boostT > 0; p.boostT = Math.max(0, p.boostT - dt); if (air && p.boostT <= 0) { p.recMax = p.diveHit ? CFG.diveRecHit : CFG.diveRec; p.recT = p.recMax; p.diveHit = false; } p.recT = Math.max(0, p.recT - dt); } p.grabCd = Math.max(0, p.grabCd - dt); p.blockT = Math.max(0, p.blockT - dt);   p.blockCd = Math.max(0, p.blockCd - dt); p.imm = Math.max(0, p.imm - dt); p.ramWait = Math.max(0, p.ramWait - dt);
+  p.boostCd = Math.max(0, p.boostCd - dt);
+  p.slipT = Math.max(0, (p.slipT || 0) - dt);
+  { const wasJ = (p.jukeT || 0) > 0; p.jukeT = Math.max(0, (p.jukeT || 0) - dt); if (wasJ && p.jukeT <= 0) { p.vx *= 0.52; p.vy *= 0.52; } } // crisp landing brake after hop so juke is a snappy sidestep, never a lingering speed boost!
+  { const air = p.boostT > 0; p.boostT = Math.max(0, p.boostT - dt); if (air && p.boostT <= 0) { p.recMax = p.diveHit ? CFG.diveRecHit : CFG.diveRec; p.recT = p.recMax; p.diveHit = false; } p.recT = Math.max(0, p.recT - dt); } p.grabCd = Math.max(0, p.grabCd - dt); p.blockT = Math.max(0, p.blockT - dt);   p.blockCd = Math.max(0, p.blockCd - dt); p.imm = Math.max(0, p.imm - dt); p.ramWait = Math.max(0, p.ramWait - dt);
   const wasStunned = p.stun > 0; p.stun = Math.max(0, p.stun - dt); if (wasStunned && p.stun <= 0) p.imm = CFG.imm;
   const ld = laneDir(p), withLane = ld !== 0 && p.stun <= 0 && p.blockT <= 0 && p.recT <= 0 && (p.iny * ld > 0.25 || p.vy * ld > 2.5);
   p.inTurbo = withLane;
   const live = p.stun <= 0 && G.mode === 'play' && p.blockT <= 0 && p.boostT <= 0 && p.recT <= 0 && p.jukeT <= 0;
-  const cap = (disc.holder === p ? SP.capHold : SP.cap) + (withLane ? 3.8 : 0);
+  const cap = ((disc.holder === p ? SP.capHold : SP.cap) + (withLane ? 3.8 : 0)) * ((p.slipT || 0) > 0 ? 0.45 : 1);
   if (p.stun > 0 && p.pushT <= 0) { p.vx = p.vy = 0; p.jukeT = 0; } // a stunned player stays put (only the zone wave carries one away)
   if (p.blockT > 0) { const f = Math.exp(-2 * dt); p.vx *= f; p.vy *= f; }
   if (p.recT > 0) { const f = Math.exp(-SP.slide * dt); p.vx *= f; p.vy *= f; } // skidding along the floor after the leap
@@ -591,7 +611,7 @@ function moveDisc(dt) {
     disc.throwT += dt; disc.hp = null;
     { const ld = laneDir(disc); if (ld !== 0 && disc.vy * ld > 2) disc.vy += ld * 18 * dt; } // purple slingshot boosts discs fired toward centre court!
     const f = Math.exp(-0.03 * dt); disc.vx *= f; disc.vy *= f;
-    const sp = Math.hypot(disc.vx, disc.vy); if (sp > 60) { disc.vx *= 60 / sp; disc.vy *= 60 / sp; }
+    const sp = Math.hypot(disc.vx, disc.vy), maxSp = disc.overcharge ? 74 : 60; if (sp > maxSp) { disc.vx *= maxSp / sp; disc.vy *= maxSp / sp; }
     // sub-step fast discs so a hard throw can never tunnel through a thin force field or pole in either direction
     const sub = Math.min(5, Math.max(1, Math.ceil(Math.hypot(disc.vx, disc.vy) * dt / 0.2))), sdt = dt / sub;
     let maxHit = 0;
