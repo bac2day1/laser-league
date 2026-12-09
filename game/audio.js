@@ -60,10 +60,16 @@ export function createAudio() {
     for (const n of ['pad', 'bass', 'stab', 'arp']) L[n] = gainNode(0, sideBus);
     for (const n of ['kick', 'clap', 'hat', 'lead']) L[n] = gainNode(0, musBus);
     padFilter = ctx.createBiquadFilter(); padFilter.type = 'lowpass'; padFilter.frequency.value = 900; padFilter.connect(L.pad);
-    nextStep = ctx.currentTime + 0.12; timer = setInterval(schedule, 30);
-    fileBus = gainNode(0, comp); mf.timer = setInterval(fileTick, 200); loadList().then(fileTick);
+    nextStep = ctx.currentTime + 0.12;
+    fileBus = gainNode(0, comp); mf.timer = setInterval(fileTick, 200);
+    loadList().then(() => { syncSynthTimer(); fileTick(); });
     play('start');
   }
+  const syncSynthTimer = () => {
+    const need = !!ctx && !fileMode();
+    if (need && !timer) { nextStep = ctx.currentTime + 0.12; timer = setInterval(schedule, 30); }
+    else if (!need && timer) { clearInterval(timer); timer = 0; }
+  };
 
   // ---------------------------------------------------------------- music files
   // Every audio file in assets/audio/music plays in a shuffled loop with no repeats until all have played. Each song fades out while the next
@@ -206,7 +212,8 @@ export function createAudio() {
     const dx = x - st.lx, dy = y - st.ly, d = Math.hypot(dx, dy), big = name === 'goal' || name === 'start';
     const vol = big ? 1 : 0.3 + 0.7 / (1 + (d / 18) ** 2), pan = big ? 0 : clamp(dx / 16, -1, 1) * 0.85;
     const g = gainNode(vol * S.sfxVol), p = ctx.createStereoPanner ? ctx.createStereoPanner() : null; if (p) { p.pan.value = pan; g.connect(p); p.connect(sfxBus); p.connect(sfxSend); } else { g.connect(sfxBus); g.connect(sfxSend); }
-    voices++; setTimeout(() => { voices--; }, name === 'goal' ? 4200 : 900);
+    voices++;
+    setTimeout(() => { voices--; try { g.disconnect(); p?.disconnect(); } catch { /* already disconnected */ } }, name === 'goal' ? 4200 : 950);
     FX[name](t + 0.005, v, g);
     if (name === 'goal') { st.heat = 1.4; st.duck = 1; }
     else if (name === 'stun' || name === 'discHit' || name === 'counter') st.heat = Math.min(1.2, st.heat + 0.22);

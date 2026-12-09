@@ -32,7 +32,6 @@ const rgb2hsv = (r, g, b) => { const mx = Math.max(r, g, b), mn = Math.min(r, g,
 const hsv2rgb = (h, s, v) => { h = ((h % 360) + 360) % 360; const c = v * s, x = c * (1 - Math.abs(((h / 60) % 2) - 1)), m = v - c, k = Math.floor(h / 60), t = [[c, x, 0], [x, c, 0], [0, c, x], [0, x, c], [x, 0, c], [c, 0, x]][k]; return [(t[0] + m) * 255, (t[1] + m) * 255, (t[2] + m) * 255]; };
 const imageCache = new Map(), palCache = new Map();
 const loadImage = (file) => { let p = imageCache.get(file); if (!p) imageCache.set(file, p = new Promise((res, rej) => { const im = new Image(); im.onload = () => res(im); im.onerror = rej; im.src = `${BASE}p/${file}.png`; })); return p; };
-const isSkin = (h, s, v) => (h < 40 || h > 350) && s > 0.2 && s < 0.7 && v > 0.45;
 
 // Palette texture for (hero, team, kit). The palette is an 8x8 grid of tiles; the tiles that carry the costume colour (hero.teams[kit]) take the team hue.
 // team -1 keeps the outfit's own colours (the locker shows an outfit exactly as the artist painted it).
@@ -152,7 +151,7 @@ function createAnimator(rig, clips) {
     const moveK = smoothstep(0.03, 0.12, sp), runK = smoothstep(0.3, 0.6, sp), L = base;
     S.phase = (S.phase + dt * (i.cadence != null ? i.cadence : clamp(sp / 0.74, 0.35, 1.7) * (sp > 0.04 ? 1 : 0.6))) % 1; // i.cadence: stride loops per second, for games whose top speed outruns the clips
     const dir = { f: Math.max(0, fwd), b: Math.max(0, -fwd), l: Math.max(0, lat), r: Math.max(0, -lat) }, ds = dir.f + dir.b + dir.l + dir.r || 1;
-    const idleName = i.stance === 'menu' ? 'Idle_A' : 'Idle_A';
+    const idleName = 'Idle_A';
     const tgt = { [idleName]: 1 - moveK, Walking_A: moveK * (1 - runK) * dir.f / ds, Running_A: moveK * runK * dir.f / ds, Walking_Back: moveK * (1 - runK) * dir.b / ds, Running_Back: moveK * runK * dir.b / ds, Running_Strafe_Left: moveK * dir.l / ds, Running_Strafe_Right: moveK * dir.r / ds };
     const room = Math.max(0, 1 - Math.min(1, F));
     let tw = 0; for (const n of LOCO) tw += tgt[n] || 0;
@@ -200,7 +199,14 @@ export function createHero({ hero, team = 0, kit = 0, scale = 5.4 } = {}) {
   R.gearEvent = () => {};
   R.setGhost = (on) => { ghost = on; for (const m of mats) { m.transparent = on; m.opacity = on ? 0.4 : 1; m.depthWrite = !on; } };
   R.setTeam = async (t) => { R.team = t; if (!R.mesh) return; const tex = await palette(info.id, t, kit); if (!disposed) { R.mesh.material.map = tex; R.mesh.material.needsUpdate = true; } };
-  R.dispose = () => { disposed = true; A?.dispose(); for (const m of mats) m.dispose(); root.parent?.remove(root); };
+  R.dispose = () => {
+    disposed = true; A?.dispose();
+    for (const m of mats) {
+      if (m.emissiveMap) { m.emissiveMap.dispose(); m.emissiveMap = null; } // free per-instance neon CanvasTexture without touching shared palette cache!
+      m.dispose();
+    }
+    root.parent?.remove(root);
+  };
   const outfit = skinOf(info, kit), extras = Object.entries(info.extra || {});
   R.kit = outfit;
   Promise.all([loadHero(info.id), loadKayKit(), palette(info.id, team, outfit), Promise.all(extras.map(([, list]) => extraTexture(list[outfit])))]).then(([g, clips, tex, extraTex]) => {
@@ -213,7 +219,7 @@ export function createHero({ hero, team = 0, kit = 0, scale = 5.4 } = {}) {
     A = createAnimator(rig, fitClips(clips, rig)); R.rig = rig; R.height = heightOf(info.id, rig, A) * scale;
     R.anim = { has: A.has, stopAll: A.stopAll, setDeath: A.setDeath, hit: A.hit, release: A.release, event: A.event, play: A.play, dispose: A.dispose };
     R.ready = true; if (ghost) R.setGhost(true); for (const fn of waiters.splice(0)) fn(R);
-  }).catch((e) => console.warn('hero failed', info.id, e));
+  }).catch((e) => { console.warn('hero failed', info.id, e); R.failed = true; for (const fn of waiters.splice(0)) fn(R); });
   R.anim = { has: () => false, stopAll() {}, setDeath() {}, hit() {}, release() {}, event() {}, play() {}, dispose() {} };
   R.update = (dt, t, input = {}) => {
     if (!R.ready) return;

@@ -4,10 +4,10 @@ const KEY = 'll-rec1';
 export const XP_PER_TIER = 400;
 
 export const PASS_TIERS = [
-  { tier: 1,  kind: 'trail',  id: 'fire',     name: 'FLAME TRAIL',     ico: '🔥', sw: 'linear-gradient(135deg,#ff3b00,#ffd23f)' },
+  { tier: 1,  kind: 'trail',  id: 'ember',    name: 'FIRE TRAIL',      ico: '🔥', sw: 'linear-gradient(135deg,#ff3b00,#ffd23f)' },
   { tier: 2,  kind: 'stunfx', id: 'bolts',    name: 'BOLTS STUN',      ico: '⚡', sw: '#ffd23f' },
   { tier: 3,  kind: 'skin',   id: 'alt-1',    name: 'ALT SKINS · SET 1', ico: '🎭', sw: '#19e3ff' },
-  { tier: 4,  kind: 'trail',  id: 'ice',      name: 'FROST TRAIL',     ico: '❄️', sw: 'linear-gradient(135deg,#5ce8ff,#d8f8ff)' },
+  { tier: 4,  kind: 'trail',  id: 'frost',    name: 'FROST TRAIL',     ico: '❄️', sw: 'linear-gradient(135deg,#5ce8ff,#d8f8ff)' },
   { tier: 5,  kind: 'stunfx', id: 'hearts',   name: 'HEARTS STUN',     ico: '💖', sw: '#ff6ba8' },
   { tier: 6,  kind: 'trail',  id: 'solar',    name: 'SOLAR TRAIL',     ico: '☀️', sw: 'linear-gradient(135deg,#ff7b1c,#fff08a)' },
   { tier: 7,  kind: 'stunfx', id: 'diamonds', name: 'GEMS STUN',       ico: '💎', sw: '#4df2ff' },
@@ -19,16 +19,16 @@ export const PASS_TIERS = [
   { tier: 13, kind: 'trail',  id: 'matrix',   name: 'CYBER TRAIL',     ico: '🟩', sw: 'linear-gradient(135deg,#00ff88,#0a5c36)' },
   { tier: 14, kind: 'skin',   id: 'alt-3',    name: 'PRESTIGE SKINS',  ico: '✨', sw: '#ff8a1f' },
   { tier: 15, kind: 'stunfx', id: 'flames',   name: 'FLAMES STUN',     ico: '🔥', sw: '#ff5a14' },
-  { tier: 16, kind: 'trail',  id: 'neon',     name: 'NEON TRAIL',      ico: '🌈', sw: 'linear-gradient(135deg,#ff2bd6,#00f5ff)' },
+  { tier: 16, kind: 'trail',  id: 'rainbow',  name: 'RAINBOW TRAIL',   ico: '🌈', sw: 'linear-gradient(135deg,#ff2bd6,#00f5ff)' },
   { tier: 17, kind: 'stunfx', id: 'ghosts',   name: 'GHOSTS STUN',     ico: '👻', sw: '#b8f2ff' },
   { tier: 18, kind: 'trail',  id: 'galaxy',   name: 'NOVA TRAIL',      ico: '🌌', sw: 'linear-gradient(135deg,#5a2dff,#ff5cf4)' },
-  { tier: 19, kind: 'stunfx', id: 'skulls',   name: 'SKULLS STUN',     ico: '💀', sw: '#e2e8f0' },
+  { tier: 19, kind: 'stunfx', id: 'planets',  name: 'PLANETS STUN',    ico: '🪐', sw: '#a78bfa' },
   { tier: 20, kind: 'title',  id: 'apex',     name: 'APEX CHAMPION',   ico: '🏆', sw: 'linear-gradient(135deg,#ffd23f,#ff5a0a)' },
 ];
 
 export const BADGES = [
   { id: 'firstWin',   name: 'FIRST VICTORY',    desc: 'Win a match',                         xp: 200, goal: 1,   val: (s) => s.wins,               unlock: { k: 'trail',  id: 'solar',    label: 'SOLAR trail' } },
-  { id: 'hatTrick',   name: 'HAT TRICK',        desc: 'Score 10+ pts in one match',          xp: 200, goal: 10,  val: (s) => s.bestPts,            unlock: { k: 'trail',  id: 'fire',     label: 'FLAME trail' } },
+  { id: 'hatTrick',   name: 'HAT TRICK',        desc: 'Score 10+ pts in one match',          xp: 200, goal: 10,  val: (s) => s.bestPts,            unlock: { k: 'trail',  id: 'ember',    label: 'FIRE trail' } },
   { id: 'sniper',     name: 'LONG-RANGE SNIPER',desc: 'Score a 3-pointer from 22+ m',        xp: 250, goal: 22,  val: (s) => Math.floor(s.longestGoal), unlock: { k: 'stunfx', id: 'diamonds', label: 'GEMS stun' } },
   { id: 'rocket',     name: 'ROCKET SCIENTIST', desc: 'Fire a 38+ m/s chain shot or rocket', xp: 250, goal: 38,  val: (s) => s.fastestShot,        unlock: { k: 'stunfx', id: 'bolts',    label: 'BOLTS stun' } },
   { id: 'solarComet', name: 'SOLAR COMET',      desc: 'Unleash a 60+ m/s Fiery Overcharge',  xp: 300, goal: 60,  val: (s) => s.fastestShot,        unlock: { k: 'stunfx', id: 'flames',   label: 'FLAMES stun' } },
@@ -36,13 +36,13 @@ export const BADGES = [
   { id: 'trotter',    name: 'GLOBETROTTER',     desc: 'Complete 12+ team passes in a match', xp: 250, goal: 12,  val: (s) => s.bestPasses,         unlock: { k: 'stunfx', id: 'crowns',   label: 'CROWNS stun' } },
   { id: 'streak3',    name: 'UNSTOPPABLE',      desc: 'Win 3 matches in a row',              xp: 300, goal: 3,   val: (s) => s.bestStreak,         unlock: { k: 'trail',  id: 'galaxy',   label: 'NOVA trail' } },
   { id: 'explorer',   name: 'COURT EXPLORER',   desc: 'Play on 3 different courts',          xp: 200, goal: 3,   val: (s) => s.mapsPlayed.length,  unlock: { k: 'trail',  id: 'matrix',   label: 'CYBER trail' } },
-  { id: 'allCourts',  name: 'WORLD TOUR',       desc: 'Play on all 6 bespoke courts',        xp: 350, goal: 6,   val: (s) => s.mapsPlayed.length,  unlock: { k: 'trail',  id: 'neon',     label: 'NEON trail' } },
+  { id: 'allCourts',  name: 'WORLD TOUR',       desc: 'Play on all 6 bespoke courts',        xp: 350, goal: 6,   val: (s) => s.mapsPlayed.length,  unlock: { k: 'trail',  id: 'rainbow',  label: 'RAINBOW trail' } },
   { id: 'legend',     name: 'LEGEND SLAYER',    desc: 'Defeat Legend bots',                  xp: 350, goal: 1,   val: (s) => s.badges.includes('legend') ? 1 : 0, unlock: { k: 'stunfx', id: 'ghosts',   label: 'GHOSTS stun' } },
   { id: 'godSlayer',  name: 'GOD SLAYER',       desc: 'Defeat GOD-Mode hive-mind bots',      xp: 500, goal: 1,   val: (s) => s.badges.includes('godSlayer') ? 1 : 0, unlock: { k: 'trail',  id: 'toxic',    label: 'TOXIC trail' } },
   { id: 'centurion',  name: 'CENTURION',        desc: 'Score 100 career points',             xp: 300, goal: 100, val: (s) => s.totPts || 0,        unlock: { k: 'skin',   id: 'alt-1',    label: 'ALT SKINS' } },
-  { id: 'sharpshoot', name: 'SHARPSHOOTER',     desc: 'Drain 10 career 3-pointers',          xp: 300, goal: 10,  val: (s) => s.totLongs || 0,      unlock: { k: 'trail',  id: 'ice',      label: 'FROST trail' } },
+  { id: 'sharpshoot', name: 'SHARPSHOOTER',     desc: 'Drain 10 career 3-pointers',          xp: 300, goal: 10,  val: (s) => s.totLongs || 0,      unlock: { k: 'trail',  id: 'frost',    label: 'FROST trail' } },
   { id: 'arcadePro',  name: 'ARCADE ACE',       desc: 'Score 2,500+ in 9-Hole Disc Golf',    xp: 250, goal: 2500,val: (s) => s.labBest9 || 0,      unlock: { k: 'stunfx', id: 'hearts',   label: 'HEARTS stun' } },
-  { id: 'veteran',    name: 'ARENA VETERAN',    desc: 'Complete 10 full matches',            xp: 300, goal: 10,  val: (s) => s.matches,            unlock: { k: 'stunfx', id: 'skulls',   label: 'SKULLS stun' } },
+  { id: 'veteran',    name: 'ARENA VETERAN',    desc: 'Complete 10 full matches',            xp: 300, goal: 10,  val: (s) => s.matches,            unlock: { k: 'stunfx', id: 'planets',  label: 'PLANETS stun' } },
 ];
 
 const BLANK = () => ({

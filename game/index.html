@@ -2461,15 +2461,30 @@ function hostTick(dt) {
   O.tx(snapOut());
 }
 function applySnap(s, now) { // client: take on the host's latest picture of the match
-  const O = ONLINE, g = s.g, d = s.d;
+  const O = ONLINE, g = s.g, d = s.d, prevMode = G.mode;
   G.mode = g[0]; G.t = g[1]; G.score.A = g[2]; G.score.B = g[3]; G.msg = g[4]; G.msgT = g[5]; G.clock = g[6]; G.discPop = g[7]; G.next = g[8]; G.rt = g[9];
   if ('rep' in s) G.rep = s.rep;
+  // Capture Online goal timeline & 3D slow-mo Highlight clips on every goal transition!
+  if (prevMode !== 'goal' && G.mode === 'goal' && !MENU) {
+    const team = G.next < 0 ? 'A' : 'B', rep = G.rep, pts = rep ? rep.pts : 2, far = !!(rep && rep.far), ov = /SOLAR/.test(G.msg || '');
+    const scIdx = rep && rep.scorer >= 0 ? rep.scorer : -1;
+    const scorerP = scIdx >= 0 ? P[scIdx] : P.find((q) => q.team === team);
+    const ps = ensurePStat(scorerP); if (ps) { ps.goals++; ps.pts += pts; }
+    MT.goals.push({ team, pts, far, ov, bank: !!(rep && rep.bank), t: +G.clock.toFixed(1), scorer: ps ? ps.name : team });
+    if (HL.ring.length >= 6) {
+      const endFrame = hlFrameSnap(); endFrame.d[0] = d[0]; endFrame.d[1] = d[1]; endFrame.d[2] = 0; endFrame.d[3] = 0;
+      MT.highlights.push({ msg: G.msg, team, pts, far, ov, bank: !!(rep && rep.bank), scorer: ps ? ps.name : team, t: +G.clock.toFixed(1), frames: [...HL.ring, endFrame] });
+      if (MT.highlights.length > 6) MT.highlights.shift();
+    }
+    HL.ring = [];
+  }
   O.dn = { x: d[0], y: d[1], vx: d[2], vy: d[3], t: now }; disc.holder = d[4] >= 0 ? P[d[4]] || null : null; disc.lastTeam = d[5]; disc.frozen = !!d[6]; disc.spin = d[7] || 0; disc.oneTimer = d[8] ? 1 : 0; disc.overcharge = d[9] || 0;
   s.p.forEach((a, i) => {
     const p = P[i]; if (!p) return; const n = p.net || (p.net = { snap: true });
     if (a[15] > 0 && !(p.tpT > 0)) { p.tpFx = [p.x, p.y]; n.snap = true; }
     Object.assign(n, { t: now, x: a[0], y: a[1], vx: a[2], vy: a[3], ax: a[4], ay: a[5], stun: a[6], imm: a[7], boostT: a[8], boostCd: a[9], recT: a[10], recMax: a[11], blockT: a[12], charge: a[13], charging: a[14], tpT: a[15], jukeT: a[20] || 0, overT: a[21] || 0 });
     p.stunFx = a[16]; p.lock = a[17]; p.dvx = a[18]; p.dvy = a[19]; p.recMax = a[11];
+    if (a[22] > 0) { p.oneTimerAt = G.clock; p.chainCount = a[22]; } else if (a.length > 22) { p.oneTimerAt = -9; p.chainCount = 0; }
   });
   const z = s.z; ZN.A.t = z[0]; ZN.A.lock = !!z[1]; ZN.B.t = z[2]; ZN.B.lock = !!z[3]; if (z[4] !== ZN.ev.id) ZN.ev = { id: z[4], T: z[5] };
   const m = s.m; MT.pass.A = m[0]; MT.pass.B = m[1]; MT.steal.A = m[2]; MT.steal.B = m[3]; MT.long.A = m[4]; MT.long.B = m[5]; if (m.length >= 12) { MT.stun.A = m[6]; MT.stun.B = m[7]; MT.longest.A = m[8]; MT.longest.B = m[9]; MT.fastest.A = m[10]; MT.fastest.B = m[11]; }

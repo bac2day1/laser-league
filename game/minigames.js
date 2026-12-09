@@ -1,7 +1,10 @@
-// Laser League — Mini-Games Skill Arcade Hub + Live LAN Ghosts & Recorded Friend Ghost Racing!
-// 5 core-skill mini-games: DISC GOLF (Shooting), DRONE PASS (Passing), JUKE RUSH (Juking), ONE-TIMER BLITZ (One-Timers), KEEPER WALL (Goaltending).
+// Laser League — Mini-Games Skill Arcade Hub + Live LAN Leaderboards!
+// 5 core-skill mini-games: DISC GOLF (Shooting), DRONE PASS (Passing), JUKE RUSH (Juking), CHAIN BLITZ (Chain Shots), KEEPER WALL (Goaltending).
 
 import { recordLabResult } from './records.js';
+
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+const safeHex = (c, fb = '#19e3ff') => (/^#[0-9a-f]{6}$/i.test(c || '') ? c : fb);
 
 const COLORS = ['#19e3ff', '#ff8a1f', '#9a7bff', '#ffd23f', '#ff5cf4', '#4df29c'];
 const NOTES = [523.25, 587.33, 659.25, 783.99, 880.0, 1046.5, 1174.66];
@@ -61,20 +64,19 @@ function segClosest(px, py, ax, ay, bx, by) {
 function loadLocalScores() {
   try { return JSON.parse(localStorage.getItem(LOCAL_SCORES_KEY) || '{}'); } catch { return {}; }
 }
-function saveLocalScore(gameId, name, score, meta, ghost) {
+function saveLocalScore(gameId, name, score, meta) {
   const all = loadLocalScores();
   const prev = all[gameId];
   if (!prev || score >= prev.score) {
-    all[gameId] = { name, score, meta, ghost: ghost ? ghost.slice(0, 220) : null, at: Date.now() };
+    all[gameId] = { name, score, meta, at: Date.now() };
     try { localStorage.setItem(LOCAL_SCORES_KEY, JSON.stringify(all)); } catch { /* ignore */ }
   }
 }
 
-// ---------------------------------------------------------------- Live WebSocket Ghost + Leaderboard Client
-function createGhostNet(onUpdate) {
+// ---------------------------------------------------------------- Live WebSocket Leaderboard Client
+function createArcadeNet(onUpdate) {
   let ws = null, reconnectT = 0, alive = true, activeJoin = null;
-  const peers = new Map(); // gid -> { gid, name, color, hole, score, x, y, dx, dy, tx, ty, tdx, tdy, trail, seen }
-  let boards = {}, counts = {}, myGid = 0;
+  let boards = {}, counts = {};
 
   const send = (o) => { if (ws && ws.readyState === 1) ws.send(JSON.stringify(o)); };
   const connect = () => {
@@ -93,22 +95,9 @@ function createGhostNet(onUpdate) {
         else if (m.t === 'mgCounts') { counts = m.counts || {}; onUpdate('counts'); }
         else if (m.t === 'mgBoard') { boards[m.game] = m.board || []; onUpdate('board'); }
         else if (m.t === 'mgJoined') {
-          myGid = m.gid; peers.clear();
           if (m.board) boards[m.game] = m.board;
           if (m.counts) counts = m.counts;
-          for (const p of (m.peers || [])) peers.set(p.gid, { ...p, tx: p.x, ty: p.y, tdx: p.dx, tdy: p.dy, trail: [], seen: performance.now() });
           onUpdate('joined');
-        } else if (m.t === 'mgPeer') {
-          peers.set(m.gid, { ...m, tx: m.x, ty: m.y, tdx: m.dx, tdy: m.dy, trail: [], seen: performance.now() });
-          onUpdate('peer');
-        } else if (m.t === 'mgGhost') {
-          let p = peers.get(m.gid);
-          if (!p) { p = { gid: m.gid, name: m.name, color: m.color, x: m.x, y: m.y, dx: m.dx, dy: m.dy, tx: m.x, ty: m.y, tdx: m.dx, tdy: m.dy, trail: [] }; peers.set(m.gid, p); }
-          p.name = m.name; p.color = m.color; p.hole = m.hole; p.score = m.score;
-          p.tx = m.x; p.ty = m.y; p.tdx = m.dx; p.tdy = m.dy; p.st = m.st; p.seen = performance.now();
-        } else if (m.t === 'mgGone') {
-          peers.delete(m.gid);
-          onUpdate('peer');
         }
       };
       s.onclose = () => {
@@ -119,7 +108,6 @@ function createGhostNet(onUpdate) {
     } catch { /* offline mode works gracefully via localStorage */ }
   };
 
-  // Fetch initial snapshot over HTTP immediately for instant Hub rendering
   fetch('/api/minigames').then((r) => r.ok ? r.json() : null).then((d) => {
     if (d) { boards = d.boards || {}; counts = d.counts || {}; onUpdate('init'); }
   }).catch(() => {});
@@ -128,23 +116,11 @@ function createGhostNet(onUpdate) {
   return {
     get boards() { return boards; },
     get counts() { return counts; },
-    get peers() { return peers; },
-    get myGid() { return myGid; },
-    join(game, name, color, hole = 0) { activeJoin = { game, name, color, hole }; peers.clear(); send({ t: 'mgJoin', ...activeJoin }); },
-    leave() { activeJoin = null; peers.clear(); send({ t: 'mgLeave' }); },
-    pushGhost(data) { if (activeJoin) send({ t: 'mgGhost', ...data }); },
-    submitScore(game, name, score, meta, color, ghost) {
-      saveLocalScore(game, name, score, meta, ghost);
-      send({ t: 'mgScore', game, name, score, meta, color, ghost });
-    },
-    async fetchGhost(game, name) {
-      try {
-        const r = await fetch(`/api/minigames/ghost?game=${encodeURIComponent(game)}&name=${encodeURIComponent(name)}`);
-        if (r.ok) { const d = await r.json(); if (d.ghost) return d; }
-      } catch { /* fallback to local */ }
-      const loc = loadLocalScores()[game];
-      if (loc && loc.ghost) return { ghost: loc.ghost, name: loc.name, score: loc.score, color: '#19e3ff' };
-      return null;
+    join(game) { activeJoin = { game }; send({ t: 'mgJoin', game }); },
+    leave() { activeJoin = null; send({ t: 'mgLeave' }); },
+    submitScore(game, name, score, meta, color) {
+      saveLocalScore(game, name, score, meta);
+      send({ t: 'mgScore', game, name, score, meta, color });
     },
     destroy() { alive = false; clearTimeout(reconnectT); if (ws) try { ws.close(); } catch { /* ignore */ } },
   };
@@ -394,7 +370,6 @@ export function mountMiniGames(host, { onClose, getPlayerName, setPlayerName } =
   const bliveEl = el.querySelector('.mg-blive');
   const tableEl = el.querySelector('.mg-table');
   const nameInp = el.querySelector('.mg-name');
-  const ghostBtnHub = el.querySelector('[data-a="ghosts"]');
   const cv = el.querySelector('.mg-cv');
   const g = cv.getContext('2d');
   const hudBar = el.querySelector('.mg-hud');
@@ -408,14 +383,12 @@ export function mountMiniGames(host, { onClose, getPlayerName, setPlayerName } =
   const chaseBox = el.querySelector('.mg-chase');
   const chaseLbl = el.querySelector('.mg-chase-lbl');
   const chaseFill = el.querySelector('.mg-chase-fill');
-  const gCountEl = el.querySelector('.mg-gcount b');
-  const gTogglePlay = el.querySelector('[data-a="ghostToggle"]');
   const cardEl = el.querySelector('.mg-scorecard');
   const keysEl = el.querySelector('.mg-keys');
   const overEl = el.querySelector('.mg-over');
   const sfx = makeSynth();
 
-  let visible = false, activeGame = null, selectedId = 'golf', demoRunning = false, demoSim = null, ghostsOn = false;
+  let visible = false, activeGame = null, selectedId = 'golf', demoRunning = false, demoSim = null;
   let myColor = COLORS[Math.floor(Math.random() * COLORS.length)];
   let playerName = (getPlayerName ? getPlayerName() : '') || localStorage.getItem('ll-name') || 'PLAYER';
   nameInp.value = playerName;
@@ -427,9 +400,8 @@ export function mountMiniGames(host, { onClose, getPlayerName, setPlayerName } =
     renderHub();
   });
 
-  const net = createGhostNet(() => {
+  const net = createArcadeNet(() => {
     if (visible && !activeGame) renderHub();
-    if (visible && activeGame) updateGhostCount();
   });
 
   // ---------------------------------------------------------------- Hub Rendering (2-Column Master-Detail: Calm Left Picker + Rich Right Explainer & Full Leaderboard!)
@@ -439,7 +411,7 @@ export function mountMiniGames(host, { onClose, getPlayerName, setPlayerName } =
     const srv = net.boards[id] ? net.boards[id].slice() : [];
     const loc = loadLocalScores()[id];
     if (loc && !srv.some((x) => !x.bot && x.name.toLowerCase() === (loc.name || '').toLowerCase() && x.score >= loc.score)) {
-      srv.push({ name: loc.name || playerName, score: loc.score, meta: loc.meta || '', color: myColor, hasGhost: !!loc.ghost });
+      srv.push({ name: loc.name || playerName, score: loc.score, meta: loc.meta || '', color: myColor });
     }
     srv.sort((a, b) => b.score - a.score);
     return srv;
@@ -497,9 +469,9 @@ export function mountMiniGames(host, { onClose, getPlayerName, setPlayerName } =
       tableEl.innerHTML = ranked.map((r, i) => `
         <div class="mt-row${r.name.toLowerCase() === playerName.toLowerCase() ? ' me' : ''}">
           <span class="mt-rk">${i === 0 ? '🥇' : i === 1 ? '🥈' : i === 2 ? '🥉' : `#${i + 1}`}</span>
-          <span class="mt-nm"><i style="background:${r.color}"></i><b>${r.name}</b>${r.bot ? '<em>PACE</em>' : ''}</span>
+          <span class="mt-nm"><i style="background:${safeHex(r.color)}"></i><b>${esc(r.name)}</b>${r.bot ? '<em>PACE</em>' : ''}</span>
           <span class="mt-mt">${r.crowns ? `👑 ${r.crowns} CROWN${r.crowns > 1 ? 'S' : ''}` : `${r.games}/5 GAMES`}</span>
-          <div class="mt-bar"><i style="width:${Math.max(6, Math.round((r.total / topSc) * 100))}%;background:${r.color}"></i></div>
+          <div class="mt-bar"><i style="width:${Math.max(6, Math.round((r.total / topSc) * 100))}%;background:${safeHex(r.color)}"></i></div>
           <span class="mt-sc">${r.total.toLocaleString()}</span>
         </div>`).join('');
     } else {
@@ -534,9 +506,9 @@ export function mountMiniGames(host, { onClose, getPlayerName, setPlayerName } =
       tableEl.innerHTML = list.map((r, i) => `
         <div class="mt-row${r.name.toLowerCase() === playerName.toLowerCase() ? ' me' : ''}">
           <span class="mt-rk">${i === 0 ? '🥇' : i === 1 ? '🥈' : i === 2 ? '🥉' : `#${i + 1}`}</span>
-          <span class="mt-nm"><i style="background:${r.color || '#19e3ff'}"></i><b>${r.name}</b>${r.bot ? '<em>PACE</em>' : ''}</span>
-          <span class="mt-mt">${r.meta || '—'}</span>
-          <div class="mt-bar"><i style="width:${Math.max(6, Math.round((r.score / topSc) * 100))}%;background:${r.color || gm.accent}"></i></div>
+          <span class="mt-nm"><i style="background:${safeHex(r.color)}"></i><b>${esc(r.name)}</b>${r.bot ? '<em>PACE</em>' : ''}</span>
+          <span class="mt-mt">${esc(r.meta || '—')}</span>
+          <div class="mt-bar"><i style="width:${Math.max(6, Math.round((r.score / topSc) * 100))}%;background:${safeHex(r.color, gm.accent)}"></i></div>
           <span class="mt-sc">${r.score.toLocaleString()}</span>
         </div>`).join('');
     }
@@ -556,12 +528,12 @@ export function mountMiniGames(host, { onClose, getPlayerName, setPlayerName } =
     hubRaf = requestAnimationFrame(tick);
   }
 
-  // ---------------------------------------------------------------- Play Engine (All 5 Skill Mini-Games + Live Ghosts!)
-  let bw = 0, bh = 0, bdpr = 1, playRaf = 0, lastT = performance.now(), ghostSendT = 0;
+  // ---------------------------------------------------------------- Play Engine (All 5 Skill Mini-Games)
+  let bw = 0, bh = 0, bdpr = 1, playRaf = 0, lastT = performance.now();
   let pad = { x: 24, y: 80, w: 800, h: 500 };
   const keys = new Set(), mouse = { x: 400, y: 300 };
   const sparks = [], rings = [], pops = [];
-  let runRec = [], runT = 0, replayGhost = null, nextTarget = null, passedNames = new Set();
+  let nextTarget = null, passedNames = new Set();
   let dialSpin = 0;
   let st = null; // current mini-game state object
 
@@ -583,10 +555,6 @@ export function mountMiniGames(host, { onClose, getPlayerName, setPlayerName } =
     const pct = Math.round(Math.abs(dialSpin) * 100);
     curveMid.textContent = pct ? `${dialSpin < 0 ? '⟲ ' : '⟳ '}${pct}%` : '0%';
     curveMid.classList.toggle('hot', pct >= 10);
-  }
-
-  function updateGhostCount() {
-    // Ghost feature intentionally disabled per producer preference
   }
 
   function updateChase(curScore) {
@@ -620,7 +588,7 @@ export function mountMiniGames(host, { onClose, getPlayerName, setPlayerName } =
     if (!st || st.done) return;
     st.done = true;
     const prevBest = (boardFor(activeGame).find((r) => !r.bot && r.name.toLowerCase() === playerName.toLowerCase()) || { score: 0 }).score;
-    net.submitScore(activeGame, playerName, score, meta, myColor, runRec);
+    net.submitScore(activeGame, playerName, score, meta, myColor);
     if (activeGame === 'golf') recordLabResult({ score9: score, golds: extraLab.golds || 0 });
     else if (activeGame === 'drones') recordLabResult({ droneCombo: extraLab.maxCombo || 0 });
     sfx.goal(score > prevBest);
@@ -658,7 +626,7 @@ export function mountMiniGames(host, { onClose, getPlayerName, setPlayerName } =
   function initGame(id) {
     overEl.hidden = true;
     sparks.length = 0; rings.length = 0; pops.length = 0;
-    runRec = []; runT = 0; passedNames = new Set();
+    passedNames = new Set();
     const gm = GAMES.find((x) => x.id === id);
     titleEl.textContent = gm.name;
     titleEl.style.color = gm.accent;
@@ -701,7 +669,6 @@ export function mountMiniGames(host, { onClose, getPlayerName, setPlayerName } =
     }
     syncPlayHud();
     updateChase(0);
-    updateGhostCount();
   }
 
   function spawnDrone(s) {
@@ -1068,74 +1035,16 @@ export function mountMiniGames(host, { onClose, getPlayerName, setPlayerName } =
     syncPlayHud();
   }
 
-  // ---- Draw Star Wars Force-Ghost translucent glowing blue/colored discs (NO dotted travel lines!)
-  function drawGhosts(dt) {
-    if (!ghostsOn) return;
-    const drawHoloGhost = (gx, gy, dx, dy, name, col) => {
-      const tx = dx || gx, ty = dy || gy, holo = '#5cd6ff';
-      g.save();
-      // Ethereal Star Wars blue Force-Ghost outer aura
-      const aura = g.createRadialGradient(tx, ty, 3, tx, ty, 28);
-      aura.addColorStop(0, 'rgba(130, 232, 255, 0.42)');
-      aura.addColorStop(0.55, 'rgba(38, 178, 255, 0.18)');
-      aura.addColorStop(1, 'rgba(38, 178, 255, 0)');
-      g.fillStyle = aura; g.beginPath(); g.arc(tx, ty, 28, 0, 6.283); g.fill();
-      // Translucent holographic disc body (no solid fill, no dizzying dotted line!)
-      g.globalAlpha = 0.55;
-      g.shadowColor = holo; g.shadowBlur = 16;
-      g.fillStyle = 'rgba(18, 56, 98, 0.35)'; g.beginPath(); g.arc(tx, ty, 15, 0, 6.283); g.fill();
-      g.strokeStyle = holo; g.lineWidth = 3; g.beginPath(); g.arc(tx, ty, 14, 0, 6.283); g.stroke();
-      g.strokeStyle = col || '#b8f2ff'; g.lineWidth = 1.6; g.beginPath(); g.arc(tx, ty, 8, 0, 6.283); g.stroke();
-      g.shadowBlur = 0;
-      // Clean subtle friend nameplate tucked neatly above the holo-disc
-      g.globalAlpha = 0.72;
-      g.font = '700 10px Rajdhani, system-ui, sans-serif'; g.textAlign = 'center'; g.fillStyle = '#c2f2ff';
-      g.fillText(name.split(' ')[0], tx, ty - 20);
-      g.restore();
-    };
-
-    const now = performance.now();
-    for (const p of net.peers.values()) {
-      if (now - p.seen > 8000) continue;
-      if (st.id === 'golf' && p.hole !== st.holeIdx) continue;
-      p.x += (p.tx - p.x) * (1 - Math.exp(-14 * dt));
-      p.y += (p.ty - p.y) * (1 - Math.exp(-14 * dt));
-      p.dx += (p.tdx - p.dx) * (1 - Math.exp(-14 * dt));
-      p.dy += (p.tdy - p.dy) * (1 - Math.exp(-14 * dt));
-      drawHoloGhost(pad.x + p.x * pad.w, pad.y + p.y * pad.h, pad.x + p.dx * pad.w, pad.y + p.dy * pad.h, p.name, p.color);
-    }
-    if (replayGhost && replayGhost.ghost && replayGhost.ghost.length > 1) {
-      const arr = replayGhost.ghost, tLoop = runT % Math.max(1, arr[arr.length - 1][0]);
-      let fr = arr[0];
-      for (let i = 1; i < arr.length; i++) { if (arr[i][0] >= tLoop) { fr = arr[i]; break; } }
-      drawHoloGhost(pad.x + fr[1] * pad.w, pad.y + fr[2] * pad.h, pad.x + fr[3] * pad.w, pad.y + fr[4] * pad.h, replayGhost.name, replayGhost.color);
-    }
-  }
-
   function renderPlay(now) {
     if (!visible || !activeGame || !st) return;
     playRaf = requestAnimationFrame(renderPlay);
     const dt = Math.min(0.04, (now - lastT) / 1000 || 0.016); lastT = now;
     const tSec = now * 0.001;
-    runT += dt;
 
     if (st.id === 'golf' || st.id === 'drones') stepSlingGame(st, dt, tSec);
     else if (st.id === 'juke') stepJukeGame(st, dt);
     else if (st.id === 'onetimer') stepOneTimerGame(st, dt);
     else if (st.id === 'keeper') stepKeeperGame(st, dt);
-
-    // Stream 15 Hz normalized ghost state to LAN friends + record keyframes for our own saved ghost!
-    ghostSendT += dt;
-    if (ghostSendT >= 0.066 && !st.done) {
-      ghostSendT = 0;
-      const px = st.p ? st.p.x : st.spot ? st.spot.x : st.disc ? st.disc.x : pad.x + pad.w * 0.5;
-      const py = st.p ? st.p.y : st.spot ? st.spot.y : st.disc ? st.disc.y : pad.y + pad.h * 0.5;
-      const dx = st.disc ? st.disc.x : px, dy = st.disc ? st.disc.y : py;
-      const nx = +((px - pad.x) / pad.w).toFixed(3), ny = +((py - pad.y) / pad.h).toFixed(3);
-      const ndx = +((dx - pad.x) / pad.w).toFixed(3), ndy = +((dy - pad.y) / pad.h).toFixed(3);
-      net.pushGhost({ x: nx, y: ny, dx: ndx, dy: ndy, score: st.score, hole: st.holeIdx || 0 });
-      if (runRec.length < 240 && (runRec.length === 0 || runT - runRec[runRec.length - 1][0] >= 0.14)) runRec.push([+runT.toFixed(2), nx, ny, ndx, ndy]);
-    }
 
     // ---- DRAW COURT ----
     g.setTransform(bdpr, 0, 0, bdpr, 0, 0);
@@ -1146,8 +1055,6 @@ export function mountMiniGames(host, { onClose, getPlayerName, setPlayerName } =
     g.strokeStyle = 'rgba(42,88,150,.14)'; g.lineWidth = 1;
     for (let gx = pad.x + 56; gx < pad.x + pad.w; gx += 56) { g.beginPath(); g.moveTo(gx, pad.y); g.lineTo(gx, pad.y + pad.h); g.stroke(); }
     for (let gy = pad.y + 56; gy < pad.y + pad.h; gy += 56) { g.beginPath(); g.moveTo(pad.x, gy); g.lineTo(pad.x + pad.w, gy); g.stroke(); }
-
-    drawGhosts(dt);
 
     const drawTrail = (tr, baseW = 14) => {
       for (let i = 1; i < tr.length; i++) {
@@ -1363,56 +1270,14 @@ export function mountMiniGames(host, { onClose, getPlayerName, setPlayerName } =
   addEventListener('keyup', (e) => keys.delete(e.key.toLowerCase()));
   addEventListener('resize', () => { if (visible && activeGame) fitCanvas(); });
 
-  // Procedural Pace Ghost trajectories so racing NOVA / KAI / APEX works live on-court even solo!
-  function buildPaceGhost(gameId, row) {
-    const spd = row.name.includes('APEX') ? 1.25 : row.name.includes('KAI') ? 1.0 : 0.78;
-    const pts = [];
-    for (let i = 0; i <= 60; i++) {
-      const t = i * 0.14, u = (t * 0.48 * spd) % 1;
-      let x = 0.5, y = 0.5, dx = 0.5, dy = 0.5;
-      if (gameId === 'golf' || gameId === 'drones') {
-        x = 0.13; y = 0.52;
-        const inv = 1 - u;
-        dx = inv * inv * 0.13 + 2 * inv * u * 0.52 + u * u * 0.87;
-        dy = inv * inv * 0.52 + 2 * inv * u * 0.12 + u * u * 0.52;
-      } else if (gameId === 'juke') {
-        x = 0.5 + Math.cos(t * 1.45 * spd) * 0.3;
-        y = 0.5 + Math.sin(t * 2.1 * spd) * 0.28;
-        dx = x + 0.02; dy = y - 0.02;
-      } else if (gameId === 'onetimer') {
-        x = 0.44; y = 0.5 + Math.sin(t * 1.2 * spd) * 0.16;
-        dx = 0.44 + u * 0.45; dy = y - Math.sin(u * Math.PI) * 0.14;
-      } else if (gameId === 'keeper') {
-        x = 0.19; y = 0.5 + Math.sin(t * 2.4 * spd) * 0.24;
-        dx = x; dy = y;
-      }
-      pts.push([+t.toFixed(2), +x.toFixed(3), +y.toFixed(3), +dx.toFixed(3), +dy.toFixed(3)]);
-    }
-    return { name: row.name, score: row.score, color: row.color || '#ffd23f', ghost: pts };
-  }
-
   // ---- Navigation & Click Handling
-  async function launchGame(id, raceFriendName = '') {
-    activeGame = id; replayGhost = null;
+  function launchGame(id) {
+    activeGame = id;
     hubEl.hidden = true; playEl.hidden = false;
     cancelAnimationFrame(hubRaf);
     fitCanvas();
     initGame(id);
-    net.join(id, playerName, myColor, 0);
-    const list = boardFor(id);
-    if (raceFriendName) {
-      const fetched = await net.fetchGhost(id, raceFriendName);
-      if (fetched && fetched.ghost) replayGhost = fetched;
-      else {
-        const row = list.find((r) => r.name === raceFriendName);
-        if (row) replayGhost = buildPaceGhost(id, row);
-      }
-    } else if (list.length) {
-      // Auto-select the nearest pace-setter ghost so you always have a live ghost rival on court even solo!
-      const pace = list.filter((r) => r.bot).sort((a, b) => a.score - b.score)[0] || list[0];
-      if (pace) replayGhost = buildPaceGhost(id, pace);
-    }
-    updateGhostCount();
+    net.join(id);
     lastT = performance.now();
     cancelAnimationFrame(playRaf);
     playRaf = requestAnimationFrame(renderPlay);
@@ -1421,7 +1286,7 @@ export function mountMiniGames(host, { onClose, getPlayerName, setPlayerName } =
   function leavePlay() {
     cancelAnimationFrame(playRaf);
     net.leave();
-    activeGame = null; st = null; replayGhost = null;
+    activeGame = null; st = null;
     playEl.hidden = true; hubEl.hidden = false;
     renderHub(); startHubAnim();
   }
@@ -1431,14 +1296,12 @@ export function mountMiniGames(host, { onClose, getPlayerName, setPlayerName } =
     sfx.unlock();
     if (b.dataset.sel) { selectedId = b.dataset.sel; demoRunning = false; cancelAnimationFrame(hubRaf); renderHub(); return; }
     if (b.dataset.gid) { launchGame(b.dataset.gid); return; }
-    if (b.dataset.raceGame) { launchGame(b.dataset.raceGame, b.dataset.raceName || ''); return; }
     if (b.dataset.spin !== undefined) { const v = Number(b.dataset.spin); setSpin(v === 0 ? 0 : dialSpin + v * 0.2); return; }
     const a = b.dataset.a;
     if (a === 'close') { close(); }
     else if (a === 'demo') { demoRunning = !demoRunning; renderHub(); if (demoRunning) startHubAnim(); else cancelAnimationFrame(hubRaf); }
     else if (a === 'hub') { leavePlay(); }
     else if (a === 'retry' && activeGame) { initGame(activeGame); }
-    else if (a === 'ghosts' || a === 'ghostToggle') { ghostsOn = !ghostsOn; updateGhostCount(); }
     else if (a === 'invite') {
       fetch('/api/lan').then((r) => r.ok ? r.json() : null).then((d) => {
         const ip = d && d.ips && d.ips[0] ? d.ips[0] : location.hostname;

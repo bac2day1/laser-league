@@ -121,6 +121,26 @@ export function start(sim, host) {
   const tmpC = new THREE.Color();
   let inited = false;
   const tints = [], solids = [], haloMats = []; // materials whose colour or opacity follows the day/night mood
+  const dropMats = (set) => {
+    for (let i = tints.length - 1; i >= 0; i--) if (set.has(tints[i].mat)) tints.splice(i, 1);
+    for (let i = solids.length - 1; i >= 0; i--) if (set.has(solids[i].mat)) solids.splice(i, 1);
+    for (let i = haloMats.length - 1; i >= 0; i--) if (set.has(haloMats[i])) haloMats.splice(i, 1);
+  };
+  const disposeGroup = (grp, keepMats = new Set()) => {
+    const deadMats = new Set();
+    grp.traverse((o) => {
+      if (o.geometry) o.geometry.dispose();
+      const ms = Array.isArray(o.material) ? o.material : o.material ? [o.material] : [];
+      for (const m of ms) {
+        if (!m || keepMats.has(m) || deadMats.has(m)) continue;
+        deadMats.add(m);
+        if (m.userData?.ownMap && m.map) m.map.dispose();
+        m.dispose();
+      }
+    });
+    dropMats(deadMats);
+    grp.clear();
+  };
   const stepMood = (dark, k) => {
     const T = dark ? MOODS.dark : MOODS.light;
     for (const n of ['top', 'mid', 'hor', 'fog', 'floor', 'ground', 'sky', 'gnd']) mood[n].lerp(tmpC.set(T[n]), k);
@@ -505,8 +525,9 @@ export function start(sim, host) {
     g.rotateY(t.rot || 0); g.translate(t.cx, t.y + t.h / 2, t.cz); return g;
   };
   const edgeSeg = (a, b, th) => { const L = a.distanceTo(b), g = new THREE.BoxGeometry(th, th, L + th); objTmp.position.copy(a).add(b).multiplyScalar(0.5); objTmp.lookAt(b); objTmp.updateMatrix(); g.applyMatrix4(objTmp.matrix); return g; };
+  const blockKeep = new Set([plinthMat]);
   const buildBlocks = (list) => {
-    blockGroup.clear(); blockList = list; pilFades.length = 0; blockMirrorHide.length = 0;
+    disposeGroup(blockGroup, blockKeep); blockList = list; pilFades.length = 0; blockMirrorHide.length = 0;
     // Batch all static non-fading plinths (1 mesh) and team-colored halos/feet (1 mesh per team color) instead of 60 separate meshes
     const plinthGeos = [], haloByHex = new Map(), footByHex = new Map();
     for (const b of list) {
@@ -629,8 +650,9 @@ export function start(sim, host) {
   });
   const fieldGroup = new THREE.Group(); scene.add(fieldGroup);
   const fields = [];
+  const fieldKeep = new Set([frameMetal]);
   const buildFields = () => {
-    fieldGroup.clear(); fields.length = 0; fieldMirrorHide.length = 0;
+    disposeGroup(fieldGroup, fieldKeep); fields.length = 0; fieldMirrorHide.length = 0;
     const list = sim.FIELDS || [...BARR, ...GATES];
     for (const f of list) {
       const hex = !f.t ? VIO : f.t === 'o' ? CB : CA, [x0, y0, x1, y1] = f.bb, h = 3.4, wx = x1 - x0, wz = y1 - y0, alongX = wx >= wz;
@@ -701,8 +723,9 @@ export function start(sim, host) {
   const goalGroup = new THREE.Group(); scene.add(goalGroup);
   const fadeSets = [], footMat = new THREE.MeshStandardMaterial({ color: 0x4a5e92, roughness: 0.28, metalness: 0.85, envMap: tronEnv });
   const MH = 3.95, PW = 1.2, PH = 4.0; // the goal mouth is as tall as the posts, so the score board sits right on top of the opening
+  const goalKeep = new Set([footMat]);
   const buildGoals = () => {
-    goalGroup.clear(); fadeSets.length = 0; beams.length = 0; membranes.length = 0; pulses.length = 0; lintels.length = 0; goalMirrorHide.length = 0;
+    disposeGroup(goalGroup, goalKeep); fadeSets.length = 0; beams.length = 0; membranes.length = 0; pulses.length = 0; lintels.length = 0; goalMirrorHide.length = 0;
     const allFootGeos = [];
     for (const s of [-1, 1]) {
       const hex = s < 0 ? CB : CA, gy = s * GY, GW = sim.GW, lit = tint(hex, 2.2, 1.7), postMat = solid(0x2a3a66, 0x0c1222, { roughness: 0.34, metalness: 0.7 }), lintelMat = solid(0x1b2547, 0x080c18, { roughness: 0.4, metalness: 0.6 }), cx = GW + PW / 2;
@@ -719,7 +742,7 @@ export function start(sim, host) {
       {
         const lc = document.createElement('canvas'); lc.width = 1024; lc.height = 212; const ltex = new THREE.CanvasTexture(lc); ltex.colorSpace = THREE.SRGBColorSpace; ltex.anisotropy = 8;
         const body = new THREE.Mesh(new RoundedBoxGeometry(GW * 2 + 2.4, 1.9, 1.3, 3, 0.1), lintelMat); body.position.set(0, 4.95, gy); body.castShadow = true; goalGroup.add(body);
-        const face = new THREE.MeshBasicMaterial({ map: ltex, toneMapped: false }); fadeSets.push({ s, v: 1, mats: [postMat, lintelMat, face, lit] });
+        const face = new THREE.MeshBasicMaterial({ map: ltex, toneMapped: false }); face.userData.ownMap = true; fadeSets.push({ s, v: 1, mats: [postMat, lintelMat, face, lit] });
         const faceGeos = [];
         for (const f of [1, -1]) {
           const fg = new THREE.PlaneGeometry(GW * 2 + 2, 1.55); if (f < 0) fg.rotateY(Math.PI); fg.translate(0, 4.95, gy + f * 0.66); faceGeos.push(fg);
@@ -990,7 +1013,13 @@ export function start(sim, host) {
   const DBG_AT = ((a) => (a.length >= 3 && a.every(Number.isFinite) ? a : null))((new URLSearchParams(location.search).get('at') || '').split(',').map(Number)); // debug: ?at=x,z,distance[,tilt] pins the camera
   const ZOOMS = [26, 34, 42];
   addEventListener('keydown', (e) => { if (e.key.toLowerCase() === 'v' && document.activeElement === document.getElementById('game')) camS.tD = ZOOMS.find((z) => z > camS.tD + 1) || ZOOMS[0]; });
-  addEventListener('wheel', (e) => { if (document.body.classList.contains('v3d')) { camS.tD = clamp(camS.tD * (1 + Math.sign(e.deltaY) * 0.08), 18, 42); } }, { passive: true });
+  addEventListener('wheel', (e) => {
+    if (!document.body.classList.contains('v3d') || sim.MENU) return;
+    const me = sim.ME?.();
+    if (me && me.charging && sim.disc?.holder === me) return; // never zoom camera while scrolling to curve a charged throw!
+    if (e.target && e.target.closest?.('.fe, .mg-wrap, .setov, .fe-tr')) return;
+    camS.tD = clamp(camS.tD * (1 + Math.sign(e.deltaY) * 0.08), 18, 42);
+  }, { passive: true });
   const pick = (cx, cy) => { const r = canvas.getBoundingClientRect(); ndc.set(((cx - r.left) / r.width) * 2 - 1, -(((cy - r.top) / r.height) * 2 - 1)); ray.setFromCamera(ndc, camera); return ray.ray.intersectPlane(plane, pt) ? [pt.x, pt.z] : null; };
   const resize = (w, h) => {
     vpW = w; vpH = h;
@@ -1188,7 +1217,7 @@ export function start(sim, host) {
       H.bubble.visible = p.blockT > 0; if (p.blockT > 0) { H.bubble.scale.setScalar(p.r + 0.7); H.bubble.position.y = 1; }
       if (H.marker) { H.marker.position.y = HERO_H + 0.75 + Math.sin(t * 4) * 0.12; H.marker.rotation.y = t * 2; }
       if ((p.ovAbsorbT || 0) > 0) { p.ovAbsorbT = Math.max(0, p.ovAbsorbT - dt); if (Math.random() < 0.7) FX.burst('solar', p.x, p.y, 2, 0.85); }
-      if ((p.ovHitT || 0) > 0 && Math.random() < 0.7) FX.burst('fire', p.x, p.y, 2, 0.9);
+      if ((p.ovHitT || 0) > 0 && Math.random() < 0.7) FX.burst('ember', p.x, p.y, 2, 0.9);
       if (p.charging && p.charge > 0.02 && disc.holder === p) { // charge arc around the holder + fiery Solar Overcharge pulse!
         const v = Math.round(p.charge * 48), ov = (p.overT || 0) > 0;
         if (v !== H.arcV) { H.arcV = v; if (!H.arc) { H.arc = new THREE.Mesh(arcGeo(v), arcMat[p.team]); H.arc.position.y = 0.08; g.add(H.arc); } else H.arc.geometry = arcGeo(v); }
@@ -1329,7 +1358,7 @@ export function start(sim, host) {
     const isOT = !!disc.oneTimer && show, isOV = !!disc.overcharge && show;
     if (isOT && !render._wasOT) { FX.burst('hit', disc.x, disc.y, 9, 1.45); crowd.hype(disc.y, 0.95); }
     if (isOV && !render._wasOV) {
-      FX.burst('solar', disc.x, disc.y, 20, 1.8); FX.burst('fire', disc.x, disc.y, 14, 1.5);
+      FX.burst('solar', disc.x, disc.y, 20, 1.8); FX.burst('ember', disc.x, disc.y, 14, 1.5);
       crowd.hype(disc.y, 1.0);
       // Localized crisp 6.5 m heat-wave pop right around the release point (never washing across the whole stadium!)
       render._ovShockT = 0.001; render._ovShockC = [disc.x, disc.y];

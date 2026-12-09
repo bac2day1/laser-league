@@ -7,6 +7,7 @@ import { BADGES, PASS_TIERS, passProgress, loadRecords, setFreePlay, isUnlocked,
 import { mountMiniGames } from './minigames.js';
 
 const KEY = 'll-fe1';
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const POOL = [...HEROES].sort((a, b) => a.name.localeCompare(b.name, 'en', { numeric: true }));
 const DEF = { hero: 'protagonist-a', kits: {}, skill: 0, target: 10, map: 'classic', trail: 'team', stunfx: 'stars' };
 const LEVELS = [
@@ -625,10 +626,14 @@ export function mountFrontEnd(flow, host) {
     if (hc && !hc.contains(e.relatedTarget) && howHover === hc.dataset.hwcard) { howHover = ''; cancelAnimationFrame(howRaf); drawHowDiagrams(performance.now()); }
   });
   const kitOf = (id) => S.kits[id] || 0;
-  // the outfit row under the big hero: only the outfits this hero really has, one chip each
+  // the outfit row under the big hero: only the outfits this hero really has, one chip each (respects Battle Pass mode!)
+  const skinTierId = (k) => (k === 1 ? 'alt-1' : k === 2 ? 'alt-2' : 'alt-3');
   const skinChips = () => {
     const h = hero(S.hero), row = $('.skins'), n = h.skins || 1; row.hidden = n < 2; row.dataset.for = h.id;
-    row.innerHTML = Array.from({ length: n }, (_, k) => `<button data-kit="${k}"><img class="chip sk" alt=""><span>${skinLabel(h, k)}</span></button>`).join('');
+    row.innerHTML = Array.from({ length: n }, (_, k) => {
+      const ok = k === 0 || isUnlocked('skin', skinTierId(k));
+      return `<button data-kit="${k}" class="${ok ? '' : 'locked'}" title="${ok ? '' : esc(unlockHint('skin', skinTierId(k)))}"><img class="chip sk" alt=""><span>${ok ? '' : '🔒 '}${esc(skinLabel(h, k))}</span></button>`;
+    }).join('');
     $$('button', row).forEach((b) => { const k = Number(b.dataset.kit); b.classList.toggle('on', k === kitOf(h.id)); portrait(h.id, k, true).then((u) => { if (u && row.dataset.for === h.id && k === Number(b.dataset.kit)) $('.chip', b).src = u; }); });
   };
   const COS = { trail: { title: 'DIVE TRAIL', list: TRAILS }, stunfx: { title: 'STUN FX', list: STUNS } };
@@ -819,8 +824,8 @@ export function mountFrontEnd(flow, host) {
     const topOf = (obj, fb) => Object.entries(obj || {}).sort((a, b) => b[1] - a[1])[0]?.[0] || fb;
     const favMap = topOf(s.mapCounts, 'CLASSIC'), favHero = topOf(s.heroCounts, hero(S.hero)?.name || 'HERO');
     $('.car-spot').innerHTML = `
-      <div class="cs-k"><span>FAV COURT</span><b>${favMap}</b></div>
-      <div class="cs-k"><span>MAIN HERO</span><b>${String(favHero).toUpperCase()}</b></div>
+      <div class="cs-k"><span>FAV COURT</span><b>${esc(favMap)}</b></div>
+      <div class="cs-k"><span>MAIN HERO</span><b>${esc(String(favHero).toUpperCase())}</b></div>
       <div class="cs-k"><span>TOP ROCKET</span><b>${s.fastestShot ? s.fastestShot + ' M/S' : '—'}</b></div>
       <div class="cs-k"><span>LONGEST GOAL</span><b>${s.longestGoal ? s.longestGoal + 'M' : '—'}</b></div>`;
 
@@ -838,7 +843,7 @@ export function mountFrontEnd(flow, host) {
 
     // Tab 3: Dedicated Spacious Match History (up to 30 matches!)
     $('.rec-hist').innerHTML = s.history.length
-      ? s.history.map((h) => `<div class="rh ${h.won ? 'w' : 'l'}"><b>${h.won ? 'WIN' : 'LOSS'}</b><strong>${h.scoreA}–${h.scoreB}</strong><span>${h.map} · ${h.lvl}</span><em>${h.passes ? h.passes + 'P ' : ''}${h.stuns ? h.stuns + 'S ' : ''}${h.fastest ? h.fastest + ' m/s ' : ''}${h.longest ? h.longest + 'm' : ''}</em></div>`).join('')
+      ? s.history.map((h) => `<div class="rh ${h.won ? 'w' : 'l'}"><b>${h.won ? 'WIN' : 'LOSS'}</b><strong>${Number(h.scoreA) || 0}–${Number(h.scoreB) || 0}</strong><span>${esc(h.map)} · ${esc(h.lvl)}</span><em>${h.passes ? h.passes + 'P ' : ''}${h.stuns ? h.stuns + 'S ' : ''}${h.fastest ? h.fastest + ' m/s ' : ''}${h.longest ? h.longest + 'm' : ''}</em></div>`).join('')
       : '<div class="rh empty">Finish a Solo or Online match to start building your Match History &amp; Battle Pass XP!</div>';
     setRecTab(recTab);
   };
@@ -907,7 +912,7 @@ export function mountFrontEnd(flow, host) {
     if (t.dataset.go) { blip(); if (t.dataset.go === 'locker') lockerFrom = screen; if (t.dataset.go === 'home' && !flow.MENU) flow.goHome(); show(t.dataset.go); return; }
     if (t.classList.contains('tile')) { S.hero = t.dataset.id; save(); refresh(); skinChips(); blip(0.35); stopCharm(); stage.show(S.hero, kitOf(S.hero)); return; }
     if (t.dataset.cos) { const k = t.dataset.ck; if (!isUnlocked(k, t.dataset.cos)) { blip(0.12); return; } S[k] = t.dataset.cos; save(); cosRows(); blip(0.35); previewCharm(); return; }
-    if (t.dataset.kit) { const k = Number(t.dataset.kit); if (k) S.kits[S.hero] = k; else delete S.kits[S.hero]; save(); refresh(); fillTiles(); blip(0.35); stopCharm(); stage.show(S.hero, k); return; }
+    if (t.dataset.kit) { const k = Number(t.dataset.kit); if (k > 0 && !isUnlocked('skin', skinTierId(k))) { blip(0.12); return; } if (k) S.kits[S.hero] = k; else delete S.kits[S.hero]; save(); refresh(); fillTiles(); blip(0.35); stopCharm(); stage.show(S.hero, k); return; }
     const sg = t.closest('.seg');
     if (sg) { const k = sg.dataset.k; S[k] = k === 'map' ? t.dataset.v : Number(t.dataset.v); save(); refresh(); blip(0.35); return; }
     const a = t.dataset.act; blip();
@@ -977,8 +982,8 @@ export function mountFrontEnd(flow, host) {
     awEl.innerHTML = awards.map((a, idx) => {
       const hId = a.who?.hero || (a.who?.human ? S.hero : POOL[(idx * 7 + 3) % POOL.length].id);
       const hKit = a.who?.kit || (a.who?.human ? kitOf(S.hero) : 0);
-      const tm = a.who?.team || 'A';
-      return `<div class="faw ${a.cls} t${tm}"><img class="faw-img" data-h="${hId}" data-k="${hKit}" alt=""><div class="faw-info"><span class="faw-tag">${a.tag}</span><b class="faw-nm">${a.who?.name || 'STAR'}</b><small class="faw-st">${a.stat}</small></div></div>`;
+      const tm = a.who?.team === 'B' ? 'B' : 'A';
+      return `<div class="faw ${a.cls} t${tm}"><img class="faw-img" data-h="${esc(hId)}" data-k="${Number(hKit) || 0}" alt=""><div class="faw-info"><span class="faw-tag">${a.tag}</span><b class="faw-nm">${esc(a.who?.name || 'STAR')}</b><small class="faw-st">${esc(a.stat)}</small></div></div>`;
     }).join('');
     $$('.faw-img', awEl).forEach((im) => portrait(im.dataset.h, Number(im.dataset.k), true).then((u) => { if (u) im.src = u; }));
 
@@ -987,9 +992,10 @@ export function mountFrontEnd(flow, host) {
     tlWrap.hidden = !goals.length;
     if (goals.length) {
       const maxT = Math.max(10, goals[goals.length - 1].t || 60);
-      tlEl.innerHTML = '<div class="ftl-line"></div>' + goals.map((gl, idx) => {
+      tlEl.innerHTML = '<div class="ftl-line"></div>' + goals.map((gl) => {
         const pct = Math.max(4, Math.min(96, Math.round((gl.t / maxT) * 100)));
-        return `<span class="ftl-dot t${gl.team}" style="left:${pct}%" title="${gl.scorer} · +${gl.pts}${gl.ov ? ' SOLAR' : gl.far ? ' 3PT' : ''}"><b>${gl.ov ? '🔥' : '+' + gl.pts}</b></span>`;
+        const tm = gl.team === 'B' ? 'B' : 'A';
+        return `<span class="ftl-dot t${tm}" style="left:${pct}%" title="${esc(gl.scorer)} · +${Number(gl.pts) || 2}${gl.ov ? ' SOLAR' : gl.far ? ' 3PT' : ''}"><b>${gl.ov ? '🔥' : '+' + (Number(gl.pts) || 2)}</b></span>`;
       }).join('');
     }
 

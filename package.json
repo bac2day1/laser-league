@@ -6,18 +6,10 @@
   "description": "Laser League Disc Arena: 3D web disc sport for up to 4v4 players with bots and online play.",
   "scripts": {
     "start": "node serve.mjs",
-    "build": "node tools/build.mjs"
+    "check": "node --check serve.mjs && node --check game/sim.js && node --check game/arena3d.js && node --check game/frontend.js && node --check game/minigames.js && node --check game/online.js && node --check game/records.js"
   },
   "dependencies": {
     "three": "^0.187.0",
     "ws": "^8.18.0"
-  },
-  "devDependencies": {
-    "@gltf-transform/core": "^4.5.1",
-    "@gltf-transform/extensions": "^4.5.1",
-    "@gltf-transform/functions": "^4.5.1",
-    "esbuild": "^0.24.0",
-    "meshoptimizer": "^1.3.0",
-    "sharp": "^0.35.6"
   }
 }

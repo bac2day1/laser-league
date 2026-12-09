@@ -139,6 +139,7 @@ async function render(id, kit) {
     prScene = rig(pr); prCam = new THREE.PerspectiveCamera(); frame(prCam);
   }
   const R = createHero({ hero: id, team: -1, kit, scale: 1 }); await ready(R);
+  if (R.failed || !R.ready) { R.dispose(); return ''; }
   neon(R, pr); pose(R); fit(R); R.root.rotation.y = -0.24; prScene.add(R.root);
   const bx = new THREE.Box3().setFromObject(R.root), hw = Math.max(Math.abs(bx.min.x), Math.abs(bx.max.x));
   // Uniform height across all 63 heroes, with only a tiny max 1.15x pull-back if ultra-wide so nobody ever looks tiny or clipped!

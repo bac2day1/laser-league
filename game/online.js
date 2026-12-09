@@ -175,8 +175,11 @@ export function mountOnline(ctx) {
       if (el) el.innerHTML = openCount ? list.map((r) => `<button class="room" data-ol="room" data-code="${esc(r.code)}"><b>${esc(r.name)}</b><small>${r.players}/${r.max}</small><em>${esc(r.code)}</em></button>`).join('') : '<div class="none">No open games right now. Host one, or enter a 4-letter code.</div>';
     } catch { openCount = 0; const el = $('.setup .rooms'); if (el) el.innerHTML = '<div class="none">Game server offline on this address.</div>'; }
   }
+  // Single clean room poller: runs only on Home (6s) & Play Arena (3s), pauses during live matches!
+  let curScreen = 'home';
+  const startPoll = (ms) => { clearInterval(roomsT); roomsT = setInterval(pollRooms, ms); };
   pollRooms();
-  setInterval(pollRooms, 5000);
+  startPoll(6000);
 
   // ---------------------------------------------------------------- clicks and keys
   root.addEventListener('click', (e) => {
@@ -206,7 +209,10 @@ export function mountOnline(ctx) {
 
   return {
     onShow(s) {
-      clearInterval(roomsT); if (s === 'setup') { say(''); pollRooms(); roomsT = setInterval(pollRooms, 3000); }
+      curScreen = s;
+      clearInterval(roomsT);
+      if (s === 'setup') { say(''); pollRooms(); startPoll(3000); }
+      else if (s === 'home') { startPoll(6000); }
       if (s === 'lobby') { drawSig = ''; drawLobby(); }
     },
     act(a) { // the end-of-match buttons
