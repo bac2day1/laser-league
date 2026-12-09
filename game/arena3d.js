@@ -961,17 +961,26 @@ export function start(sim, host) {
       heroes.push(H);
     }
   };
-  // Crisp holographic Tron aim chevrons (> > > > >) along the aim/curve path: reads exact aim, curve bend & intensity cleanly without a solid growing stick!
-  const AIM_N = 6, aimChevGeo = (() => {
+  // 3 sleek 3D aim/intensity styles (DOTS | BRACKETS | RAIL) switchable live in Settings — zero solid stick, properly forward-oriented, curves smoothly with spin!
+  const AIM_N = 6;
+  const aimDotGeo = new THREE.CircleGeometry(0.24, 24).rotateX(-Math.PI / 2);
+  const aimRingDotGeo = new THREE.RingGeometry(0.16, 0.28, 24).rotateX(-Math.PI / 2);
+  // Properly forward-pointing (+Z) razor-thin bracket (note: +Y in 2D maps to +Z under rotateX(+PI/2)!)
+  const aimBrkGeo = (() => {
     const sh = new THREE.Shape();
-    sh.moveTo(0, 0.36); sh.lineTo(0.46, -0.14); sh.lineTo(0.3, -0.26); sh.lineTo(0, 0.08); sh.lineTo(-0.3, -0.26); sh.lineTo(-0.46, -0.14); sh.closePath();
-    return new THREE.ShapeGeometry(sh).rotateX(-Math.PI / 2);
+    sh.moveTo(0, 0.34); sh.lineTo(0.42, -0.06); sh.lineTo(0.32, -0.15); sh.lineTo(0, 0.16); sh.lineTo(-0.32, -0.15); sh.lineTo(-0.42, -0.06); sh.closePath();
+    return new THREE.ShapeGeometry(sh).rotateX(Math.PI / 2);
   })();
+  const aimRailGeo = new THREE.PlaneGeometry(0.08, 0.62).rotateX(-Math.PI / 2);
+  let aimStyle = (() => { try { return localStorage.getItem('ll-aim') || 'dots'; } catch { return 'dots'; } })();
+  const setAimStyle = (s) => { aimStyle = (s === 'brackets' || s === 'rail') ? s : 'dots'; try { localStorage.setItem('ll-aim', aimStyle); } catch { /* ignore */ } };
+  const getAimStyle = () => aimStyle;
   const aimGrp = new THREE.Group(); aimGrp.visible = false; scene.add(aimGrp); mirrorHide.push(aimGrp);
-  const aimChevs = Array.from({ length: AIM_N }, () => {
-    const m = new THREE.Mesh(aimChevGeo, addMat(0xffffff, 0.85, 1.7));
+  const aimNodes = Array.from({ length: AIM_N }, () => {
+    const m = new THREE.Mesh(aimDotGeo, addMat(0xffffff, 0.88, 1.8));
     m.renderOrder = 6; m.visible = false; aimGrp.add(m); return m;
   });
+  let lastAimStyle = 'dots';
 
   // ------------------------------------------------------------ camera, pick, resize
   const camS = { x: 0, z: 22, d: 34, tD: 34 }, ray = new THREE.Raycaster(), plane = new THREE.Plane(new THREE.Vector3(0, 1, 0), -0.5), pt = new THREE.Vector3(), ndc = new THREE.Vector2();
@@ -1087,22 +1096,22 @@ export function start(sim, host) {
       const cx0 = camera.position.x, cy0 = camera.position.y, cz0 = camera.position.z;
       const blocksRay = (F, sx, sy, sz) => {
         const dx = sx - cx0, dy = sy - cy0, dz = sz - cz0;
-        const pad = 0.12;
-        let t0 = 0.02, t1 = 0.92;
+        const pad = 0.24;
+        let t0 = 0.02, t1 = 0.988; // catches heroes/disc standing right behind the back face without ever firing when touching the front face (t > 1)
         const slabTest = (o, d, lo, hi) => {
           if (Math.abs(d) < 1e-5) return o >= lo && o <= hi;
           let a = (lo - o) / d, b = (hi - o) / d; if (a > b) { const tmp = a; a = b; b = tmp; }
           if (a > t0) t0 = a; if (b < t1) t1 = b; return t0 <= t1;
         };
         return slabTest(cx0, dx, F.cx - F.hw - pad, F.cx + F.hw + pad)
-          && slabTest(cy0, dy, 0.05, F.H + 0.15)
+          && slabTest(cy0, dy, 0.0, F.H + 0.45)
           && slabTest(cz0, dz, F.cz - F.hd - pad, F.cz + F.hd + pad);
       };
       const stepFade = (F) => {
-        let hit = blocksRay(F, disc.x, 0.9, disc.y);
+        let hit = blocksRay(F, disc.x, 0.55, disc.y);
         if (!hit) for (const q of sim.P) {
-          if (Math.abs(q.x - F.cx) > F.hw + 14 || Math.abs(q.y - F.cz) > F.hd + 14) continue;
-          if (blocksRay(F, q.x, 1.05, q.y)) { hit = true; break; }
+          if (Math.abs(q.x - F.cx) > F.hw + 16 || Math.abs(q.y - F.cz) > F.hd + 16) continue;
+          if (blocksRay(F, q.x, 0.35, q.y) || blocksRay(F, q.x, 1.15, q.y)) { hit = true; break; }
         }
         F.v += ((hit ? 0 : 1) - F.v) * (1 - Math.exp(-dt * (hit ? 7.5 : 5.0)));
         for (const [m, lo] of F.mats) { m.opacity = lo + (1 - lo) * F.v; m.depthWrite = F.v > 0.97 && m.blending !== THREE.AdditiveBlending; }
@@ -1193,32 +1202,36 @@ export function start(sim, host) {
           } else H.arc.scale.setScalar(1);
         }
         if (isMe(p)) {
+          if (aimStyle !== lastAimStyle) {
+            lastAimStyle = aimStyle;
+            const geo = aimStyle === 'brackets' ? aimBrkGeo : aimStyle === 'rail' ? aimRailGeo : aimDotGeo;
+            for (const m of aimNodes) m.geometry = geo;
+          }
           const sp = ov ? 70 : p.charge < 0.12 ? 8 : 14 + 38 * Math.pow(p.charge, 1.2);
           const rawS = p.charge >= 0.12 ? (p.spin || 0) : 0, spin0 = Math.abs(rawS) >= 0.1 ? rawS : 0;
           const curved = Math.abs(spin0) > 0.1, ck = sim.CURVE_K || 1.38;
           const litN = ov ? AIM_N : Math.max(1, Math.min(AIM_N, Math.ceil(p.charge * AIM_N)));
-          const chevHex = ov ? 0xffa62b : Math.abs(spin0) > 0.65 ? 0xff5cf4 : curved ? 0x26ecff : p.charge > 0.75 ? 0xffe066 : 0x56dcff;
+          const nodeHex = ov ? 0xffa62b : Math.abs(spin0) > 0.65 ? 0xff5cf4 : curved ? 0x26ecff : p.charge > 0.72 ? 0xffe066 : 0x56dcff;
           let ax = p.x, az = p.y, vx = p.aimx * sp, vz = p.aimy * sp, s = spin0;
           const stepT = 0.055;
-          // March chevrons gently forward along the aim/curve path so intensity & curve read effortlessly!
-          const phase = (t * (3.2 + p.charge * 4.5)) % 1;
+          const phase = (t * (2.6 + p.charge * 3.8)) % 1;
           for (let i = 0; i < AIM_N; i++) {
             const subSteps = 3, dtS = stepT / subSteps;
             for (let k = 0; k < subSteps; k++) {
               if (Math.abs(s) > 0.02) { const a = s * ck * Math.min(1, sp / 24) * dtS, c = Math.cos(a), sn = Math.sin(a), nvx = vx * c - vz * sn; vz = vx * sn + vz * c; vx = nvx; s *= Math.exp(-0.55 * dtS); }
-              const stepDist = (i === 0 ? 1.45 : 1.05) / subSteps, vl = Math.hypot(vx, vz) || 1;
+              const stepDist = (i === 0 ? 1.45 : 1.0) / subSteps, vl = Math.hypot(vx, vz) || 1;
               ax += (vx / vl) * stepDist; az += (vz / vl) * stepDist;
             }
-            const ch = aimChevs[i];
-            ch.visible = i < litN;
-            if (ch.visible) {
+            const nd = aimNodes[i];
+            nd.visible = i < litN;
+            if (nd.visible) {
               const vl = Math.hypot(vx, vz) || 1;
-              ch.position.set(ax + (vx / vl) * phase * 0.45, 0.14, az + (vz / vl) * phase * 0.45);
-              ch.rotation.y = Math.atan2(vx, vz);
-              const sc = (0.64 + (i / AIM_N) * 0.18) * (ov ? 1.15 : 1);
-              ch.scale.setScalar(sc);
-              ch.material.color.setHex(chevHex).multiplyScalar(ov ? 2.5 : 1.75);
-              ch.material.opacity = (0.95 - (i / AIM_N) * 0.42) * (ov ? 1 : 0.85);
+              nd.position.set(ax + (vx / vl) * phase * 0.35, 0.14, az + (vz / vl) * phase * 0.35);
+              nd.rotation.y = Math.atan2(vx, vz);
+              const baseSc = aimStyle === 'dots' ? (0.55 + (i / AIM_N) * 0.55) : (0.72 + (i / AIM_N) * 0.22);
+              nd.scale.setScalar(baseSc * (ov ? 1.22 : 1));
+              nd.material.color.setHex(nodeHex).multiplyScalar(ov ? 2.5 : 1.8);
+              nd.material.opacity = (0.94 - (i / AIM_N) * 0.36) * (ov ? 1 : 0.88);
             }
           }
           aimGrp.visible = true;
@@ -1433,5 +1446,5 @@ export function start(sim, host) {
     render(performance.now() / 1000, true);
     onStep(1, 'Ready!');
   }
-  return { render, resize, pick, project, prewarm, stats, fields, crowd, setQuality, getQuality, setHudMode, getHudMode, cheer: (side) => { cheerT = 4; flashSide = side; crowd.burst(side); }, get view() { return view; }, set view(v) { view = v; }, renderer, scene, camera, get heroes() { return heroes; } };
+  return { render, resize, pick, project, prewarm, stats, fields, crowd, setQuality, getQuality, setHudMode, getHudMode, setAimStyle, getAimStyle, cheer: (side) => { cheerT = 4; flashSide = side; crowd.burst(side); }, get view() { return view; }, set view(v) { view = v; }, renderer, scene, camera, get heroes() { return heroes; } };
 }

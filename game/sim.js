@@ -412,10 +412,12 @@ function doBoost(p) {
 function doBlock(p) { if (!CFG.block || p.blockCd > 0 || p.blockT > 0 || p.stun > 0 || p.recT > 0 || p.boostT > 0) return; p.blockT = CFG.blockT; p.blockCd = CFG.blockCd; sfx('block', p.x, p.y); if (ST) ST.blocks++; }
 function throwDisc(p) {
   if (disc.holder !== p) return;
-  const c = p.charge, hot = G.clock - (p.oneTimerAt || -9) < 0.45, ov = !hot && (p.overT || 0) > 0;
-  // one-timer redirect unleashes a blistering foosball rocket (38-50 m/s); timed fiery Overcharge unleashes a 70 m/s Solar Comet!
-  const sp = ov ? 70 : hot ? Math.max(throwSpeed(c), Math.max(38, Math.min(50, (p.oneTimerSp || 28) * 1.22 + c * 8))) : throwSpeed(c), ox = disc.x, oy = disc.y;
-  p.oneTimerAt = -9; p.overT = 0; p.overFired = false;
+  const c = p.charge, hot = G.clock - (p.oneTimerAt || -9) < 0.48, chainN = hot ? Math.max(1, p.chainCount || 1) : 0;
+  const ov = (!hot && (p.overT || 0) > 0) || chainN >= 3;
+  // Escalating CHAIN SHOT: every chained redirect GAINS speed (x1 ~44, x2 ~54, x3+ auto-ignites 66-72 m/s blazing Solar Comet!)
+  const chainSp = Math.min(72, Math.max(42 + (chainN - 1) * 9, (p.oneTimerSp || 28) + 9 + c * 6));
+  const sp = hot ? Math.max(throwSpeed(c), chainSp) : ov ? 70 : throwSpeed(c), ox = disc.x, oy = disc.y;
+  p.oneTimerAt = -9; p.chainCount = 0; p.overT = 0; p.overFired = false;
   disc.holder = null; disc.kind = p.kind || 'free'; disc.rcv = !p.human && p.pass && /pass/.test(disc.kind) ? p.pass.m : null; if (/pass/.test(disc.kind)) { p.passedAt = G.clock; p.passedY = p.y; } p.kind = null;
   const sx = p.x + p.aimx * (p.r + disc.r + 0.15), sy = p.y + p.aimy * (p.r + disc.r + 0.15);
   disc.x = sx; disc.y = sy; disc.vx = p.vx * 0.8 + p.aimx * sp; disc.vy = p.vy * 0.8 + p.aimy * sp;
@@ -424,9 +426,9 @@ function throwDisc(p) {
   const fc = fieldCross(ox, oy, sx, sy, disc.r); // never spawn a thrown disc on the far side of a force field
   if (fc) { disc.x = fc.px; disc.y = fc.py; const vn = disc.vx * fc.nx + disc.vy * fc.ny; if (vn < 0) { disc.vx -= (1 + CFG.wallRest) * vn * fc.nx; disc.vy -= (1 + CFG.wallRest) * vn * fc.ny; } disc.spin *= 0.45; disc.bank = 1; sfx('field', disc.x, disc.y); }
   else disc.bank = 0;
-  disc.lastTeam = p.team; disc.thrower = p; disc.throwT = 0; disc.fromX = p.x; disc.fromY = p.y; disc.oneTimer = hot ? 1 : 0; disc.overcharge = ov ? 2 : 0; p.grabCd = 0.45;
+  disc.lastTeam = p.team; disc.thrower = p; disc.throwT = 0; disc.fromX = p.x; disc.fromY = p.y; disc.chain = chainN; disc.oneTimer = chainN; disc.overcharge = ov ? 2 : 0; p.grabCd = 0.45;
   { const outSp = Math.hypot(disc.vx, disc.vy); if (outSp > MT.fastest[p.team]) MT.fastest[p.team] = Math.round(outSp); }
-  p.vx -= p.aimx * (0.6 + c * 1.6); p.vy -= p.aimy * (0.6 + c * 1.6); sfx('throw', p.x, p.y, ov ? 1.8 : hot ? 1.35 : c); rpThrow(p);
+  p.vx -= p.aimx * (0.6 + c * 1.6); p.vy -= p.aimy * (0.6 + c * 1.6); sfx('throw', p.x, p.y, ov ? 1.8 : hot ? Math.min(1.75, 1.25 + chainN * 0.18) : c); rpThrow(p);
   if (ST) { ST.throws++; ST.kinds[disc.kind] = (ST.kinds[disc.kind] || 0) + 1; const gy = p.team === 'A' ? -GY : GY, gx = -p.x, gd = Math.hypot(gx, gy - p.y) || 1, shot = (p.aimx * gx + p.aimy * (gy - p.y)) / gd > 0.94 && gd < 30; ST.lastRel = shot ? 'shot' : 'pass'; if (shot) ST.shots++; if (sp > CFG.discStunSpeed) ST.hardThrows++; }
 }
 function atHome(v) { return disc.holder === v && Math.hypot(v.x, v.y - (v.team === 'A' ? BUBBLE_Y : -BUBBLE_Y)) < BUBBLE; } // goalie rule: inside your own 3-point area nobody can ram the disc off the carrier (off-ball defenders camping the paint CAN be dive-tackled!)
@@ -675,10 +677,10 @@ function moveDisc(dt) {
       }
       p.windT = 0; p.boostReq = false; // catching the disc cancels any pending tackle lunge!
       p.gotFrom = disc.thrower && disc.thrower.team === p.team && disc.thrower !== p ? disc.thrower : null; p.chain = p.gotFrom ? (p.gotFrom.chain || 0) + 1 : 0; // who threw it to me, and how many passes this possession
-      // catching a fast teammate pass (>= 22 m/s) primes an instant foosball-style One-Timer redirect for 0.45 s!
-      if (p.gotFrom && sp >= 22) { p.oneTimerAt = G.clock; p.oneTimerSp = Math.min(46, sp); } else p.oneTimerAt = -9;
+      // catching a fast teammate pass (>= 20 m/s) primes an escalating CHAIN SHOT redirect for 0.48 s — every chain GAINS speed!
+      if (p.gotFrom && sp >= 20) { p.oneTimerAt = G.clock; p.oneTimerSp = Math.min(64, sp); p.chainCount = (disc.chain || 0) + 1; } else { p.oneTimerAt = -9; p.chainCount = 0; }
       p.stealAt = disc.lastTeam && disc.lastTeam !== p.team ? G.clock : -9;
-      disc.holder = p; disc.lastTeam = p.team; disc.thrower = null; disc.spin = 0; disc.oneTimer = 0; disc.overcharge = 0; p.charge = 0; p.overT = 0; p.overFired = false; p.spin = 0; p.imm = Math.max(p.imm, CFG.grabImm); sfx('grab', p.x, p.y); rpTouch(p);
+      disc.holder = p; disc.lastTeam = p.team; disc.thrower = null; disc.spin = 0; disc.chain = 0; disc.oneTimer = 0; disc.overcharge = 0; p.charge = 0; p.overT = 0; p.overFired = false; p.spin = 0; p.imm = Math.max(p.imm, CFG.grabImm); sfx('grab', p.x, p.y); rpTouch(p);
       if (ST) {
         ST.grabs++; { let nr = 99; for (const q of P) if (q.team !== p.team) nr = Math.min(nr, Math.hypot(q.x - p.x, q.y - p.y)); ST.grabNear.push(nr); }
         if (ST.lastHolderTeam !== p.team) { if (ST.lastHolderTeam) { ST.turnovers++; ST.ends[ST.lastRel] = (ST.ends[ST.lastRel] || 0) + 1; ST.possLens.push(ST.playT - ST.possStart); ST.possPasses.push(ST.curPasses); } ST.poss++; ST.possStart = ST.playT; ST.curPasses = 0; }
@@ -1658,7 +1660,7 @@ function holderAI(p, dt, atkY, dirY) {
   if (p.pass && p.pass.m.stun <= 0 && (godSetup || chainHot || (pressed && (!lgp || p.pass.score > (p.god ? 4.5 : CFG.lgPressScore) || p.holdT > p.holdMax)) || (danger && !canDodge) || (goalie && p.holdT > (p.god ? 0.16 : p.lg ? 0.25 : 0.5)) || (p.pass.score > (G.clock - (p.stealAt || -9) < 0.8 ? 8 : p.god ? 7.0 : lgp ? CFG.lgGo : 12) && p.holdT > p.passDelay))) {
     const { m, d, bank, lob, rocket } = p.pass, toss = !p.god && d < CFG.tossMax && !bank && !lob && !rocket && !chainHot;
     // Target TRUE airspeed (compensate for carrier's forward/backward drift so evading backward NEVER produces weak 16 m/s floater passes!)
-    const targetSp = toss ? TOSS : chainHot ? Math.max(27, (p.oneTimerSp || 30) * 0.92) : lob ? 16.5 : rocket ? Math.max(30, Math.min(37, d * 2.0)) : bank ? Math.min(CFG.passMax, Math.max(34, d * 2.2)) : Math.max(p.god ? 29 : CFG.passMin, Math.min(p.god ? 36 : CFG.passMax, d * (p.god ? 1.85 : CFG.passK)));
+    const targetSp = toss ? TOSS : chainHot ? Math.min(58, Math.max(38, (p.oneTimerSp || 30) + 8)) : lob ? 16.5 : rocket ? Math.max(30, Math.min(37, d * 2.0)) : bank ? Math.min(CFG.passMax, Math.max(34, d * 2.2)) : Math.max(p.god ? 29 : CFG.passMin, Math.min(p.god ? 36 : CFG.passMax, d * (p.god ? 1.85 : CFG.passK)));
     let ix = 0, iy = 0;
     if (bank) { ix = bank.bx; iy = bank.by; } else { [ix, iy] = interceptPt(p, m, targetSp); }
     const [pdx, pdy] = norm(ix - p.x, iy - p.y);

@@ -32,16 +32,20 @@ const setup = (r) => { r.outputColorSpace = THREE.SRGBColorSpace; r.toneMapping 
 
 const ready = (R) => new Promise((res) => R.whenReady(res));
 const pose = (R, t = 0) => { for (let i = 0; i < 14; i++) R.update(0.05, t + i * 0.05, { stance: 'menu', alive: true }); };
-// every hero is scaled to the same standing height with its feet on the floor
+// every hero is scaled to the exact same standing visual height (measured from actual posed bounds!) with feet on the floor
 function fit(R) {
-  R.root.scale.setScalar(H / R.height); R.root.position.set(0, 0, 0); R.root.updateMatrixWorld(true);
-  const bx = new THREE.Box3().setFromObject(R.root); R.root.position.y -= bx.min.y; R.root.updateMatrixWorld(true);
+  R.root.scale.setScalar(H / (R.height || H)); R.root.position.set(0, 0, 0); R.root.updateMatrixWorld(true);
+  const bx0 = new THREE.Box3().setFromObject(R.root), curH = Math.max(0.5, bx0.max.y - bx0.min.y);
+  R.root.scale.multiplyScalar(H / curH); R.root.updateMatrixWorld(true);
+  const bx = new THREE.Box3().setFromObject(R.root);
+  R.root.position.set(-(bx.min.x + bx.max.x) * 0.5, -bx.min.y, -(bx.min.z + bx.max.z) * 0.5);
+  R.root.updateMatrixWorld(true);
 }
 
 // ---------------------------------------------------------------- the big stage
 export function createStage(canvas) {
   const r = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'high-performance' });
-  r.setPixelRatio(Math.min(devicePixelRatio || 1, 2)); setup(r);
+  r.setPixelRatio(Math.min(devicePixelRatio || 1, 1.5)); setup(r);
   const scene = rig(r), cam = new THREE.PerspectiveCamera(24, 1, 0.1, 60);
   const spinG = new THREE.Group(); scene.add(spinG);
   // the podium: glowing rings that breathe under the feet
@@ -102,15 +106,15 @@ export function createStage(canvas) {
 }
 
 // ---------------------------------------------------------------- portraits (one at a time, cached in RAM + persistent IndexedDB so reloads are instant!)
-const PW = 300, PH = 340;
-const frame = (cam) => { cam.fov = 24; cam.aspect = PW / PH; cam.position.set(0.55, 1.55, 5.2); cam.lookAt(0, 1.2, 0); cam.updateProjectionMatrix(); };
+const PW = 260, PH = 310;
+const frame = (cam, distMul = 1) => { cam.fov = 24; cam.aspect = PW / PH; cam.position.set(0.38 * distMul, 1.32, 5.95 * distMul); cam.lookAt(0, 1.04, 0); cam.updateProjectionMatrix(); };
 let pr = null, prScene = null, prCam = null, busy = false;
 const cache = new Map(), jobs = [];
 const idbOpen = (() => {
   let p = null;
   return () => p || (p = new Promise((res) => {
     try {
-      const req = indexedDB.open('ll-portraits-v1', 1);
+      const req = indexedDB.open('ll-portraits-v3', 1);
       req.onupgradeneeded = () => { if (!req.result.objectStoreNames.contains('p')) req.result.createObjectStore('p'); };
       req.onsuccess = () => res(req.result);
       req.onerror = () => res(null);
@@ -135,7 +139,10 @@ async function render(id, kit) {
     prScene = rig(pr); prCam = new THREE.PerspectiveCamera(); frame(prCam);
   }
   const R = createHero({ hero: id, team: -1, kit, scale: 1 }); await ready(R);
-  neon(R, pr); pose(R); fit(R); R.root.rotation.y = -0.3; prScene.add(R.root);
+  neon(R, pr); pose(R); fit(R); R.root.rotation.y = -0.24; prScene.add(R.root);
+  const bx = new THREE.Box3().setFromObject(R.root), hw = Math.max(Math.abs(bx.min.x), Math.abs(bx.max.x));
+  // Uniform height across all 63 heroes, with only a tiny max 1.15x pull-back if ultra-wide so nobody ever looks tiny or clipped!
+  frame(prCam, Math.min(1.15, Math.max(1, hw / 1.12)));
   pr.render(prScene, prCam); const url = pr.domElement.toDataURL('image/webp', 0.9) || pr.domElement.toDataURL('image/png');
   prScene.remove(R.root); R.dispose();
   idbPut(key, url);
@@ -161,20 +168,23 @@ export function portrait(id, kit = 0, urgent = false) {
 const LIVE = ['Waving', 'Idle_B'];
 export function createHover() {
   const cv = document.createElement('canvas'); cv.className = 'fe-hov';
-  const r = new THREE.WebGLRenderer({ canvas: cv, antialias: true, alpha: true }); r.setPixelRatio(Math.min(devicePixelRatio || 1, 2)); setup(r);
+  const r = new THREE.WebGLRenderer({ canvas: cv, antialias: true, alpha: true }); r.setPixelRatio(Math.min(devicePixelRatio || 1, 1.5)); setup(r);
   const scene = rig(r), cam = new THREE.PerspectiveCamera(); frame(cam);
   let R = null, token = 0, raf = 0, last = 0, t = 0, on = false, seed = 0;
   const tick = (now) => {
     raf = requestAnimationFrame(tick); const dt = Math.min(0.05, (now - last) / 1000 || 0.016); last = now; t += dt;
-    if (R?.ready) { R.update(dt, t, { stance: 'menu', alive: true, dance: LIVE[(Math.floor(t / 2.4) + seed) % LIVE.length], danceRate: 0.9 }); R.root.rotation.y = -0.3 + Math.sin(t * 0.9) * 0.06; cv.classList.add('in'); r.render(scene, cam); }
+    if (R?.ready) { R.update(dt, t, { stance: 'menu', alive: true, dance: LIVE[(Math.floor(t / 2.4) + seed) % LIVE.length], danceRate: 0.9 }); R.root.rotation.y = -0.26 + Math.sin(t * 0.9) * 0.06; cv.classList.add('in'); r.render(scene, cam); }
   };
   async function attach(tile, id, kit) {
     const my = ++token; cv.classList.remove('in'); tile.querySelector('.ph').appendChild(cv);
-    const w = cv.parentElement.clientWidth || PW, h = cv.parentElement.clientHeight || PH; r.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix();
+    const w = cv.parentElement.clientWidth || PW, h = cv.parentElement.clientHeight || PH; r.setSize(w, h, false);
     const N = createHero({ hero: id, team: -1, kit, scale: 1 }); await ready(N);
     if (my !== token) { N.dispose(); return; }
     neon(N, r); pose(N); fit(N); if (R) { scene.remove(R.root); R.dispose(); }
-    R = N; scene.add(R.root); seed = (id.length * 7) % 2; t = 0;
+    R = N; scene.add(R.root);
+    const bx = new THREE.Box3().setFromObject(R.root), hw = Math.max(Math.abs(bx.min.x), Math.abs(bx.max.x));
+    frame(cam, Math.min(1.15, Math.max(1, hw / 1.12))); cam.aspect = w / h; cam.updateProjectionMatrix();
+    seed = (id.length * 7) % 2; t = 0;
     if (!on) { on = true; last = performance.now(); raf = requestAnimationFrame(tick); }
   }
   function detach() { token++; on = false; cancelAnimationFrame(raf); cv.classList.remove('in'); cv.remove(); if (R) { scene.remove(R.root); R.dispose(); R = null; } }

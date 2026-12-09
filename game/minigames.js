@@ -9,11 +9,11 @@ const LAB_CURVE_K = 2.05;
 const LOCAL_SCORES_KEY = 'll-mg-local-v1';
 
 export const GAMES = [
-  { id: 'golf',     name: 'DISC GOLF',       skill: 'SHOOTING',    ico: '⛳', accent: '#ffd23f', desc: '9-hole trick-shot course. Bank off walls & bend banana curves around shields for Gold medals.', keys: ['DRAG AIM', 'Q/E CURVE', 'SPACE RECALL'] },
-  { id: 'drones',   name: 'DRONE PASS',      skill: 'PASSING',     ico: '🎯', accent: '#19e3ff', desc: '45s rhythm blitz. Lead-pass, bank-pass or curve-pass into sprinting cyan runners to stack ×5 combos.', keys: ['DRAG PASS', 'Q/E CURVE', 'SPACE RECALL'] },
-  { id: 'juke',     name: 'JUKE RUSH',       skill: 'JUKING',      ico: '⚡', accent: '#9a7bff', desc: 'Carry the disc & sidestep-hop past waves of lunging tacklers. Scoop gold orbs & break ankles.', keys: ['WASD MOVE', 'SPACE HOP JUKE'] },
-  { id: 'onetimer', name: 'ONE-TIMER BLITZ', skill: 'ONE-TIMERS',  ico: '💥', accent: '#ff8a1f', desc: '10 rapid slot feeds. Click right as the disc hits your catch ring to hammer rockets into bonus corners.', keys: ['MOUSE AIM', 'CLICK IN RING'] },
-  { id: 'keeper',   name: 'KEEPER WALL',     skill: 'GOALTENDING', ico: '🛡', accent: '#4df29c', desc: 'Defend your crease against 12 escalating rockets, wall banks & banana curves with clutch dive saves.', keys: ['WASD MOVE', 'SPACE DIVE'] },
+  { id: 'golf',     name: 'DISC GOLF',    skill: 'SHOOTING',    ico: '⛳', accent: '#ffd23f', desc: '9-hole trick-shot course. Bank off walls & bend banana curves around shields for Gold medals.', keys: ['DRAG AIM', 'Q/E CURVE', 'SPACE RECALL'] },
+  { id: 'drones',   name: 'DRONE PASS',   skill: 'PASSING',     ico: '🎯', accent: '#19e3ff', desc: '45s rhythm blitz. Lead-pass, bank-pass or curve-pass into sprinting cyan runners to stack ×5 combos.', keys: ['DRAG PASS', 'Q/E CURVE', 'SPACE RECALL'] },
+  { id: 'juke',     name: 'JUKE RUSH',    skill: 'JUKING',      ico: '⚡', accent: '#9a7bff', desc: 'Carry the disc & sidestep-hop past waves of lunging tacklers. Scoop gold orbs & break ankles.', keys: ['WASD MOVE', 'SPACE HOP JUKE'] },
+  { id: 'onetimer', name: 'CHAIN BLITZ',  skill: 'CHAIN SHOTS', ico: '💥', accent: '#ff8a1f', desc: '10 rapid slot feeds. Click in your catch ring to chain faster & faster rockets into bonus corners!', keys: ['MOUSE AIM', 'CLICK IN RING'] },
+  { id: 'keeper',   name: 'KEEPER WALL',  skill: 'GOALTENDING', ico: '🛡', accent: '#4df29c', desc: 'Defend your goal against 12 escalating rockets, wall banks & banana curves with clutch dive saves.', keys: ['WASD MOVE', 'SPACE DIVE'] },
 ];
 
 function makeSynth() {
@@ -150,72 +150,159 @@ function createGhostNet(onUpdate) {
   };
 }
 
-// ---------------------------------------------------------------- Live Mini-Card Preview Renderer (30 FPS visual demos — zero text needed!)
-function drawCardPreview(cv, id, t) {
-  const g = cv.getContext('2d'), w = cv.width, h = cv.height;
-  g.clearRect(0, 0, w, h);
-  g.fillStyle = '#071124'; g.fillRect(0, 0, w, h);
-  g.strokeStyle = 'rgba(42,90,156,0.16)'; g.lineWidth = 1;
-  for (let x = 24; x < w; x += 28) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, h); g.stroke(); }
-  for (let y = 20; y < h; y += 24) { g.beginPath(); g.moveTo(0, y); g.lineTo(w, y); g.stroke(); }
+// Crystal-clear, 100% faithful live mini-sim preview for each of the 5 Skill Arcade games (guaranteed clean plays with real heroes, targets & callouts!)
+function createMiniDemoSim(id, w, h) {
+  const cy = h * 0.54;
+  const s = { id, w, h, t: 0, u: 0, cycle: 0, trail: [], rings: [], sparks: [], note: '', noteCol: '#19e3ff', hitDone: false, hit2Done: false };
+  const burst = (x, y, col, n = 12) => {
+    s.rings.push({ x, y, r: 4, a: 1, col });
+    for (let i = 0; i < n; i++) { const a = (i / n) * 6.283 + Math.random() * 0.3, sp = 42 + Math.random() * 95; s.sparks.push({ x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, life: 0.42, max: 0.42, col }); }
+  };
+  const quad = (t, ax, ay, bx, by, cx, cy2) => { const i = 1 - t; return [i * i * ax + 2 * i * t * bx + t * t * cx, i * i * ay + 2 * i * t * by + t * t * cy2]; };
+  return {
+    step(dt) {
+      s.t += dt;
+      const dur = 2.4;
+      s.u += dt / dur;
+      if (s.u >= 1) { s.u -= 1; s.cycle++; s.trail.length = 0; s.hitDone = false; s.hit2Done = false; }
+      for (let i = s.rings.length - 1; i >= 0; i--) { const rg = s.rings[i]; rg.r += dt * 95; rg.a -= dt * 2.2; if (rg.a <= 0) s.rings.splice(i, 1); }
+      for (let i = s.sparks.length - 1; i >= 0; i--) { const sp = s.sparks[i]; sp.life -= dt; if (sp.life <= 0) { s.sparks.splice(i, 1); continue; } sp.x += sp.vx * dt; sp.y += sp.vy * dt; }
+    },
+    draw(cv) {
+      const g = cv.getContext('2d'), u = s.u;
+      g.clearRect(0, 0, w, h); g.fillStyle = '#071124'; g.fillRect(0, 0, w, h);
+      g.strokeStyle = 'rgba(42,90,156,0.16)'; g.lineWidth = 1;
+      for (let x = 28; x < w; x += 28) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, h); g.stroke(); }
+      for (let y = 24; y < h; y += 24) { g.beginPath(); g.moveTo(0, y); g.lineTo(w, y); g.stroke(); }
+      const drawHero = (x, y, col, rad = 9.5) => {
+        g.save(); g.shadowColor = col; g.shadowBlur = 10; g.fillStyle = '#0b152b'; g.strokeStyle = col; g.lineWidth = 2.8;
+        g.beginPath(); g.arc(x, y, rad, 0, 6.283); g.fill(); g.stroke(); g.restore();
+      };
+      const drawTronDisc = (x, y, rad, col) => {
+        g.save(); g.translate(x, y); g.rotate(s.t * 10); g.shadowColor = col; g.shadowBlur = 12;
+        g.fillStyle = '#091122'; g.beginPath(); g.arc(0, 0, rad, 0, 6.283); g.fill();
+        g.strokeStyle = col; g.lineWidth = 2.5; g.beginPath(); g.arc(0, 0, rad - 1.3, 0, 6.283); g.stroke();
+        g.strokeStyle = '#ffffffcc'; g.lineWidth = 1.2; for (let k = 0; k < 3; k++) { g.beginPath(); g.arc(0, 0, rad * 0.54, k * 2.094, k * 2.094 + 1.0); g.stroke(); }
+        g.restore();
+      };
+      const label = (txt, col) => { g.fillStyle = col; g.font = '700 11px Rajdhani, sans-serif'; g.textAlign = 'center'; g.fillText(txt, w * 0.5, 16); };
 
-  if (id === 'golf') {
-    // Center pink shield + curved magenta arc bending into orange goal!
-    g.strokeStyle = '#ff5ca8'; g.lineWidth = 4; g.lineCap = 'round';
-    g.beginPath(); g.moveTo(w * 0.5, h * 0.34); g.lineTo(w * 0.5, h * 0.82); g.stroke();
-    g.strokeStyle = '#ff9d2e'; g.lineWidth = 2.5; g.beginPath(); g.arc(w * 0.83, h * 0.58, 12, 0, 6.283); g.stroke();
-    g.strokeStyle = 'rgba(255,92,244,0.55)'; g.lineWidth = 2; g.setLineDash([4, 4]);
-    g.beginPath(); g.moveTo(w * 0.16, h * 0.58); g.quadraticCurveTo(w * 0.5, h * 0.06, w * 0.83, h * 0.58); g.stroke(); g.setLineDash([]);
-    const u = (t * 0.72) % 1, inv = 1 - u;
-    const dx = inv * inv * w * 0.16 + 2 * inv * u * w * 0.5 + u * u * w * 0.83;
-    const dy = inv * inv * h * 0.58 + 2 * inv * u * h * 0.06 + u * u * h * 0.58;
-    g.fillStyle = '#ff5cf4'; g.shadowColor = '#ff5cf4'; g.shadowBlur = 10;
-    g.beginPath(); g.arc(dx, dy, 6.5, 0, 6.283); g.fill(); g.shadowBlur = 0;
-  } else if (id === 'drones') {
-    // Moving cyan runner + bank-pass triangle!
-    const ry = h * 0.5 + Math.sin(t * 2.1) * h * 0.3;
-    g.strokeStyle = '#ff5ca8'; g.lineWidth = 3.5; g.beginPath(); g.moveTo(w * 0.48, h * 0.3); g.lineTo(w * 0.48, h * 0.7); g.stroke();
-    g.strokeStyle = '#19e3ff'; g.lineWidth = 2.5; g.fillStyle = 'rgba(25,227,255,0.18)';
-    g.beginPath(); g.arc(w * 0.78, ry, 10, 0, 6.283); g.fill(); g.stroke();
-    const u = (t * 0.9) % 1;
-    const px = u < 0.5 ? w * (0.16 + u * 0.68) : w * (0.5 + (u - 0.5) * 0.56);
-    const py = u < 0.5 ? h * (0.55 - u * 0.86) : h * (0.12 + (u - 0.5) * 2 * (ry / h - 0.12));
-    g.fillStyle = '#19e3ff'; g.shadowColor = '#19e3ff'; g.shadowBlur = 10;
-    g.beginPath(); g.arc(px, py, 6, 0, 6.283); g.fill(); g.shadowBlur = 0;
-  } else if (id === 'juke') {
-    // Hero sidestepping an orange lunger + gold orbs!
-    const u = (t * 0.85) % 1;
-    const ox = w * (0.85 - u * 0.72), oy = h * 0.5;
-    const jukeOff = u > 0.32 && u < 0.72 ? Math.sin(((u - 0.32) / 0.4) * Math.PI) * 28 : 0;
-    g.fillStyle = '#ffd23f'; g.beginPath(); g.arc(w * 0.22, h * 0.24, 4.5, 0, 6.283); g.arc(w * 0.76, h * 0.78, 4.5, 0, 6.283); g.fill();
-    g.strokeStyle = 'rgba(255,106,61,0.45)'; g.lineWidth = 2; g.setLineDash([4, 4]);
-    g.beginPath(); g.moveTo(ox, oy); g.lineTo(ox - 34, oy); g.stroke(); g.setLineDash([]);
-    g.fillStyle = '#ff6a3d'; g.beginPath(); g.arc(ox, oy, 8.5, 0, 6.283); g.fill();
-    g.fillStyle = '#9a7bff'; g.shadowColor = '#9a7bff'; g.shadowBlur = 12;
-    g.beginPath(); g.arc(w * 0.42, h * 0.5 - jukeOff, 8.5, 0, 6.283); g.fill(); g.shadowBlur = 0;
-  } else if (id === 'onetimer') {
-    // Teammate feed -> glowing timing ring -> rocket into flashing goal corner!
-    const u = (t * 0.95) % 1;
-    g.strokeStyle = '#ff8a1f'; g.lineWidth = 3; g.beginPath(); g.moveTo(w * 0.88, h * 0.2); g.lineTo(w * 0.88, h * 0.8); g.stroke();
-    g.fillStyle = 'rgba(255,210,63,0.35)'; g.fillRect(w * 0.84, h * 0.2, 8, h * 0.25);
-    g.strokeStyle = u > 0.38 && u < 0.56 ? '#ffd23f' : 'rgba(25,227,255,0.45)'; g.lineWidth = 2.5;
-    g.beginPath(); g.arc(w * 0.44, h * 0.58, 15, 0, 6.283); g.stroke();
-    let dx, dy, col = '#19e3ff';
-    if (u < 0.48) { const k = u / 0.48; dx = w * (0.14 + k * 0.3); dy = h * (0.82 - k * 0.24); }
-    else { const k = (u - 0.48) / 0.52; dx = w * (0.44 + k * 0.44); dy = h * (0.58 - k * 0.28); col = '#ffd23f'; }
-    g.fillStyle = col; g.shadowColor = col; g.shadowBlur = 10;
-    g.beginPath(); g.arc(dx, dy, 6.5, 0, 6.283); g.fill(); g.shadowBlur = 0;
-  } else if (id === 'keeper') {
-    // Goal mouth + curved laser incoming + green goalie diving to save!
-    const u = (t * 0.9) % 1;
-    g.strokeStyle = '#19e3ff'; g.lineWidth = 3; g.beginPath(); g.moveTo(w * 0.14, h * 0.2); g.lineTo(w * 0.14, h * 0.8); g.stroke();
-    const gy = h * (0.52 - Math.sin(Math.min(1, u * 1.4) * Math.PI * 0.5) * 0.22);
-    g.fillStyle = '#4df29c'; g.shadowColor = '#4df29c'; g.shadowBlur = 10;
-    g.beginPath(); g.arc(w * 0.22, gy, 8.5, 0, 6.283); g.fill(); g.shadowBlur = 0;
-    const dx = w * (0.86 - Math.min(0.64, u * 0.72));
-    const dy = h * (0.52 - Math.sin(u * Math.PI * 0.8) * 0.24);
-    g.fillStyle = '#ff8a1f'; g.beginPath(); g.arc(dx, dy, 6, 0, 6.283); g.fill();
-  }
+      if (id === 'golf') {
+        // True bank-shot geometry: pink shield blocks the direct lane -> shot fires cleanly ABOVE the shield, BOUNCES off the top neon wall with a spark burst, and drops straight into the glowing gold HOLE!
+        const tx = w * 0.14, ty = h * 0.68, bx = w * 0.5, by = 14, gx = w * 0.86, gy = h * 0.68;
+        // Top neon bounce wall highlight
+        g.strokeStyle = 'rgba(25,227,255,0.65)'; g.lineWidth = 3; g.beginPath(); g.moveTo(10, 10); g.lineTo(w - 10, 10); g.stroke();
+        // Pink shield strictly below the bounce apex (y = 0.44..0.88) — zero clipping!
+        g.strokeStyle = '#ff5ca8'; g.lineWidth = 5; g.lineCap = 'round'; g.shadowColor = '#ff5ca8'; g.shadowBlur = 8;
+        g.beginPath(); g.moveTo(bx, h * 0.44); g.lineTo(bx, h * 0.88); g.stroke(); g.shadowBlur = 0;
+        // Glowing gold hole
+        g.fillStyle = 'rgba(255,210,63,0.14)'; g.strokeStyle = '#ffd23f'; g.lineWidth = 2.5; g.beginPath(); g.arc(gx, gy, 13, 0, 6.283); g.fill(); g.stroke();
+        drawHero(tx, ty, '#19e3ff', 9);
+        // Clean dotted bank path preview (leg 1: tee -> top wall, leg 2: top wall -> hole)
+        g.strokeStyle = 'rgba(25,227,255,0.34)'; g.lineWidth = 1.8; g.setLineDash([4, 4]);
+        g.beginPath(); g.moveTo(tx, ty); g.lineTo(bx, by); g.lineTo(gx, gy); g.stroke(); g.setLineDash([]);
+        const f = Math.min(1, u / 0.76);
+        let dx, dy;
+        if (f < 0.5) { const p = f / 0.5; dx = tx + (bx - tx) * p; dy = ty + (by - ty) * p; }
+        else {
+          if (!s.hitDone) { s.hitDone = true; burst(bx, by, '#19e3ff', 14); }
+          const p = (f - 0.5) / 0.5; dx = bx + (gx - bx) * p; dy = by + (gy - by) * p;
+        }
+        if (f >= 0.99 && !s.hit2Done) { s.hit2Done = true; burst(gx, gy, '#ffd23f', 18); }
+        if (f < 0.99) { s.trail.push([dx, dy, f >= 0.5 ? '#ffd23f' : '#19e3ff']); if (s.trail.length > 18) s.trail.shift(); }
+        for (let i = 1; i < s.trail.length; i++) { const k = i / s.trail.length; g.strokeStyle = s.trail[i][2]; g.globalAlpha = k * 0.7; g.lineWidth = 2 + k * 6; g.beginPath(); g.moveTo(s.trail[i - 1][0], s.trail[i - 1][1]); g.lineTo(s.trail[i][0], s.trail[i][1]); g.stroke(); }
+        g.globalAlpha = 1;
+        drawTronDisc(dx, dy, 7.5, f >= 0.5 ? '#ffd23f' : '#19e3ff');
+        label(f >= 0.99 ? '🥇 BANK HOLE IN 1!' : f >= 0.5 ? 'WALL BANK → INTO THE HOLE!' : 'BANK OFF WALL AROUND SHIELD', f >= 0.5 ? '#ffd23f' : '#19e3ff');
+      } else if (id === 'drones') {
+        // Hero on left leads a moving cyan runner drone gliding up the right lane -> clean intercept catch!
+        const tx = w * 0.15, ty = cy + 6;
+        const drX = w * 0.8, drY0 = h * 0.82, drY1 = h * 0.24;
+        const hitU = 0.68, drY = drY0 + (drY1 - drY0) * Math.min(1, u * 1.1);
+        const targetY = drY0 + (drY1 - drY0) * (hitU * 1.1);
+        // Drone path track
+        g.strokeStyle = 'rgba(25,227,255,0.22)'; g.lineWidth = 2; g.setLineDash([4, 4]);
+        g.beginPath(); g.moveTo(drX, drY0); g.lineTo(drX, drY1); g.stroke(); g.setLineDash([]);
+        drawHero(tx, ty, '#19e3ff', 9);
+        // Moving cyan teammate drone with pulsing catch ring
+        g.strokeStyle = 'rgba(25,227,255,0.5)'; g.lineWidth = 1.8; g.beginPath(); g.arc(drX, drY, 15, 0, 6.283); g.stroke();
+        drawHero(drX, drY, '#4df29c', 9.5);
+        const f = Math.min(1, u / hitU);
+        const dx = tx + 10 + (drX - (tx + 10)) * f, dy = ty + (targetY - ty) * f;
+        if (f >= 0.99 && !s.hitDone) { s.hitDone = true; burst(drX, targetY, '#19e3ff', 15); }
+        if (f < 0.99) {
+          g.strokeStyle = 'rgba(25,227,255,0.6)'; g.lineWidth = 3.5; g.beginPath(); g.moveTo(Math.max(tx + 10, dx - 50), ty + (targetY - ty) * Math.max(0, f - 0.25)); g.lineTo(dx, dy); g.stroke();
+          drawTronDisc(dx, dy, 7, '#19e3ff');
+        }
+        label(f >= 0.99 ? '🎯 CLEAN LEAD PASS +1!' : 'LEAD YOUR PASS INTO THE MOVING DRONE', '#19e3ff');
+      } else if (id === 'juke') {
+        // Carrier holds disc in center -> Orange defender rushes straight left -> Carrier sidesteps cleanly down out of lane!
+        const laneY = cy - 6, px = w * 0.44;
+        g.strokeStyle = 'rgba(255,106,61,0.24)'; g.lineWidth = 16; g.lineCap = 'round';
+        g.beginPath(); g.moveTo(w * 0.88, laneY); g.lineTo(w * 0.14, laneY); g.stroke();
+        const fx = w * (0.88 - u * 0.72);
+        const step = u < 0.34 ? 0 : Math.min(1, (u - 0.34) / 0.22);
+        const py = laneY + step * 34;
+        if (u >= 0.35 && !s.hitDone) { s.hitDone = true; burst(px, laneY, '#ffd23f', 12); }
+        g.strokeStyle = 'rgba(154,123,255,0.7)'; g.lineWidth = 2; g.setLineDash([4, 4]);
+        g.beginPath(); g.moveTo(px, laneY); g.lineTo(px, laneY + 34); g.stroke(); g.setLineDash([]);
+        drawHero(fx, laneY, u > 0.52 ? '#ff5c5c' : '#ff8a1f', 9.5);
+        drawHero(px, py, step > 0 && u < 0.65 ? '#ffd23f' : '#9a7bff', 10);
+        drawTronDisc(px + 10, py - 5, 5.5, '#19e3ff');
+        label(step > 0.5 ? '⚡ ANKLE BREAKER +220!' : 'SIDESTEP OUT OF THE TACKLER’S LANE', step > 0.5 ? '#ffd23f' : '#c7a6ff');
+      } else if (id === 'onetimer') {
+        // Cyan feeder passes to Cyan striker in slot -> Striker CHAINS it faster (fiery gold-orange rocket!) into corner of orange goal!
+        const fx = w * 0.14, fy = h * 0.78, sx = w * 0.45, sy = cy + 4, gx = w * 0.88, gy = h * 0.34;
+        g.strokeStyle = '#ff8a1f'; g.lineWidth = 4; g.beginPath(); g.moveTo(gx, h * 0.22); g.lineTo(gx, h * 0.84); g.stroke();
+        g.fillStyle = 'rgba(255,210,63,0.28)'; g.fillRect(gx - 8, h * 0.22, 8, h * 0.28);
+        drawHero(fx, fy, '#19e3ff', 8.5);
+        // Catch ring around striker
+        g.strokeStyle = u >= 0.38 && u <= 0.56 ? '#ffd23f' : 'rgba(25,227,255,0.5)'; g.lineWidth = 2; g.beginPath(); g.arc(sx, sy, 16, 0, 6.283); g.stroke();
+        drawHero(sx, sy, '#19e3ff', 9.5);
+        // Orange keeper sliding lower
+        drawHero(gx - 14, h * 0.66, '#ff6a3d', 8.5);
+        if (u < 0.46) {
+          const p = u / 0.46, dx = fx + (sx - fx) * p, dy = fy + (sy - fy) * p;
+          g.strokeStyle = 'rgba(25,227,255,0.55)'; g.lineWidth = 3.5; g.beginPath(); g.moveTo(fx, fy); g.lineTo(dx, dy); g.stroke();
+          drawTronDisc(dx, dy, 6.5, '#19e3ff');
+          label('1. FAST PASS TO CATCH RING...', '#19e3ff');
+        } else {
+          if (!s.hitDone) { s.hitDone = true; burst(sx, sy, '#ffd23f', 14); }
+          const p = Math.min(1, (u - 0.46) / 0.3);
+          const dx = sx + (gx - sx) * p, dy = sy + (gy - sy) * p;
+          if (p >= 0.99 && !s.hit2Done) { s.hit2Done = true; burst(gx, gy, '#ff8a1f', 18); }
+          const gr = g.createLinearGradient(sx, sy, dx, dy); gr.addColorStop(0, '#ff4d0033'); gr.addColorStop(0.55, '#ff8a1fcc'); gr.addColorStop(1, '#fff5b8');
+          g.strokeStyle = gr; g.lineWidth = 8; g.lineCap = 'round'; g.beginPath(); g.moveTo(sx, sy); g.lineTo(dx, dy); g.stroke();
+          drawTronDisc(dx, dy, 7.5, '#ff9d2e');
+          label(p >= 0.99 ? '🔥 CHAIN SHOT SNIPE! FASTER EVERY CHAIN!' : '⚡ CLICK IN RING → ACCELERATE INTO CORNER!', '#ffd23f');
+        }
+      } else if (id === 'keeper') {
+        // Cyan keeper guards left cyan goal -> Orange cannon fires corner rocket -> Keeper dives sideways for a clean block!
+        const gx = w * 0.12, kx = w * 0.22, shotTop = s.cycle % 2 === 0;
+        const sy = h * 0.54, ty = shotTop ? h * 0.3 : h * 0.76, sx = w * 0.86;
+        g.strokeStyle = '#19e3ff'; g.lineWidth = 4; g.beginPath(); g.moveTo(gx, h * 0.22); g.lineTo(gx, h * 0.84); g.stroke();
+        drawHero(sx, sy, '#ff6a3d', 9);
+        const hitU = 0.58;
+        const diveP = u < 0.25 ? 0 : Math.min(1, (u - 0.25) / 0.3);
+        const ky = cy + (ty - cy) * diveP;
+        drawHero(kx, ky, diveP > 0.2 ? '#4df29c' : '#19e3ff', 10);
+        if (u < hitU) {
+          const p = u / hitU, dx = sx + (kx + 8 - sx) * p, dy = sy + (ty - sy) * p;
+          g.strokeStyle = 'rgba(255,138,31,0.55)'; g.lineWidth = 4; g.beginPath(); g.moveTo(sx, sy); g.lineTo(dx, dy); g.stroke();
+          drawTronDisc(dx, dy, 7, '#ff8a1f');
+          label('READ THE SHOT → SPACE TO DIVE!', '#ff9d2e');
+        } else {
+          if (!s.hitDone) { s.hitDone = true; burst(kx + 8, ty, '#4df29c', 16); }
+          const p = (u - hitU) / (1 - hitU), dx = kx + 8 + p * 85, dy = ty + (shotTop ? -1 : 1) * p * 42;
+          drawTronDisc(dx, dy, 7, '#4df29c');
+          label('🛡 DIVING SAVE +320!', '#4df29c');
+        }
+      }
+      for (const rg of s.rings) { g.strokeStyle = rg.col; g.globalAlpha = rg.a * 0.75; g.lineWidth = 2; g.beginPath(); g.arc(rg.x, rg.y, rg.r, 0, 6.283); g.stroke(); }
+      for (const sp of s.sparks) { g.fillStyle = sp.col; g.globalAlpha = sp.life / sp.max; g.beginPath(); g.arc(sp.x, sp.y, 2, 0, 6.283); g.fill(); }
+      g.globalAlpha = 1;
+    },
+  };
 }
 
 // ---------------------------------------------------------------- Mount Full Mini-Games Hub & Playable Arena
@@ -230,13 +317,12 @@ export function mountMiniGames(host, { onClose, getPlayerName, setPlayerName } =
           <button class="mg-back" data-a="close">← HOME</button>
           <div>
             <h2>SKILL ARCADE</h2>
-            <div class="mg-sub">PRACTICE · RACE LIVE LAN GHOSTS · CLAIM THE CROWN</div>
+            <div class="mg-sub">5 CORE MATCH SKILLS · COMPARE FRIEND LEADERBOARDS · CLAIM THE CROWN</div>
           </div>
         </div>
         <div class="mg-hright">
           <label class="mg-name-box"><span>YOU</span><input class="mg-name" maxlength="14" placeholder="PLAYER"></label>
-          <button class="mg-toggle" data-a="invite" title="Copy LAN link so friends can join as live ghosts">INVITE FRIENDS</button>
-          <button class="mg-toggle on" data-a="ghosts">GHOSTS: ON</button>
+          <button class="mg-toggle" data-a="invite" title="Copy LAN link so friends can compete on the leaderboard">INVITE FRIENDS</button>
         </div>
       </div>
       <div class="mg-mastery" aria-label="Skill Mastery"></div>
@@ -279,8 +365,6 @@ export function mountMiniGames(host, { onClose, getPlayerName, setPlayerName } =
           </div>
         </div>
         <div class="mg-hud-r">
-          <span class="mg-gcount" title="Live ghosts on court">👻 <b>0</b></span>
-          <button class="mg-hbtn" data-a="ghostToggle">GHOSTS ON</button>
           <button class="mg-hbtn hot" data-a="retry">RETRY</button>
         </div>
       </div>
@@ -331,7 +415,7 @@ export function mountMiniGames(host, { onClose, getPlayerName, setPlayerName } =
   const overEl = el.querySelector('.mg-over');
   const sfx = makeSynth();
 
-  let visible = false, activeGame = null, selectedId = 'golf', demoRunning = false, ghostsOn = true;
+  let visible = false, activeGame = null, selectedId = 'golf', demoRunning = false, demoSim = null, ghostsOn = false;
   let myColor = COLORS[Math.floor(Math.random() * COLORS.length)];
   let playerName = (getPlayerName ? getPlayerName() : '') || localStorage.getItem('ll-name') || 'PLAYER';
   nameInp.value = playerName;
@@ -363,7 +447,7 @@ export function mountMiniGames(host, { onClose, getPlayerName, setPlayerName } =
 
   function renderHub() {
     const totalLive = Object.values(net.counts || {}).reduce((a, b) => a + b, 0);
-    bliveEl.textContent = totalLive ? `● ${totalLive} ONLINE IN ARCADE` : 'LAN GHOSTS READY';
+    bliveEl.textContent = totalLive ? `● ${totalLive} ONLINE IN ARCADE` : 'LAN LEADERBOARD LIVE';
     bliveEl.classList.toggle('hot', totalLive > 0);
 
     if (masteryEl) {
@@ -396,7 +480,7 @@ export function mountMiniGames(host, { onClose, getPlayerName, setPlayerName } =
         <div class="mh-all">
           <div class="mh-badge" style="--ac:#ffd23f">OVERALL STANDINGS</div>
           <h3>ARCADE CROWN LEADERBOARD</h3>
-          <p>Combined best scores across all 5 Laser League skill games. Pick any game on the left to play or race a friend's Force-Ghost!</p>
+          <p>Combined best scores across all 5 Laser League skill games. Pick any game on the left to practice &amp; climb the friend board!</p>
         </div>`;
       bTitleEl.textContent = '👑 COMBINED FRIEND STANDINGS';
       const agg = new Map();
@@ -435,14 +519,17 @@ export function mountMiniGames(host, { onClose, getPlayerName, setPlayerName } =
             <div class="mh-keys">${gm.keys.map((k) => `<span>${k}</span>`).join('')}</div>
             <div class="mh-acts">
               <button class="mh-play" data-gid="${gm.id}">▶ PLAY ${gm.name}</button>
-              <button class="mh-demo" data-a="demo">${demoRunning ? '⏸ STOP DEMO' : '▶ PREVIEW DEMO'}</button>
+              <button class="mh-demo" data-a="demo">${demoRunning ? '⏸ STOP SIM' : '▶ LIVE SIM PREVIEW'}</button>
             </div>
           </div>
           <div class="mh-viz"><canvas class="mh-cv" width="320" height="168"></canvas></div>
         </div>`;
-      // Draw a crisp STATIC diagram by default (never nauseating!); animates ONLY if user clicks PREVIEW DEMO!
       const mcv = heroPanel.querySelector('.mh-cv');
-      if (mcv) drawCardPreview(mcv, gm.id, 0.54);
+      if (mcv) {
+        demoSim = createMiniDemoSim(gm.id, mcv.width, mcv.height);
+        for (let i = 0; i < 36; i++) demoSim.step(1 / 60); // advance 0.6s into real physics flight for a crisp preview frame!
+        demoSim.draw(mcv);
+      }
       bTitleEl.textContent = `${gm.ico} ${gm.name} LEADERBOARD`;
       tableEl.innerHTML = list.map((r, i) => `
         <div class="mt-row${r.name.toLowerCase() === playerName.toLowerCase() ? ' me' : ''}">
@@ -451,7 +538,6 @@ export function mountMiniGames(host, { onClose, getPlayerName, setPlayerName } =
           <span class="mt-mt">${r.meta || '—'}</span>
           <div class="mt-bar"><i style="width:${Math.max(6, Math.round((r.score / topSc) * 100))}%;background:${r.color || gm.accent}"></i></div>
           <span class="mt-sc">${r.score.toLocaleString()}</span>
-          <button class="mr-race" data-race-game="${gm.id}" data-race-name="${r.name}">👻 RACE</button>
         </div>`).join('');
     }
   }
@@ -459,14 +545,13 @@ export function mountMiniGames(host, { onClose, getPlayerName, setPlayerName } =
   function startHubAnim() {
     cancelAnimationFrame(hubRaf);
     if (!demoRunning) return;
-    let last = 0;
+    let last = performance.now();
     const tick = (now) => {
       if (!visible || activeGame || !demoRunning) return;
       hubRaf = requestAnimationFrame(tick);
-      if (now - last < 40) return;
-      last = now;
+      const dt = Math.min(0.04, (now - last) / 1000 || 0.016); last = now;
       const mcv = heroPanel.querySelector('.mh-cv');
-      if (mcv && selectedId !== 'all') drawCardPreview(mcv, selectedId, now * 0.00055);
+      if (mcv && demoSim) { demoSim.step(dt); demoSim.draw(mcv); }
     };
     hubRaf = requestAnimationFrame(tick);
   }
@@ -492,18 +577,16 @@ export function mountMiniGames(host, { onClose, getPlayerName, setPlayerName } =
   };
 
   function setSpin(v) {
-    dialSpin = Math.max(-1, Math.min(1, Math.round(v * 100) / 100));
+    // Snap cleanly on exact 10% increments (-100%..0%..+100%) so Q/E and Scroll Wheel ALWAYS land back on exact 0%!
+    dialSpin = Math.max(-1, Math.min(1, Math.round(v * 10) / 10));
+    if (Math.abs(dialSpin) < 0.05) dialSpin = 0;
     const pct = Math.round(Math.abs(dialSpin) * 100);
     curveMid.textContent = pct ? `${dialSpin < 0 ? '⟲ ' : '⟳ '}${pct}%` : '0%';
-    curveMid.classList.toggle('hot', pct >= 15);
+    curveMid.classList.toggle('hot', pct >= 10);
   }
 
   function updateGhostCount() {
-    const n = net.peers.size + (replayGhost ? 1 : 0);
-    gCountEl.textContent = String(n);
-    gTogglePlay.textContent = ghostsOn ? 'GHOSTS ON' : 'GHOSTS OFF';
-    ghostBtnHub.textContent = ghostsOn ? 'GHOSTS: ON' : 'GHOSTS: OFF';
-    ghostBtnHub.classList.toggle('on', ghostsOn);
+    // Ghost feature intentionally disabled per producer preference
   }
 
   function updateChase(curScore) {
@@ -725,8 +808,6 @@ export function mountMiniGames(host, { onClose, getPlayerName, setPlayerName } =
     const isGolf = s.id === 'golf';
     const d = s.disc, tee = isGolf ? s.hole.tee : s.tee;
     const walls = isGolf ? s.hole.walls : s.walls, bumpers = isGolf ? s.hole.bumpers : s.bumpers;
-    const q = keys.has('q') ? -1 : 0, e = keys.has('e') ? 1 : 0;
-    if (q + e !== 0) setSpin(dialSpin + (q + e) * 1.9 * dt);
     if (!isGolf && !s.done) {
       s.timeLeft -= dt;
       if (s.timeLeft <= 0) { s.timeLeft = 0; finishRound(s.score, `${s.catches} CATCHES · ×${s.maxCombo}`, { maxCombo: s.maxCombo }); return; }
@@ -745,8 +826,9 @@ export function mountMiniGames(host, { onClose, getPlayerName, setPlayerName } =
 
     if (d.state === 'recall' || d.state === 'return') {
       const dx = tee.x - d.x, dy = tee.y - d.y, dist = Math.hypot(dx, dy);
-      const step = Math.min(dist, Math.max(960, dist * 13) * dt);
-      if (dist <= 14) {
+      // 2x faster instant magnetic recall (~0.07s zip-back!)
+      const step = Math.min(dist, Math.max(2600, dist * 26) * dt);
+      if (dist <= 22) {
         d.x = tee.x; d.y = tee.y; d.state = 'tee'; d.trail.length = 0; d.spin = 0;
         burst(d.x, d.y, '#19e3ff', 10, 50);
         if (!isGolf && s.respawnDrone) { s.respawnDrone = false; spawnDrone(s); }
@@ -809,9 +891,9 @@ export function mountMiniGames(host, { onClose, getPlayerName, setPlayerName } =
       }
       if (hit) { s.banks++; sfx.bounce(s.banks - 1, boostHit); burst(d.x, d.y, COLORS[s.banks % COLORS.length], 12, 75); }
       const damp = Math.exp(-0.42 * dt); d.vx *= damp; d.vy *= damp;
-      if (d.state === 'fly' && Math.hypot(d.vx, d.vy) < 120) {
+      if (d.state === 'fly' && Math.hypot(d.vx, d.vy) < 130) {
         s.slowT += dt;
-        if (s.slowT > 0.4) { d.state = 'recall'; d.vx = d.vy = d.spin = 0; if (isGolf) s.tries++; else s.combo = 0; syncPlayHud(); }
+        if (s.slowT > 0.22) { d.state = 'recall'; d.vx = d.vy = d.spin = 0; if (isGolf) s.tries++; else s.combo = 0; syncPlayHud(); }
       } else s.slowT = 0;
     } else if (isGolf && d.state === 'scored' && s.nextT > 0) {
       s.nextT -= dt;
@@ -928,7 +1010,7 @@ export function mountMiniGames(host, { onClose, getPlayerName, setPlayerName } =
           const gained = (d.perfect ? 350 : 200) + (inHot ? 180 : 0) + s.streak * 40;
           s.score += gained; sfx.goal(inHot);
           burst(gl.x, d.y, inHot ? '#ffd23f' : '#19e3ff', 26, 145);
-          pop(gl.x - 90, d.y - 20, inHot ? `CORNER SNIPE! +${gained}` : `ONE-TIMER! +${gained}`, inHot ? '#ffd23f' : '#19e3ff', true);
+          pop(gl.x - 90, d.y - 20, inHot ? `CORNER SNIPE! +${gained}` : `CHAIN x${s.streak}! +${gained}`, inHot ? '#ffd23f' : '#19e3ff', true);
         } else { s.streak = 0; sfx.hit(); pop(gl.x - 60, d.y, 'WIDE!', '#ff8a5c'); }
         s.phase = 'wait'; s.phaseT = 0.75; syncPlayHud(); return;
       }
@@ -1222,10 +1304,11 @@ export function mountMiniGames(host, { onClose, getPlayerName, setPlayerName } =
         const perfect = dist <= st.spot.r + 6;
         if (perfect) st.perfects++;
         const ax = px - d.x, ay = py - d.y, al = Math.hypot(ax, ay) || 1;
-        const sp = perfect ? 1020 : 780;
+        // Escalating chain speed: every consecutive chain adds velocity!
+        const sp = (perfect ? 1020 : 800) + Math.min(5, st.streak) * 115;
         d.vx = (ax / al) * sp; d.vy = (ay / al) * sp; d.fired = true; d.perfect = perfect;
-        sfx.launch(1, perfect); burst(d.x, d.y, perfect ? '#ffd23f' : '#19e3ff', 18, 95);
-        if (perfect) pop(d.x, d.y - 24, 'PERFECT TIMING!', '#ffd23f');
+        sfx.launch(1, perfect); burst(d.x, d.y, st.streak >= 2 ? '#ff8a1f' : perfect ? '#ffd23f' : '#19e3ff', 18, 95);
+        if (perfect) pop(d.x, d.y - 24, st.streak >= 2 ? `🔥 CHAIN x${st.streak + 1} ROCKET!` : '⚡ PERFECT CHAIN!', st.streak >= 2 ? '#ff9d2e' : '#ffd23f');
       } else {
         st.streak = 0; sfx.hit(); pop(st.spot.x, st.spot.y - 24, 'TOO EARLY!', '#ff8a5c');
       }
@@ -1247,12 +1330,15 @@ export function mountMiniGames(host, { onClose, getPlayerName, setPlayerName } =
     sfx.launch(pw, st.curved); burst(st.disc.x, st.disc.y, st.curved ? '#ff5cf4' : '#19e3ff', 14, 70);
   };
   cv.addEventListener('pointerup', endDrag); cv.addEventListener('pointercancel', endDrag);
-  el.addEventListener('wheel', (e) => { if (visible && activeGame && (activeGame === 'golf' || activeGame === 'drones')) { e.preventDefault(); setSpin(dialSpin + Math.sign(e.deltaY) * 0.22); } }, { passive: false });
+  el.addEventListener('wheel', (e) => { if (visible && activeGame && (activeGame === 'golf' || activeGame === 'drones')) { e.preventDefault(); setSpin(dialSpin + Math.sign(e.deltaY) * 0.1); } }, { passive: false });
 
   addEventListener('keydown', (e) => {
     if (!visible || !activeGame) return;
     const k = e.key.toLowerCase(); keys.add(k);
     if (k === 'escape') { leavePlay(); return; }
+    if ((k === 'q' || k === 'e') && (activeGame === 'golf' || activeGame === 'drones')) {
+      e.preventDefault(); setSpin(dialSpin + (k === 'q' ? -0.1 : 0.1)); return;
+    }
     if (e.code === 'Space' && !e.repeat) {
       e.preventDefault(); sfx.unlock();
       if (st.id === 'golf' || st.id === 'drones') {
@@ -1346,7 +1432,7 @@ export function mountMiniGames(host, { onClose, getPlayerName, setPlayerName } =
     if (b.dataset.sel) { selectedId = b.dataset.sel; demoRunning = false; cancelAnimationFrame(hubRaf); renderHub(); return; }
     if (b.dataset.gid) { launchGame(b.dataset.gid); return; }
     if (b.dataset.raceGame) { launchGame(b.dataset.raceGame, b.dataset.raceName || ''); return; }
-    if (b.dataset.spin !== undefined) { const v = Number(b.dataset.spin); setSpin(v === 0 ? 0 : dialSpin + v * 0.35); return; }
+    if (b.dataset.spin !== undefined) { const v = Number(b.dataset.spin); setSpin(v === 0 ? 0 : dialSpin + v * 0.2); return; }
     const a = b.dataset.a;
     if (a === 'close') { close(); }
     else if (a === 'demo') { demoRunning = !demoRunning; renderHub(); if (demoRunning) startHubAnim(); else cancelAnimationFrame(hubRaf); }

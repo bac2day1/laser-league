@@ -524,10 +524,10 @@ function newGame() {
 }
 
 // ---------------------------------------------------------------- training room: an empty arena, a disc on demand, and practice bots that each play one role at one level
-const TLEVELS = { rookie: { react: 0.5, skill: 0.3, aggr: 0.2 }, regular: { react: 0.3, skill: 0.55, aggr: 0.45 }, pro: { react: 0.16, skill: 0.85, aggr: 0.7 }, legend: { react: 0.08, skill: 0.98, aggr: 0.9 } };
+const TLEVELS = { rookie: { react: 0.5, skill: 0.3, aggr: 0.2 }, regular: { react: 0.3, skill: 0.55, aggr: 0.45 }, pro: { react: 0.16, skill: 0.85, aggr: 0.7 }, legend: { react: 0.08, skill: 0.98, aggr: 0.9 }, god: { react: 0.08, skill: 1.0, aggr: 1.0 } };
 function mkTrainBot(b) {
   const p = mkPlayer(b.team, b.role === 'goalie' ? 'goalie' : 'striker', b.slot, false), L = TLEVELS[b.lvl] || TLEVELS.regular;
-  p.react = L.react; p.skill = L.skill; p.aggr = L.aggr; if (b.lvl === 'legend') applyLegend(p); p.persona = b.role === 'goalie' ? null : b.role === 'shadow' ? 'lurker' : 'hunter'; p.train = b; p.trT = 0; return p;
+  p.react = L.react; p.skill = L.skill; p.aggr = L.aggr; if (b.lvl === 'god') applyGod(p); else if (b.lvl === 'legend') applyLegend(p); p.persona = b.role === 'goalie' ? null : b.role === 'shadow' ? 'lurker' : 'hunter'; p.train = b; p.trT = 0; return p;
 }
 function trainDisc() { // a fresh disc appears in the player's hands and the old one is gone
   if (!TRAIN) return; const h = P[0];
@@ -557,7 +557,7 @@ function trainRemove(id) {
 }
 function trainSet(id, o) { // change a bot's role, level or side without losing its place in the list
   const b = TRAIN && TRAIN.bots.find((x) => x.id === id); if (!b) return false; const n = { team: b.team, role: b.role, lvl: b.lvl, ...o };
-  if (n.team === b.team && (n.role === b.role)) { b.lvl = n.lvl; const q = P.find((p) => p.train === b), L = TLEVELS[b.lvl]; q.react = L.react; q.skill = L.skill; q.aggr = L.aggr; q.lg = false; if (b.lvl === 'legend') applyLegend(q); return true; }
+  if (n.team === b.team && (n.role === b.role)) { b.lvl = n.lvl; const q = P.find((p) => p.train === b), L = TLEVELS[b.lvl]; q.react = L.react; q.skill = L.skill; q.aggr = L.aggr; q.lg = false; q.god = false; if (b.lvl === 'god') applyGod(q); else if (b.lvl === 'legend') applyLegend(q); return true; }
   const keep = TRAIN.bots.indexOf(b); trainRemove(id); const nb = trainAdd(n, id); if (!nb) { trainAdd(b, id); return false; }
   TRAIN.bots.splice(keep, 0, TRAIN.bots.pop()); return true;
 }
@@ -689,10 +689,12 @@ function doBoost(p) {
 function doBlock(p) { if (!CFG.block || p.blockCd > 0 || p.blockT > 0 || p.stun > 0 || p.recT > 0 || p.boostT > 0) return; p.blockT = CFG.blockT; p.blockCd = CFG.blockCd; sfx('block', p.x, p.y); if (ST) ST.blocks++; }
 function throwDisc(p) {
   if (disc.holder !== p) return;
-  const c = p.charge, hot = G.clock - (p.oneTimerAt || -9) < 0.45, ov = !hot && (p.overT || 0) > 0;
-  // one-timer redirect unleashes a blistering foosball rocket (38-50 m/s); timed fiery Overcharge unleashes a 70 m/s Solar Comet!
-  const sp = ov ? 70 : hot ? Math.max(throwSpeed(c), Math.max(38, Math.min(50, (p.oneTimerSp || 28) * 1.22 + c * 8))) : throwSpeed(c), ox = disc.x, oy = disc.y;
-  p.oneTimerAt = -9; p.overT = 0; p.overFired = false;
+  const c = p.charge, hot = G.clock - (p.oneTimerAt || -9) < 0.48, chainN = hot ? Math.max(1, p.chainCount || 1) : 0;
+  const ov = (!hot && (p.overT || 0) > 0) || chainN >= 3;
+  // Escalating CHAIN SHOT: every chained redirect GAINS speed (x1 ~44, x2 ~54, x3+ auto-ignites 66-72 m/s blazing Solar Comet!)
+  const chainSp = Math.min(72, Math.max(42 + (chainN - 1) * 9, (p.oneTimerSp || 28) + 9 + c * 6));
+  const sp = hot ? Math.max(throwSpeed(c), chainSp) : ov ? 70 : throwSpeed(c), ox = disc.x, oy = disc.y;
+  p.oneTimerAt = -9; p.chainCount = 0; p.overT = 0; p.overFired = false;
   disc.holder = null; disc.kind = p.kind || 'free'; disc.rcv = !p.human && p.pass && /pass/.test(disc.kind) ? p.pass.m : null; if (/pass/.test(disc.kind)) { p.passedAt = G.clock; p.passedY = p.y; } p.kind = null;
   const sx = p.x + p.aimx * (p.r + disc.r + 0.15), sy = p.y + p.aimy * (p.r + disc.r + 0.15);
   disc.x = sx; disc.y = sy; disc.vx = p.vx * 0.8 + p.aimx * sp; disc.vy = p.vy * 0.8 + p.aimy * sp;
@@ -701,9 +703,10 @@ function throwDisc(p) {
   const fc = fieldCross(ox, oy, sx, sy, disc.r); // never spawn a thrown disc on the far side of a force field
   if (fc) { disc.x = fc.px; disc.y = fc.py; const vn = disc.vx * fc.nx + disc.vy * fc.ny; if (vn < 0) { disc.vx -= (1 + CFG.wallRest) * vn * fc.nx; disc.vy -= (1 + CFG.wallRest) * vn * fc.ny; } disc.spin *= 0.45; disc.bank = 1; sfx('field', disc.x, disc.y); }
   else disc.bank = 0;
-  disc.lastTeam = p.team; disc.thrower = p; disc.throwT = 0; disc.fromX = p.x; disc.fromY = p.y; disc.oneTimer = hot ? 1 : 0; disc.overcharge = ov ? 2 : 0; p.grabCd = 0.45;
+  disc.lastTeam = p.team; disc.thrower = p; disc.throwT = 0; disc.fromX = p.x; disc.fromY = p.y; disc.chain = chainN; disc.oneTimer = chainN; disc.overcharge = ov ? 2 : 0; p.grabCd = 0.45;
+  if (chainN >= 2 && !MENU && G.mode === 'play') { G.msg = chainN >= 3 ? `🔥 SOLAR CHAIN x${chainN}!` : `⚡ CHAIN x${chainN}!`; G.msgT = 0.9; }
   { const outSp = Math.hypot(disc.vx, disc.vy); if (outSp > MT.fastest[p.team]) MT.fastest[p.team] = Math.round(outSp); }
-  p.vx -= p.aimx * (0.6 + c * 1.6); p.vy -= p.aimy * (0.6 + c * 1.6); sfx('throw', p.x, p.y, ov ? 1.8 : hot ? 1.35 : c); rpThrow(p);
+  p.vx -= p.aimx * (0.6 + c * 1.6); p.vy -= p.aimy * (0.6 + c * 1.6); sfx('throw', p.x, p.y, ov ? 1.8 : hot ? Math.min(1.75, 1.25 + chainN * 0.18) : c); rpThrow(p);
   if (ST) { ST.throws++; ST.kinds[disc.kind] = (ST.kinds[disc.kind] || 0) + 1; const gy = p.team === 'A' ? -GY : GY, gx = -p.x, gd = Math.hypot(gx, gy - p.y) || 1, shot = (p.aimx * gx + p.aimy * (gy - p.y)) / gd > 0.94 && gd < 30; ST.lastRel = shot ? 'shot' : 'pass'; if (shot) ST.shots++; if (sp > CFG.discStunSpeed) ST.hardThrows++; }
 }
 function atHome(v) { return disc.holder === v && Math.hypot(v.x, v.y - (v.team === 'A' ? BUBBLE_Y : -BUBBLE_Y)) < BUBBLE; } // goalie rule: inside your own 3-point area nobody can ram the disc off the carrier (off-ball defenders camping the paint CAN be dive-tackled!)
@@ -993,10 +996,10 @@ function moveDisc(dt) {
       }
       p.windT = 0; p.boostReq = false; // catching the disc cancels any pending tackle lunge!
       p.gotFrom = disc.thrower && disc.thrower.team === p.team && disc.thrower !== p ? disc.thrower : null; p.chain = p.gotFrom ? (p.gotFrom.chain || 0) + 1 : 0; // who threw it to me, and how many passes this possession
-      // catching a fast teammate pass (>= 22 m/s) primes an instant foosball-style One-Timer redirect for 0.45 s!
-      if (p.gotFrom && sp >= 22) { p.oneTimerAt = G.clock; p.oneTimerSp = Math.min(46, sp); } else p.oneTimerAt = -9;
+      // catching a fast teammate pass (>= 20 m/s) primes an escalating CHAIN SHOT redirect for 0.48 s — every chain GAINS speed!
+      if (p.gotFrom && sp >= 20) { p.oneTimerAt = G.clock; p.oneTimerSp = Math.min(64, sp); p.chainCount = (disc.chain || 0) + 1; } else { p.oneTimerAt = -9; p.chainCount = 0; }
       p.stealAt = disc.lastTeam && disc.lastTeam !== p.team ? G.clock : -9;
-      disc.holder = p; disc.lastTeam = p.team; disc.thrower = null; disc.spin = 0; disc.oneTimer = 0; disc.overcharge = 0; p.charge = 0; p.overT = 0; p.overFired = false; p.spin = 0; p.imm = Math.max(p.imm, CFG.grabImm); sfx('grab', p.x, p.y); rpTouch(p);
+      disc.holder = p; disc.lastTeam = p.team; disc.thrower = null; disc.spin = 0; disc.chain = 0; disc.oneTimer = 0; disc.overcharge = 0; p.charge = 0; p.overT = 0; p.overFired = false; p.spin = 0; p.imm = Math.max(p.imm, CFG.grabImm); sfx('grab', p.x, p.y); rpTouch(p);
       if (ST) {
         ST.grabs++; { let nr = 99; for (const q of P) if (q.team !== p.team) nr = Math.min(nr, Math.hypot(q.x - p.x, q.y - p.y)); ST.grabNear.push(nr); }
         if (ST.lastHolderTeam !== p.team) { if (ST.lastHolderTeam) { ST.turnovers++; ST.ends[ST.lastRel] = (ST.ends[ST.lastRel] || 0) + 1; ST.possLens.push(ST.playT - ST.possStart); ST.possPasses.push(ST.curPasses); } ST.poss++; ST.possStart = ST.playT; ST.curPasses = 0; }
@@ -1961,7 +1964,7 @@ function holderAI(p, dt, atkY, dirY) {
   const chainHot = hotOneTimer && p.holdT >= (p.god ? 0.03 : 0.06) && p.pass && !p.pass.bank && !p.pass.lob && p.pass.m !== p.gotFrom && (p.pass.m.y - p.y) * dirY > (p.god ? 3 : 5) && p.pass.score > (p.god ? 11.5 : 14.5);
   if (p.pass && p.pass.m.stun <= 0 && (godSetup || chainHot || (pressed && (!lgp || p.pass.score > (p.god ? 4.5 : CFG.lgPressScore) || p.holdT > p.holdMax)) || (danger && !canDodge) || (goalie && p.holdT > (p.god ? 0.16 : p.lg ? 0.25 : 0.5)) || (p.pass.score > (G.clock - (p.stealAt || -9) < 0.8 ? 8 : p.god ? 7.0 : lgp ? CFG.lgGo : 12) && p.holdT > p.passDelay))) {
     const { m, d, bank, lob, rocket } = p.pass, toss = !p.god && d < CFG.tossMax && !bank && !lob && !rocket && !chainHot;
-    const targetSp = toss ? TOSS : chainHot ? Math.max(27, (p.oneTimerSp || 30) * 0.92) : lob ? 16.5 : rocket ? Math.max(30, Math.min(37, d * 2.0)) : bank ? Math.min(CFG.passMax, Math.max(34, d * 2.2)) : Math.max(p.god ? 29 : CFG.passMin, Math.min(p.god ? 36 : CFG.passMax, d * (p.god ? 1.85 : CFG.passK)));
+    const targetSp = toss ? TOSS : chainHot ? Math.min(58, Math.max(38, (p.oneTimerSp || 30) + 8)) : lob ? 16.5 : rocket ? Math.max(30, Math.min(37, d * 2.0)) : bank ? Math.min(CFG.passMax, Math.max(34, d * 2.2)) : Math.max(p.god ? 29 : CFG.passMin, Math.min(p.god ? 36 : CFG.passMax, d * (p.god ? 1.85 : CFG.passK)));
     let ix = 0, iy = 0;
     if (bank) { ix = bank.bx; iy = bank.by; } else { [ix, iy] = interceptPt(p, m, targetSp); }
     const [pdx, pdy] = norm(ix - p.x, iy - p.y);
@@ -2369,7 +2372,7 @@ function hud(dk) {
       ctx.beginPath(); ctx.roundRect(bx, by, bw, bh, 999); ctx.fill(); ctx.stroke();
       const barX = bx + 12, barY = by + 15, barW = bw - 24, barH = 7;
       ctx.font = '700 10px Rajdhani, Fredoka'; ctx.textAlign = 'left'; ctx.fillStyle = ov ? '#ffe566' : ot ? '#ffd23f' : '#9dc4f0';
-      ctx.fillText(ov ? '🔥 OVERCHARGE — RELEASE!' : ot ? '⚡ ONE-TIMER READY' : holding ? 'THROW CHARGE' : (cdRdy ? (loneCrease ? 'CLUTCH DIVE READY' : 'DIVE READY [SPACE]') : 'RECHARGING'), barX, by + 11);
+      ctx.fillText(ov ? '🔥 OVERCHARGE — RELEASE!' : ot ? `⚡ CHAIN x${Math.max(1, hu.chainCount || 1)} READY` : holding ? 'THROW CHARGE' : (cdRdy ? (loneCrease ? 'CLUTCH DIVE READY' : 'DIVE READY [SPACE]') : 'RECHARGING'), barX, by + 11);
       ctx.fillStyle = '#132240'; ctx.beginPath(); ctx.roundRect(barX, barY, barW, barH, barH / 2); ctx.fill();
       if (holding) {
         const ch = Math.max(0.05, hu.charge || 0);
@@ -2533,7 +2536,10 @@ addEventListener('wheel', (e) => {
   if (MENU || G.mode !== 'play') return;
   const p = ME();
   if (p && p.charging && disc.holder === p) {
-    p.spin = Math.max(-1, Math.min(1, (p.spin || 0) + Math.sign(e.deltaY) * 0.34));
+    // Snap cleanly on even 20% steps so scrolling back ALWAYS lands dead-center on 0!
+    const curStep = Math.round((p.spin || 0) * 5);
+    const nextStep = Math.max(-5, Math.min(5, curStep + Math.sign(e.deltaY)));
+    p.spin = nextStep * 0.2;
     p.spinHold = 9;
     e.preventDefault();
   }
@@ -2549,7 +2555,7 @@ $('#restart').onclick = () => { newGame(); };
 $('#lay').onclick = (e) => { layIdx = (layIdx + 1) % LAYOUTS.length; BLK = LAYOUTS[layIdx][2]; e.target.textContent = layLabel(); e.target.className = layIdx ? '' : 'on'; newGame(); };
 $('#theme').onclick = (e) => { const d = isDark(); document.documentElement.dataset.theme = d ? 'light' : 'dark'; e.target.textContent = d ? 'Dark page' : 'Light page'; drawExplorer(); };
 addEventListener('resize', () => { resize(); if (!document.body.classList.contains('v3d')) drawExplorer(); });
-const flow = window.__flow = { maps: MAPS.map(({ id, name, tip, gw, tunnels, barrMode, barrW, lanes, blocks }) => ({ id, name, tip, gw, tunnels, barrMode, barrW, lanes, blocks })), mapGeo: { OUT, BARR, LANES, WALLS, GATES, GY, HW, GW, BUBBLE, BUBBLE_Y, TW }, get MT() { return MT; }, get P() { return P; }, get MAP() { return MAP; }, get MENU() { return MENU; }, get G() { return G; }, get CFG() { return CFG; }, get PICK() { return PICK; }, get audio() { return audio; }, get TRAIN() { return TRAIN; }, hl: { get clips() { return MT.highlights; }, get idx() { return HL.idx; }, get playing() { return HL.playing; }, get paused() { return HL.paused; }, play(i = 0) { if (!MT.highlights.length) return; HL.idx = ((i % MT.highlights.length) + MT.highlights.length) % MT.highlights.length; HL.t = 0; HL.playing = true; HL.paused = false; disc.trail.length = 0; }, toggle() { HL.paused = !HL.paused; }, stop() { HL.playing = false; HL.paused = false; } }, startPreview, stopPreview, startTraining(o) { stopPreview(true); ONLINE = null; meP = null; MENU = false; PAUSED = false; setMap(o.map || 'classic'); PICK = { hero: o.hero, kit: o.kit, trail: trailOk(o.trail) ? o.trail : 'team', stunfx: stunOk(o.stunfx) ? o.stunfx : 'stars' }; CFG.target = 0; CFG.skillUp = 0; TRAIN = { bots: [], nid: 1 }; newGame(); cv.focus(); }, train: { summon: trainDisc, add: (o) => trainAdd(o), set: trainSet, remove: trainRemove, clear() { if (!TRAIN) return; for (const b of [...TRAIN.bots]) trainRemove(b.id); }, preset(kind) { if (!TRAIN) return; for (const b of [...TRAIN.bots]) trainRemove(b.id); if (kind === 'goalie') { trainAdd({ role: 'goalie', lvl: 'legend', team: 'B' }); } else if (kind === 'juke') { trainAdd({ role: 'presser', lvl: 'pro', team: 'B' }); trainAdd({ role: 'presser', lvl: 'regular', team: 'B' }); } else if (kind === 'shootout') { trainAdd({ role: 'goalie', lvl: 'legend', team: 'B' }); trainAdd({ role: 'shadow', lvl: 'pro', team: 'B' }); } else if (kind === 'scrimmage') { trainAdd({ role: 'goalie', lvl: 'pro', team: 'A' }); trainAdd({ role: 'presser', lvl: 'pro', team: 'A' }); trainAdd({ role: 'goalie', lvl: 'pro', team: 'B' }); trainAdd({ role: 'presser', lvl: 'pro', team: 'B' }); trainAdd({ role: 'shadow', lvl: 'pro', team: 'B' }); } trainDisc(); }, setMap(id) { if (!TRAIN || id === MAP) return; setMap(id); newGame(); }, get bots() { return TRAIN ? TRAIN.bots : []; } }, startMatch(o) { stopPreview(true); ONLINE = null; meP = null; MENU = false; PAUSED = false; TRAIN = null; setMap(o.map); PICK = { hero: o.hero, kit: o.kit, trail: trailOk(o.trail) ? o.trail : 'team', stunfx: stunOk(o.stunfx) ? o.stunfx : 'stars' }; CFG.target = o.target; CFG.skillUp = o.skill; newGame(); cv.focus(); }, goHome(keepNet) { stopPreview(true); HL.playing = false; if (ONLINE) { const l = ONLINE.leave; ONLINE = null; meP = null; if (!keepNet && l) l(); } MENU = true; PAUSED = false; TRAIN = null; setMap('classic'); CFG.target = 0; CFG.skillUp = 0; keys.clear(); newGame(); }, restart() { stopPreview(true); HL.playing = false; newGame(); cv.focus(); }, wake: wakeAudio, ME, get ONLINE() { return ONLINE; }, startOnline, onlineIn, onlineDrop, onlineFromHost };
+const flow = window.__flow = { maps: MAPS.map(({ id, name, tip, gw, tunnels, barrMode, barrW, lanes, blocks }) => ({ id, name, tip, gw, tunnels, barrMode, barrW, lanes, blocks })), mapGeo: { OUT, BARR, LANES, WALLS, GATES, GY, HW, GW, BUBBLE, BUBBLE_Y, TW }, get MT() { return MT; }, get P() { return P; }, get MAP() { return MAP; }, get MENU() { return MENU; }, get G() { return G; }, get CFG() { return CFG; }, get PICK() { return PICK; }, get audio() { return audio; }, get TRAIN() { return TRAIN; }, setArenaPaused(v) { ARENA_PAUSED = !!v; }, hl: { get clips() { return MT.highlights; }, get idx() { return HL.idx; }, get playing() { return HL.playing; }, get paused() { return HL.paused; }, play(i = 0) { if (!MT.highlights.length) return; HL.idx = ((i % MT.highlights.length) + MT.highlights.length) % MT.highlights.length; HL.t = 0; HL.playing = true; HL.paused = false; disc.trail.length = 0; }, toggle() { HL.paused = !HL.paused; }, stop() { HL.playing = false; HL.paused = false; } }, startPreview, stopPreview, startTraining(o) { stopPreview(true); ARENA_PAUSED = false; ONLINE = null; meP = null; MENU = false; PAUSED = false; setMap(o.map || 'classic'); PICK = { hero: o.hero, kit: o.kit, trail: trailOk(o.trail) ? o.trail : 'team', stunfx: stunOk(o.stunfx) ? o.stunfx : 'stars' }; CFG.target = 0; CFG.skillUp = 0; TRAIN = { bots: [], nid: 1 }; newGame(); cv.focus(); }, train: { summon: trainDisc, add: (o) => trainAdd(o), set: trainSet, remove: trainRemove, clear() { if (!TRAIN) return; for (const b of [...TRAIN.bots]) trainRemove(b.id); }, preset(kind) { if (!TRAIN) return; for (const b of [...TRAIN.bots]) trainRemove(b.id); if (kind === 'goalie') { trainAdd({ role: 'goalie', lvl: 'legend', team: 'B' }); } else if (kind === 'juke') { trainAdd({ role: 'presser', lvl: 'pro', team: 'B' }); trainAdd({ role: 'presser', lvl: 'regular', team: 'B' }); } else if (kind === 'shootout') { trainAdd({ role: 'goalie', lvl: 'legend', team: 'B' }); trainAdd({ role: 'shadow', lvl: 'pro', team: 'B' }); } else if (kind === 'scrimmage') { trainAdd({ role: 'goalie', lvl: 'pro', team: 'A' }); trainAdd({ role: 'presser', lvl: 'pro', team: 'A' }); trainAdd({ role: 'goalie', lvl: 'pro', team: 'B' }); trainAdd({ role: 'presser', lvl: 'pro', team: 'B' }); trainAdd({ role: 'shadow', lvl: 'pro', team: 'B' }); } trainDisc(); }, setMap(id) { if (!TRAIN || id === MAP) return; setMap(id); newGame(); }, get bots() { return TRAIN ? TRAIN.bots : []; } }, startMatch(o) { stopPreview(true); ARENA_PAUSED = false; ONLINE = null; meP = null; MENU = false; PAUSED = false; TRAIN = null; setMap(o.map); PICK = { hero: o.hero, kit: o.kit, trail: trailOk(o.trail) ? o.trail : 'team', stunfx: stunOk(o.stunfx) ? o.stunfx : 'stars' }; CFG.target = o.target; CFG.skillUp = o.skill; newGame(); cv.focus(); }, goHome(keepNet) { stopPreview(true); ARENA_PAUSED = false; HL.playing = false; if (ONLINE) { const l = ONLINE.leave; ONLINE = null; meP = null; if (!keepNet && l) l(); } MENU = true; PAUSED = false; TRAIN = null; setMap('classic'); CFG.target = 0; CFG.skillUp = 0; keys.clear(); newGame(); }, restart() { stopPreview(true); ARENA_PAUSED = false; HL.playing = false; newGame(); cv.focus(); }, wake: wakeAudio, ME, get ONLINE() { return ONLINE; }, startOnline, onlineIn, onlineDrop, onlineFromHost };
 { // settings: a gear button opens a pause card (sound and music switches + levels, resume, restart, leave); any first click, tap or key press also unlocks the browser's audio and starts the music
   const ICON = { gear: '<svg viewBox="0 0 24 24"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg>', vol: '<svg viewBox="0 0 24 24"><path d="M11 5 6 9H2v6h4l5 4V5z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M19 5a10 10 0 0 1 0 14"/></svg>', note: '<svg viewBox="0 0 24 24"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>', gfx: '<svg viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="14" rx="2"/><path d="M8 21h8M12 18v3"/></svg>', x: '<svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg>' };
   const A = () => audio || (audio = window.__audio = createAudio());
@@ -2560,17 +2566,21 @@ const flow = window.__flow = { maps: MAPS.map(({ id, name, tip, gw, tunnels, bar
     + ROWS.map((r) => `<div class="setrow" data-k="${r.on}"><div class="lab"><b>${r.icon}</b>${r.name}</div><button class="tg" aria-label="${r.name} on or off"></button><div class="sl"><input type="range" min="0" max="100" step="1" aria-label="${r.name} volume"><span class="pct"></span></div></div>`).join('')
     + `<div class="setrow"><div class="lab"><b>${ICON.gfx}</b>GRAPHICS</div><span></span><div class="setgfx"><button data-q="comp">144Hz MAX</button><button data-q="high">HIGH</button><button data-q="ultra">ULTRA 4K</button></div></div>`
     + `<div class="setrow"><div class="lab"><b>${ICON.gfx}</b>ACTION HUD</div><span></span><div class="setgfx sethud"><button data-h="compact">COMPACT</button><button data-h="bar">BAR ONLY</button><button data-h="min">MINIMAL</button></div></div>`
+    + `<div class="setrow"><div class="lab"><b>${ICON.gfx}</b>AIM STYLE</div><span></span><div class="setgfx setaim"><button data-aim="dots">DOTS</button><button data-aim="brackets">BRACKETS</button><button data-aim="rail">RAIL</button></div></div>`
     + '<div class="setbtns"><button class="on" data-a="resume">RESUME</button><button data-a="restart">RESTART MATCH</button><button data-a="leave">LEAVE MATCH</button></div></div>';
   stage.append(gear, ov);
   const getGfx = () => V3?.getQuality?.() || (() => { try { return localStorage.getItem('ll-gfx') || 'high'; } catch { return 'high'; } })();
   const getHud = () => V3?.getHudMode?.() || (() => { try { return localStorage.getItem('ll-hud') || 'compact'; } catch { return 'compact'; } })();
+  const getAim = () => V3?.getAimStyle?.() || (() => { try { return localStorage.getItem('ll-aim') || 'dots'; } catch { return 'dots'; } })();
   const refresh = () => {
     const S = A().settings; for (const r of ROWS) { const row = ov.querySelector(`[data-k="${r.on}"]`), v = Math.round(S[r.vol] * 100), rg = row.querySelector('input'); row.classList.toggle('off', !S[r.on]); row.querySelector('.tg').setAttribute('aria-pressed', S[r.on]); rg.value = v; rg.style.setProperty('--p', v + '%'); row.querySelector('.pct').textContent = v + '%'; }
-    const q = getGfx(); ov.querySelectorAll('.setgfx:not(.sethud) button').forEach((b) => b.classList.toggle('on', b.dataset.q === q));
+    const q = getGfx(); ov.querySelectorAll('.setgfx:not(.sethud):not(.setaim) button').forEach((b) => b.classList.toggle('on', b.dataset.q === q));
     const h = getHud(); ov.querySelectorAll('.sethud button').forEach((b) => b.classList.toggle('on', b.dataset.h === h));
+    const a = getAim(); ov.querySelectorAll('.setaim button').forEach((b) => b.classList.toggle('on', b.dataset.aim === a));
   };
-  ov.querySelectorAll('.setgfx:not(.sethud) button').forEach((b) => { b.onclick = () => { if (V3?.setQuality) V3.setQuality(b.dataset.q); else try { localStorage.setItem('ll-gfx', b.dataset.q); } catch { /* ignore */ } refresh(); }; });
+  ov.querySelectorAll('.setgfx:not(.sethud):not(.setaim) button').forEach((b) => { b.onclick = () => { if (V3?.setQuality) V3.setQuality(b.dataset.q); else try { localStorage.setItem('ll-gfx', b.dataset.q); } catch { /* ignore */ } refresh(); }; });
   ov.querySelectorAll('.sethud button').forEach((b) => { b.onclick = () => { if (V3?.setHudMode) V3.setHudMode(b.dataset.h); else try { localStorage.setItem('ll-hud', b.dataset.h); } catch { /* ignore */ } refresh(); }; });
+  ov.querySelectorAll('.setaim button').forEach((b) => { b.onclick = () => { if (V3?.setAimStyle) V3.setAimStyle(b.dataset.aim); else try { localStorage.setItem('ll-aim', b.dataset.aim); } catch { /* ignore */ } refresh(); }; });
   const blip = () => A().play('grab', ME().x, ME().y);
   for (const r of ROWS) {
     const row = ov.querySelector(`[data-k="${r.on}"]`), rg = row.querySelector('input');
@@ -2589,7 +2599,7 @@ const flow = window.__flow = { maps: MAPS.map(({ id, name, tip, gw, tunnels, bar
 }
 newGame(); resize(); drawExplorer(); document.fonts?.load('700 20px Rajdhani'); document.fonts?.load('600 20px Rajdhani');
 $('#lay').textContent = layLabel();
-let last = performance.now(), vis = true, PAUSED = false; // PAUSED: the settings card is open, so the match holds still
+let last = performance.now(), vis = true, PAUSED = false, ARENA_PAUSED = false; // PAUSED: settings open; ARENA_PAUSED: hidden behind Hero Locker/Records/Arcade so GPU stays 100% free!
 const pfF = $('.pf-f'), pfP = $('.pf-p'); let pfN = 0, pfT = performance.now();
 function frame(now) {
   requestAnimationFrame(frame); // scheduled first so one bad frame can never freeze the game
@@ -2608,6 +2618,7 @@ function frame(now) {
         pfP.textContent = '0 MS'; pfP.classList.remove('warn');
       }
     }
+    if (ARENA_PAUSED && MENU && !PREVIEW && !ONLINE) return; // free 100% of background 3D Arena GPU while browsing Locker/Records/How/Arcade!
     if (!hlStep(dt)) {
       if (ONLINE && ONLINE.role === 'client') clientStep(dt); else { if (!PAUSED) stepSim(dt * TS); if (ONLINE) hostTick(dt); }
       hlRecord(dt);

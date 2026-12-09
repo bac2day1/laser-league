@@ -176,12 +176,12 @@ export function createReel(api) {
     const G = api.G, d = api.disc, pv = api.PREVIEW;
     // Live Hero Locker Preview: crisp low broadcast close-up tracking the attacker's long dive trail right into the tackle & stun!
     if (pv) {
-      // Match real gameplay camera elevation & zoom so dive trails & stun FX read at true in-match proportions!
-      const dMul = 0.86, distM = 34 * dMul, asp = Math.max(0.8, window.innerWidth / Math.max(1, window.innerHeight));
+      // Match real gameplay camera elevation & zoom (zoomed out cleanly so full dive trail & stun read inside the container!)
+      const dMul = 1.05, distM = 34 * dMul, asp = Math.max(0.8, window.innerWidth / Math.max(1, window.innerHeight));
       const xShift = 0.275 * (2 * distM * Math.tan(20 * Math.PI / 180) * asp);
-      const focusX = pv.hitAt < 0 ? lerp(pv.atk.x + 1.4, pv.riv.x, 0.28) : (pv.atk.x + pv.riv.x) * 0.5;
+      const focusX = pv.hitAt < 0 ? lerp(pv.atk.x + 1.4, pv.riv.x, 0.3) : (pv.atk.x + pv.riv.x) * 0.5;
       const focusZ = (pv.atk.y + pv.riv.y) * 0.5;
-      const target = { x: focusX + xShift, z: focusZ + 1.8, y: 0.5, d: dMul, tilt: 0.56, yaw: 0 };
+      const target = { x: focusX + xShift, z: focusZ + 1.8, y: 0.5, d: dMul, tilt: 0.58, yaw: 0 };
       if (curP !== api.P) { curP = api.P; cutCam(target); }
       else applyCam(target, dt, 10, 32, 1.5);
       return;
