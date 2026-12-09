@@ -424,7 +424,7 @@ function throwDisc(p) {
   const fc = fieldCross(ox, oy, sx, sy, disc.r); // never spawn a thrown disc on the far side of a force field
   if (fc) { disc.x = fc.px; disc.y = fc.py; const vn = disc.vx * fc.nx + disc.vy * fc.ny; if (vn < 0) { disc.vx -= (1 + CFG.wallRest) * vn * fc.nx; disc.vy -= (1 + CFG.wallRest) * vn * fc.ny; } disc.spin *= 0.45; disc.bank = 1; sfx('field', disc.x, disc.y); }
   else disc.bank = 0;
-  disc.lastTeam = p.team; disc.thrower = p; disc.throwT = 0; disc.fromX = p.x; disc.fromY = p.y; disc.oneTimer = hot ? 1 : 0; disc.overcharge = ov ? 1 : 0; p.grabCd = 0.45;
+  disc.lastTeam = p.team; disc.thrower = p; disc.throwT = 0; disc.fromX = p.x; disc.fromY = p.y; disc.oneTimer = hot ? 1 : 0; disc.overcharge = ov ? 2 : 0; p.grabCd = 0.45;
   { const outSp = Math.hypot(disc.vx, disc.vy); if (outSp > MT.fastest[p.team]) MT.fastest[p.team] = Math.round(outSp); }
   p.vx -= p.aimx * (0.6 + c * 1.6); p.vy -= p.aimy * (0.6 + c * 1.6); sfx('throw', p.x, p.y, ov ? 1.8 : hot ? 1.35 : c); rpThrow(p);
   if (ST) { ST.throws++; ST.kinds[disc.kind] = (ST.kinds[disc.kind] || 0) + 1; const gy = p.team === 'A' ? -GY : GY, gx = -p.x, gd = Math.hypot(gx, gy - p.y) || 1, shot = (p.aimx * gx + p.aimy * (gy - p.y)) / gd > 0.94 && gd < 30; ST.lastRel = shot ? 'shot' : 'pass'; if (shot) ST.shots++; if (sp > CFG.discStunSpeed) ST.hardThrows++; }
@@ -625,10 +625,10 @@ function moveDisc(dt) {
       applyCurve(disc, sdt);
       const py = disc.y; disc.x += disc.vx * sdt; disc.y += disc.vy * sdt;
       if (G.mode === 'play') for (const s of [-1, 1]) { const gy = s * GY; if ((py - gy) * (disc.y - gy) < 0 && py !== disc.y) { const t = (gy - py) / (disc.y - py), x = disc.x - disc.vx * sdt * (1 - t); if (Math.abs(x) < GW - 0.1) { scoreGoal(s, x); return; } } }
-      maxHit = Math.max(maxHit, collideStatic(disc, CFG.wallRest, true));
+      maxHit = Math.max(maxHit, collideStatic(disc, disc.overcharge >= 2 ? 0.84 : CFG.wallRest, true));
     }
-    if (maxHit > 4) { if (disc.overcharge) disc.overcharge = 0; sfx('wall', disc.x, disc.y, maxHit); if (RP) RP.bounces++; }
-    if (disc.overcharge && Math.hypot(disc.vx, disc.vy) < 38) disc.overcharge = 0;
+    if (maxHit > 4) { if (disc.overcharge) disc.overcharge = Math.max(0, disc.overcharge - 1); sfx('wall', disc.x, disc.y, maxHit); if (RP) RP.bounces++; }
+    if (disc.overcharge && Math.hypot(disc.vx, disc.vy) < 20) disc.overcharge = 0;
   }
   if (G.mode === 'play' && !disc.holder) {
     const sp = Math.hypot(disc.vx, disc.vy);
@@ -1856,7 +1856,7 @@ function stepSim(dt) {
   function snapOut() {
     const O = ONLINE, s = {
       t: 's', n: ++O.n, g: [G.mode, r2(G.t), G.score.A, G.score.B, G.msg, r2(G.msgT), r2(G.clock), r2(G.discPop || 0), G.next == null ? null : G.next, r2(G.rt || 0)],
-      d: [r2(disc.x), r2(disc.y), r2(disc.vx), r2(disc.vy), P.indexOf(disc.holder), disc.lastTeam, disc.frozen ? 1 : 0, r2(disc.spin || 0), disc.oneTimer ? 1 : 0, disc.overcharge ? 1 : 0],
+      d: [r2(disc.x), r2(disc.y), r2(disc.vx), r2(disc.vy), P.indexOf(disc.holder), disc.lastTeam, disc.frozen ? 1 : 0, r2(disc.spin || 0), disc.oneTimer ? 1 : 0, disc.overcharge || 0],
       p: P.map((p) => [r2(p.x), r2(p.y), r2(p.vx), r2(p.vy), r2(p.aimx), r2(p.aimy), r2(p.stun), r2(p.imm), r2(p.boostT), r2(p.boostCd), r2(p.recT), r2(p.recMax || 0), r2(p.blockT), r2(p.charge), p.charging ? 1 : 0, r2(p.tpT || 0), p.stunFx, p.lock, r2(p.dvx), r2(p.dvy), r2(p.jukeT || 0), r2(p.overT || 0)]),
       z: [r2(ZN.A.t), ZN.A.lock ? 1 : 0, r2(ZN.B.t), ZN.B.lock ? 1 : 0, ZN.ev.id, ZN.ev.T],
       m: [MT.pass.A, MT.pass.B, MT.steal.A, MT.steal.B, MT.long.A, MT.long.B, MT.stun.A, MT.stun.B, MT.longest.A, MT.longest.B, MT.fastest.A, MT.fastest.B],

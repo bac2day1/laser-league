@@ -1259,9 +1259,10 @@ export function start(sim, host) {
         discTilt.rotation.y = 0;
       }
     }
-    const lt = disc.lastTeam, isOvHold = held && (disc.holder.overT || 0) > 0, isOvFly = !held && !!disc.overcharge;
+    const lt = disc.lastTeam, isOvHold = held && (disc.holder.overT || 0) > 0, isOvFly = !held && (disc.overcharge || 0) > 0;
     const fSpdNow = Math.hypot(disc.vx, disc.vy);
-    const ovHeat = isOvHold ? 1 : isOvFly ? clamp((fSpdNow - 36) / 22, 0, 1) : 0;
+    const ovStage = isOvFly ? (disc.overcharge >= 2 ? 1.0 : 0.78) : 0;
+    const ovHeat = isOvHold ? 1 : isOvFly ? clamp((fSpdNow - 30) / 26, 0.25, 1) * ovStage : 0;
     const baseHex = lt === 'A' ? CA : lt === 'B' ? CB : 0xb9c4da;
     if (ovHeat > 0.02) {
       // Smoothly cool from fiery solar gold-orange back into crisp team color as it slows/bounces (no bloated size or wobble!)
@@ -1338,7 +1339,7 @@ export function start(sim, host) {
       const n = tr.length, c = tmpC.setHex(lt === 'A' ? CA : lt === 'B' ? CB : 0xdfe6f5);
       if (isOT && !isOV) c.lerp(hazeC.setHex(0xffe066), 0.72);
       // Sleek, precise flame ribbon (no bloated width or wobble!) that cools smoothly into normal team color as speed drops
-      const heat = isOV ? clamp((spd - 36) / 22, 0, 1) : 0;
+      const heat = isOV ? clamp((spd - 30) / 26, 0.25, 1) * (disc.overcharge >= 2 ? 1.0 : 0.78) : 0;
       const wMul = isOV ? (1 + 0.28 * heat) : isOT ? 1.24 : 1, bMul = isOV ? (1.6 + 1.35 * heat) : isOT ? 2.2 : 1.6;
       for (let i = 0; i < TRAIL; i++) {
         const j = Math.min(n - 1, Math.max(0, i - (TRAIL - n))), q = tr[j], q2 = tr[Math.min(n - 1, j + 1)], q0 = tr[Math.max(0, j - 1)];
