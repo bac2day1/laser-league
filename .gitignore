@@ -5,7 +5,3 @@ assets_src/
 srv.log
 srv.err
 game/minigame-scores.json
-assets/audio/music/*.mp3
-assets/audio/music/*.ogg
-assets/audio/music/*.wav
-assets/audio/music/*.m4a
