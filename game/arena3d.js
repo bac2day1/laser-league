@@ -346,13 +346,28 @@ export function start(sim, host) {
       for (let i = 0; i < blockMirrorHide.length; i++) blockMirrorHide[i].visible = false;
       for (let i = 0; i < fieldMirrorHide.length; i++) fieldMirrorHide[i].visible = false;
       for (let i = 0; i < goalMirrorHide.length; i++) goalMirrorHide[i].visible = false;
-      for (let i = 0; i < heroes.length; i++) { const H = heroes[i]; H._rV = H.ring.visible; H._sV = H.shadow.visible; H.ring.visible = false; H.shadow.visible = false; }
+      for (let i = 0; i < heroes.length; i++) {
+        const H = heroes[i];
+        H._rV = H.ring.visible; H._sV = H.shadow.visible; H.ring.visible = false; H.shadow.visible = false;
+        if (H.marker) { H._mV = H.marker.visible; H.marker.visible = false; }
+        if (H.chev) { H._cV = H.chev.visible; H.chev.visible = false; }
+        if (H.cdArc) { H._cdV = H.cdArc.visible; H.cdArc.visible = false; }
+        if (H.cdFlash) { H._cfV = H.cdFlash.visible; H.cdFlash.visible = false; }
+        if (H.turboGrp) { H._tV = H.turboGrp.visible; H.turboGrp.visible = false; }
+      }
       try { draw.apply(this, a); } finally {
         for (let i = 0; i < mirrorHide.length; i++) mirrorHide[i].visible = savedVis[i];
         for (let i = 0; i < blockMirrorHide.length; i++) blockMirrorHide[i].visible = true;
         for (let i = 0; i < fieldMirrorHide.length; i++) fieldMirrorHide[i].visible = true;
         for (let i = 0; i < goalMirrorHide.length; i++) goalMirrorHide[i].visible = true;
-        for (let i = 0; i < heroes.length; i++) { const H = heroes[i]; H.ring.visible = H._rV; H.shadow.visible = H._sV; }
+        for (let i = 0; i < heroes.length; i++) {
+          const H = heroes[i]; H.ring.visible = H._rV; H.shadow.visible = H._sV;
+          if (H.marker) H.marker.visible = H._mV;
+          if (H.chev) H.chev.visible = H._cV;
+          if (H.cdArc) H.cdArc.visible = H._cdV;
+          if (H.cdFlash) H.cdFlash.visible = H._cfV;
+          if (H.turboGrp) H.turboGrp.visible = H._tV;
+        }
       }
     };
   }
@@ -882,8 +897,19 @@ export function start(sim, host) {
   const softRingTex = (() => { const S = 128, c = document.createElement('canvas'); c.width = c.height = S; const g = c.getContext('2d'), gr = g.createRadialGradient(S / 2, S / 2, 0, S / 2, S / 2, S / 2);
     for (let i = 0; i <= 16; i++) { const r = i / 16, k = Math.exp(-Math.pow((r - 0.67) / 0.14, 2)); gr.addColorStop(r, `rgba(255,255,255,${(k * 0.9).toFixed(3)})`); }
     g.fillStyle = gr; g.fillRect(0, 0, S, S); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; })();
-  const arcCache = [], arcGeo = (v) => arcCache[v] || (arcCache[v] = new THREE.RingGeometry(1.05, 1.28, 48, 1, Math.PI / 2, -Math.PI * 2 * (v / 48 || 0.001)).rotateX(-Math.PI / 2)), arcMat = { A: basic(CA, 1.5, { side: THREE.DoubleSide }), B: basic(CB, 1.5, { side: THREE.DoubleSide }) }; // charge arcs are built once per step and shared, so charging never allocates
-  for (const k of ['A', 'B']) { const w = new THREE.Mesh(arcGeo(1), arcMat[k]); w.visible = false; scene.add(w); } // hidden, so the warm-up pass compiles the arc shader before play
+  const arcCache = [], arcGeo = (v) => arcCache[v] || (arcCache[v] = new THREE.RingGeometry(1.05, 1.26, 48, 1, Math.PI / 2, -Math.PI * 2 * (v / 48 || 0.001)).rotateX(-Math.PI / 2)), arcMat = { A: basic(CA, 1.5, { side: THREE.DoubleSide }), B: basic(CB, 1.5, { side: THREE.DoubleSide }), fire: basic(0xff6b1a, 2.35, { side: THREE.DoubleSide }) }; // charge arcs are built once per step and shared, so charging never allocates
+  const cdArcCache = [], cdArcGeo = (v) => cdArcCache[v] || (cdArcCache[v] = new THREE.RingGeometry(1.36, 1.49, 48, 1, Math.PI / 2, -Math.PI * 2 * (v / 48 || 0.001)).rotateX(-Math.PI / 2));
+  const cdFlashGeo = new THREE.RingGeometry(1.36, 1.56, 48).rotateX(-Math.PI / 2);
+  // 3D swept speed chevrons for purple slingshot / turbo surge (zero clutter during normal running!)
+  const turboChevGeo = (() => {
+    const sh = new THREE.Shape();
+    sh.moveTo(0, 0.34); sh.lineTo(0.42, -0.1); sh.lineTo(0.28, -0.22); sh.lineTo(0, 0.08); sh.lineTo(-0.28, -0.22); sh.lineTo(-0.42, -0.1); sh.closePath();
+    return new THREE.ShapeGeometry(sh).rotateX(-Math.PI / 2);
+  })();
+  let hudMode = (() => { try { return localStorage.getItem('ll-hud') || 'ring'; } catch { return 'ring'; } })();
+  const setHudMode = (m) => { hudMode = (m === 'bar' || m === 'both') ? m : 'ring'; try { localStorage.setItem('ll-hud', hudMode); } catch { /* ignore */ } };
+  const getHudMode = () => hudMode;
+  for (const k of ['A', 'B', 'fire']) { const w = new THREE.Mesh(arcGeo(1), arcMat[k]); w.visible = false; scene.add(w); } // hidden, so the warm-up pass compiles the arc shader before play
   const ringGeo = new THREE.PlaneGeometry(2.6, 2.6).rotateX(-Math.PI / 2);
   const markerGeo = new THREE.ConeGeometry(0.28, 0.5, 4).rotateX(Math.PI);
   const crownRing = new THREE.RingGeometry(1.1, 1.42, 48).rotateX(-Math.PI / 2);
@@ -933,9 +959,21 @@ export function start(sim, host) {
       const chev = new THREE.Mesh(markerGeo, basic(hex, 2.4)), pillar = new THREE.Mesh(pillarGeo, new THREE.MeshBasicMaterial({ color: new THREE.Color(hex).multiplyScalar(1.8), vertexColors: true, toneMapped: false, transparent: true, opacity: 0.5, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.BackSide })); // only the far wall of the column draws, so the hero stands crisp in front of it, lit from behind
       pillar.renderOrder = 6; // always draw the carrier spotlight AFTER outer enclosure walls so far wall panels/pillars never slice across the beam!
       cRing.position.y = dashes.position.y = 0.06; chev.scale.setScalar(1.6); crown.add(cRing, dashes, chev, pillar); crown.visible = false; g.add(crown);
-      let marker = null; if (isMe(p)) { marker = new THREE.Mesh(markerGeo, basic(0xffffff, 1.5)); g.add(marker); }
+      let marker = null, cdArc = null, cdFlash = null, turboGrp = null;
+      if (isMe(p)) {
+        marker = new THREE.Mesh(markerGeo, basic(0xffffff, 1.5)); g.add(marker);
+        // Option A — 3D Diegetic Tron Floor Ring (Dive/Juke outer cooldown arc + ready pulse + violet turbo chevrons!)
+        cdArc = new THREE.Mesh(cdArcGeo(48), addMat(0x38ef7d, 0.85, 1.55)); cdArc.position.y = 0.065; cdArc.renderOrder = 3; cdArc.visible = false; g.add(cdArc);
+        cdFlash = new THREE.Mesh(cdFlashGeo, addMat(0x38ef7d, 0.9, 2.0)); cdFlash.position.y = 0.07; cdFlash.renderOrder = 3; cdFlash.visible = false; g.add(cdFlash);
+        turboGrp = new THREE.Group(); turboGrp.position.y = 0.068; turboGrp.visible = false;
+        for (let k = 0; k < 2; k++) {
+          const ch = new THREE.Mesh(turboChevGeo, addMat(0xb688ff, 0.85, 1.9));
+          ch.position.z = -1.25 - k * 0.52; ch.renderOrder = 3; turboGrp.add(ch);
+        }
+        g.add(turboGrp);
+      }
       R.root.rotation.order = 'YXZ'; // yaw first, then the forward tip used by the dive
-      const H = { p, id, R, g, ring, shadow, aura, bubble, crown, chev, dashes, stun: null, stunId: '', fxc: {}, marker, plate, seed: sim.P.indexOf(p) * 5 + 1, spin: 0, face: p.team === 'A' ? Math.PI : 0, pitch: 0, acc: 0, wasAir: false, arc: null, arcV: -1 };
+      const H = { p, id, R, g, ring, shadow, aura, bubble, crown, chev, dashes, stun: null, stunId: '', fxc: {}, marker, cdArc, cdFlash, cdArcV: 48, cdWasReady: true, cdPulseT: 0, turboGrp, plate, seed: sim.P.indexOf(p) * 5 + 1, spin: 0, face: p.team === 'A' ? Math.PI : 0, pitch: 0, acc: 0, wasAir: false, arc: null, arcV: -1 };
       R.whenReady(() => { R.root.scale.setScalar(HERO_H / R.height); R.root.traverse((o) => { if (o.isMesh) o.castShadow = false; }); neonSkin(R); R.root.updateMatrixWorld(true); const bb = new THREE.Box3().setFromObject(R.root); H.beam = clamp((Math.max(bb.max.x - bb.min.x, bb.max.z - bb.min.z) / 2 + 0.3) / 1.0, 0.85, 1.7); }); // heroes use their own smooth dive-reactive floor shadow (H.shadow) so we never re-skin 60k tris in the shadow pass!
       heroes.push(H);
     }
@@ -1146,22 +1184,68 @@ export function start(sim, host) {
       } else if (H.stun) H.stun.group.visible = false;
       H.bubble.visible = p.blockT > 0; if (p.blockT > 0) { H.bubble.scale.setScalar(p.r + 0.7); H.bubble.position.y = 1; }
       if (H.marker) { H.marker.position.y = HERO_H + 0.75 + Math.sin(t * 4) * 0.12; H.marker.rotation.y = t * 2; }
-      if (p.charging && p.charge > 0.02 && disc.holder === p) { // charge arc around the holder
-        const v = Math.round(p.charge * 48);
+      // Option A — 3D Diegetic Floor Ring (outer Dive/Juke arc + ready flash + violet turbo speed chevrons)
+      if (H.cdArc) {
+        const showRing = (hudMode === 'ring' || hudMode === 'both') && !sim.MENU && (G.mode === 'play' || G.mode === 'count') && p.stun <= 0;
+        const holding = disc.holder === p;
+        const ownBy = p.team === 'A' ? BUBBLE_Y : -BUBBLE_Y;
+        const loneCrease = !holding && Math.hypot(p.x, p.y - ownBy) < BUBBLE && !sim.P.some((q) => q !== p && q.team === p.team && q.stun <= 0 && Math.hypot(q.x, q.y - ownBy) < BUBBLE);
+        const cdMax = p.boostCdMax || (holding ? (sim.CFG.jukeCd || 4) : (sim.CFG.boostCd || 2.2));
+        const frac = clamp(1 - (p.boostCd || 0) / Math.max(0.1, cdMax), 0, 1);
+        const ready = (p.boostCd || 0) <= 0.01;
+        if (ready && !H.cdWasReady) H.cdPulseT = 0.34;
+        H.cdWasReady = ready;
+        if (H.cdPulseT > 0) H.cdPulseT = Math.max(0, H.cdPulseT - dt);
+        H.cdArc.visible = showRing;
+        if (showRing) {
+          const v = Math.max(1, Math.round(frac * 48));
+          if (v !== H.cdArcV) { H.cdArcV = v; H.cdArc.geometry = cdArcGeo(v); }
+          const rdyHex = holding ? 0x19e3ff : loneCrease ? 0xffd23f : 0x38ef7d;
+          H.cdArc.material.color.setHex(ready ? rdyHex : 0x5d7499).multiplyScalar(ready ? 1.55 : 0.75);
+          H.cdArc.material.opacity = ready ? 0.88 : 0.45;
+        }
+        H.cdFlash.visible = showRing && H.cdPulseT > 0;
+        if (H.cdFlash.visible) {
+          const f = 1 - H.cdPulseT / 0.34;
+          const rdyHex = holding ? 0x19e3ff : loneCrease ? 0xffd23f : 0x38ef7d;
+          H.cdFlash.scale.setScalar(1 + f * 0.42);
+          H.cdFlash.material.color.setHex(rdyHex).multiplyScalar(2.0);
+          H.cdFlash.material.opacity = (1 - f) * 0.85;
+        }
+        const turboOn = showRing && sp > 10.0;
+        H.turboGrp.visible = turboOn;
+        if (turboOn) {
+          const mvA = Math.atan2(p.vx, p.vy), kSp = clamp((sp - 10.0) / 3.4, 0.25, 1);
+          H.turboGrp.rotation.y = mvA;
+          H.turboGrp.children.forEach((ch, idx) => {
+            const ph = (t * 6.5 - idx * 0.5) % 1;
+            ch.position.z = -1.15 - ph * 0.85;
+            ch.material.opacity = (1 - ph) * 0.9 * kSp;
+          });
+        }
+      }
+      if (p.charging && p.charge > 0.02 && disc.holder === p) { // charge arc around the holder + fiery Solar Overcharge pulse!
+        const v = Math.round(p.charge * 48), ov = (p.overT || 0) > 0;
         if (v !== H.arcV) { H.arcV = v; if (!H.arc) { H.arc = new THREE.Mesh(arcGeo(v), arcMat[p.team]); H.arc.position.y = 0.08; g.add(H.arc); } else H.arc.geometry = arcGeo(v); }
+        if (H.arc) {
+          H.arc.material = ov ? arcMat.fire : arcMat[p.team];
+          const ovPulse = ov ? 1.05 + 0.14 * Math.abs(Math.sin(t * 28)) : 1;
+          H.arc.scale.setScalar(ovPulse);
+          if (ov && Math.random() < 0.45) FX.burst('fire', disc.x, disc.y, 2, 0.65);
+        }
         if (isMe(p)) {
-          const sp = p.charge < 0.12 ? 8 : 14 + 38 * Math.pow(p.charge, 1.2), len = 4 + p.charge * 18, dtStep = (len / Math.max(8, sp)) / (AIM_N - 1);
+          const sp = ov ? 62 : p.charge < 0.12 ? 8 : 14 + 38 * Math.pow(p.charge, 1.2), len = 4 + p.charge * (ov ? 22 : 18), dtStep = (len / Math.max(8, sp)) / (AIM_N - 1);
           const rawS = p.charge >= 0.12 ? (p.spin || 0) : 0, spin0 = Math.abs(rawS) >= 0.1 ? rawS : 0;
           let ax = p.x, az = p.y, vx = p.aimx * sp, vz = p.aimy * sp, s = spin0, ck = sim.CURVE_K || 1.38;
           const curved = Math.abs(spin0) > 0.1;
           for (let i = 0; i < AIM_N; i++) {
-            const l = Math.hypot(vx, vz) || 1, nx = -vz / l, nz = vx / l, w = (curved ? 0.22 : 0.14) * (1 - (i / (AIM_N - 1)) * 0.4);
+            const l = Math.hypot(vx, vz) || 1, nx = -vz / l, nz = vx / l, w = (ov ? 0.28 : curved ? 0.22 : 0.14) * (1 - (i / (AIM_N - 1)) * 0.4);
             aimPos.set([ax + nx * w, 0.14, az + nz * w, ax - nx * w, 0.14, az - nz * w], i * 6);
             if (Math.abs(s) > 0.02) { const a = s * ck * Math.min(1, sp / 24) * dtStep, c = Math.cos(a), sn = Math.sin(a), nvx = vx * c - vz * sn; vz = vx * sn + vz * c; vx = nvx; s *= Math.exp(-0.55 * dtStep); }
             ax += vx * dtStep; az += vz * dtStep;
           }
           aimGeo.attributes.position.needsUpdate = true;
-          aimMat.color.setHex(Math.abs(spin0) > 0.65 ? 0xff5cf4 : curved ? 0x26ecff : 0xffffff).multiplyScalar(1.65);
+          aimMat.color.setHex(ov ? 0xff7b1c : Math.abs(spin0) > 0.65 ? 0xff5cf4 : curved ? 0x26ecff : 0xffffff).multiplyScalar(ov ? 2.4 : 1.65);
           aim.visible = true;
         }
       } else if (H.arc) { g.remove(H.arc); H.arc = null; H.arcV = -1; if (isMe(p)) aim.visible = false; }
@@ -1200,8 +1284,9 @@ export function start(sim, host) {
         discTilt.rotation.y = 0;
       }
     }
-    const lt = disc.lastTeam; discRingMat.color.setHex(lt === 'A' ? CA : lt === 'B' ? CB : 0xb9c4da).multiplyScalar(1.6 + 3 * pCharge * pOut); // the rim heats up as the charge builds
-    discHalo.material.color.setHex(lt === 'A' ? CA : lt === 'B' ? CB : 0xdfe6f5);
+    const lt = disc.lastTeam, isOvHold = held && (disc.holder.overT || 0) > 0, isOvFly = !held && !!disc.overcharge;
+    discRingMat.color.setHex(isOvHold || isOvFly ? 0xff6b1a : lt === 'A' ? CA : lt === 'B' ? CB : 0xb9c4da).multiplyScalar((isOvHold || isOvFly ? 2.6 : 1.6) + 3 * pCharge * pOut);
+    discHalo.material.color.setHex(isOvHold || isOvFly ? 0xffa62b : lt === 'A' ? CA : lt === 'B' ? CB : 0xdfe6f5);
     { // the score show: the disc stops dead and floats up, spins faster and faster with no light at all, then a few beams switch on, then a few more, then the full fan; the beams bounce around the arena on the beat and ease out into calm
       const other = lt === 'A' ? CB : CA, team = lt === 'A' ? CA : lt === 'B' ? CB : 0xffffff, pal = [team, 0xff2bd6, 0x00f5ff, 0x8bff1f, 0xfff200, 0xb44cff, 0xff8a1f, other];
       const env = pOn && pAge >= DROP ? pOut : 0, beat = Math.max(0, pAge - DROP) * 2.13, bi = Math.floor(beat), kick = pOn && pAge > DROP ? Math.pow(1 - (beat - bi), 2) * Math.min(1, (beat - bi) * 12 + 0.35) : 0, ci = bi; // kick: a flash at the start of every beat
@@ -1242,9 +1327,11 @@ export function start(sim, host) {
     discShadow.position.set(discG.position.x, 0.03, discG.position.z); discShadow.scale.setScalar(1 - (discG.position.y - 0.9) * 0.2);
     { discHalo.material.opacity = disc.frozen ? (pOn ? 0.16 : 0.4) : 0.22; }
     const tr = disc.trail, spd = Math.hypot(disc.vx, disc.vy), show = !held && spd > 5 && tr.length > 2, wakeShow = show && spd > 30;
-    const isOT = !!disc.oneTimer && show;
+    const isOT = !!disc.oneTimer && show, isOV = !!disc.overcharge && show;
     if (isOT && !render._wasOT) { FX.burst('hit', disc.x, disc.y, 9, 1.45); crowd.hype(disc.y, 0.95); }
-    render._wasOT = isOT;
+    if (isOV && !render._wasOV) { FX.burst('fire', disc.x, disc.y, 16, 1.85); crowd.hype(disc.y, 1.0); }
+    if (isOV && Math.random() < 0.65) FX.burst('fire', disc.x, disc.y, 2, 0.9);
+    render._wasOT = isOT; render._wasOV = isOV;
     // Detect big stuns & clutch goalie saves to ripple the outer stadium stands (never distracting on the court!)
     let stunCount = 0;
     for (const q of sim.P) if (q.stun > 0) stunCount++;
@@ -1255,8 +1342,9 @@ export function start(sim, host) {
     trail.visible = show;
     if (show) {
       const n = tr.length, c = tmpC.setHex(lt === 'A' ? CA : lt === 'B' ? CB : 0xdfe6f5);
-      if (isOT) c.lerp(hazeC.setHex(0xffe066), 0.72); // electric gold-white ribbon on a foosball one-timer rocket!
-      const wMul = isOT ? 1.32 : 1, bMul = isOT ? 2.25 : 1.6;
+      if (isOV) c.setHex(0xff6b1a);
+      else if (isOT) c.lerp(hazeC.setHex(0xffe066), 0.72); // electric gold-white ribbon on a foosball one-timer rocket!
+      const wMul = isOV ? 1.55 : isOT ? 1.32 : 1, bMul = isOV ? 2.65 : isOT ? 2.25 : 1.6;
       for (let i = 0; i < TRAIL; i++) {
         const j = Math.min(n - 1, Math.max(0, i - (TRAIL - n))), q = tr[j], q2 = tr[Math.min(n - 1, j + 1)], q0 = tr[Math.max(0, j - 1)];
         trailV.set(q2[0] - q0[0], 0, q2[1] - q0[1]); const l = Math.hypot(trailV.x, trailV.z) || 1, nx = -trailV.z / l, nz = trailV.x / l, f = i / (TRAIL - 1), w = (0.04 + 0.34 * f) * wMul, y = discG.position.y;
@@ -1333,5 +1421,5 @@ export function start(sim, host) {
     render(performance.now() / 1000, true);
     onStep(1, 'Ready!');
   }
-  return { render, resize, pick, project, prewarm, stats, fields, crowd, setQuality, getQuality, cheer: (side) => { cheerT = 4; flashSide = side; crowd.burst(side); }, get view() { return view; }, set view(v) { view = v; }, renderer, scene, camera, get heroes() { return heroes; } };
+  return { render, resize, pick, project, prewarm, stats, fields, crowd, setQuality, getQuality, setHudMode, getHudMode, cheer: (side) => { cheerT = 4; flashSide = side; crowd.burst(side); }, get view() { return view; }, set view(v) { view = v; }, renderer, scene, camera, get heroes() { return heroes; } };
 }

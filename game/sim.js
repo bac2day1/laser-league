@@ -395,10 +395,10 @@ function doBoost(p) {
 function doBlock(p) { if (!CFG.block || p.blockCd > 0 || p.blockT > 0 || p.stun > 0 || p.recT > 0 || p.boostT > 0) return; p.blockT = CFG.blockT; p.blockCd = CFG.blockCd; sfx('block', p.x, p.y); if (ST) ST.blocks++; }
 function throwDisc(p) {
   if (disc.holder !== p) return;
-  const c = p.charge, hot = G.clock - (p.oneTimerAt || -9) < 0.45;
-  // one-timer redirect unleashes a blistering foosball rocket (38-50 m/s instant snap!)
-  const sp = hot ? Math.max(throwSpeed(c), Math.max(38, Math.min(50, (p.oneTimerSp || 28) * 1.22 + c * 8))) : throwSpeed(c), ox = disc.x, oy = disc.y;
-  p.oneTimerAt = -9;
+  const c = p.charge, hot = G.clock - (p.oneTimerAt || -9) < 0.45, ov = !hot && (p.overT || 0) > 0;
+  // one-timer redirect unleashes a blistering foosball rocket (38-50 m/s); timed fiery Overcharge unleashes a 62 m/s Solar Rocket!
+  const sp = ov ? 62 : hot ? Math.max(throwSpeed(c), Math.max(38, Math.min(50, (p.oneTimerSp || 28) * 1.22 + c * 8))) : throwSpeed(c), ox = disc.x, oy = disc.y;
+  p.oneTimerAt = -9; p.overT = 0; p.overFired = false;
   disc.holder = null; disc.kind = p.kind || 'free'; disc.rcv = !p.human && p.pass && /pass/.test(disc.kind) ? p.pass.m : null; if (/pass/.test(disc.kind)) { p.passedAt = G.clock; p.passedY = p.y; } p.kind = null;
   const sx = p.x + p.aimx * (p.r + disc.r + 0.15), sy = p.y + p.aimy * (p.r + disc.r + 0.15);
   disc.x = sx; disc.y = sy; disc.vx = p.vx * 0.8 + p.aimx * sp; disc.vy = p.vy * 0.8 + p.aimy * sp;
@@ -407,9 +407,9 @@ function throwDisc(p) {
   const fc = fieldCross(ox, oy, sx, sy, disc.r); // never spawn a thrown disc on the far side of a force field
   if (fc) { disc.x = fc.px; disc.y = fc.py; const vn = disc.vx * fc.nx + disc.vy * fc.ny; if (vn < 0) { disc.vx -= (1 + CFG.wallRest) * vn * fc.nx; disc.vy -= (1 + CFG.wallRest) * vn * fc.ny; } disc.spin *= 0.45; disc.bank = 1; sfx('field', disc.x, disc.y); }
   else disc.bank = 0;
-  disc.lastTeam = p.team; disc.thrower = p; disc.throwT = 0; disc.fromX = p.x; disc.fromY = p.y; disc.oneTimer = hot ? 1 : 0; p.grabCd = 0.45;
+  disc.lastTeam = p.team; disc.thrower = p; disc.throwT = 0; disc.fromX = p.x; disc.fromY = p.y; disc.oneTimer = hot ? 1 : 0; disc.overcharge = ov ? 1 : 0; p.grabCd = 0.45;
   { const outSp = Math.hypot(disc.vx, disc.vy); if (outSp > MT.fastest[p.team]) MT.fastest[p.team] = Math.round(outSp); }
-  p.vx -= p.aimx * (0.6 + c * 1.6); p.vy -= p.aimy * (0.6 + c * 1.6); sfx('throw', p.x, p.y, hot ? 1.35 : c); rpThrow(p);
+  p.vx -= p.aimx * (0.6 + c * 1.6); p.vy -= p.aimy * (0.6 + c * 1.6); sfx('throw', p.x, p.y, ov ? 1.8 : hot ? 1.35 : c); rpThrow(p);
   if (ST) { ST.throws++; ST.kinds[disc.kind] = (ST.kinds[disc.kind] || 0) + 1; const gy = p.team === 'A' ? -GY : GY, gx = -p.x, gd = Math.hypot(gx, gy - p.y) || 1, shot = (p.aimx * gx + p.aimy * (gy - p.y)) / gd > 0.94 && gd < 30; ST.lastRel = shot ? 'shot' : 'pass'; if (shot) ST.shots++; if (sp > CFG.discStunSpeed) ST.hardThrows++; }
 }
 function atHome(v) { return disc.holder === v && Math.hypot(v.x, v.y - (v.team === 'A' ? BUBBLE_Y : -BUBBLE_Y)) < BUBBLE; } // goalie rule: inside your own 3-point area nobody can ram the disc off the carrier (off-ball defenders camping the paint CAN be dive-tackled!)
@@ -477,8 +477,13 @@ function controls(p, dt) {
   if (CFG.diveDrop && disc.holder === p && (!p.human || AUTO)) p.boostReq = false; // bots never deliberately dive-fumble the disc they just caught
   if (p.blockReq) { doBlock(p); p.blockReq = false; }
   if (p.boostReq) { doBoost(p); p.boostReq = false; }
-  if (p.charging) p.charge = Math.min(1, p.charge + dt);
-  if (p.throwReq) { throwDisc(p); p.throwReq = false; p.charging = false; p.charge = 0; }
+  if (p.charging && disc.holder === p) {
+    const prevC = p.charge;
+    p.charge = Math.min(1, p.charge + dt);
+    if (p.charge >= 1 && !p.overFired) { p.overFired = true; p.overT = 0.28; if (prevC < 1) sfx('overcharge', p.x, p.y); }
+    else if (p.overT > 0) p.overT = Math.max(0, p.overT - dt);
+  } else { p.overT = 0; p.overFired = false; }
+  if (p.throwReq) { throwDisc(p); p.throwReq = false; p.charging = false; p.charge = 0; p.overT = 0; p.overFired = false; }
 }
 
 function movePlayer(p, dt) {
@@ -624,7 +629,7 @@ function moveDisc(dt) {
       // catching a fast teammate pass (>= 22 m/s) primes an instant foosball-style One-Timer redirect for 0.45 s!
       if (p.gotFrom && sp >= 22) { p.oneTimerAt = G.clock; p.oneTimerSp = Math.min(46, sp); } else p.oneTimerAt = -9;
       p.stealAt = disc.lastTeam && disc.lastTeam !== p.team ? G.clock : -9;
-      disc.holder = p; disc.lastTeam = p.team; disc.thrower = null; disc.spin = 0; disc.oneTimer = 0; p.charge = 0; p.spin = 0; p.imm = Math.max(p.imm, CFG.grabImm); sfx('grab', p.x, p.y); rpTouch(p);
+      disc.holder = p; disc.lastTeam = p.team; disc.thrower = null; disc.spin = 0; disc.oneTimer = 0; disc.overcharge = 0; p.charge = 0; p.overT = 0; p.overFired = false; p.spin = 0; p.imm = Math.max(p.imm, CFG.grabImm); sfx('grab', p.x, p.y); rpTouch(p);
       if (ST) {
         ST.grabs++; { let nr = 99; for (const q of P) if (q.team !== p.team) nr = Math.min(nr, Math.hypot(q.x - p.x, q.y - p.y)); ST.grabNear.push(nr); }
         if (ST.lastHolderTeam !== p.team) { if (ST.lastHolderTeam) { ST.turnovers++; ST.ends[ST.lastRel] = (ST.ends[ST.lastRel] || 0) + 1; ST.possLens.push(ST.playT - ST.possStart); ST.possPasses.push(ST.curPasses); } ST.poss++; ST.possStart = ST.playT; ST.curPasses = 0; }
@@ -1802,8 +1807,8 @@ function stepSim(dt) {
   function snapOut() {
     const O = ONLINE, s = {
       t: 's', n: ++O.n, g: [G.mode, r2(G.t), G.score.A, G.score.B, G.msg, r2(G.msgT), r2(G.clock), r2(G.discPop || 0), G.next == null ? null : G.next, r2(G.rt || 0)],
-      d: [r2(disc.x), r2(disc.y), r2(disc.vx), r2(disc.vy), P.indexOf(disc.holder), disc.lastTeam, disc.frozen ? 1 : 0, r2(disc.spin || 0), disc.oneTimer ? 1 : 0],
-      p: P.map((p) => [r2(p.x), r2(p.y), r2(p.vx), r2(p.vy), r2(p.aimx), r2(p.aimy), r2(p.stun), r2(p.imm), r2(p.boostT), r2(p.boostCd), r2(p.recT), r2(p.recMax || 0), r2(p.blockT), r2(p.charge), p.charging ? 1 : 0, r2(p.tpT || 0), p.stunFx, p.lock, r2(p.dvx), r2(p.dvy), r2(p.jukeT || 0)]),
+      d: [r2(disc.x), r2(disc.y), r2(disc.vx), r2(disc.vy), P.indexOf(disc.holder), disc.lastTeam, disc.frozen ? 1 : 0, r2(disc.spin || 0), disc.oneTimer ? 1 : 0, disc.overcharge ? 1 : 0],
+      p: P.map((p) => [r2(p.x), r2(p.y), r2(p.vx), r2(p.vy), r2(p.aimx), r2(p.aimy), r2(p.stun), r2(p.imm), r2(p.boostT), r2(p.boostCd), r2(p.recT), r2(p.recMax || 0), r2(p.blockT), r2(p.charge), p.charging ? 1 : 0, r2(p.tpT || 0), p.stunFx, p.lock, r2(p.dvx), r2(p.dvy), r2(p.jukeT || 0), r2(p.overT || 0)]),
       z: [r2(ZN.A.t), ZN.A.lock ? 1 : 0, r2(ZN.B.t), ZN.B.lock ? 1 : 0, ZN.ev.id, ZN.ev.T],
       m: [MT.pass.A, MT.pass.B, MT.steal.A, MT.steal.B, MT.long.A, MT.long.B, MT.stun.A, MT.stun.B, MT.longest.A, MT.longest.B, MT.fastest.A, MT.fastest.B],
       e: evQueue.splice(0),

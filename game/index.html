@@ -100,57 +100,20 @@ body.v3d .perf-chip b { color: #19e3ff; font-weight: 700; }
 body.v3d .perf-chip .pf-p { color: #9fb4d8; }
 body.v3d .perf-chip .pf-p.warn { color: #ff8a5c; }
 body.v3d .perf-chip em { color: #5f6f8e; font-style: normal; }
-#ll-boot { position: fixed; inset: 0; z-index: 90; background: radial-gradient(ellipse at 50% 45%, #0c1733 0%, #050a18 70%, #02050d 100%); overflow: hidden; transition: opacity .38s ease, visibility 0s .38s; user-select: none; -webkit-user-select: none; }
+#ll-boot { position: fixed; inset: 0; z-index: 90; background: radial-gradient(ellipse at 50% 45%, #0c1733 0%, #050a18 70%, #02050d 100%); display: grid; place-items: center; overflow: hidden; transition: opacity .38s ease, visibility 0s .38s; user-select: none; -webkit-user-select: none; }
 #ll-boot.done { opacity: 0; visibility: hidden; pointer-events: none; }
-#ll-boot canvas.boot-cv { position: absolute; inset: 0; width: 100%; height: 100%; padding: 0; border: 0; border-radius: 0; background: transparent; cursor: crosshair; touch-action: none; }
+#ll-boot canvas.boot-cv { position: absolute; inset: 0; width: 100%; height: 100%; padding: 0; border: 0; border-radius: 0; background: transparent; cursor: grab; touch-action: none; }
 #ll-boot canvas.boot-cv.grab { cursor: grabbing; }
-#ll-boot .boot-top { position: fixed; top: 14px; left: 22px; right: 22px; z-index: 3; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 14px; padding: 9px 16px; border-radius: 16px; background: #071124dd; border: 1.5px solid #24406e; backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); box-shadow: 0 12px 32px #0009, 0 0 24px #19e3ff1c; font-family: Rajdhani, system-ui, sans-serif; }
-#ll-boot .boot-brand { display: flex; align-items: center; gap: 12px; }
-#ll-boot .boot-logo { font-weight: 700; font-size: 20px; letter-spacing: .18em; color: #eaf4ff; text-shadow: 0 0 14px #19e3ff99; }
-#ll-boot .boot-hole { font-weight: 700; font-size: 13px; letter-spacing: .14em; text-transform: uppercase; color: #ffd23f; padding: 3px 10px; border-radius: 999px; background: #ffd23f18; border: 1px solid #ffd23f55; }
-#ll-boot .boot-stats { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
-#ll-boot .boot-chip { font-weight: 700; font-size: 13px; letter-spacing: .12em; color: #8fb0dc; padding: 4px 10px; border-radius: 999px; background: #0e1d38; border: 1px solid #233c66; }
-#ll-boot .boot-chip b { color: #eaf4ff; margin-left: 4px; }
-#ll-boot .boot-pill { padding: 5px 12px; border-radius: 999px; border: 1.5px solid #2f548a; background: #102344; color: #c7e2ff; font-family: inherit; font-weight: 700; font-size: 12px; letter-spacing: .12em; text-transform: uppercase; cursor: pointer; transition: background .15s, border-color .15s, color .15s; }
-#ll-boot .boot-pill:hover { background: #1a3766; border-color: #19e3ff; color: #fff; }
-#ll-boot .boot-modes { display: flex; align-items: center; gap: 4px; padding: 3px; border-radius: 999px; background: #0a162d; border: 1px solid #223b68; }
-#ll-boot .boot-tab { padding: 4px 11px; border-radius: 999px; border: 0; background: transparent; color: #87a8d4; font-family: inherit; font-weight: 700; font-size: 12px; letter-spacing: .12em; text-transform: uppercase; cursor: pointer; transition: background .15s, color .15s; }
-#ll-boot .boot-tab:hover { color: #eaf4ff; }
-#ll-boot .boot-tab.on { background: #19e3ff; color: #05111c; box-shadow: 0 0 14px #19e3ff66; }
-#ll-boot .boot-curve { display: inline-flex; align-items: center; border-radius: 999px; overflow: hidden; border: 1.5px solid #59358c; background: #160e2a; }
-#ll-boot .boot-cbtn { padding: 4px 9px; border: 0; background: transparent; color: #d8b8ff; font-family: inherit; font-weight: 700; font-size: 12px; letter-spacing: .09em; cursor: pointer; transition: background .15s, color .15s; }
-#ll-boot .boot-cbtn:hover { background: #2d1b4e; color: #fff; }
-#ll-boot .boot-cbtn.mid { border-left: 1px solid #3f2766; border-right: 1px solid #3f2766; min-width: 78px; color: #b89ae0; }
-#ll-boot .boot-cbtn.mid.hot { background: #ff5cf428; color: #ff8df8; }
-#ll-boot .boot-card { position: fixed; top: 82px; left: 50%; transform: translateX(-50%); z-index: 3; display: flex; align-items: center; gap: 5px; padding: 4px 10px; border-radius: 999px; background: #071124c8; border: 1px solid #1f3c68; pointer-events: none; font-family: Rajdhani, system-ui, sans-serif; }
-#ll-boot .boot-card[hidden] { display: none; }
-#ll-boot .bc-pip { width: 22px; height: 22px; display: grid; place-items: center; border-radius: 999px; font-weight: 700; font-size: 11px; color: #7fa0cc; background: #0f1e3a; border: 1px solid #24406e; }
-#ll-boot .bc-pip.cur { border-color: #19e3ff; color: #19e3ff; box-shadow: 0 0 10px #19e3ff66; }
-#ll-boot .bc-pip.gold { background: #ffd23f2a; border-color: #ffd23f; }
-#ll-boot .bc-pip.silver { background: #c8dcff22; border-color: #b8d2f4; }
-#ll-boot .bc-pip.bronze { background: #ff8a1f22; border-color: #ff9c47; }
-#ll-boot .boot-round { position: fixed; inset: 0; z-index: 5; display: grid; place-content: center; gap: 10px; text-align: center; background: #050a18d8; backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); font-family: Rajdhani, system-ui, sans-serif; }
-#ll-boot .boot-round[hidden] { display: none; }
-#ll-boot .br-kicker { font-weight: 700; font-size: 16px; letter-spacing: .24em; color: #19e3ff; }
-#ll-boot .br-score { font-weight: 700; font-size: clamp(40px, 7vw, 72px); letter-spacing: .06em; color: #ffd23f; text-shadow: 0 0 28px #ffd23f88; }
-#ll-boot .br-medals { font-weight: 700; font-size: 18px; letter-spacing: .12em; color: #eaf4ff; }
-#ll-boot .br-rec { font-weight: 700; font-size: 14px; letter-spacing: .18em; color: #ff8df8; }
-#ll-boot .br-btns { display: flex; justify-content: center; gap: 12px; margin-top: 8px; }
-#ll-boot .br-again, #ll-boot .br-drones { padding: 10px 24px; border-radius: 999px; font-family: inherit; font-weight: 700; font-size: 15px; letter-spacing: .14em; cursor: pointer; }
-#ll-boot .br-again { background: #ffd23f; color: #06111e; border: 2px solid #ffd23f; }
-#ll-boot .br-drones { background: #102548; color: #19e3ff; border: 2px solid #19e3ff; }
-#ll-boot .boot-load { display: flex; align-items: center; gap: 12px; }
-#ll-boot .boot-prog { display: flex; flex-direction: column; gap: 4px; min-width: 165px; transition: opacity .25s; }
-#ll-boot .boot-prog.ready { display: none; }
-#ll-boot .boot-sub { font-weight: 700; font-size: 12px; letter-spacing: .13em; text-transform: uppercase; color: #9fb8df; white-space: nowrap; }
-#ll-boot .boot-bar { width: 100%; height: 7px; border-radius: 999px; background: #12203b; border: 1px solid #263d66; overflow: hidden; }
-#ll-boot .boot-fill { height: 100%; width: 8%; border-radius: 999px; background: linear-gradient(90deg, #19e3ff, #9a7bff, #ff8a1f); box-shadow: 0 0 12px #19e3ffaa; transition: width .2s ease; }
-#ll-boot .boot-go { display: none; padding: 8px 22px; border-radius: 999px; border: 2px solid #19e3ff; background: #19e3ff; color: #05111c; font-family: inherit; font-weight: 700; font-size: 15px; letter-spacing: .16em; text-transform: uppercase; cursor: pointer; box-shadow: 0 0 22px #19e3ff88; transition: background .15s, transform .15s; }
-#ll-boot .boot-go.show { display: inline-flex; align-items: center; }
-#ll-boot .boot-go:hover { background: #7bf4ff; transform: translateY(-1px); }
-#ll-boot .boot-hint { position: fixed; bottom: 8px; left: 50%; transform: translateX(-50%); z-index: 3; pointer-events: none; font-family: Rajdhani, system-ui, sans-serif; font-weight: 600; font-size: 12px; letter-spacing: .09em; text-transform: uppercase; color: #87a8d4; background: #071124c4; border: 1px solid #1e355c; padding: 4px 14px; border-radius: 12px; max-width: calc(100vw - 24px); text-align: center; line-height: 1.25; }
-@media (max-height: 460px) { #ll-boot .boot-hint { display: none; } }
-#ll-boot .boot-hint b { color: #19e3ff; }
+#ll-boot .boot-ui { position: relative; z-index: 2; pointer-events: none; display: flex; flex-direction: column; align-items: center; gap: 14px; padding: 24px 36px; border-radius: 24px; background: #081122cc; border: 2px solid #23385c; backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); box-shadow: 0 20px 60px #000a, 0 0 36px #19e3ff22; min-width: min(360px, 84vw); }
+#ll-boot .boot-title { font-family: Rajdhani, system-ui, sans-serif; font-weight: 700; font-size: clamp(28px, 4.4vw, 48px); letter-spacing: .22em; color: #eaf2ff; text-shadow: 0 0 18px #19e3ff99; margin-right: -.22em; }
+#ll-boot .boot-bar { width: 100%; height: 10px; border-radius: 999px; background: #12203b; border: 1.5px solid #263d66; overflow: hidden; }
+#ll-boot .boot-fill { height: 100%; width: 8%; border-radius: 999px; background: linear-gradient(90deg, #19e3ff, #9a7bff, #ff8a1f); box-shadow: 0 0 14px #19e3ffaa; transition: width .22s ease; }
+#ll-boot .boot-sub { font-family: Rajdhani, system-ui, sans-serif; font-weight: 700; font-size: 14px; letter-spacing: .16em; text-transform: uppercase; color: #9fb8df; }
+#ll-boot .boot-tip { font-family: Rajdhani, system-ui, sans-serif; font-weight: 600; font-size: 13px; letter-spacing: .14em; text-transform: uppercase; color: #7fa0cc; }
+#ll-boot .boot-meta { display: flex; align-items: center; gap: 14px; font-family: Rajdhani, system-ui, sans-serif; font-weight: 700; font-size: 13px; letter-spacing: .16em; text-transform: uppercase; color: #ffd23f; }
+#ll-boot .boot-go { pointer-events: auto; margin-top: 4px; padding: 10px 28px; border-radius: 999px; border: 2px solid #19e3ff; background: #19e3ff; color: #06121c; font-family: Rajdhani, system-ui, sans-serif; font-weight: 700; font-size: 16px; letter-spacing: .16em; text-transform: uppercase; cursor: pointer; box-shadow: 0 0 22px #19e3ff66; opacity: 0; transform: translateY(6px); pointer-events: none; transition: opacity .25s, transform .25s, background .15s; }
+#ll-boot .boot-go.show { opacity: 1; transform: none; pointer-events: auto; }
+#ll-boot .boot-go:hover { background: #6df2ff; }
 @media (max-width: 640px) { .row { grid-template-columns: 1fr; } .row > div:first-child { border-right: 0; padding-bottom: 0; } }
 </style>
 </head>
@@ -663,10 +626,10 @@ function doBoost(p) {
 function doBlock(p) { if (!CFG.block || p.blockCd > 0 || p.blockT > 0 || p.stun > 0 || p.recT > 0 || p.boostT > 0) return; p.blockT = CFG.blockT; p.blockCd = CFG.blockCd; sfx('block', p.x, p.y); if (ST) ST.blocks++; }
 function throwDisc(p) {
   if (disc.holder !== p) return;
-  const c = p.charge, hot = G.clock - (p.oneTimerAt || -9) < 0.45;
-  // one-timer redirect unleashes a blistering foosball rocket (38-50 m/s instant snap!)
-  const sp = hot ? Math.max(throwSpeed(c), Math.max(38, Math.min(50, (p.oneTimerSp || 28) * 1.22 + c * 8))) : throwSpeed(c), ox = disc.x, oy = disc.y;
-  p.oneTimerAt = -9;
+  const c = p.charge, hot = G.clock - (p.oneTimerAt || -9) < 0.45, ov = !hot && (p.overT || 0) > 0;
+  // one-timer redirect unleashes a blistering foosball rocket (38-50 m/s); timed fiery Overcharge unleashes a 62 m/s Solar Rocket!
+  const sp = ov ? 62 : hot ? Math.max(throwSpeed(c), Math.max(38, Math.min(50, (p.oneTimerSp || 28) * 1.22 + c * 8))) : throwSpeed(c), ox = disc.x, oy = disc.y;
+  p.oneTimerAt = -9; p.overT = 0; p.overFired = false;
   disc.holder = null; disc.kind = p.kind || 'free'; disc.rcv = !p.human && p.pass && /pass/.test(disc.kind) ? p.pass.m : null; if (/pass/.test(disc.kind)) { p.passedAt = G.clock; p.passedY = p.y; } p.kind = null;
   const sx = p.x + p.aimx * (p.r + disc.r + 0.15), sy = p.y + p.aimy * (p.r + disc.r + 0.15);
   disc.x = sx; disc.y = sy; disc.vx = p.vx * 0.8 + p.aimx * sp; disc.vy = p.vy * 0.8 + p.aimy * sp;
@@ -675,9 +638,9 @@ function throwDisc(p) {
   const fc = fieldCross(ox, oy, sx, sy, disc.r); // never spawn a thrown disc on the far side of a force field
   if (fc) { disc.x = fc.px; disc.y = fc.py; const vn = disc.vx * fc.nx + disc.vy * fc.ny; if (vn < 0) { disc.vx -= (1 + CFG.wallRest) * vn * fc.nx; disc.vy -= (1 + CFG.wallRest) * vn * fc.ny; } disc.spin *= 0.45; disc.bank = 1; sfx('field', disc.x, disc.y); }
   else disc.bank = 0;
-  disc.lastTeam = p.team; disc.thrower = p; disc.throwT = 0; disc.fromX = p.x; disc.fromY = p.y; disc.oneTimer = hot ? 1 : 0; p.grabCd = 0.45;
+  disc.lastTeam = p.team; disc.thrower = p; disc.throwT = 0; disc.fromX = p.x; disc.fromY = p.y; disc.oneTimer = hot ? 1 : 0; disc.overcharge = ov ? 1 : 0; p.grabCd = 0.45;
   { const outSp = Math.hypot(disc.vx, disc.vy); if (outSp > MT.fastest[p.team]) MT.fastest[p.team] = Math.round(outSp); }
-  p.vx -= p.aimx * (0.6 + c * 1.6); p.vy -= p.aimy * (0.6 + c * 1.6); sfx('throw', p.x, p.y, hot ? 1.35 : c); rpThrow(p);
+  p.vx -= p.aimx * (0.6 + c * 1.6); p.vy -= p.aimy * (0.6 + c * 1.6); sfx('throw', p.x, p.y, ov ? 1.8 : hot ? 1.35 : c); rpThrow(p);
   if (ST) { ST.throws++; ST.kinds[disc.kind] = (ST.kinds[disc.kind] || 0) + 1; const gy = p.team === 'A' ? -GY : GY, gx = -p.x, gd = Math.hypot(gx, gy - p.y) || 1, shot = (p.aimx * gx + p.aimy * (gy - p.y)) / gd > 0.94 && gd < 30; ST.lastRel = shot ? 'shot' : 'pass'; if (shot) ST.shots++; if (sp > CFG.discStunSpeed) ST.hardThrows++; }
 }
 function atHome(v) { return disc.holder === v && Math.hypot(v.x, v.y - (v.team === 'A' ? BUBBLE_Y : -BUBBLE_Y)) < BUBBLE; } // goalie rule: inside your own 3-point area nobody can ram the disc off the carrier (off-ball defenders camping the paint CAN be dive-tackled!)
@@ -776,8 +739,13 @@ function controls(p, dt) {
   if (CFG.diveDrop && disc.holder === p && (!p.human || AUTO)) p.boostReq = false; // bots never deliberately dive-fumble the disc they just caught
   if (p.blockReq) { doBlock(p); p.blockReq = false; }
   if (p.boostReq) { doBoost(p); p.boostReq = false; }
-  if (p.charging) p.charge = Math.min(1, p.charge + dt);
-  if (p.throwReq) { throwDisc(p); p.throwReq = false; p.charging = false; p.charge = 0; }
+  if (p.charging && disc.holder === p) {
+    const prevC = p.charge;
+    p.charge = Math.min(1, p.charge + dt);
+    if (p.charge >= 1 && !p.overFired) { p.overFired = true; p.overT = 0.28; if (prevC < 1) sfx('overcharge', p.x, p.y); }
+    else if (p.overT > 0) p.overT = Math.max(0, p.overT - dt);
+  } else { p.overT = 0; p.overFired = false; }
+  if (p.throwReq) { throwDisc(p); p.throwReq = false; p.charging = false; p.charge = 0; p.overT = 0; p.overFired = false; }
 }
 
 function movePlayer(p, dt) {
@@ -923,7 +891,7 @@ function moveDisc(dt) {
       // catching a fast teammate pass (>= 22 m/s) primes an instant foosball-style One-Timer redirect for 0.45 s!
       if (p.gotFrom && sp >= 22) { p.oneTimerAt = G.clock; p.oneTimerSp = Math.min(46, sp); } else p.oneTimerAt = -9;
       p.stealAt = disc.lastTeam && disc.lastTeam !== p.team ? G.clock : -9;
-      disc.holder = p; disc.lastTeam = p.team; disc.thrower = null; disc.spin = 0; disc.oneTimer = 0; p.charge = 0; p.spin = 0; p.imm = Math.max(p.imm, CFG.grabImm); sfx('grab', p.x, p.y); rpTouch(p);
+      disc.holder = p; disc.lastTeam = p.team; disc.thrower = null; disc.spin = 0; disc.oneTimer = 0; disc.overcharge = 0; p.charge = 0; p.overT = 0; p.overFired = false; p.spin = 0; p.imm = Math.max(p.imm, CFG.grabImm); sfx('grab', p.x, p.y); rpTouch(p);
       if (ST) {
         ST.grabs++; { let nr = 99; for (const q of P) if (q.team !== p.team) nr = Math.min(nr, Math.hypot(q.x - p.x, q.y - p.y)); ST.grabNear.push(nr); }
         if (ST.lastHolderTeam !== p.team) { if (ST.lastHolderTeam) { ST.turnovers++; ST.ends[ST.lastRel] = (ST.ends[ST.lastRel] || 0) + 1; ST.possLens.push(ST.playT - ST.possStart); ST.possPasses.push(ST.curPasses); } ST.poss++; ST.possStart = ST.playT; ST.curPasses = 0; }
@@ -2252,15 +2220,49 @@ function hud(dk) {
       ctx.textAlign = 'center'; ctx.font = '700 34px Rajdhani, Fredoka'; ctx.lineWidth = 6; ctx.strokeStyle = '#05080d'; ctx.strokeText(txt, W / 2, H * 0.24); ctx.fillStyle = warn ? `rgb(255,${Math.round(190 - pu * 90)},${Math.round(80 - pu * 40)})` : '#9fb4d8'; ctx.fillText(txt, W / 2, H * 0.24);
     }
   }
-  if (v3 && V3.project && (G.mode === 'play' || G.mode === 'count')) { // the three abilities are tiny pips on the ground right under the hero's feet; nothing else sits on the screen
-    const [fx, fy] = V3.project(hu.x, 0, hu.y), [ox] = V3.project(hu.x + 1, 0, hu.y), ppm = Math.abs(ox - fx) * W, s = Math.max(0.7, Math.min(1.5, ppm / 34)), cx = fx * W, cy = fy * H + ppm * 1.55;
-    const holding = disc.holder === hu, pips = [[holding ? 'JUKE' : 'DIVE', 1 - hu.boostCd / (hu.boostCdMax || (holding ? CFG.jukeCd : CFG.boostCd)), hu.boostCd <= 0, holding ? '#19e3ff' : '#3ddc6a'], ['THROW', holding ? Math.max(hu.charge, 0.001) : 0, holding, '#ffd23f']];
-    pips.forEach(([lab, v, ready, c], i) => {
-      const x = cx + (i - 1) * 30 * s, w = 24 * s, h = 5 * s, show = lab !== 'THROW' || holding; if (!show) return;
-      ctx.globalAlpha = ready ? 0.95 : 0.55; ctx.fillStyle = '#0a1018'; ctx.beginPath(); ctx.roundRect(x - w / 2 - 1.5, cy - 1.5, w + 3, h + 3, h); ctx.fill();
-      ctx.fillStyle = ready ? c : '#8996ae'; if (ready && lab !== 'THROW') { ctx.shadowColor = c; ctx.shadowBlur = 8; } ctx.beginPath(); ctx.roundRect(x - w / 2, cy, Math.max(h, w * Math.max(0, Math.min(1, v))), h, h / 2); ctx.fill(); ctx.shadowBlur = 0; ctx.globalAlpha = 1;
-    });
-    if (sp > 0.6) { ctx.globalAlpha = 0.6; ctx.textAlign = 'center'; ctx.font = `700 ${Math.round(11 * s)}px Rajdhani, Fredoka`; ctx.fillStyle = '#cfe0ff'; ctx.fillText(sp.toFixed(1), cx, cy + 18 * s); ctx.globalAlpha = 1; }
+  if (v3 && (G.mode === 'play' || G.mode === 'count')) {
+    // Option B — Sleek Bottom-Center Glass Ability HUD (shown when ACTION HUD is 'bar' or 'both'; pure 'ring' uses the 3D Tron floor ring with zero 2D clutter!)
+    const hm = V3?.getHudMode?.() || 'ring';
+    if (hm === 'bar' || hm === 'both') {
+      const holding = disc.holder === hu, ownBy = hu.team === 'A' ? BUBBLE_Y : -BUBBLE_Y;
+      const loneCrease = !holding && hu.stun <= 0 && Math.hypot(hu.x, hu.y - ownBy) < BUBBLE && !P.some((q) => q !== hu && q.team === hu.team && q.stun <= 0 && Math.hypot(q.x, q.y - ownBy) < BUBBLE);
+      const cdMax = hu.boostCdMax || (holding ? CFG.jukeCd : CFG.boostCd), cdFrac = Math.max(0, Math.min(1, 1 - (hu.boostCd || 0) / Math.max(0.1, cdMax))), cdRdy = (hu.boostCd || 0) <= 0.01;
+      const ov = holding && (hu.overT || 0) > 0, ot = holding && G.clock - (hu.oneTimerAt || -9) < 0.45;
+      const turbo = sp > 10.0, spFrac = Math.min(1, sp / 13.4);
+      const bw = 396, bh = 50, bx = W / 2 - bw / 2, by = H - bh - 16;
+      ctx.save();
+      ctx.fillStyle = 'rgba(7,15,32,0.84)'; ctx.strokeStyle = ov ? '#ff7b1c' : '#24406e'; ctx.lineWidth = ov ? 2.2 : 1.5;
+      ctx.beginPath(); ctx.roundRect(bx, by, bw, bh, 16); ctx.fill(); ctx.stroke();
+      // Slot 1: DIVE / JUKE (SPACE)
+      const c1 = holding ? '#19e3ff' : loneCrease ? '#ffd23f' : '#38ef7d';
+      const l1 = holding ? 'JUKE' : loneCrease ? 'CLUTCH DIVE' : 'DIVE';
+      ctx.fillStyle = cdRdy ? c1 : '#7a8fae'; ctx.font = '700 11px Rajdhani, Fredoka'; ctx.textAlign = 'left';
+      ctx.fillText(`${l1}  [SPACE]`, bx + 14, by + 18);
+      ctx.fillStyle = '#12203b'; ctx.beginPath(); ctx.roundRect(bx + 14, by + 26, 108, 12, 6); ctx.fill();
+      ctx.fillStyle = cdRdy ? c1 : '#5f7699'; if (cdRdy) { ctx.shadowColor = c1; ctx.shadowBlur = 10; }
+      ctx.beginPath(); ctx.roundRect(bx + 14, by + 26, Math.max(8, 108 * cdFrac), 12, 6); ctx.fill(); ctx.shadowBlur = 0;
+      // Slot 2: THROW / FIERY OVERCHARGE
+      const c2 = ov ? '#ff6b1a' : ot ? '#ffd23f' : '#19e3ff';
+      const l2 = ov ? '🔥 OVERCHARGE!' : ot ? '⚡ ONE-TIMER' : holding ? 'THROW CHARGE' : 'NO DISC';
+      ctx.fillStyle = holding ? c2 : '#5c6e8c'; ctx.textAlign = 'left';
+      ctx.fillText(l2, bx + 138, by + 18);
+      ctx.fillStyle = '#12203b'; ctx.beginPath(); ctx.roundRect(bx + 138, by + 26, 134, 12, 6); ctx.fill();
+      if (holding) {
+        const ch = Math.max(0.06, hu.charge || 0);
+        ctx.fillStyle = c2; if (ov || ot) { ctx.shadowColor = c2; ctx.shadowBlur = 14; }
+        ctx.beginPath(); ctx.roundRect(bx + 138, by + 26, 134 * ch, 12, 6); ctx.fill(); ctx.shadowBlur = 0;
+      }
+      // Sweet-spot notch at right end of throw bar
+      ctx.fillStyle = ov ? '#fff2a8' : '#ff8a1f88'; ctx.beginPath(); ctx.roundRect(bx + 262, by + 24, 10, 16, 4); ctx.fill();
+      // Slot 3: SPEED / TURBO SURGE
+      const c3 = turbo ? '#b688ff' : '#8fb0dc';
+      ctx.fillStyle = c3; ctx.textAlign = 'left';
+      ctx.fillText(turbo ? '⚡ TURBO' : 'SPEED', bx + 288, by + 18);
+      ctx.fillStyle = '#12203b'; ctx.beginPath(); ctx.roundRect(bx + 288, by + 26, 94, 12, 6); ctx.fill();
+      ctx.fillStyle = turbo ? '#b688ff' : '#4a85c5'; if (turbo) { ctx.shadowColor = '#b688ff'; ctx.shadowBlur = 10; }
+      ctx.beginPath(); ctx.roundRect(bx + 288, by + 26, Math.max(6, 94 * spFrac), 12, 6); ctx.fill(); ctx.shadowBlur = 0;
+      ctx.restore();
+    }
   }
   // minimap: a see-through radar, so it never blocks the court
   const { mh, ms, mw } = miniDims(), mx = W - mw - 14, my = 14;
@@ -2332,11 +2334,11 @@ function applySnap(s, now) { // client: take on the host's latest picture of the
   const O = ONLINE, g = s.g, d = s.d;
   G.mode = g[0]; G.t = g[1]; G.score.A = g[2]; G.score.B = g[3]; G.msg = g[4]; G.msgT = g[5]; G.clock = g[6]; G.discPop = g[7]; G.next = g[8]; G.rt = g[9];
   if ('rep' in s) G.rep = s.rep;
-  O.dn = { x: d[0], y: d[1], vx: d[2], vy: d[3], t: now }; disc.holder = d[4] >= 0 ? P[d[4]] || null : null; disc.lastTeam = d[5]; disc.frozen = !!d[6]; disc.spin = d[7] || 0; disc.oneTimer = d[8] ? 1 : 0;
+  O.dn = { x: d[0], y: d[1], vx: d[2], vy: d[3], t: now }; disc.holder = d[4] >= 0 ? P[d[4]] || null : null; disc.lastTeam = d[5]; disc.frozen = !!d[6]; disc.spin = d[7] || 0; disc.oneTimer = d[8] ? 1 : 0; disc.overcharge = d[9] ? 1 : 0;
   s.p.forEach((a, i) => {
     const p = P[i]; if (!p) return; const n = p.net || (p.net = { snap: true });
     if (a[15] > 0 && !(p.tpT > 0)) { p.tpFx = [p.x, p.y]; n.snap = true; }
-    Object.assign(n, { t: now, x: a[0], y: a[1], vx: a[2], vy: a[3], ax: a[4], ay: a[5], stun: a[6], imm: a[7], boostT: a[8], boostCd: a[9], recT: a[10], recMax: a[11], blockT: a[12], charge: a[13], charging: a[14], tpT: a[15], jukeT: a[20] || 0 });
+    Object.assign(n, { t: now, x: a[0], y: a[1], vx: a[2], vy: a[3], ax: a[4], ay: a[5], stun: a[6], imm: a[7], boostT: a[8], boostCd: a[9], recT: a[10], recMax: a[11], blockT: a[12], charge: a[13], charging: a[14], tpT: a[15], jukeT: a[20] || 0, overT: a[21] || 0 });
     p.stunFx = a[16]; p.lock = a[17]; p.dvx = a[18]; p.dvy = a[19]; p.recMax = a[11];
   });
   const z = s.z; ZN.A.t = z[0]; ZN.A.lock = !!z[1]; ZN.B.t = z[2]; ZN.B.lock = !!z[3]; if (z[4] !== ZN.ev.id) ZN.ev = { id: z[4], T: z[5] };
@@ -2370,14 +2372,20 @@ function clientStep(dt) {
       if (n.boostT > p.boostT + 0.06) p.boostT = Math.max(0, n.boostT - raw);
       if (n.recT > p.recT + 0.06) p.recT = Math.max(0, n.recT - raw);
       if (Math.abs(n.boostCd - raw - p.boostCd) > 0.25) p.boostCd = Math.max(0, n.boostCd - raw);
-      if (p.stun > 0 || G.mode !== 'play') { p.charging = false; p.charge = 0; p.chT = 0; }
-      else if (p.charging) { p.charge = Math.min(1, p.charge + dt); p.chT = (p.chT || 0) + dt; if (!n.charging && p.chT > 0.4) { p.charging = false; p.charge = 0; } }
-      else p.chT = 0;
+      if (p.stun > 0 || G.mode !== 'play') { p.charging = false; p.charge = 0; p.chT = 0; p.overT = 0; p.overFired = false; }
+      else if (p.charging && disc.holder === p) {
+        const prevC = p.charge;
+        p.charge = Math.min(1, p.charge + dt); p.chT = (p.chT || 0) + dt;
+        if (p.charge >= 1 && !p.overFired) { p.overFired = true; p.overT = 0.28; if (prevC < 1) sfx('overcharge', p.x, p.y); }
+        else if (p.overT > 0) p.overT = Math.max(0, p.overT - dt);
+        if (!n.charging && p.chT > 0.4) { p.charging = false; p.charge = 0; p.overT = 0; p.overFired = false; }
+      }
+      else { p.chT = 0; p.overT = 0; p.overFired = false; }
     } else {
       if (n.snap || Math.hypot(tx - p.x, ty - p.y) > 5) { p.x = tx; p.y = ty; n.snap = false; } else { const k = 1 - Math.exp(-dt * 30); p.x += (tx - p.x) * k; p.y += (ty - p.y) * k; }
       p.vx = n.vx; p.vy = n.vy; p.stun = Math.max(0, n.stun - raw); p.imm = Math.max(0, n.imm - raw); p.boostT = Math.max(0, n.boostT - raw); p.jukeT = Math.max(0, (n.jukeT || 0) - raw); p.boostCd = Math.max(0, n.boostCd - raw); p.recT = Math.max(0, n.recT - raw); p.blockT = Math.max(0, n.blockT - raw); p.tpT = Math.max(0, n.tpT - raw);
       const k = 1 - Math.exp(-dt * 30); p.aimx += (n.ax - p.aimx) * k; p.aimy += (n.ay - p.aimy) * k; const l = Math.hypot(p.aimx, p.aimy) || 1; p.aimx /= l; p.aimy /= l;
-      p.charge = n.charge; p.charging = !!n.charging;
+      p.charge = n.charge; p.charging = !!n.charging; p.overT = Math.max(0, (n.overT || 0) - raw);
     }
   }
   const dn = O.dn;
@@ -2424,14 +2432,18 @@ const flow = window.__flow = { maps: MAPS.map(({ id, name, tip, gw, tunnels, bar
   ov.innerHTML = `<div class="setcard" role="dialog" aria-label="Settings"><div class="sethead"><span>SETTINGS</span><button class="setx" data-a="resume" aria-label="Close">${ICON.x}</button></div>`
     + ROWS.map((r) => `<div class="setrow" data-k="${r.on}"><div class="lab"><b>${r.icon}</b>${r.name}</div><button class="tg" aria-label="${r.name} on or off"></button><div class="sl"><input type="range" min="0" max="100" step="1" aria-label="${r.name} volume"><span class="pct"></span></div></div>`).join('')
     + `<div class="setrow"><div class="lab"><b>${ICON.gfx}</b>GRAPHICS</div><span></span><div class="setgfx"><button data-q="comp">144Hz MAX</button><button data-q="high">HIGH</button><button data-q="ultra">ULTRA 4K</button></div></div>`
+    + `<div class="setrow"><div class="lab"><b>${ICON.gfx}</b>ACTION HUD</div><span></span><div class="setgfx sethud"><button data-h="ring">3D RING</button><button data-h="bar">BOTTOM HUD</button><button data-h="both">BOTH</button></div></div>`
     + '<div class="setbtns"><button class="on" data-a="resume">RESUME</button><button data-a="restart">RESTART MATCH</button><button data-a="leave">LEAVE MATCH</button></div></div>';
   stage.append(gear, ov);
   const getGfx = () => V3?.getQuality?.() || (() => { try { return localStorage.getItem('ll-gfx') || 'high'; } catch { return 'high'; } })();
+  const getHud = () => V3?.getHudMode?.() || (() => { try { return localStorage.getItem('ll-hud') || 'ring'; } catch { return 'ring'; } })();
   const refresh = () => {
     const S = A().settings; for (const r of ROWS) { const row = ov.querySelector(`[data-k="${r.on}"]`), v = Math.round(S[r.vol] * 100), rg = row.querySelector('input'); row.classList.toggle('off', !S[r.on]); row.querySelector('.tg').setAttribute('aria-pressed', S[r.on]); rg.value = v; rg.style.setProperty('--p', v + '%'); row.querySelector('.pct').textContent = v + '%'; }
-    const q = getGfx(); ov.querySelectorAll('.setgfx button').forEach((b) => b.classList.toggle('on', b.dataset.q === q));
+    const q = getGfx(); ov.querySelectorAll('.setgfx:not(.sethud) button').forEach((b) => b.classList.toggle('on', b.dataset.q === q));
+    const h = getHud(); ov.querySelectorAll('.sethud button').forEach((b) => b.classList.toggle('on', b.dataset.h === h));
   };
-  ov.querySelectorAll('.setgfx button').forEach((b) => { b.onclick = () => { if (V3?.setQuality) V3.setQuality(b.dataset.q); else try { localStorage.setItem('ll-gfx', b.dataset.q); } catch { /* ignore */ } refresh(); }; });
+  ov.querySelectorAll('.setgfx:not(.sethud) button').forEach((b) => { b.onclick = () => { if (V3?.setQuality) V3.setQuality(b.dataset.q); else try { localStorage.setItem('ll-gfx', b.dataset.q); } catch { /* ignore */ } refresh(); }; });
+  ov.querySelectorAll('.sethud button').forEach((b) => { b.onclick = () => { if (V3?.setHudMode) V3.setHudMode(b.dataset.h); else try { localStorage.setItem('ll-hud', b.dataset.h); } catch { /* ignore */ } refresh(); }; });
   const blip = () => A().play('grab', ME().x, ME().y);
   for (const r of ROWS) {
     const row = ov.querySelector(`[data-k="${r.on}"]`), rg = row.querySelector('input');
