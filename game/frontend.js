@@ -128,35 +128,66 @@ export function mountFrontEnd(flow, host) {
         <button class="hu-btn" data-act="settings">${ICON.gear}<span>SETTINGS</span></button>
       </div>
       <div class="menu">
-        <button class="b big" data-go="setup">${ICON.play}<span class="b-txt"><b>PLAY</b><small>SOLO VS BOTS · 6 COURTS</small></span></button>
+        <button class="b big hero-play" data-go="setup">
+          <span class="hp-ico">${ICON.play}</span>
+          <span class="b-txt"><b>PLAY</b><small>SOLO VS BOTS · ONLINE LAN · 6 COURTS</small></span>
+          <em class="ol-dot" hidden>● 0 OPEN</em>
+        </button>
         <div class="m-feat">
-          <button class="b feat" data-go="online">${ICON.globe}<span class="b-txt"><b>PLAY ONLINE</b><small>LAN &amp; FRIENDS</small></span></button>
           <button class="b feat mg" data-act="minigames">${ICON.arcade}<span class="b-txt"><b>MINI-GAMES</b><small>5 SKILL ARCADES</small></span><em class="mg-dot" hidden>● 0</em></button>
+          <button class="b feat" data-act="train">${ICON.target}<span class="b-txt"><b>TRAINING</b><small>FREE PRACTICE</small></span></button>
         </div>
-        <div class="m-sub">
-          <button class="b sub-b" data-act="train">${ICON.target}<span>TRAINING</span></button>
-          <button class="b sub-b" data-go="locker">${ICON.locker}<span>LOCKER</span></button>
+        <div class="m-sub m-two">
+          <button class="b sub-b" data-go="locker">${ICON.locker}<span>HERO LOCKER</span></button>
           <button class="b sub-b" data-go="records">${ICON.trophy}<span>RECORDS</span></button>
         </div>
         <button class="peek" data-go="locker" tabindex="-1" title="Change hero" aria-label="Change hero"><canvas></canvas><span class="peek-tag"><b class="hn"></b></span></button>
       </div>
     </section>
 
-    <section class="scr setup" data-n="setup">
+    <section class="scr setup" data-n="setup" data-pm="solo">
       <div class="card">
-        <h2>MATCH SETUP</h2>
-        <div class="lab">YOUR HERO</div>
-        <button class="hrow" data-go="locker"><img class="chip" alt=""><span><b class="hn"></b><small>Tap to change</small></span><em>CHANGE</em></button>
-        <div class="lab">DIFFICULTY</div>
-        <div class="seg" data-k="skill">${LEVELS.map((l) => `<button data-v="${l.id}">${l.name}</button>`).join('')}</div>
-        <div class="tip sk"></div>
-        <div class="lab">COURT</div>
-        <div class="seg" data-k="map">${flow.maps.map((m) => `<button data-v="${m.id}">${m.name}</button>`).join('')}</div>
-        <div class="map-box"><canvas class="map-ov" width="460" height="196"></canvas><div class="tip mp"></div></div>
-        <div class="lab">MATCH LENGTH</div>
-        <div class="seg" data-k="target">${TARGETS.map((n) => `<button data-v="${n}">FIRST TO ${n}</button>`).join('')}</div>
-        <div class="tip">Goals score 2. Long shots from beyond the dotted line score 3.</div>
-        <div class="acts"><button class="b sm" data-go="home">${ICON.back}<span>BACK</span></button><button class="b big" data-act="kick"><span>KICK OFF</span></button></div>
+        <div class="pm-head">
+          <h2>PLAY ARENA</h2>
+          <div class="pm-tabs" role="tablist">
+            <button class="pm-tab on" data-pm="solo" role="tab" aria-selected="true">${ICON.play}<span>SOLO VS BOTS</span></button>
+            <button class="pm-tab" data-pm="online" role="tab" aria-selected="false">${ICON.globe}<span>ONLINE · LAN</span><em class="pm-dot" hidden>0</em></button>
+          </div>
+        </div>
+        <button class="hrow" data-go="locker"><img class="chip" alt=""><span><b class="hn"></b><small>Tap to change hero, trail &amp; stun FX</small></span><em>CHANGE</em></button>
+
+        <div class="pm-pane" data-pane="solo">
+          <div class="lab">DIFFICULTY</div>
+          <div class="seg" data-k="skill">${LEVELS.map((l) => `<button data-v="${l.id}">${l.name}</button>`).join('')}</div>
+          <div class="tip sk"></div>
+          <div class="lab">COURT</div>
+          <div class="seg" data-k="map">${flow.maps.map((m) => `<button data-v="${m.id}">${m.name}</button>`).join('')}</div>
+          <div class="map-box"><canvas class="map-ov" width="460" height="196"></canvas><div class="tip mp"></div></div>
+          <div class="lab">MATCH LENGTH</div>
+          <div class="seg" data-k="target">${TARGETS.map((n) => `<button data-v="${n}">FIRST TO ${n}</button>`).join('')}</div>
+          <div class="acts"><button class="b sm" data-go="home">${ICON.back}<span>BACK</span></button><button class="b big" data-act="kick"><span>KICK OFF</span></button></div>
+        </div>
+
+        <div class="pm-pane" data-pane="online" hidden>
+          <div class="ol-badge"><i></i><span>120 HZ DEDICATED SERVER · UP TO 8 PLAYERS · BOTS FILL SEATS</span></div>
+          <div class="lab">YOUR NAME</div>
+          <input class="in nm" maxlength="14" placeholder="PLAYER" autocomplete="off" spellcheck="false" aria-label="Your name">
+          <div class="ol-split">
+            <div class="ol-box host">
+              <div class="ol-bt">START A LOBBY</div>
+              <button class="b big wide" data-ol="host"><span>HOST GAME</span></button>
+              <button class="ol-cfgsum" data-pm="solo" title="Change court, length &amp; bot level"></button>
+            </div>
+            <div class="ol-box join">
+              <div class="ol-bt">JOIN BY CODE</div>
+              <div class="joinrow"><input class="in code" maxlength="4" placeholder="CODE" autocomplete="off" spellcheck="false" aria-label="Room code"><button class="b" data-ol="join"><span>JOIN</span></button></div>
+            </div>
+          </div>
+          <div class="lab">OPEN GAMES ON YOUR NETWORK</div>
+          <div class="rooms"></div>
+          <div class="olmsg" role="status"></div>
+          <div class="acts"><button class="b sm" data-go="home">${ICON.back}<span>BACK</span></button></div>
+        </div>
       </div>
     </section>
 
@@ -307,9 +338,17 @@ export function mountFrontEnd(flow, host) {
     watchBtn.title = watchMode ? 'Show menu' : 'Watch live match';
   };
   // ---------------------------------------------------------------- state -> screen
-  let screen = '', finT = 0, lockerFrom = 'home', OL = null;
-  const MENUS = ['home', 'setup', 'locker', 'records', 'how', 'online', 'lobby'];
+  let screen = '', finT = 0, lockerFrom = 'home', OL = null, playMode = 'solo';
+  const setPlayMode = (pm) => {
+    playMode = pm === 'online' ? 'online' : 'solo';
+    const sc = $('.setup'); if (!sc) return;
+    sc.dataset.pm = playMode;
+    $$('.pm-tab', sc).forEach((b) => { const on = b.dataset.pm === playMode; b.classList.toggle('on', on); b.setAttribute('aria-selected', on ? 'true' : 'false'); });
+    $$('.pm-pane', sc).forEach((p) => { p.hidden = p.dataset.pane !== playMode; });
+  };
+  const MENUS = ['home', 'setup', 'locker', 'records', 'how', 'lobby'];
   const show = (s) => {
+    if (s === 'online') { setPlayMode('online'); s = 'setup'; }
     if (s === screen && root.dataset.s === s) return;
     screen = s; root.dataset.s = s; document.body.classList.toggle('fe-on', s !== 'play');
     if (s !== 'home' && watchMode) setWatch(false);
@@ -384,6 +423,8 @@ export function mountFrontEnd(flow, host) {
     $$('.skins button').forEach((b) => b.classList.toggle('on', Number(b.dataset.kit) === kitOf(S.hero)));
     $('.tip.sk').textContent = LEVELS.find((l) => l.id === S.skill).tip;
     $('.tip.mp').textContent = flow.maps.find((m) => m.id === S.map).tip;
+    const cfgSum = $('.ol-cfgsum');
+    if (cfgSum) { const lv = LEVELS.find((l) => l.id === S.skill), mp = flow.maps.find((m) => m.id === S.map); cfgSum.textContent = `${mp ? mp.name : 'CLASSIC'} · FIRST TO ${S.target} · ${lv ? lv.name : 'PRO'} BOTS ✎`; }
     drawMapPreview(S.map);
     for (const im of $$('.chip:not(.sk)')) portrait(S.hero, kitOf(S.hero), true).then((u) => { if (u) im.src = u; });
     $$('.grid .tile').forEach((t) => t.classList.toggle('on', t.dataset.id === S.hero));
@@ -415,6 +456,7 @@ export function mountFrontEnd(flow, host) {
   // ---------------------------------------------------------------- clicks
   root.addEventListener('click', (e) => {
     const t = e.target.closest('button'); if (!t || !root.contains(t) || t.dataset.ol) return; wake();
+    if (t.dataset.pm) { blip(0.35); setPlayMode(t.dataset.pm); return; }
     if (t.dataset.go) { blip(); if (t.dataset.go === 'locker') lockerFrom = screen; if (t.dataset.go === 'home' && !flow.MENU) flow.goHome(); show(t.dataset.go); return; }
     if (t.classList.contains('tile')) { S.hero = t.dataset.id; save(); refresh(); skinChips(); blip(0.35); stopCharm(); stage.show(S.hero, kitOf(S.hero)); return; }
     if (t.dataset.cos) { const row = t.closest('.cos'), k = row.dataset.k; if (!isUnlocked(k, t.dataset.cos)) { blip(0.12); return; } S[k] = t.dataset.cos; save(); cosRows(); blip(0.35); previewCharm(); return; }
@@ -498,12 +540,12 @@ export function mountFrontEnd(flow, host) {
     setPlayerName: (nm) => { try { localStorage.setItem('ll-name', nm); } catch { /* ignore */ } },
   });
   window.__openMiniGames = (id) => MG.open(id || null);
-  const mgDot = $('.mg-dot');
+  const mgDot = $('.mg-dot'), olDot = $('.ol-dot'), pmDot = $('.pm-dot');
   setInterval(() => {
-    if (!mgDot) return;
-    const n = MG.liveCount;
-    mgDot.hidden = n <= 0;
-    if (n > 0) mgDot.textContent = `● ${n}`;
+    if (mgDot) { const n = MG.liveCount; mgDot.hidden = n <= 0; if (n > 0) mgDot.textContent = `● ${n}`; }
+    const oc = OL ? OL.openCount : 0;
+    if (olDot) { olDot.hidden = oc <= 0; if (oc > 0) olDot.textContent = `● ${oc} OPEN`; }
+    if (pmDot) { pmDot.hidden = oc <= 0; if (oc > 0) pmDot.textContent = String(oc); }
   }, 1500);
 
   setInterval(tick, 100);

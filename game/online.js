@@ -11,22 +11,6 @@ const cleanName = (s) => String(s ?? '').replace(/[^\w .\-!?]/g, '').trim().slic
 const heroOf = (id) => HEROES.find((h) => h.id === id) || HEROES[0];
 
 export const onlineMarkup = ({ maps, LEVELS, TARGETS, back }) => `
-    <section class="scr online" data-n="online">
-      <div class="card">
-        <h2>PLAY ONLINE</h2>
-        <div class="lab">YOUR NAME</div>
-        <input class="in nm" maxlength="14" placeholder="PLAYER" autocomplete="off" spellcheck="false" aria-label="Your name">
-        <div class="lab">START A GAME</div>
-        <button class="b big wide" data-ol="host"><span>HOST A GAME</span></button>
-        <div class="tip">Friends on your Wi-Fi or network join with the address and code you get. Up to 8 players, bots fill the rest.</div>
-        <div class="lab">JOIN A GAME</div>
-        <div class="joinrow"><input class="in code" maxlength="4" placeholder="CODE" autocomplete="off" spellcheck="false" aria-label="Room code"><button class="b" data-ol="join"><span>JOIN</span></button></div>
-        <div class="rooms"></div>
-        <div class="olmsg" role="status"></div>
-        <div class="acts"><button class="b sm" data-go="home">${back}<span>BACK</span></button></div>
-      </div>
-    </section>
-
     <section class="scr lobby" data-n="lobby">
       <div class="card">
         <div class="lb-head"><h2>LOBBY</h2><div class="lb-code"><small>ROOM CODE</small><b>----</b></div></div>
@@ -45,9 +29,9 @@ export const onlineMarkup = ({ maps, LEVELS, TARGETS, back }) => `
 
 export function mountOnline(ctx) {
   const { flow, root, $, $$, S, kitOf, show, LEVELS, TARGETS } = ctx;
-  let ws = null, net = null, roomsT = 0, drawSig = '', pickSig = '', toastT = 0;
+  let ws = null, net = null, roomsT = 0, drawSig = '', pickSig = '', toastT = 0, openCount = 0;
   const toastEl = document.createElement('div'); toastEl.className = 'fe-toast'; toastEl.hidden = true; root.appendChild(toastEl);
-  const nameIn = $('.online .nm'), codeIn = $('.online .code'), olmsg = $('.online .olmsg');
+  const nameIn = $('.setup .nm'), codeIn = $('.setup .code'), olmsg = $('.setup .olmsg');
   nameIn.value = (() => { try { return localStorage.getItem(NAME_KEY) || ''; } catch { return ''; } })();
   const myName = () => cleanName(nameIn.value);
   const say = (m) => { olmsg.textContent = m || ''; };
@@ -186,10 +170,13 @@ export function mountOnline(ctx) {
   // ---------------------------------------------------------------- open games on this server
   async function pollRooms() {
     try {
-      const list = await (await fetch('/api/rooms', { cache: 'no-store' })).json(), el = $('.online .rooms');
-      el.innerHTML = list.length ? list.map((r) => `<button class="room" data-ol="room" data-code="${esc(r.code)}"><b>${esc(r.name)}</b><small>${r.players}/${r.max}</small><em>${esc(r.code)}</em></button>`).join('') : '<div class="none">No open games right now. Host one, or type a code.</div>';
-    } catch { $('.online .rooms').innerHTML = '<div class="none">The game server is not reachable from this page.</div>'; }
+      const list = await (await fetch('/api/rooms', { cache: 'no-store' })).json(), el = $('.setup .rooms');
+      openCount = Array.isArray(list) ? list.length : 0;
+      if (el) el.innerHTML = openCount ? list.map((r) => `<button class="room" data-ol="room" data-code="${esc(r.code)}"><b>${esc(r.name)}</b><small>${r.players}/${r.max}</small><em>${esc(r.code)}</em></button>`).join('') : '<div class="none">No open games right now. Host one, or enter a 4-letter code.</div>';
+    } catch { openCount = 0; const el = $('.setup .rooms'); if (el) el.innerHTML = '<div class="none">Game server offline on this address.</div>'; }
   }
+  pollRooms();
+  setInterval(pollRooms, 5000);
 
   // ---------------------------------------------------------------- clicks and keys
   root.addEventListener('click', (e) => {
@@ -219,7 +206,7 @@ export function mountOnline(ctx) {
 
   return {
     onShow(s) {
-      clearInterval(roomsT); if (s === 'online') { say(''); pollRooms(); roomsT = setInterval(pollRooms, 3000); }
+      clearInterval(roomsT); if (s === 'setup') { say(''); pollRooms(); roomsT = setInterval(pollRooms, 3000); }
       if (s === 'lobby') { drawSig = ''; drawLobby(); }
     },
     act(a) { // the end-of-match buttons
@@ -228,5 +215,6 @@ export function mountOnline(ctx) {
       return false;
     },
     inLobby: () => !!net,
+    get openCount() { return openCount; },
   };
 }
