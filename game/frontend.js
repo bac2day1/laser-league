@@ -3,7 +3,7 @@ import { HEROES } from '../shared/kkroster.js';
 import { createStage, createHover, createPeek, portrait } from './heroview.js';
 import { TRAILS, STUNS, trailOk, stunOk } from './cosmetics.js';
 import { onlineMarkup, mountOnline } from './online.js';
-import { BADGES, loadRecords, setFreePlay, isUnlocked, unlockHint, recordMatch } from './records.js';
+import { BADGES, PASS_TIERS, passProgress, loadRecords, setFreePlay, isUnlocked, unlockHint, recordMatch } from './records.js';
 import { mountMiniGames } from './minigames.js';
 
 const KEY = 'll-fe1';
@@ -150,7 +150,7 @@ export function mountFrontEnd(flow, host) {
       <div class="menu">
         <button class="b big hero-play" data-go="setup">
           <span class="hp-ico">${ICON.play}</span>
-          <span class="b-txt"><b>PLAY</b><small>SOLO VS BOTS · ONLINE LAN · 6 COURTS</small></span>
+          <span class="b-txt"><b>PLAY</b><small>SOLO VS BOTS · ONLINE LAN</small></span>
           <em class="ol-dot" hidden>● 0 OPEN</em>
         </button>
         <div class="m-feat">
@@ -224,22 +224,17 @@ export function mountFrontEnd(flow, host) {
     ${onlineMarkup({ maps: flow.maps, LEVELS, TARGETS, back: ICON.back })}
 
     <section class="scr how" data-n="how">
-      <div class="card">
-        <h2>HOW TO PLAY</h2>
-        <div class="keys">
-          <div><span class="kc">W</span><span class="kc">A</span><span class="kc">S</span><span class="kc">D</span><p>Run</p></div>
-          <div><span class="kc w">MOUSE</span><p>Aim</p></div>
-          <div><span class="kc w">CLICK</span><p>Toss or hold to charge · Hold <b>Q/E</b>, <b>scroll wheel</b>, or <b>whip mouse</b> to curve</p></div>
-          <div><span class="kc w">SPACE</span><p>Dive tackle (or quick upright <b>juke</b> sidestep while holding the disc, longer cooldown)</p></div>
+      <div class="card how-card">
+        <div class="how-head">
+          <h2>HOW TO PLAY</h2>
+          <div class="how-krow"><span><kbd>WASD</kbd> RUN</span><span><kbd>MOUSE</kbd> AIM</span><span><kbd>CLICK</kbd> THROW</span><span><kbd>SPACE</kbd> DIVE / JUKE</span></div>
         </div>
-        <ul>
-          <li>Run into the disc to grab it. Dive into the carrier to knock it loose.</li>
-          <li>Goals score 2. Shoot from beyond the dotted line for 3.</li>
-          <li>Quick-click right after catching a fast teammate pass for an instant one-timer rocket.</li>
-          <li>Ride the purple arrow lanes toward center court for a turbo breakout boost (boosts outlet throws too).</li>
-          <li>Inside your own dotted area nobody can ram you while you hold the disc — and defending it alone cuts your dive cooldown.</li>
-          <li>Hold the disc in your own area: rivals must leave or get blasted out.</li>
-        </ul>
+        <div class="how-grid">
+          <div class="hw-card"><canvas class="hw-cv" data-hw="charge" width="320" height="144"></canvas><div class="hw-foot"><b>🔥 OVERCHARGE THROW</b><span>HOLD CLICK · RELEASE IN PULSE</span></div></div>
+          <div class="hw-card"><canvas class="hw-cv" data-hw="curve" width="320" height="144"></canvas><div class="hw-foot"><b>🌀 CURVE &amp; ONE-TIMER</b><span>Q / E / SCROLL · QUICK CLICK PASS</span></div></div>
+          <div class="hw-card"><canvas class="hw-cv" data-hw="juke" width="320" height="144"></canvas><div class="hw-foot"><b>⚡ DIVE &amp; ANKLE-BREAKER</b><span>SPACE EMPTY = DIVE · CARRY = HOP</span></div></div>
+          <div class="hw-card"><canvas class="hw-cv" data-hw="lanes" width="320" height="144"></canvas><div class="hw-foot"><b>🚀 TURBO LANES &amp; CREASE</b><span>FOLLOW ARROWS · SAFE GOALIE BOX</span></div></div>
+        </div>
         <div class="acts"><button class="b sm" data-go="home">${ICON.back}<span>BACK</span></button><button class="b big" data-go="setup"><span>PLAY</span></button></div>
       </div>
     </section>
@@ -247,14 +242,35 @@ export function mountFrontEnd(flow, host) {
     <section class="scr records" data-n="records">
       <div class="card rec-card">
         <div class="rec-head">
-          <h2>RECORDS &amp; UNLOCKS</h2>
-          <button class="rec-fp" data-act="freeplay" title="Toggle Free Play to unlock all trails &amp; stuns immediately"><span>ALL UNLOCKED</span></button>
+          <div class="rec-hl">
+            <h2>CAREER &amp; BATTLE PASS</h2>
+            <div class="rec-xp"><span class="rx-tier">TIER 1</span><div class="rx-bar"><i></i></div><small class="rx-num">0 / 400 XP</small></div>
+          </div>
+          <div class="rec-hr">
+            <div class="rec-tabs">
+              <button class="rtab on" data-rtab="pass">🏆 BATTLE PASS</button>
+              <button class="rtab" data-rtab="career">📊 CAREER &amp; BADGES</button>
+              <button class="rtab" data-rtab="history">📜 MATCH HISTORY</button>
+            </div>
+            <button class="rec-fp" data-act="freeplay" title="Toggle Free Play to unlock all cosmetics immediately"><span>ALL UNLOCKED</span></button>
+          </div>
         </div>
-        <div class="rec-grid"></div>
-        <div class="lab">MILESTONE UNLOCKS</div>
-        <div class="rec-badges"></div>
-        <div class="lab">RECENT MATCHES</div>
-        <div class="rec-hist"></div>
+        <div class="rec-pane" data-rp="pass">
+          <div class="bp-sub">SEASON 1 PROGRESSION · EARN XP FROM MATCHES, GOALS, PASSES, STUNS &amp; ACHIEVEMENTS</div>
+          <div class="bp-grid"></div>
+        </div>
+        <div class="rec-pane" data-rp="career" hidden>
+          <div class="car-top">
+            <div class="car-donut"></div>
+            <div class="car-dna"></div>
+            <div class="car-spot"></div>
+          </div>
+          <div class="lab">ACHIEVEMENTS (<b class="ach-cnt">0/16</b>)</div>
+          <div class="rec-badges"></div>
+        </div>
+        <div class="rec-pane" data-rp="history" hidden>
+          <div class="rec-hist"></div>
+        </div>
         <div class="acts"><button class="b sm" data-go="home">${ICON.back}<span>BACK</span></button><button class="b big" data-go="setup"><span>PLAY</span></button></div>
       </div>
     </section>
@@ -389,12 +405,70 @@ export function mountFrontEnd(flow, host) {
     $('.fe-livebar').hidden = s !== 'home';
     if (s === 'final') fillFinal();
     if (s === 'records') fillRecords();
+    if (s === 'how') { cancelAnimationFrame(howRaf); howRaf = requestAnimationFrame(drawHowDiagrams); } else cancelAnimationFrame(howRaf);
     if (s === 'locker') { layoutGrid(); skinChips(); cosRows(); }
     OL?.onShow(s);
     requestAnimationFrame(() => { const f = $('.scr.on .b.big') || $('.scr.on button'); if (s !== 'play' && f) f.focus({ preventScroll: true }); });
   };
   flow.back = () => { if (screen === 'setup' || screen === 'how' || screen === 'online') { show('home'); return true; } if (screen === 'lobby') return true; if (screen === 'locker') { show(lockerFrom); return true; } return false; };
 
+  // Gentle 24 FPS visual diagrams for HOW TO PLAY (zero text walls!)
+  let howRaf = 0, howLast = 0;
+  function drawHowDiagrams(now) {
+    if (screen !== 'how') return;
+    howRaf = requestAnimationFrame(drawHowDiagrams);
+    if (now - howLast < 40) return; howLast = now;
+    const t = now * 0.001;
+    for (const cv of $$('.hw-cv')) {
+      const g = cv.getContext('2d'), w = cv.width, h = cv.height, k = cv.dataset.hw;
+      g.clearRect(0, 0, w, h); g.fillStyle = '#071124'; g.fillRect(0, 0, w, h);
+      g.strokeStyle = 'rgba(42,88,150,0.14)'; g.lineWidth = 1;
+      for (let x = 28; x < w; x += 28) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, h); g.stroke(); }
+      for (let y = 24; y < h; y += 24) { g.beginPath(); g.moveTo(0, y); g.lineTo(w, y); g.stroke(); }
+      const u = (t * 0.42) % 1;
+      if (k === 'charge') {
+        // Hero charging to fiery sweet-spot -> 70 m/s solar comet!
+        const hx = w * 0.2, hy = h * 0.56, ch = Math.min(1, u / 0.52), ov = u >= 0.46 && u < 0.62, fired = u >= 0.56;
+        g.strokeStyle = ov ? '#ff9d2e' : '#19e3ff'; g.lineWidth = 4;
+        g.beginPath(); g.arc(hx, hy, 22, -1.57, -1.57 + ch * 6.283); g.stroke();
+        g.fillStyle = '#19e3ff'; g.beginPath(); g.arc(hx, hy, 12, 0, 6.283); g.fill();
+        if (fired) {
+          const f = (u - 0.56) / 0.44, dx = hx + 18 + f * (w * 0.72);
+          const gr = g.createLinearGradient(dx - 85, 0, dx, 0); gr.addColorStop(0, '#ff3b0000'); gr.addColorStop(0.55, '#ff6b1acc'); gr.addColorStop(1, '#fff5b8');
+          g.strokeStyle = gr; g.lineWidth = 14; g.lineCap = 'round'; g.beginPath(); g.moveTo(Math.max(hx + 16, dx - 85), hy); g.lineTo(dx, hy); g.stroke();
+          g.fillStyle = '#fff5b8'; g.beginPath(); g.arc(dx, hy, 8, 0, 6.283); g.fill();
+        }
+        g.fillStyle = ov ? '#ffe566' : '#8fb0dc'; g.font = '700 12px Rajdhani, sans-serif'; g.textAlign = 'center';
+        g.fillText(ov ? '🔥 RELEASE!' : fired ? '70 M/S SOLAR COMET' : 'CHARGE TO MAX...', w * 0.54, 24);
+      } else if (k === 'curve') {
+        // Pink force field + magenta banana curve bending into orange goal!
+        g.strokeStyle = '#ff5ca8'; g.lineWidth = 5; g.lineCap = 'round'; g.beginPath(); g.moveTo(w * 0.52, h * 0.34); g.lineTo(w * 0.52, h * 0.84); g.stroke();
+        g.strokeStyle = '#ff8a1f'; g.lineWidth = 4; g.beginPath(); g.moveTo(w * 0.86, h * 0.32); g.lineTo(w * 0.86, h * 0.78); g.stroke();
+        g.strokeStyle = 'rgba(255,92,244,0.5)'; g.lineWidth = 2.5; g.setLineDash([5, 5]);
+        g.beginPath(); g.moveTo(w * 0.16, h * 0.62); g.quadraticCurveTo(w * 0.52, h * 0.06, w * 0.86, h * 0.56); g.stroke(); g.setLineDash([]);
+        const inv = 1 - u, dx = inv * inv * w * 0.16 + 2 * inv * u * w * 0.52 + u * u * w * 0.86, dy = inv * inv * h * 0.62 + 2 * inv * u * h * 0.06 + u * u * h * 0.56;
+        g.fillStyle = '#ff5cf4'; g.shadowColor = '#ff5cf4'; g.shadowBlur = 12; g.beginPath(); g.arc(dx, dy, 7.5, 0, 6.283); g.fill(); g.shadowBlur = 0;
+        g.fillStyle = '#ff8df8'; g.font = '700 12px Rajdhani, sans-serif'; g.textAlign = 'center'; g.fillText('BEND AROUND SHIELDS', w * 0.5, 22);
+      } else if (k === 'juke') {
+        // Carrier hopping sideways as orange tackler overshoots & stumbles!
+        const ox = w * (0.82 - u * 0.62), oy = h * 0.56;
+        const hop = u > 0.28 && u < 0.72 ? Math.sin(((u - 0.28) / 0.44) * Math.PI) * 36 : 0;
+        g.fillStyle = u > 0.48 ? '#ff5c5c' : '#ff8a1f'; g.beginPath(); g.arc(ox, oy, 11, 0, 6.283); g.fill();
+        g.fillStyle = '#19e3ff'; g.shadowColor = '#19e3ff'; g.shadowBlur = 12; g.beginPath(); g.arc(w * 0.44, oy - hop, 11, 0, 6.283); g.fill(); g.shadowBlur = 0;
+        if (u > 0.35 && u < 0.75) { g.fillStyle = '#ffd23f'; g.font = '700 12px Rajdhani, sans-serif'; g.textAlign = 'center'; g.fillText('⚡ ANKLE BREAKER!', w * 0.5, 22); }
+      } else if (k === 'lanes') {
+        // Purple slingshot arrows + safe cyan goalie crease
+        g.fillStyle = 'rgba(154,123,255,0.16)'; g.fillRect(w * 0.12, h * 0.34, w * 0.46, h * 0.32);
+        g.strokeStyle = '#b688ff'; g.lineWidth = 2.5;
+        for (let i = 0; i < 3; i++) { const ax = w * 0.2 + i * 38 + ((t * 40) % 38); g.beginPath(); g.moveTo(ax - 7, h * 0.44); g.lineTo(ax + 5, h * 0.5); g.lineTo(ax - 7, h * 0.56); g.stroke(); }
+        g.strokeStyle = '#19e3ff'; g.lineWidth = 2; g.setLineDash([5, 5]); g.beginPath(); g.arc(w * 0.84, h * 0.5, 36, Math.PI * 0.5, Math.PI * 1.5); g.stroke(); g.setLineDash([]);
+        const hx = w * (0.14 + u * 0.42); g.fillStyle = '#b688ff'; g.beginPath(); g.arc(hx, h * 0.5, 9, 0, 6.283); g.fill();
+        g.fillStyle = '#19e3ff'; g.beginPath(); g.arc(w * 0.78, h * 0.5, 10, 0, 6.283); g.fill();
+        g.fillStyle = '#c8a8ff'; g.font = '700 11px Rajdhani, sans-serif'; g.textAlign = 'center'; g.fillText('TURBO +3.8 M/S', w * 0.35, 24);
+        g.fillStyle = '#19e3ff'; g.fillText('SAFE CREASE', w * 0.78, 24);
+      }
+    }
+  }
   const kitOf = (id) => S.kits[id] || 0;
   // the outfit row under the big hero: only the outfits this hero really has, one chip each
   const skinChips = () => {
@@ -410,41 +484,82 @@ export function mountFrontEnd(flow, host) {
     $('.fe-prev .tag i').textContent = `${tr.name} trail · ${sf.name} stun`;
     flow.startPreview?.({ hero: S.hero, kit: kitOf(S.hero), rival, trail: S.trail, stunfx: S.stunfx, onEnd() { root.classList.remove('pv'); } });
   };
-  // two compact rows of round swatches under the skins: how your dive trails behind you, and what circles the heads of the people you stun
+  // Labeled visual cosmetic pills (color swatch/icon + readable name + lock state — much clearer than unlabeled dots!)
   const cosRows = () => {
     for (const row of $$('.cos')) {
       const k = row.dataset.k, C = COS[k], cur = S[k], on = C.list.find((x) => x.id === cur) || C.list[0];
-      row.innerHTML = `<b>${k === 'trail' ? 'TRAIL' : 'STUN'}<i>${on.name}</i></b>` + C.list.map((x) => {
-        const ok = isUnlocked(k, x.id), hint = ok ? x.name : `LOCKED — ${unlockHint(k, x.id)}`;
-        return `<button data-cos="${x.id}" title="${hint}" class="${x.id === on.id ? 'on' : ''}${ok ? '' : ' locked'}"><span style="${x.sw ? `background:${x.sw}` : ''}">${ok ? (x.ico || '') : '🔒'}</span></button>`;
-      }).join('');
+      row.innerHTML = `<b>${C.title}</b><div class="cos-pills">` + C.list.map((x) => {
+        const ok = isUnlocked(k, x.id), hint = ok ? `Preview ${x.name}` : `LOCKED — ${unlockHint(k, x.id)}`;
+        return `<button data-cos="${x.id}" title="${hint}" class="${x.id === on.id ? 'on' : ''}${ok ? '' : ' locked'}"><i style="${x.sw ? `background:${x.sw}` : ''}">${ok ? (x.ico || '') : '🔒'}</i><span>${x.name}</span></button>`;
+      }).join('') + '</div>';
     }
   };
+  let recTab = 'pass';
+  const setRecTab = (tb) => {
+    recTab = tb;
+    $$('.rtab').forEach((b) => b.classList.toggle('on', b.dataset.rtab === tb));
+    $$('.rec-pane').forEach((p) => { p.hidden = p.dataset.rp !== tb; });
+  };
   const fillRecords = () => {
-    const s = loadRecords();
+    const s = loadRecords(), pp = passProgress();
     const fpBtn = $('.rec-fp');
-    if (fpBtn) { fpBtn.classList.toggle('on', !!s.freePlay); fpBtn.querySelector('span').textContent = s.freePlay ? 'ALL UNLOCKED: ON' : 'UNLOCK BY PLAYING'; }
-    const winPct = s.matches ? Math.round((s.wins / s.matches) * 100) + '%' : '—';
-    const cards = [
-      [s.wins, 'WINS', `${s.matches} PLAYED · ${winPct}`],
-      [s.bestStreak, 'BEST STREAK', `NOW ${s.streak}`],
-      [s.bestPts, 'HIGH SCORE', 'PTS IN A MATCH'],
-      [s.longestGoal ? `${s.longestGoal}m` : '—', 'LONGEST GOAL', 'RELEASE DISTANCE'],
-      [s.fastestShot ? `${s.fastestShot}` : '—', 'FASTEST SHOT', 'M/S ROCKET'],
-      [s.bestStuns, 'MOST STUNS', 'IN ONE MATCH'],
-      [s.bestPasses, 'MOST PASSES', 'TEAM PLAY'],
-      [s.bestLongs, '3-POINTERS', 'BEST MATCH'],
-      [s.labBest9 || '—', 'LAB 9-HOLE', `${s.labGolds || 0}/9 GOLDS`],
-      [s.labDroneCombo ? `×${s.labDroneCombo}` : '—', 'DRONE COMBO', 'CATCH STREAK'],
-    ];
-    $('.rec-grid').innerHTML = cards.map(([v, n, sub]) => `<div class="rk"><b>${v}</b><span>${n}</span><small>${sub}</small></div>`).join('');
-    $('.rec-badges').innerHTML = BADGES.map((b) => {
-      const done = s.badges.includes(b.id);
-      return `<div class="rb${done ? ' done' : ''}"><b>${done ? '✓' : '◇'} ${b.name}</b><small>${b.desc}</small><em>${b.unlock.label}</em></div>`;
+    if (fpBtn) { fpBtn.classList.toggle('on', !!s.freePlay); fpBtn.querySelector('span').textContent = s.freePlay ? 'ALL UNLOCKED: ON' : 'BATTLE PASS MODE'; }
+    $('.rx-tier').textContent = `TIER ${pp.tier}/20`;
+    $('.rx-bar i').style.width = `${pp.pct}%`;
+    $('.rx-num').textContent = pp.tier >= 20 ? `${pp.xp.toLocaleString()} XP · MAX` : `${pp.into}/${pp.needed} XP`;
+
+    // Tab 1: 20-Tier Visual Battle Pass Track
+    $('.bp-grid').innerHTML = PASS_TIERS.map((t) => {
+      const earned = pp.tier >= t.tier, open = earned || s.freePlay;
+      const cur = t.tier === Math.min(20, pp.tier + 1);
+      return `<div class="bp-card${earned ? ' done' : open ? ' free' : ''}${cur ? ' next' : ''}">
+        <div class="bp-t">TIER ${t.tier}</div>
+        <div class="bp-ico" style="background:${t.sw}">${t.ico}</div>
+        <b class="bp-nm">${t.name}</b>
+        <small class="bp-st">${earned ? '✓ EARNED' : s.freePlay ? 'FREE PLAY' : '🔒 LOCKED'}</small>
+      </div>`;
     }).join('');
+
+    // Tab 2: Visual Career Meta (Win-Rate Donut + Playstyle DNA + Favorite Court/Hero + 16 Achievements with progress bars!)
+    const winPct = s.matches ? Math.round((s.wins / s.matches) * 100) : 0;
+    $('.car-donut').innerHTML = `
+      <div class="cd-ring" style="--p:${winPct}%"><b>${s.matches ? winPct + '%' : '—'}</b><small>WIN RATE</small></div>
+      <div class="cd-sub">${s.wins}W – ${Math.max(0, s.matches - s.wins)}L · STREAK ${s.bestStreak}</div>`;
+    const avgPts = s.matches ? s.totPts / s.matches : 0, avgPass = s.matches ? s.totPasses / s.matches : 0, avgStun = s.matches ? s.totStuns / s.matches : 0, avgLong = s.matches ? s.totLongs / s.matches : 0;
+    const dna = [
+      ['SNIPER',    Math.min(100, Math.round(avgLong * 38 + (s.longestGoal || 0) * 1.6)), '#ff8a1f'],
+      ['PLAYMAKER', Math.min(100, Math.round(avgPass * 8.5 + (s.labDroneCombo || 0) * 6)), '#19e3ff'],
+      ['ENFORCER',  Math.min(100, Math.round(avgStun * 22 + (s.bestStuns || 0) * 6)), '#9a7bff'],
+      ['FINISHER',  Math.min(100, Math.round(avgPts * 9 + (s.fastestShot || 0) * 0.6)), '#ffd23f'],
+    ];
+    $('.car-dna').innerHTML = `<div class="cd-hd">PLAYSTYLE DNA</div>` + dna.map(([lbl, pct, col]) =>
+      `<div class="dna-r"><span>${lbl}</span><div class="dna-b"><i style="width:${Math.max(8, pct)}%;background:${col}"></i></div><b>${pct}</b></div>`
+    ).join('');
+    const topOf = (obj, fb) => Object.entries(obj || {}).sort((a, b) => b[1] - a[1])[0]?.[0] || fb;
+    const favMap = topOf(s.mapCounts, 'CLASSIC'), favHero = topOf(s.heroCounts, hero(S.hero)?.name || 'HERO');
+    $('.car-spot').innerHTML = `
+      <div class="cs-k"><span>FAV COURT</span><b>${favMap}</b></div>
+      <div class="cs-k"><span>MAIN HERO</span><b>${String(favHero).toUpperCase()}</b></div>
+      <div class="cs-k"><span>TOP ROCKET</span><b>${s.fastestShot ? s.fastestShot + ' M/S' : '—'}</b></div>
+      <div class="cs-k"><span>LONGEST GOAL</span><b>${s.longestGoal ? s.longestGoal + 'M' : '—'}</b></div>`;
+
+    const doneN = BADGES.filter((b) => s.badges.includes(b.id)).length;
+    $('.ach-cnt').textContent = `${doneN}/${BADGES.length}`;
+    $('.rec-badges').innerHTML = BADGES.map((b) => {
+      const done = s.badges.includes(b.id), curV = Math.min(b.goal, b.val ? b.val(s) : (done ? b.goal : 0)), pct = done ? 100 : Math.round((curV / Math.max(1, b.goal)) * 100);
+      return `<div class="rb${done ? ' done' : ''}">
+        <div class="rb-t"><b>${done ? '✓' : '◇'} ${b.name}</b><span>+${b.xp} XP</span></div>
+        <small>${b.desc}</small>
+        <div class="rb-bar"><i style="width:${pct}%"></i></div>
+        <em>${b.unlock.label} · ${done ? 'DONE' : `${curV}/${b.goal}`}</em>
+      </div>`;
+    }).join('');
+
+    // Tab 3: Dedicated Spacious Match History (up to 30 matches!)
     $('.rec-hist').innerHTML = s.history.length
-      ? s.history.slice(0, 5).map((h) => `<div class="rh ${h.won ? 'w' : 'l'}"><b>${h.won ? 'WIN' : 'LOSS'}</b><strong>${h.scoreA}–${h.scoreB}</strong><span>${h.map} · ${h.lvl}</span><em>${h.longest ? h.longest + 'm' : ''} ${h.fastest ? h.fastest + ' m/s' : ''}</em></div>`).join('')
-      : '<div class="rh empty">Finish a Solo or Online match to log your personal records here.</div>';
+      ? s.history.map((h) => `<div class="rh ${h.won ? 'w' : 'l'}"><b>${h.won ? 'WIN' : 'LOSS'}</b><strong>${h.scoreA}–${h.scoreB}</strong><span>${h.map} · ${h.lvl}</span><em>${h.passes ? h.passes + 'P ' : ''}${h.stuns ? h.stuns + 'S ' : ''}${h.fastest ? h.fastest + ' m/s ' : ''}${h.longest ? h.longest + 'm' : ''}</em></div>`).join('')
+      : '<div class="rh empty">Finish a Solo or Online match to start building your Match History &amp; Battle Pass XP!</div>';
+    setRecTab(recTab);
   };
   const refresh = () => {
     const h = hero(S.hero);
@@ -487,6 +602,7 @@ export function mountFrontEnd(flow, host) {
   root.addEventListener('click', (e) => {
     const t = e.target.closest('button'); if (!t || !root.contains(t) || t.dataset.ol) return; wake();
     if (t.dataset.pm) { blip(0.35); setPlayMode(t.dataset.pm); return; }
+    if (t.dataset.rtab) { blip(0.35); setRecTab(t.dataset.rtab); return; }
     if (t.dataset.go) { blip(); if (t.dataset.go === 'locker') lockerFrom = screen; if (t.dataset.go === 'home' && !flow.MENU) flow.goHome(); show(t.dataset.go); return; }
     if (t.classList.contains('tile')) { S.hero = t.dataset.id; save(); refresh(); skinChips(); blip(0.35); stopCharm(); stage.show(S.hero, kitOf(S.hero)); return; }
     if (t.dataset.cos) { const row = t.closest('.cos'), k = row.dataset.k; if (!isUnlocked(k, t.dataset.cos)) { blip(0.12); return; } S[k] = t.dataset.cos; save(); cosRows(); blip(0.35); previewCharm(); return; }
@@ -597,9 +713,9 @@ export function mountFrontEnd(flow, host) {
       won: win, pts: sc[mine], oppPts: sc[theirs],
       longestGoal: mt.longest?.[mine] || 0, fastestShot: mt.fastest?.[mine] || 0,
       stuns: mt.stun?.[mine] || 0, passes: mt.pass?.[mine] || 0, longs: mt.long?.[mine] || 0,
-      map: flow.MAP, mapName: mp ? mp.name : 'CLASSIC', lvl: lv.name, skill: flow.CFG.skillUp,
+      map: flow.MAP, mapName: mp ? mp.name : 'CLASSIC', lvl: lv.name, skill: flow.CFG.skillUp, hero: hero(S.hero)?.name || S.hero,
     });
-    const tags = [...rec.newRecords.map((r) => `<span class="rt">★ ${r}</span>`), ...rec.newBadges.map((b) => `<span class="rt ub">🏆 ${b.name} · ${b.unlock.label}</span>`)];
+    const tags = [rec.gainedXp ? `<span class="rt xp">+${rec.gainedXp} PASS XP</span>` : '', ...rec.newRecords.map((r) => `<span class="rt">★ ${r}</span>`), ...rec.newBadges.map((b) => `<span class="rt ub">🏆 ${b.name} · ${b.unlock.label}</span>`)].filter(Boolean);
     $('.rec-tags').innerHTML = tags.join('');
     shareText = `${win ? 'I beat' : 'I lost to'} ${lv.name} bots ${sc.A}–${sc.B} on ${mp ? mp.name : 'CLASSIC'} in Laser League. DISC. DIVE. DOMINATE. Think you can do better?`;
   }

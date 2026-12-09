@@ -9,11 +9,11 @@ const LAB_CURVE_K = 2.05;
 const LOCAL_SCORES_KEY = 'll-mg-local-v1';
 
 export const GAMES = [
-  { id: 'golf',     name: 'DISC GOLF',       skill: 'SHOOTING',    accent: '#ffd23f', keys: ['DRAG AIM', 'Q/E CURVE', 'SPACE RECALL'] },
-  { id: 'drones',   name: 'DRONE PASS',      skill: 'PASSING',     accent: '#19e3ff', keys: ['DRAG PASS', 'Q/E CURVE', 'SPACE RECALL'] },
-  { id: 'juke',     name: 'JUKE RUSH',       skill: 'JUKING',      accent: '#9a7bff', keys: ['WASD MOVE', 'SPACE JUKE'] },
-  { id: 'onetimer', name: 'ONE-TIMER BLITZ', skill: 'ONE-TIMERS',  accent: '#ff8a1f', keys: ['MOUSE AIM', 'CLICK IN RING'] },
-  { id: 'keeper',   name: 'KEEPER WALL',     skill: 'GOALTENDING', accent: '#4df29c', keys: ['WASD MOVE', 'SPACE DIVE'] },
+  { id: 'golf',     name: 'DISC GOLF',       skill: 'SHOOTING',    ico: '⛳', accent: '#ffd23f', desc: '9-hole trick-shot course. Bank off walls & bend banana curves around shields for Gold medals.', keys: ['DRAG AIM', 'Q/E CURVE', 'SPACE RECALL'] },
+  { id: 'drones',   name: 'DRONE PASS',      skill: 'PASSING',     ico: '🎯', accent: '#19e3ff', desc: '45s rhythm blitz. Lead-pass, bank-pass or curve-pass into sprinting cyan runners to stack ×5 combos.', keys: ['DRAG PASS', 'Q/E CURVE', 'SPACE RECALL'] },
+  { id: 'juke',     name: 'JUKE RUSH',       skill: 'JUKING',      ico: '⚡', accent: '#9a7bff', desc: 'Carry the disc & sidestep-hop past waves of lunging tacklers. Scoop gold orbs & break ankles.', keys: ['WASD MOVE', 'SPACE HOP JUKE'] },
+  { id: 'onetimer', name: 'ONE-TIMER BLITZ', skill: 'ONE-TIMERS',  ico: '💥', accent: '#ff8a1f', desc: '10 rapid slot feeds. Click right as the disc hits your catch ring to hammer rockets into bonus corners.', keys: ['MOUSE AIM', 'CLICK IN RING'] },
+  { id: 'keeper',   name: 'KEEPER WALL',     skill: 'GOALTENDING', ico: '🛡', accent: '#4df29c', desc: 'Defend your crease against 12 escalating rockets, wall banks & banana curves with clutch dive saves.', keys: ['WASD MOVE', 'SPACE DIVE'] },
 ];
 
 function makeSynth() {
@@ -241,14 +241,18 @@ export function mountMiniGames(host, { onClose, getPlayerName, setPlayerName } =
       </div>
       <div class="mg-mastery" aria-label="Skill Mastery"></div>
 
-      <div class="mg-grid"></div>
-
-      <div class="mg-board-box">
-        <div class="mg-bhead">
-          <div class="mg-btabs"></div>
-          <div class="mg-blive"></div>
+      <div class="mg-split">
+        <nav class="mg-rail" aria-label="Skill games"></nav>
+        <div class="mg-stage">
+          <div class="mg-hero-panel"></div>
+          <div class="mg-board-box">
+            <div class="mg-bhead">
+              <div class="mg-btitle">LEADERBOARD</div>
+              <div class="mg-blive"></div>
+            </div>
+            <div class="mg-table"></div>
+          </div>
         </div>
-        <div class="mg-rows"></div>
       </div>
     </div>
 
@@ -298,12 +302,13 @@ export function mountMiniGames(host, { onClose, getPlayerName, setPlayerName } =
 
   const hubEl = el.querySelector('.mg-hub');
   const playEl = el.querySelector('.mg-play');
-  const gridEl = el.querySelector('.mg-grid');
+  const railEl = el.querySelector('.mg-rail');
+  const heroPanel = el.querySelector('.mg-hero-panel');
+  const bTitleEl = el.querySelector('.mg-btitle');
   const masteryEl = el.querySelector('.mg-mastery');
   const inviteBtn = el.querySelector('[data-a="invite"]');
-  const btabsEl = el.querySelector('.mg-btabs');
   const bliveEl = el.querySelector('.mg-blive');
-  const rowsEl = el.querySelector('.mg-rows');
+  const tableEl = el.querySelector('.mg-table');
   const nameInp = el.querySelector('.mg-name');
   const ghostBtnHub = el.querySelector('[data-a="ghosts"]');
   const cv = el.querySelector('.mg-cv');
@@ -326,7 +331,7 @@ export function mountMiniGames(host, { onClose, getPlayerName, setPlayerName } =
   const overEl = el.querySelector('.mg-over');
   const sfx = makeSynth();
 
-  let visible = false, activeGame = null, boardTab = 'all', ghostsOn = true;
+  let visible = false, activeGame = null, selectedId = 'golf', demoRunning = false, ghostsOn = true;
   let myColor = COLORS[Math.floor(Math.random() * COLORS.length)];
   let playerName = (getPlayerName ? getPlayerName() : '') || localStorage.getItem('ll-name') || 'PLAYER';
   nameInp.value = playerName;
@@ -343,8 +348,7 @@ export function mountMiniGames(host, { onClose, getPlayerName, setPlayerName } =
     if (visible && activeGame) updateGhostCount();
   });
 
-  // ---------------------------------------------------------------- Hub Rendering
-  const cardCanvases = new Map();
+  // ---------------------------------------------------------------- Hub Rendering (2-Column Master-Detail: Calm Left Picker + Rich Right Explainer & Full Leaderboard!)
   let hubRaf = 0;
 
   function boardFor(id) {
@@ -362,12 +366,9 @@ export function mountMiniGames(host, { onClose, getPlayerName, setPlayerName } =
     bliveEl.textContent = totalLive ? `● ${totalLive} ONLINE IN ARCADE` : 'LAN GHOSTS READY';
     bliveEl.classList.toggle('hot', totalLive > 0);
 
-    // 5-Skill Visual Mastery Strip (🥉 Nova / 🥈 Kai / 🥇 Apex per core Laser League skill!)
     if (masteryEl) {
       masteryEl.innerHTML = GAMES.map((gm) => {
-        const list = boardFor(gm.id);
-        const mine = list.find((r) => !r.bot && r.name.toLowerCase() === playerName.toLowerCase());
-        const sc = mine ? mine.score : 0;
+        const list = boardFor(gm.id), mine = list.find((r) => !r.bot && r.name.toLowerCase() === playerName.toLowerCase()), sc = mine ? mine.score : 0;
         const bots = list.filter((r) => r.bot).sort((a, b) => a.score - b.score);
         const tier = bots.length >= 3 && sc >= bots[2].score ? 'gold' : bots.length >= 2 && sc >= bots[1].score ? 'silver' : bots.length >= 1 && sc >= bots[0].score ? 'bronze' : '';
         const sym = tier === 'gold' ? '🥇' : tier === 'silver' ? '🥈' : tier === 'bronze' ? '🥉' : '◇';
@@ -375,87 +376,97 @@ export function mountMiniGames(host, { onClose, getPlayerName, setPlayerName } =
       }).join('');
     }
 
-    // Build / update 5 visual skill cards
-    if (!gridEl.children.length) {
-      gridEl.innerHTML = GAMES.map((gm) => `
-        <button class="mg-card" data-gid="${gm.id}" style="--ac:${gm.accent}">
-          <div class="mc-top">
-            <span class="mc-skill">${gm.skill}</span>
-            <span class="mc-live" hidden>● 0 LIVE</span>
-          </div>
-          <canvas class="mc-cv" width="240" height="118"></canvas>
-          <div class="mc-foot">
-            <div class="mc-name">${gm.name}</div>
-            <div class="mc-meta">
-              <span class="mc-you">BEST <b>—</b></span>
-              <span class="mc-crown">👑 <b>—</b></span>
-            </div>
-          </div>
-        </button>
-      `).join('');
-      for (const gm of GAMES) cardCanvases.set(gm.id, gridEl.querySelector(`[data-gid="${gm.id}"] .mc-cv`));
-    }
-    for (const gm of GAMES) {
-      const card = gridEl.querySelector(`[data-gid="${gm.id}"]`);
-      const list = boardFor(gm.id);
-      const mine = list.find((r) => !r.bot && r.name.toLowerCase() === playerName.toLowerCase());
-      const top = list[0];
+    // Left Rail: Clean, calm static selector (no nauseating looping mini-videos!)
+    railEl.innerHTML = GAMES.map((gm) => {
+      const list = boardFor(gm.id), mine = list.find((r) => !r.bot && r.name.toLowerCase() === playerName.toLowerCase());
       const liveN = (net.counts || {})[gm.id] || 0;
-      const lv = card.querySelector('.mc-live');
-      lv.hidden = liveN <= 0; lv.textContent = `● ${liveN} LIVE`;
-      card.querySelector('.mc-you b').textContent = mine ? mine.score.toLocaleString() : '—';
-      card.querySelector('.mc-crown b').textContent = top ? `${top.name.split(' ')[0]} · ${top.score.toLocaleString()}` : '—';
-    }
+      return `<button class="mg-nav${selectedId === gm.id ? ' on' : ''}" data-sel="${gm.id}" style="--ac:${gm.accent}">
+        <span class="mn-ico">${gm.ico}</span>
+        <span class="mn-mid"><b>${gm.name}</b><small>${gm.skill}${mine ? ' · BEST ' + mine.score.toLocaleString() : ''}</small></span>
+        ${liveN > 0 ? `<em class="mn-live">● ${liveN}</em>` : ''}
+      </button>`;
+    }).join('') + `<button class="mg-nav crowns${selectedId === 'all' ? ' on' : ''}" data-sel="all" style="--ac:#ffd23f">
+      <span class="mn-ico">👑</span>
+      <span class="mn-mid"><b>OVERALL CROWNS</b><small>ALL 5 SKILLS COMBINED</small></span>
+    </button>`;
 
-    // Leaderboard filter tabs
-    btabsEl.innerHTML = `<button class="mg-btab${boardTab === 'all' ? ' on' : ''}" data-bt="all">👑 ALL CROWNS</button>` +
-      GAMES.map((gm) => `<button class="mg-btab${boardTab === gm.id ? ' on' : ''}" data-bt="${gm.id}">${gm.name}</button>`).join('');
-
-    if (boardTab === 'all') {
-      // Combined friend trophy table across all 5 skill games!
+    // Right Stage: Selected Game Explainer + Static Blueprint (opt-in Demo toggle!) + Full-Width Visual Leaderboard
+    if (selectedId === 'all') {
+      heroPanel.innerHTML = `
+        <div class="mh-all">
+          <div class="mh-badge" style="--ac:#ffd23f">OVERALL STANDINGS</div>
+          <h3>ARCADE CROWN LEADERBOARD</h3>
+          <p>Combined best scores across all 5 Laser League skill games. Pick any game on the left to play or race a friend's Force-Ghost!</p>
+        </div>`;
+      bTitleEl.textContent = '👑 COMBINED FRIEND STANDINGS';
       const agg = new Map();
       for (const gm of GAMES) {
-        const list = boardFor(gm.id);
-        list.forEach((r, idx) => {
+        boardFor(gm.id).forEach((r, idx) => {
           const k = r.name.toLowerCase();
           const cur = agg.get(k) || { name: r.name, total: 0, crowns: 0, games: 0, color: r.color || '#19e3ff', bot: r.bot };
           cur.total += r.score; cur.games++; if (idx === 0) cur.crowns++;
           agg.set(k, cur);
         });
       }
-      const ranked = [...agg.values()].sort((a, b) => b.total - a.total).slice(0, 8);
-      rowsEl.innerHTML = ranked.map((r, i) => `
-        <div class="mg-row${r.name.toLowerCase() === playerName.toLowerCase() ? ' me' : ''}">
-          <span class="mr-rk">${i === 0 ? '🥇' : i === 1 ? '🥈' : i === 2 ? '🥉' : `#${i + 1}`}</span>
-          <span class="mr-nm"><i style="background:${r.color}"></i>${r.name}${r.bot ? '<em>PACE</em>' : ''}</span>
-          <span class="mr-mt">${r.crowns ? `👑 ${r.crowns} CROWN${r.crowns > 1 ? 'S' : ''}` : `${r.games}/5 GAMES`}</span>
-          <span class="mr-sc">${r.total.toLocaleString()}</span>
-        </div>
-      `).join('');
+      const ranked = [...agg.values()].sort((a, b) => b.total - a.total).slice(0, 10);
+      const topSc = Math.max(1, ranked[0]?.total || 1);
+      tableEl.innerHTML = ranked.map((r, i) => `
+        <div class="mt-row${r.name.toLowerCase() === playerName.toLowerCase() ? ' me' : ''}">
+          <span class="mt-rk">${i === 0 ? '🥇' : i === 1 ? '🥈' : i === 2 ? '🥉' : `#${i + 1}`}</span>
+          <span class="mt-nm"><i style="background:${r.color}"></i><b>${r.name}</b>${r.bot ? '<em>PACE</em>' : ''}</span>
+          <span class="mt-mt">${r.crowns ? `👑 ${r.crowns} CROWN${r.crowns > 1 ? 'S' : ''}` : `${r.games}/5 GAMES`}</span>
+          <div class="mt-bar"><i style="width:${Math.max(6, Math.round((r.total / topSc) * 100))}%;background:${r.color}"></i></div>
+          <span class="mt-sc">${r.total.toLocaleString()}</span>
+        </div>`).join('');
     } else {
-      const list = boardFor(boardTab).slice(0, 8);
-      rowsEl.innerHTML = list.map((r, i) => `
-        <div class="mg-row${r.name.toLowerCase() === playerName.toLowerCase() ? ' me' : ''}">
-          <span class="mr-rk">${i === 0 ? '🥇' : i === 1 ? '🥈' : i === 2 ? '🥉' : `#${i + 1}`}</span>
-          <span class="mr-nm"><i style="background:${r.color || '#19e3ff'}"></i>${r.name}${r.bot ? '<em>PACE</em>' : ''}</span>
-          <span class="mr-mt">${r.meta || ''}</span>
-          <span class="mr-sc">${r.score.toLocaleString()}</span>
-          <button class="mr-race" data-race-game="${boardTab}" data-race-name="${r.name}">👻 RACE</button>
-        </div>
-      `).join('');
+      const gm = GAMES.find((x) => x.id === selectedId) || GAMES[0];
+      const list = boardFor(gm.id).slice(0, 10);
+      const topSc = Math.max(1, list[0]?.score || 1);
+      const mine = list.find((r) => !r.bot && r.name.toLowerCase() === playerName.toLowerCase());
+      heroPanel.innerHTML = `
+        <div class="mh-card" style="--ac:${gm.accent}">
+          <div class="mh-info">
+            <div class="mh-top">
+              <span class="mh-badge">${gm.skill}</span>
+              ${mine ? `<span class="mh-best">YOUR BEST: <b>${mine.score.toLocaleString()}</b></span>` : ''}
+            </div>
+            <h3>${gm.ico} ${gm.name}</h3>
+            <p>${gm.desc}</p>
+            <div class="mh-keys">${gm.keys.map((k) => `<span>${k}</span>`).join('')}</div>
+            <div class="mh-acts">
+              <button class="mh-play" data-gid="${gm.id}">▶ PLAY ${gm.name}</button>
+              <button class="mh-demo" data-a="demo">${demoRunning ? '⏸ STOP DEMO' : '▶ PREVIEW DEMO'}</button>
+            </div>
+          </div>
+          <div class="mh-viz"><canvas class="mh-cv" width="320" height="168"></canvas></div>
+        </div>`;
+      // Draw a crisp STATIC diagram by default (never nauseating!); animates ONLY if user clicks PREVIEW DEMO!
+      const mcv = heroPanel.querySelector('.mh-cv');
+      if (mcv) drawCardPreview(mcv, gm.id, 0.54);
+      bTitleEl.textContent = `${gm.ico} ${gm.name} LEADERBOARD`;
+      tableEl.innerHTML = list.map((r, i) => `
+        <div class="mt-row${r.name.toLowerCase() === playerName.toLowerCase() ? ' me' : ''}">
+          <span class="mt-rk">${i === 0 ? '🥇' : i === 1 ? '🥈' : i === 2 ? '🥉' : `#${i + 1}`}</span>
+          <span class="mt-nm"><i style="background:${r.color || '#19e3ff'}"></i><b>${r.name}</b>${r.bot ? '<em>PACE</em>' : ''}</span>
+          <span class="mt-mt">${r.meta || '—'}</span>
+          <div class="mt-bar"><i style="width:${Math.max(6, Math.round((r.score / topSc) * 100))}%;background:${r.color || gm.accent}"></i></div>
+          <span class="mt-sc">${r.score.toLocaleString()}</span>
+          <button class="mr-race" data-race-game="${gm.id}" data-race-name="${r.name}">👻 RACE</button>
+        </div>`).join('');
     }
   }
 
   function startHubAnim() {
     cancelAnimationFrame(hubRaf);
+    if (!demoRunning) return;
     let last = 0;
     const tick = (now) => {
-      if (!visible || activeGame) return;
+      if (!visible || activeGame || !demoRunning) return;
       hubRaf = requestAnimationFrame(tick);
-      if (now - last < 33) return; // sleek 30 FPS preview animations
+      if (now - last < 40) return;
       last = now;
-      const t = now * 0.001;
-      for (const [id, c] of cardCanvases) if (c) drawCardPreview(c, id, t);
+      const mcv = heroPanel.querySelector('.mh-cv');
+      if (mcv && selectedId !== 'all') drawCardPreview(mcv, selectedId, now * 0.00055);
     };
     hubRaf = requestAnimationFrame(tick);
   }
@@ -975,27 +986,32 @@ export function mountMiniGames(host, { onClose, getPlayerName, setPlayerName } =
     syncPlayHud();
   }
 
-  // ---- Draw Live LAN Ghosts + Recorded Friend Ghost Replay cleanly on the court!
+  // ---- Draw Star Wars Force-Ghost translucent glowing blue/colored discs (NO dotted travel lines!)
   function drawGhosts(dt) {
     if (!ghostsOn) return;
-    const drawGhostDot = (gx, gy, dx, dy, name, col, scoreTxt) => {
+    const drawHoloGhost = (gx, gy, dx, dy, name, col) => {
+      const tx = dx || gx, ty = dy || gy, holo = '#5cd6ff';
       g.save();
-      g.globalAlpha = 0.42;
-      g.strokeStyle = col; g.lineWidth = 2; g.setLineDash([4, 4]);
-      g.beginPath(); g.arc(gx, gy, 15, 0, 6.283); g.stroke();
-      g.fillStyle = col; g.beginPath(); g.arc(gx, gy, 7, 0, 6.283); g.fill();
-      if (dx !== gx || dy !== gy) {
-        g.beginPath(); g.moveTo(gx, gy); g.lineTo(dx, dy); g.stroke();
-        g.beginPath(); g.arc(dx, dy, 10, 0, 6.283); g.stroke();
-      }
-      g.setLineDash([]);
+      // Ethereal Star Wars blue Force-Ghost outer aura
+      const aura = g.createRadialGradient(tx, ty, 3, tx, ty, 28);
+      aura.addColorStop(0, 'rgba(130, 232, 255, 0.42)');
+      aura.addColorStop(0.55, 'rgba(38, 178, 255, 0.18)');
+      aura.addColorStop(1, 'rgba(38, 178, 255, 0)');
+      g.fillStyle = aura; g.beginPath(); g.arc(tx, ty, 28, 0, 6.283); g.fill();
+      // Translucent holographic disc body (no solid fill, no dizzying dotted line!)
+      g.globalAlpha = 0.55;
+      g.shadowColor = holo; g.shadowBlur = 16;
+      g.fillStyle = 'rgba(18, 56, 98, 0.35)'; g.beginPath(); g.arc(tx, ty, 15, 0, 6.283); g.fill();
+      g.strokeStyle = holo; g.lineWidth = 3; g.beginPath(); g.arc(tx, ty, 14, 0, 6.283); g.stroke();
+      g.strokeStyle = col || '#b8f2ff'; g.lineWidth = 1.6; g.beginPath(); g.arc(tx, ty, 8, 0, 6.283); g.stroke();
+      g.shadowBlur = 0;
+      // Clean subtle friend nameplate tucked neatly above the holo-disc
       g.globalAlpha = 0.72;
-      g.font = '700 11px Rajdhani, system-ui, sans-serif'; g.textAlign = 'center'; g.fillStyle = col;
-      g.fillText(`👻 ${name}${scoreTxt ? ' · ' + scoreTxt : ''}`, dx, dy - 18);
+      g.font = '700 10px Rajdhani, system-ui, sans-serif'; g.textAlign = 'center'; g.fillStyle = '#c2f2ff';
+      g.fillText(name.split(' ')[0], tx, ty - 20);
       g.restore();
     };
 
-    // 1. Real-time LAN friend ghosts
     const now = performance.now();
     for (const p of net.peers.values()) {
       if (now - p.seen > 8000) continue;
@@ -1004,14 +1020,13 @@ export function mountMiniGames(host, { onClose, getPlayerName, setPlayerName } =
       p.y += (p.ty - p.y) * (1 - Math.exp(-14 * dt));
       p.dx += (p.tdx - p.dx) * (1 - Math.exp(-14 * dt));
       p.dy += (p.tdy - p.dy) * (1 - Math.exp(-14 * dt));
-      drawGhostDot(pad.x + p.x * pad.w, pad.y + p.y * pad.h, pad.x + p.dx * pad.w, pad.y + p.dy * pad.h, p.name, p.color || '#19e3ff', p.score ? p.score.toLocaleString() : '');
+      drawHoloGhost(pad.x + p.x * pad.w, pad.y + p.y * pad.h, pad.x + p.dx * pad.w, pad.y + p.dy * pad.h, p.name, p.color);
     }
-    // 2. Recorded Friend Ghost Replay (if racing a saved friend's ghost!)
     if (replayGhost && replayGhost.ghost && replayGhost.ghost.length > 1) {
       const arr = replayGhost.ghost, tLoop = runT % Math.max(1, arr[arr.length - 1][0]);
       let fr = arr[0];
       for (let i = 1; i < arr.length; i++) { if (arr[i][0] >= tLoop) { fr = arr[i]; break; } }
-      drawGhostDot(pad.x + fr[1] * pad.w, pad.y + fr[2] * pad.h, pad.x + fr[3] * pad.w, pad.y + fr[4] * pad.h, replayGhost.name, replayGhost.color || '#ffd23f', replayGhost.score ? replayGhost.score.toLocaleString() : '');
+      drawHoloGhost(pad.x + fr[1] * pad.w, pad.y + fr[2] * pad.h, pad.x + fr[3] * pad.w, pad.y + fr[4] * pad.h, replayGhost.name, replayGhost.color);
     }
   }
 
@@ -1328,12 +1343,13 @@ export function mountMiniGames(host, { onClose, getPlayerName, setPlayerName } =
   el.addEventListener('click', (e) => {
     const b = e.target.closest('button'); if (!b) return;
     sfx.unlock();
+    if (b.dataset.sel) { selectedId = b.dataset.sel; demoRunning = false; cancelAnimationFrame(hubRaf); renderHub(); return; }
     if (b.dataset.gid) { launchGame(b.dataset.gid); return; }
-    if (b.dataset.bt) { boardTab = b.dataset.bt; renderHub(); return; }
     if (b.dataset.raceGame) { launchGame(b.dataset.raceGame, b.dataset.raceName || ''); return; }
     if (b.dataset.spin !== undefined) { const v = Number(b.dataset.spin); setSpin(v === 0 ? 0 : dialSpin + v * 0.35); return; }
     const a = b.dataset.a;
     if (a === 'close') { close(); }
+    else if (a === 'demo') { demoRunning = !demoRunning; renderHub(); if (demoRunning) startHubAnim(); else cancelAnimationFrame(hubRaf); }
     else if (a === 'hub') { leavePlay(); }
     else if (a === 'retry' && activeGame) { initGame(activeGame); }
     else if (a === 'ghosts' || a === 'ghostToggle') { ghostsOn = !ghostsOn; updateGhostCount(); }

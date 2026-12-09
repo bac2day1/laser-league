@@ -512,22 +512,28 @@ function movePlayer(p, dt) {
   const wasStunned = p.stun > 0; p.stun = Math.max(0, p.stun - dt); if (wasStunned && p.stun <= 0) p.imm = CFG.imm;
   const ld = laneDir(p), withLane = ld !== 0 && p.stun <= 0 && p.blockT <= 0 && p.recT <= 0 && (p.iny * ld > 0.25 || p.vy * ld > 2.5);
   p.inTurbo = withLane;
+  if (withLane) p.turboHold = 0.28; else if ((p.turboHold || 0) > 0) p.turboHold = Math.max(0, p.turboHold - dt);
   const live = p.stun <= 0 && G.mode === 'play' && p.blockT <= 0 && p.boostT <= 0 && p.recT <= 0 && p.jukeT <= 0;
-  const cap = ((disc.holder === p ? SP.capHold : SP.cap) + (withLane ? 3.8 : 0)) * ((p.slipT || 0) > 0 ? 0.45 : 1);
-  if (p.stun > 0 && p.pushT <= 0) { p.vx = p.vy = 0; p.jukeT = 0; } // a stunned player stays put (only the zone wave carries one away)
+  const turboAdd = withLane ? 3.8 : (p.turboHold || 0) > 0 ? 3.8 * (p.turboHold / 0.28) : 0;
+  const cap = ((disc.holder === p ? SP.capHold : SP.cap) + turboAdd) * ((p.slipT || 0) > 0 ? 0.45 : 1);
+  if (p.stun > 0 && p.pushT <= 0) {
+    if ((p.ovHitT || 0) > 0) { p.ovHitT = Math.max(0, p.ovHitT - dt); const f = Math.exp(-5.5 * dt); p.vx *= f; p.vy *= f; }
+    else { p.vx = p.vy = 0; }
+    p.jukeT = 0;
+  }
   if (p.blockT > 0) { const f = Math.exp(-2 * dt); p.vx *= f; p.vy *= f; }
   if (p.recT > 0) { const f = Math.exp(-SP.slide * dt); p.vx *= f; p.vy *= f; } // skidding along the floor after the leap
   if ((G.mode === 'goal' || G.mode === 'report' || G.mode === 'final') && p.stun <= 0) { const f = Math.exp(-9 * dt); p.vx *= f; p.vy *= f; p.boostT = Math.min(p.boostT, 0.01); p.jukeT = 0; } // after a goal everyone plants their feet (and dances), no sliding
   if (live) {
     const os = Math.hypot(p.vx, p.vy);
-    if (os <= cap + 0.3) { // direct steering: velocity chases the stick, so starts, turns and stops are crisp (no sliding on ice)
-      const tx = p.inx * cap, ty = p.iny * cap, dx = tx - p.vx, dy = ty - p.vy, d = Math.hypot(dx, dy), step = (p.inx || p.iny ? SP.accel : SP.coast) * dt;
+    // Pure grippy direct steering on AND off purple turbo lanes (only recoil pushback > cap + 0.6 uses brief momentum decay!)
+    if (os <= cap + 0.6 || withLane || (p.turboHold || 0) > 0) {
+      const tx = p.inx * cap, ty = p.iny * cap, dx = tx - p.vx, dy = ty - p.vy, d = Math.hypot(dx, dy), step = (p.inx || p.iny ? (withLane ? 125 : SP.accel) : SP.coast) * dt;
       if (d <= step) { p.vx = tx; p.vy = ty; } else { p.vx += dx / d * step; p.vy += dy / d * step; }
-    } else { // above cruise speed (boost, juke, slingshot exit): old momentum rules, steering allowed but never faster
+    } else {
       const nvx = p.vx + p.inx * SP.thrust * dt, nvy = p.vy + p.iny * SP.thrust * dt, ns = Math.hypot(nvx, nvy);
       if (ns > os) { const k = os / ns; p.vx = nvx * k; p.vy = nvy * k; } else { p.vx = nvx; p.vy = nvy; }
     }
-    if (withLane) { p.vy += ld * 24 * dt; const s2 = Math.hypot(p.vx, p.vy); if (s2 > cap) { p.vx *= cap / s2; p.vy *= cap / s2; } }
   }
   const sp = Math.hypot(p.vx, p.vy);
   if (sp > cap && p.boostT <= 0 && p.jukeT <= 0) { const ns = cap + (sp - cap) * Math.exp(-SP.drag * dt); p.vx *= ns / sp; p.vy *= ns / sp; }
@@ -621,7 +627,8 @@ function moveDisc(dt) {
       if (G.mode === 'play') for (const s of [-1, 1]) { const gy = s * GY; if ((py - gy) * (disc.y - gy) < 0 && py !== disc.y) { const t = (gy - py) / (disc.y - py), x = disc.x - disc.vx * sdt * (1 - t); if (Math.abs(x) < GW - 0.1) { scoreGoal(s, x); return; } } }
       maxHit = Math.max(maxHit, collideStatic(disc, CFG.wallRest, true));
     }
-    if (maxHit > 4) { sfx('wall', disc.x, disc.y, maxHit); if (RP) RP.bounces++; }
+    if (maxHit > 4) { if (disc.overcharge) disc.overcharge = 0; sfx('wall', disc.x, disc.y, maxHit); if (RP) RP.bounces++; }
+    if (disc.overcharge && Math.hypot(disc.vx, disc.vy) < 38) disc.overcharge = 0;
   }
   if (G.mode === 'play' && !disc.holder) {
     const sp = Math.hypot(disc.vx, disc.vy);
@@ -637,13 +644,35 @@ function moveDisc(dt) {
       if (sp > CFG.discStunSpeed && p.team !== disc.lastTeam && (p.blockT > 0 || (!facing && p.boostT <= 0))) { // a fast disc flattens anyone who isn't looking at it
         const vn = disc.vx * nx + disc.vy * ny;
         if (p.blockT > 0) { if (vn < 0) { disc.vx -= 1.9 * vn * nx; disc.vy -= 1.9 * vn * ny; } disc.lastTeam = p.team; disc.thrower = null; if (ST) ST.parries++; sfx('parry', p.x, p.y); continue; } // a parry sends it back as yours
-        stunPlayer(p, CFG.stun, -nx, -ny, 'disc', disc.thrower);
+        const wasOv = !!disc.overcharge;
+        const stunDur = wasOv ? CFG.stun * 1.38 : CFG.stun;
+        stunPlayer(p, stunDur, -nx, -ny, 'disc', disc.thrower);
+        if (wasOv) {
+          // Heavy fiery impact knockback skid (~1.6 m) without flying wildly across the court
+          const [ux, uy] = norm(disc.vx, disc.vy);
+          p.vx = ux * 10.2; p.vy = uy * 10.2; p.ovHitT = 0.32;
+          disc.overcharge = 0;
+        }
         if (vn < 0) { disc.vx -= 1.6 * vn * nx; disc.vy -= 1.6 * vn * ny; } disc.lastTeam = null; continue;
       }
       if (sp > CFG.discStunSpeed && facing && p.team !== disc.lastTeam && p.boostT <= 0 && CFG.faceDeflect) { // looking at a fast enemy disc lets you knock it away, but not hold it
         const vn = disc.vx * nx + disc.vy * ny; if (vn < 0) { disc.vx -= 1.7 * vn * nx; disc.vy -= 1.7 * vn * ny; } disc.lastTeam = null; disc.thrower = null; p.grabCd = 0.25; sfx('parry', p.x, p.y); continue;
       }
       if (p.boostT > 0) { p.diveHit = true; p.boostT = Math.min(p.boostT, 0.05); p.vx *= 0.42; p.vy *= 0.42; } // a dive that snags the disc pops straight back up and brakes so you don't slide into the force field
+      // Fiery Overcharge Energy Absorption: catching face-on pushes you back cleanly (~1.5 m), catching in-stride carries you smoothly (~12-13.8 m/s)!
+      if (disc.overcharge && sp > 36) {
+        const [ux, uy] = norm(disc.vx, disc.vy), heat = Math.max(0.25, Math.min(1, (sp - 38) / 32));
+        const pSp = Math.hypot(p.vx, p.vy), dot = pSp > 0.8 ? (p.vx * ux + p.vy * uy) / pSp : 0;
+        const creaseSafe = inZone(p, p.team) ? 0.42 : 1.0; // never shove a keeper behind their own goal line
+        if (dot > 0.25) {
+          const carrySp = (SP.capHold + 2.4 + 2.8 * heat) * (creaseSafe < 1 ? 0.85 : 1);
+          p.vx = p.vx * 0.35 + ux * carrySp * 0.85; p.vy = p.vy * 0.35 + uy * carrySp * 0.85;
+        } else {
+          const push = (6.2 + 5.2 * heat) * creaseSafe;
+          p.vx = p.vx * 0.25 + ux * push; p.vy = p.vy * 0.25 + uy * push;
+        }
+        p.ovAbsorbT = 0.3;
+      }
       p.windT = 0; p.boostReq = false; // catching the disc cancels any pending tackle lunge!
       p.gotFrom = disc.thrower && disc.thrower.team === p.team && disc.thrower !== p ? disc.thrower : null; p.chain = p.gotFrom ? (p.gotFrom.chain || 0) + 1 : 0; // who threw it to me, and how many passes this possession
       // catching a fast teammate pass (>= 22 m/s) primes an instant foosball-style One-Timer redirect for 0.45 s!

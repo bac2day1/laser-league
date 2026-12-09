@@ -961,10 +961,17 @@ export function start(sim, host) {
       heroes.push(H);
     }
   };
-  const AIM_N = 18, aimPos = new Float32Array(AIM_N * 2 * 3), aimGeo = new THREE.BufferGeometry();
-  aimGeo.setAttribute('position', new THREE.BufferAttribute(aimPos, 3));
-  { const idx = []; for (let i = 0; i < AIM_N - 1; i++) { const a = i * 2; idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); } aimGeo.setIndex(idx); }
-  const aimMat = addMat(0xffffff, 0.82, 1.65), aim = new THREE.Mesh(aimGeo, aimMat); aim.frustumCulled = false; aim.renderOrder = 6; aim.visible = false; scene.add(aim);
+  // Crisp holographic Tron aim chevrons (> > > > >) along the aim/curve path: reads exact aim, curve bend & intensity cleanly without a solid growing stick!
+  const AIM_N = 6, aimChevGeo = (() => {
+    const sh = new THREE.Shape();
+    sh.moveTo(0, 0.36); sh.lineTo(0.46, -0.14); sh.lineTo(0.3, -0.26); sh.lineTo(0, 0.08); sh.lineTo(-0.3, -0.26); sh.lineTo(-0.46, -0.14); sh.closePath();
+    return new THREE.ShapeGeometry(sh).rotateX(-Math.PI / 2);
+  })();
+  const aimGrp = new THREE.Group(); aimGrp.visible = false; scene.add(aimGrp); mirrorHide.push(aimGrp);
+  const aimChevs = Array.from({ length: AIM_N }, () => {
+    const m = new THREE.Mesh(aimChevGeo, addMat(0xffffff, 0.85, 1.7));
+    m.renderOrder = 6; m.visible = false; aimGrp.add(m); return m;
+  });
 
   // ------------------------------------------------------------ camera, pick, resize
   const camS = { x: 0, z: 22, d: 34, tD: 34 }, ray = new THREE.Raycaster(), plane = new THREE.Plane(new THREE.Vector3(0, 1, 0), -0.5), pt = new THREE.Vector3(), ndc = new THREE.Vector2();
@@ -1171,6 +1178,8 @@ export function start(sim, host) {
       } else if (H.stun) H.stun.group.visible = false;
       H.bubble.visible = p.blockT > 0; if (p.blockT > 0) { H.bubble.scale.setScalar(p.r + 0.7); H.bubble.position.y = 1; }
       if (H.marker) { H.marker.position.y = HERO_H + 0.75 + Math.sin(t * 4) * 0.12; H.marker.rotation.y = t * 2; }
+      if ((p.ovAbsorbT || 0) > 0) { p.ovAbsorbT = Math.max(0, p.ovAbsorbT - dt); if (Math.random() < 0.7) FX.burst('solar', p.x, p.y, 2, 0.85); }
+      if ((p.ovHitT || 0) > 0 && Math.random() < 0.7) FX.burst('fire', p.x, p.y, 2, 0.9);
       if (p.charging && p.charge > 0.02 && disc.holder === p) { // charge arc around the holder + fiery Solar Overcharge pulse!
         const v = Math.round(p.charge * 48), ov = (p.overT || 0) > 0;
         if (v !== H.arcV) { H.arcV = v; if (!H.arc) { H.arc = new THREE.Mesh(arcGeo(v), arcMat[p.team]); H.arc.position.y = 0.08; g.add(H.arc); } else H.arc.geometry = arcGeo(v); }
@@ -1184,21 +1193,37 @@ export function start(sim, host) {
           } else H.arc.scale.setScalar(1);
         }
         if (isMe(p)) {
-          const sp = ov ? 70 : p.charge < 0.12 ? 8 : 14 + 38 * Math.pow(p.charge, 1.2), len = 4 + p.charge * (ov ? 25 : 18), dtStep = (len / Math.max(8, sp)) / (AIM_N - 1);
+          const sp = ov ? 70 : p.charge < 0.12 ? 8 : 14 + 38 * Math.pow(p.charge, 1.2);
           const rawS = p.charge >= 0.12 ? (p.spin || 0) : 0, spin0 = Math.abs(rawS) >= 0.1 ? rawS : 0;
-          let ax = p.x, az = p.y, vx = p.aimx * sp, vz = p.aimy * sp, s = spin0, ck = sim.CURVE_K || 1.38;
-          const curved = Math.abs(spin0) > 0.1;
+          const curved = Math.abs(spin0) > 0.1, ck = sim.CURVE_K || 1.38;
+          const litN = ov ? AIM_N : Math.max(1, Math.min(AIM_N, Math.ceil(p.charge * AIM_N)));
+          const chevHex = ov ? 0xffa62b : Math.abs(spin0) > 0.65 ? 0xff5cf4 : curved ? 0x26ecff : p.charge > 0.75 ? 0xffe066 : 0x56dcff;
+          let ax = p.x, az = p.y, vx = p.aimx * sp, vz = p.aimy * sp, s = spin0;
+          const stepT = 0.055;
+          // March chevrons gently forward along the aim/curve path so intensity & curve read effortlessly!
+          const phase = (t * (3.2 + p.charge * 4.5)) % 1;
           for (let i = 0; i < AIM_N; i++) {
-            const l = Math.hypot(vx, vz) || 1, nx = -vz / l, nz = vx / l, w = (ov ? 0.3 : curved ? 0.22 : 0.14) * (1 - (i / (AIM_N - 1)) * 0.4);
-            aimPos.set([ax + nx * w, 0.14, az + nz * w, ax - nx * w, 0.14, az - nz * w], i * 6);
-            if (Math.abs(s) > 0.02) { const a = s * ck * Math.min(1, sp / 24) * dtStep, c = Math.cos(a), sn = Math.sin(a), nvx = vx * c - vz * sn; vz = vx * sn + vz * c; vx = nvx; s *= Math.exp(-0.55 * dtStep); }
-            ax += vx * dtStep; az += vz * dtStep;
+            const subSteps = 3, dtS = stepT / subSteps;
+            for (let k = 0; k < subSteps; k++) {
+              if (Math.abs(s) > 0.02) { const a = s * ck * Math.min(1, sp / 24) * dtS, c = Math.cos(a), sn = Math.sin(a), nvx = vx * c - vz * sn; vz = vx * sn + vz * c; vx = nvx; s *= Math.exp(-0.55 * dtS); }
+              const stepDist = (i === 0 ? 1.45 : 1.05) / subSteps, vl = Math.hypot(vx, vz) || 1;
+              ax += (vx / vl) * stepDist; az += (vz / vl) * stepDist;
+            }
+            const ch = aimChevs[i];
+            ch.visible = i < litN;
+            if (ch.visible) {
+              const vl = Math.hypot(vx, vz) || 1;
+              ch.position.set(ax + (vx / vl) * phase * 0.45, 0.14, az + (vz / vl) * phase * 0.45);
+              ch.rotation.y = Math.atan2(vx, vz);
+              const sc = (0.64 + (i / AIM_N) * 0.18) * (ov ? 1.15 : 1);
+              ch.scale.setScalar(sc);
+              ch.material.color.setHex(chevHex).multiplyScalar(ov ? 2.5 : 1.75);
+              ch.material.opacity = (0.95 - (i / AIM_N) * 0.42) * (ov ? 1 : 0.85);
+            }
           }
-          aimGeo.attributes.position.needsUpdate = true;
-          aimMat.color.setHex(ov ? 0xffbf2e : Math.abs(spin0) > 0.65 ? 0xff5cf4 : curved ? 0x26ecff : 0xffffff).multiplyScalar(ov ? 2.6 : 1.65);
-          aim.visible = true;
+          aimGrp.visible = true;
         }
-      } else if (H.arc) { g.remove(H.arc); H.arc = null; H.arcV = -1; if (isMe(p)) aim.visible = false; }
+      } else if (H.arc) { g.remove(H.arc); H.arc = null; H.arcV = -1; if (isMe(p)) aimGrp.visible = false; }
     }
 
     stepPuffs(dt); FX.step(dt);
@@ -1235,12 +1260,16 @@ export function start(sim, host) {
       }
     }
     const lt = disc.lastTeam, isOvHold = held && (disc.holder.overT || 0) > 0, isOvFly = !held && !!disc.overcharge;
-    const fireFlicker = 0.5 + 0.5 * Math.sin(t * 42);
-    if (isOvHold || isOvFly) {
-      discRingMat.color.setHex(0xff5a0a).lerp(tmpC.setHex(0xfff4b0), 0.45 + 0.45 * fireFlicker).multiplyScalar(3.1 + 2.5 * pCharge * pOut);
-      discHalo.material.color.setHex(0xff9c1a).lerp(tmpC.setHex(0xfff2a8), fireFlicker * 0.5);
+    const fSpdNow = Math.hypot(disc.vx, disc.vy);
+    const ovHeat = isOvHold ? 1 : isOvFly ? clamp((fSpdNow - 36) / 22, 0, 1) : 0;
+    const baseHex = lt === 'A' ? CA : lt === 'B' ? CB : 0xb9c4da;
+    if (ovHeat > 0.02) {
+      // Smoothly cool from fiery solar gold-orange back into crisp team color as it slows/bounces (no bloated size or wobble!)
+      const fireCol = tmpC.setHex(0xff6b1a).lerp(hazeC.setHex(0xffe888), 0.35);
+      discRingMat.color.setHex(baseHex).lerp(fireCol, ovHeat).multiplyScalar((1.6 + ovHeat * 1.1) + 3 * pCharge * pOut);
+      discHalo.material.color.setHex(lt === 'A' ? CA : lt === 'B' ? CB : 0xdfe6f5).lerp(fireCol, ovHeat);
     } else {
-      discRingMat.color.setHex(lt === 'A' ? CA : lt === 'B' ? CB : 0xb9c4da).multiplyScalar(1.6 + 3 * pCharge * pOut);
+      discRingMat.color.setHex(baseHex).multiplyScalar(1.6 + 3 * pCharge * pOut);
       discHalo.material.color.setHex(lt === 'A' ? CA : lt === 'B' ? CB : 0xdfe6f5);
     }
     { // the score show: the disc stops dead and floats up, spins faster and faster with no light at all, then a few beams switch on, then a few more, then the full fan; the beams bounce around the arena on the beat and ease out into calm
@@ -1286,10 +1315,10 @@ export function start(sim, host) {
     const isOT = !!disc.oneTimer && show, isOV = !!disc.overcharge && show;
     if (isOT && !render._wasOT) { FX.burst('hit', disc.x, disc.y, 9, 1.45); crowd.hype(disc.y, 0.95); }
     if (isOV && !render._wasOV) {
-      FX.burst('solar', disc.x, disc.y, 24, 2.2); FX.burst('fire', disc.x, disc.y, 18, 1.9);
+      FX.burst('solar', disc.x, disc.y, 20, 1.8); FX.burst('fire', disc.x, disc.y, 14, 1.5);
       crowd.hype(disc.y, 1.0);
-      // Fire a real 3D optical heat shockwave across the court at release!
-      zoneT = 0.01; zoneC = [disc.x, disc.y];
+      // Localized crisp 6.5 m heat-wave pop right around the release point (never washing across the whole stadium!)
+      render._ovShockT = 0.001; render._ovShockC = [disc.x, disc.y];
     }
     if (isOV) {
       const dl = Math.max(0.1, spd);
@@ -1307,33 +1336,35 @@ export function start(sim, host) {
     trail.visible = show;
     if (show) {
       const n = tr.length, c = tmpC.setHex(lt === 'A' ? CA : lt === 'B' ? CB : 0xdfe6f5);
-      if (isOT && !isOV) c.lerp(hazeC.setHex(0xffe066), 0.72); // electric gold-white ribbon on a foosball one-timer rocket!
-      const wMul = isOV ? 1.85 : isOT ? 1.32 : 1, bMul = isOV ? 3.2 : isOT ? 2.25 : 1.6;
+      if (isOT && !isOV) c.lerp(hazeC.setHex(0xffe066), 0.72);
+      // Sleek, precise flame ribbon (no bloated width or wobble!) that cools smoothly into normal team color as speed drops
+      const heat = isOV ? clamp((spd - 36) / 22, 0, 1) : 0;
+      const wMul = isOV ? (1 + 0.28 * heat) : isOT ? 1.24 : 1, bMul = isOV ? (1.6 + 1.35 * heat) : isOT ? 2.2 : 1.6;
       for (let i = 0; i < TRAIL; i++) {
         const j = Math.min(n - 1, Math.max(0, i - (TRAIL - n))), q = tr[j], q2 = tr[Math.min(n - 1, j + 1)], q0 = tr[Math.max(0, j - 1)];
         trailV.set(q2[0] - q0[0], 0, q2[1] - q0[1]); const l = Math.hypot(trailV.x, trailV.z) || 1, nx = -trailV.z / l, nz = trailV.x / l, f = i / (TRAIL - 1);
-        const flick = isOV ? 1 + 0.24 * Math.sin(t * 48 + i * 1.4) : 1;
-        const w = (0.04 + 0.34 * f) * wMul * flick, y = discG.position.y;
+        const w = (0.04 + 0.32 * f) * wMul, y = discG.position.y;
         const o = i * 6;
         trailPos[o] = q[0] + nx * w; trailPos[o + 1] = y; trailPos[o + 2] = q[1] + nz * w;
         trailPos[o + 3] = q[0] - nx * w; trailPos[o + 4] = y; trailPos[o + 5] = q[1] - nz * w;
         const b = f * f * bMul;
-        if (isOV) {
-          // True fiery gradient: incandescent white-gold head -> molten amber -> blazing orange -> crimson ember tail!
-          const rF = f > 0.75 ? 1.0 : f > 0.35 ? 1.0 : 0.78;
-          const gF = f > 0.78 ? 0.94 : f > 0.42 ? 0.48 + (f - 0.42) * 1.1 : 0.14 + f * 0.75;
-          const bF = f > 0.82 ? 0.65 : f > 0.5 ? 0.12 : 0.02;
-          trailCol[o] = trailCol[o + 3] = rF * b; trailCol[o + 1] = trailCol[o + 4] = gF * b; trailCol[o + 2] = trailCol[o + 5] = bF * b;
+        if (heat > 0.02) {
+          const rF = f > 0.72 ? 1.0 : f > 0.35 ? 1.0 : 0.78;
+          const gF = f > 0.76 ? 0.92 : f > 0.4 ? 0.48 + (f - 0.4) * 1.05 : 0.16 + f * 0.7;
+          const bF = f > 0.8 ? 0.58 : f > 0.48 ? 0.1 : 0.02;
+          trailCol[o] = trailCol[o + 3] = lerp(c.r, rF, heat) * b;
+          trailCol[o + 1] = trailCol[o + 4] = lerp(c.g, gF, heat) * b;
+          trailCol[o + 2] = trailCol[o + 5] = lerp(c.b, bF, heat) * b;
         } else {
           trailCol[o] = trailCol[o + 3] = c.r * b; trailCol[o + 1] = trailCol[o + 4] = c.g * b; trailCol[o + 2] = trailCol[o + 5] = c.b * b;
         }
       }
       trailGeo.attributes.position.needsUpdate = true; trailGeo.attributes.color.needsUpdate = true;
     }
-    // feed the wake: project every other trail point onto the screen, newest strongest (blazing 1.75x heat distortion on Fiery Overcharge!)
+    // feed the wake: subtle, crisp heat-haze distortion around fast / flaming discs (no heavy wobble)
     wakePass.enabled = wakeShow && (wakeOn || isOV);
     if (wakePass.enabled) {
-      const pts = wakePass.uniforms.uPts.value, n = tr.length, fade = isOV ? 1.75 : clamp((spd - 30) / 14, 0, 1);
+      const pts = wakePass.uniforms.uPts.value, n = tr.length, fade = isOV ? 1.25 * clamp((spd - 36) / 22, 0.25, 1) : clamp((spd - 30) / 14, 0, 1);
       for (let i = 0; i < WAKE_N; i++) {
         const q = tr[n - 1 - i * 2];
         if (!q) { pts[i].z = 0; continue; }
@@ -1364,8 +1395,14 @@ export function start(sim, host) {
         if (Z.ev.id !== zoneEv) { zoneEv = Z.ev.id; zoneT = 0; zoneC = [0, Z.ev.T === 'A' ? GY : -GY]; }
         ['A', 'B'].forEach((T, i) => { const m = zoneRings[i], f = G.mode === 'play' ? clamp(Z[T].t / 3, 0, 1) : 0, hot = f > 0 || (Z[T].lock && G.mode === 'play'); m.visible = hot; if (hot) m.material.opacity = f > 0 ? 0.25 + f * 0.5 * (0.6 + 0.4 * Math.sin(t * (10 + f * 14))) : 0.18; });
       }
-      zoneT += dt; const U = shockPass.uniforms, zon = zoneT < 1, was = shockPass.enabled; shockPass.enabled = was || zon;
-      if (zon) { if (!was) { camera.updateMatrixWorld(); U.uVP.value.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse); U.uInv.value.copy(U.uVP.value).invert(); U.uCam.value.copy(camera.position); U.uW0.value.z = U.uW1.value.z = 0; } U.uC2.value.set(zoneC[0], zoneC[1]); U.uW2.value.set(zoneT * 26, 1.8 + zoneT * 2, Math.pow(1 - zoneT, 1.1) * 1.25); } else U.uW2.value.z = 0;
+      zoneT += dt; const U = shockPass.uniforms, zon = zoneT < 1, was = shockPass.enabled;
+      if (render._ovShockT > 0) render._ovShockT += dt;
+      const ovOn = render._ovShockT > 0 && render._ovShockT < 0.36;
+      if (!ovOn) render._ovShockT = 0;
+      shockPass.enabled = was || zon || ovOn;
+      if (zon) { if (!was) { camera.updateMatrixWorld(); U.uVP.value.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse); U.uInv.value.copy(U.uVP.value).invert(); U.uCam.value.copy(camera.position); U.uW0.value.z = U.uW1.value.z = 0; } U.uC2.value.set(zoneC[0], zoneC[1]); U.uW2.value.set(zoneT * 26, 1.8 + zoneT * 2, Math.pow(1 - zoneT, 1.1) * 1.25); }
+      else if (ovOn) { const f = render._ovShockT / 0.36; if (!was) { camera.updateMatrixWorld(); U.uVP.value.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse); U.uInv.value.copy(U.uVP.value).invert(); U.uCam.value.copy(camera.position); U.uW0.value.z = U.uW1.value.z = 0; } U.uC2.value.set(render._ovShockC[0], render._ovShockC[1]); U.uW2.value.set(0.8 + f * 5.8, 0.9 + f * 0.9, Math.pow(1 - f, 1.3) * 0.95); }
+      else U.uW2.value.z = 0;
     }
     // In 144Hz MAX (comp) mode, bypass EffectComposer + 13 UnrealBloomPass render targets whenever no screen shockwave is active -> pure raw 200-400+ FPS!
     try {
