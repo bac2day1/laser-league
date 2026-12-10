@@ -421,7 +421,7 @@ const CFG = { // every tunable the Monte Carlo lab flips
   diveReach: 1.1, // a diving player can snatch a loose disc this much farther away
   faceDot: 0.3, // a fast disc only stuns someone it hits from outside this view cone (1 = dead ahead)
   faceDeflect: true, // a foe who faces a fast disc knocks it away instead of catching it
-  discStunSpeed: 26, blockT: 0.45, blockCd: 1.6, block: true,
+  discStunSpeed: 26, blockT: 0.45, blockCd: 1.6, block: false,
   wallRest: 0.38, // every wall, block and field bounce keeps 38% of the disc's speed
   tunnels: true, gates: true, lanes: true,
   boostCd: 2.2, // seconds before you can dive (and so ram) again
@@ -818,7 +818,13 @@ function doDropPass(p) {
 }
 function doBlock(p) {
   if (disc.holder === p) { if (p.charging) doCancelCharge(p); else doDropPass(p); return; }
-  if (!CFG.block || p.blockCd > 0 || p.blockT > 0 || p.stun > 0 || p.recT > 0 || p.boostT > 0) return;
+  // Goalie Perfect-Catch window inside your own 2-pt box (no purple block shields anywhere on court — Juke is the dive counter!)
+  if (!CFG.block) {
+    if (!inZone(p, p.team) || p.blockCd > 0 || p.stun > 0 || p.recT > 0 || p.boostT > 0) return;
+    p.catchAt = G.clock; p.blockCd = 0.65;
+    return;
+  }
+  if (p.blockCd > 0 || p.blockT > 0 || p.stun > 0 || p.recT > 0 || p.boostT > 0) return;
   p.blockT = CFG.blockT; p.blockAt = G.clock; p.blockCd = CFG.blockCd; sfx('block', p.x, p.y); if (ST) ST.blocks++;
 }
 function throwDisc(p) {
@@ -932,39 +938,33 @@ function botBlock(p, dt) {
         aimAt(p, disc.x, disc.y);
         const tArr = Math.max(0, (along - p.r - disc.r) / s);
         const goalieFireCatch = p.role === 'goalie' && inZone(p, p.team) && (disc.overcharge || 0) > 0;
-        const safeParry = goalieFireCatch || (Math.abs(p.y - ownY) > 5.5 && (ownY - p.y) * Math.sign(ownY) > 1.0);
-        if (CFG.block && p.blockCd <= 0 && p.blockT <= 0 && safeParry && perp < p.r + disc.r + (goalieFireCatch ? 0.18 : 0.06) && (goalieFireCatch ? (tArr <= 0.14 && d < 10.5) : (s > CFG.discStunSpeed && tArr <= 0.11 && d < 5.5))) {
+        if (goalieFireCatch && p.blockCd <= 0 && perp < p.r + disc.r + 0.18 && tArr <= 0.14 && d < 10.5) {
           p.blockReq = true;
           return;
         }
       }
     }
-    // 2. Incoming enemy dive tackler: Counter-Juke if holding disc, OR raise Block Shield ONLY on a pixel-confirmed direct hit!
-    let closeRam = null, bestT = 9, ramWillReach = false;
-    for (const q of P) {
-      if (q.team === p.team || q.stun > 0) continue;
-      const dx = p.x - q.x, dy = p.y - q.y, d = Math.hypot(dx, dy) || 1;
-      if (q.boostT > 0) {
-        const qs = Math.hypot(q.vx, q.vy) || 1;
-        const along = (q.vx * dx + q.vy * dy) / qs;
-        const perp = Math.abs(q.vx * dy - q.vy * dx) / qs;
-        const tImp = Math.max(0, (along - p.r - q.r) / qs);
-        if (along > 0 && perp < p.r + q.r + (disc.holder === p ? 0.30 : 0.06) && d < (disc.holder === p ? 5.2 : 3.5) && q.boostT >= tImp - 0.01 && tImp < bestT) { bestT = tImp; closeRam = q; ramWillReach = true; }
-      } else if (disc.holder === p && q.windT > 0 && q.windT <= 0.08 && d < 4.4) {
-        const dot = (q.aimx * dx + q.aimy * dy) / d;
-        if (dot > 0.85 && 0.16 < bestT) { bestT = 0.16; closeRam = q; ramWillReach = false; }
+    // 2. Incoming enemy dive tackler: Counter-Juke when holding the disc!
+    if (disc.holder === p && CFG.dodge && !CFG.diveDrop && p.boostCd <= 0 && !atHome(p)) {
+      let closeRam = null, bestT = 9;
+      for (const q of P) {
+        if (q.team === p.team || q.stun > 0) continue;
+        const dx = p.x - q.x, dy = p.y - q.y, d = Math.hypot(dx, dy) || 1;
+        if (q.boostT > 0) {
+          const qs = Math.hypot(q.vx, q.vy) || 1;
+          const along = (q.vx * dx + q.vy * dy) / qs;
+          const perp = Math.abs(q.vx * dy - q.vy * dx) / qs;
+          const tImp = Math.max(0, (along - p.r - q.r) / qs);
+          if (along > 0 && perp < p.r + q.r + 0.30 && d < 5.2 && q.boostT >= tImp - 0.01 && tImp < bestT) { bestT = tImp; closeRam = q; }
+        } else if (q.windT > 0 && q.windT <= 0.08 && d < 4.4) {
+          const dot = (q.aimx * dx + q.aimy * dy) / d;
+          if (dot > 0.85 && 0.16 < bestT) { bestT = 0.16; closeRam = q; }
+        }
       }
-    }
-    if (closeRam) {
-      if (disc.holder === p && CFG.dodge && !CFG.diveDrop && p.boostCd <= 0 && !atHome(p) && bestT <= 0.24) {
+      if (closeRam && bestT <= 0.24) {
         const foes = P.filter((q) => q.team !== p.team && q.stun <= 0);
         const best = bestJukeDir(p, foes, closeRam, atkY, ownY);
         if (best) { p.jukeDir = [best.jx, best.jy]; p.aimx = best.jx; p.aimy = best.jy; p.boostReq = true; p.charging = false; p.charge = 0; p.throwReq = false; return; }
-      }
-      if (disc.holder !== p && ramWillReach && CFG.block && p.blockCd <= 0 && p.blockT <= 0 && bestT <= 0.12) {
-        aimAt(p, closeRam.x, closeRam.y);
-        p.blockReq = true;
-        return;
       }
     }
     return;
@@ -1332,6 +1332,17 @@ function moveDisc(dt) {
       const ownThrow = disc.thrower === p && disc.throwT < 0.6;
       if (ownThrow || p.grabCd > 0) continue;
       const facing = p.aimx * nx + p.aimy * ny > CFG.faceDot;
+      // GOALIE PERFECT-CATCH COUNTER-LAUNCH: ONLY on opposing team's FIERY shot inside your 2-pt box within 0.16s (no block shield needed!)
+      if (p.team !== disc.lastTeam && disc.overcharge > 0 && inZone(p, p.team) && (G.clock - (p.catchAt ?? -9)) <= 0.16) {
+        p.catchAt = -9; p.freeSolar = true; p.freeSolarSp = Math.max(66, Math.min(74, Math.round(sp)));
+        if (!MENU && !TRAIN) { const ps = ensurePStat(p); MT.save[p.team]++; if (ps) ps.saves++; }
+        disc.holder = p; disc.lastTeam = p.team; disc.thrower = null; disc.spin = 0; disc.chain = 0; disc.oneTimer = 0; disc.overcharge = 0; disc.dropPass = null;
+        p.charge = 0; p.overT = 0; p.overFired = false; p.spin = 0; p.imm = Math.max(p.imm, CFG.grabImm);
+        sfx('parry', p.x, p.y); sfx('overcharge', p.x, p.y); rpTouch(p);
+        if (!MENU && G.mode === 'play') { G.msg = `🔥 PERFECT CATCH · ${p.freeSolarSp} m/s FREE SOLAR!`; G.msgT = 1.3; }
+        if (ST) ST.parries++;
+        break;
+      }
       if (sp > CFG.discStunSpeed && p.team !== disc.lastTeam && (p.blockT > 0 || (!facing && p.boostT <= 0))) { // a fast disc flattens anyone who isn't looking at it
         const vn = disc.vx * nx + disc.vy * ny;
         if (p.blockT > 0) {

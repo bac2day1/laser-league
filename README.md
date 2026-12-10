@@ -151,7 +151,7 @@ If friends are on your same home Wi-Fi and just want to play right away (using G
 | **Curve Shot** | `Q` / `E`, Scroll Wheel, or Mouse Whip | `LB` / `RB` while charging |
 | **Airborne Dive Tackle** *(empty-handed)* | `Space` | `LT` / `L2` or `A` |
 | **Counter-Juke** *(holding disc)* | `Space` + Move | `LT` / `L2` or `A` + Move |
-| **Block Shield / Goalie Perfect Catch** | `Right-Click`, `E`, or `Shift` | `B` / `Circle` or `X` / `Square` |
+| **Goalie Perfect Catch** *(fiery shot in 2-pt box)* | `Right-Click`, `E`, or `Shift` | `B` / `Circle` or `X` / `Square` |
 | **Fake-Pump Cancel** *(while charging)* | `Right-Click`, `E`, or `Shift` | `B` / `Circle` or `X` / `Square` |
 | **Drop-Pass** *(while carrying)* | `Right-Click`, `E`, or `Shift` | `B` / `Circle` or `X` / `Square` |
 | **Training Lab Triggers** | `R` Summon · `1`–`5` Tricks · `F` Incoming Solar | — |
