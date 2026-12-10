@@ -819,9 +819,13 @@ export function mountFrontEnd(flow, host, opts = {}) {
     if (fJk) fJk.textContent = isPad ? `LT / RT: DIVE EMPTY · ${jukeBtn}: SIDESTEP JUKE` : 'SPACE: DIVE EMPTY · WASD + SPACE: SIDESTEP';
     if (screen === 'how') drawHowDiagrams(performance.now());
   };
+  let prevGpConn = !!flow.gamepad?.connected;
   flow.gamepad?.subscribe?.((st) => {
-    if (st.active || st.connected) howMode = 'pad';
-    else if (!st.connected && howMode === 'pad') howMode = 'kbm';
+    const conn = !!st.connected;
+    if (conn !== prevGpConn) {
+      prevGpConn = conn;
+      if (conn) howMode = 'pad';
+    }
     refreshHowControls();
   });
   const drawHowCard = (cv, u) => {
