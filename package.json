@@ -6,9 +6,13 @@
   "description": "Laser League Disc Arena: 3D web disc sport for up to 4v4 players with bots and online play.",
   "scripts": {
     "start": "node serve.mjs",
-    "check": "node --check serve.mjs && node --check game/sim.js && node --check game/arena3d.js && node --check game/frontend.js && node --check game/minigames.js && node --check game/online.js && node --check game/records.js"
+    "server": "node server/run.mjs",
+    "share": "node server/run.mjs --https",
+    "check": "node --check serve.mjs && node --check server/run.mjs && node --check server/auth.mjs && node --check server/server.js && node --check game/sim.js && node --check game/arena3d.js && node --check game/fx.js && node --check game/heroview.js && node --check game/audio.js && node --check game/reel.js && node --check game/frontend.js && node --check game/account.js && node --check game/online.js && node --check game/minigames.js && node --check game/records.js && node --check game/cosmetics.js && node --check game/crowd3d.js && node --check game/gamepad-nav.js && node --check game/bootgame.js && node --check game/boot-worker.js && node --check client/kaykit3d.js"
   },
   "dependencies": {
+    "@simplewebauthn/server": "^14.2.0",
+    "playwright-core": "^1.65.2",
     "three": "^0.187.0",
     "ws": "^8.18.0"
   }

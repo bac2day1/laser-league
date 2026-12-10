@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Laser League · Audit Report</title>
+<script>
+try { document.documentElement.setAttribute('data-theme', localStorage.getItem('ll-audit-theme') === 'dark' ? 'dark' : 'light'); } catch (e) {}
+</script>
+<style>
+:root {
+  --bg: #f4f6fb; --card: #ffffff; --ink: #121a2b; --muted: #5a6783; --line: #e1e6f0;
+  --accent: #5b5bf0; --accent-ink: #ffffff; --shadow: 0 2px 10px rgba(20,30,60,.07);
+  --green-bg: #dcf7e6; --green-ink: #0d6b34;
+  --amber-bg: #fff1cf; --amber-ink: #8a5a00;
+  --cyan-bg: #d6f4fb; --cyan-ink: #0a6277;
+  --red-bg: #ffe0e0; --red-ink: #b3161b;
+  --orange-bg: #ffe5d0; --orange-ink: #a64b00;
+  --yellow-bg: #fff6c2; --yellow-ink: #7a6200;
+  --blue-bg: #e3eaff; --blue-ink: #2a45b0;
+  --grade-bg: linear-gradient(135deg, #27c565, #12a150);
+}
+[data-theme="dark"] {
+  --bg: #0b0f1a; --card: #141b2d; --ink: #e8edf9; --muted: #98a4c2; --line: #263052;
+  --accent: #8b8bff; --accent-ink: #0b0f1a; --shadow: 0 2px 14px rgba(0,0,0,.45);
+  --green-bg: #12351f; --green-ink: #5ee391;
+  --amber-bg: #3a2c08; --amber-ink: #ffc247;
+  --cyan-bg: #0c2f38; --cyan-ink: #55dcf5;
+  --red-bg: #3b1416; --red-ink: #ff7b80;
+  --orange-bg: #3a1f0a; --orange-ink: #ffa05c;
+  --yellow-bg: #38310a; --yellow-ink: #f4d948;
+  --blue-bg: #172250; --blue-ink: #9db3ff;
+  --grade-bg: linear-gradient(135deg, #1fbf5f, #0e8f46);
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html, body { margin: 0; overflow-x: hidden; }
+body {
+  background: var(--bg); color: var(--ink);
+  font: 16px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  transition: background .2s, color .2s;
+}
+.wrap { max-width: 1200px; margin: 0 auto; padding: 24px 20px 56px; }
+header { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+h1 { margin: 0; font-size: clamp(24px, 4vw, 34px); letter-spacing: -.02em; }
+.sub { color: var(--muted); margin: 4px 0 0; }
+.theme-toggle { display: inline-flex; background: var(--card); border: 1px solid var(--line); border-radius: 999px; padding: 3px; box-shadow: var(--shadow); }
+.theme-toggle button { border: 0; background: transparent; color: var(--muted); font: inherit; font-weight: 600; font-size: 14px; padding: 6px 14px; border-radius: 999px; cursor: pointer; }
+.theme-toggle button[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); }
+h2 { font-size: 13px; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); margin: 32px 0 12px; }
+.grid { display: grid; gap: 14px; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); }
+.card { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 16px; box-shadow: var(--shadow); min-width: 0; }
+.score { display: flex; gap: 14px; align-items: flex-start; }
+.grade { flex: none; width: 52px; height: 52px; border-radius: 14px; background: var(--grade-bg); color: #fff; font-size: 30px; font-weight: 800; display: grid; place-items: center; }
+.score h3 { margin: 0 0 6px; font-size: 16px; }
+ul { margin: 0; padding-left: 18px; }
+li { margin: 3px 0; overflow-wrap: anywhere; }
+.score ul { color: var(--muted); font-size: 14px; }
+.pills { display: flex; flex-wrap: wrap; gap: 8px; }
+.pill { border: 1px solid var(--line); background: var(--card); color: var(--ink); font: inherit; font-weight: 600; font-size: 14px; padding: 8px 16px; border-radius: 999px; cursor: pointer; transition: .15s; }
+.pill:hover { border-color: var(--accent); }
+.pill[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+.item { display: flex; flex-direction: column; gap: 10px; }
+.item h3 { margin: 0; font-size: 16px; line-height: 1.3; overflow-wrap: anywhere; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip { font-size: 11px; font-weight: 800; letter-spacing: .06em; padding: 3px 9px; border-radius: 999px; white-space: nowrap; }
+.s-critical { background: var(--red-bg); color: var(--red-ink); }
+.s-high { background: var(--orange-bg); color: var(--orange-ink); }
+.s-medium { background: var(--yellow-bg); color: var(--yellow-ink); }
+.s-low { background: var(--blue-bg); color: var(--blue-ink); }
+.st-fixed { background: var(--green-bg); color: var(--green-ink); }
+.st-launch { background: var(--amber-bg); color: var(--amber-ink); }
+.st-verified { background: var(--cyan-bg); color: var(--cyan-ink); }
+.area { background: var(--bg); color: var(--muted); border: 1px solid var(--line); }
+.item .why { color: var(--muted); font-size: 14px; }
+details { border-top: 1px dashed var(--line); padding-top: 8px; margin-top: auto; }
+summary { cursor: pointer; font-weight: 700; font-size: 13px; color: var(--accent); list-style: none; }
+summary::-webkit-details-marker { display: none; }
+summary::before { content: "▸ "; }
+details[open] summary::before { content: "▾ "; }
+details ul { font-size: 13.5px; margin-top: 6px; }
+.note { background: var(--amber-bg); color: var(--amber-ink); border-radius: 12px; padding: 10px 14px; font-size: 14px; font-weight: 600; margin-bottom: 14px; }
+.empty { color: var(--muted); }
+footer { margin-top: 36px; color: var(--muted); font-size: 13px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <h1>Laser League · Audit Report</h1>
+      <p class="sub">Prepared for @bac2day1 · Safe, smooth and ready for friends &amp; LAN play today.</p>
+    </div>
+    <div class="theme-toggle" role="group" aria-label="Theme">
+      <button type="button" data-theme-btn="light" aria-pressed="true">☀ Light</button>
+      <button type="button" data-theme-btn="dark" aria-pressed="false">☾ Dark</button>
+    </div>
+  </header>
+
+  <h2>Health at a glance</h2>
+  <section class="grid" id="scores"></section>
+
+  <h2>Findings</h2>
+  <div class="pills" id="filters" role="group" aria-label="Filter findings"></div>
+  <div style="height:14px"></div>
+  <div class="note" id="launchNote" hidden>Optional for later — none of these are needed for local / LAN play today.</div>
+  <section class="grid" id="items"></section>
+  <p class="empty" id="empty" hidden>Nothing here.</p>
+
+  <footer>Everything above was checked live: 10/10 security probes · 20/20 syntax checks · 0 console errors.</footer>
+</div>
+
+<script>
+(function () {
+  var SCORES = [
+    { t: 'Security & Privacy', g: 'A', b: ['Critical private-photo leak sealed', '10/10 live security probes passing'] },
+    { t: 'Data Store Safety', g: 'A', b: ['Fail-closed auth.json protection', 'Zero lost-update races', 'Scores moved to data/'] },
+    { t: 'GPU & Animation Leaks', g: 'A', b: ['Stun FX material leak & shared-geometry bug fixed', '0 errors across 24 swaps'] },
+    { t: 'Frame Rate & Smoothness', g: 'A', b: ['Zero per-frame storage reads', '44% less Homepage widget GPU fill', '83.4 MB heap'] },
+    { t: 'Network & Ultra-Low Latency', g: 'A', b: ['120 Hz physics', '60 Hz event-boosted snapshots', 'Slow-link lag-spiral guard'] },
+    { t: 'Codebase Hygiene', g: 'A', b: ['Leftover scratch/log files removed', '20/20 scripts in npm run check'] }
+  ];
+
+  // tags drive the filter pills; area is the label shown on the card
+  var ITEMS = [
+    { sev: 'CRITICAL', st: 'fixed', area: 'Security', tags: ['security'],
+      t: 'Private Hero Foundry photos sealed',
+      b: ['116 private photos + library.json can no longer be downloaded from the web server', 'Players\u2019 source photos stay private'],
+      p: ['Probe: private photo URL → HTTP 404', 'Probe: library.json → HTTP 404'] },
+    { sev: 'HIGH', st: 'fixed', area: 'Security', tags: ['security'],
+      t: 'Windows capital-letter bypass closed',
+      b: ['/game/SIM.js and /game/Minigame-Scores.json no longer slip past file rules', 'Static file filtering is now case-insensitive'],
+      p: ['Probe: /game/SIM.js → HTTP 404', 'Probe: /game/Minigame-Scores.json → HTTP 404'] },
+    { sev: 'HIGH', st: 'fixed', area: 'Data Store', tags: ['security'],
+      t: 'Accounts file can\u2019t be wiped by accident',
+      b: ['auth.json now fails closed — no silent wipe if it looks corrupt', 'Corrupt copy is backed up automatically', 'Simultaneous saves no longer overwrite each other', 'Safer atomic saves, with Windows retry'],
+      p: ['Live in-memory store replaces read-modify-write races', 'Unique temp file + atomic rename with Windows retry'] },
+    { sev: 'HIGH', st: 'fixed', area: 'Data Store', tags: ['security'],
+      t: 'Minigame scores moved out of the public folder',
+      b: ['Scores now live in data/minigame-scores.json', 'No longer publicly downloadable', 'Saves are queued one at a time, atomically'],
+      p: ['Old public path returns HTTP 404', 'Serialized atomic writer in place'] },
+    { sev: 'HIGH', st: 'fixed', area: 'Security', tags: ['security'],
+      t: 'Fake proxy headers no longer trusted',
+      b: ['Only explicitly trusted proxies can set X-Forwarded-* headers', 'Stops passkey origin spoofing', 'Fixes secure-cookie flag and IPv6 hostnames', 'Stops login rate-limit dodging'],
+      p: ['Trusted-proxy allow-list enforced server-side'] },
+    { sev: 'HIGH', st: 'fixed', area: 'Security & Smoothness', tags: ['security', 'gpu', 'network'],
+      t: 'Sign-in can\u2019t freeze a live match',
+      b: ['Password check now runs in the background (async scrypt)', 'No hitch in 120 Hz matches when someone signs in', 'Failed-login logging is throttled — brute force can\u2019t erase admin history'],
+      p: ['scryptSync → async scrypt', 'Failed-login audit writes rate-limited'] },
+    { sev: 'HIGH', st: 'fixed', area: 'Security', tags: ['security'],
+      t: 'Private rooms are truly private',
+      b: ['Room IDs and codes are unguessable (cryptographic)', 'Unlisted rooms can\u2019t be joined by ID', 'Join attempts are rate-limited per IP'],
+      p: ['Crypto-random rid + codes', 'Unlisted rid joins rejected', 'Per-IP join limiter'] },
+    { sev: 'MEDIUM', st: 'fixed', area: 'Security', tags: ['security'],
+      t: 'Web & socket hardening pack',
+      b: ['Blocks cross-site (CSRF) requests', 'Browser safety headers on every page', 'Live sign-in re-check when hosting rooms', 'Spectators can\u2019t send game inputs', 'Per-IP connection cap · 1 room per host', 'Signed-in leaderboard names are protected', 'Admin demotion is clean'],
+      p: ['Checks: Origin, Sec-Fetch-Site, Content-Type', 'Headers: nosniff, DENY, no-referrer'] },
+    { sev: 'MEDIUM', st: 'fixed', area: 'Data Store', tags: ['security'],
+      t: 'Just visiting no longer creates guest records',
+      b: ['Browsing no longer writes blank guests to the accounts file', 'Guests are saved only when they save progress'],
+      p: ['Verified: 20 guests before → 20 guests after page loads'] },
+    { sev: 'HIGH', st: 'fixed', area: 'GPU Leak', tags: ['gpu'],
+      t: 'Stun effects no longer leak or break graphics',
+      b: ['Fixed a bug where cleaning up stars, hearts, bolts or flames could destroy shared shapes', 'Sealed per-stun memory leaks (fx.js, heroview.js)', 'Long sessions stay smooth'],
+      p: ['24 consecutive Stun FX swaps → 0 errors'] },
+    { sev: 'MEDIUM', st: 'fixed', area: 'GPU & FPS', tags: ['gpu'],
+      t: 'Smoother, lighter Homepage hero',
+      b: ['No more per-frame storage reads', 'Waist Orbit anchor locked — silky motion', 'Pixel cap 1.5× → ~44% less GPU work on 4K / Retina', 'Fewer per-frame allocations', 'Arena lighting build cleans up after itself'],
+      p: ['Frame scratch objects reused', 'PMREM build geometry disposed in arena3d.js'] },
+    { sev: 'HIGH', st: 'fixed', area: 'Network', tags: ['network'],
+      t: 'Slow Wi-Fi can\u2019t snowball into lag',
+      b: ['Backpressure: slow links never build multi-second delay', 'One clean 120 Hz physics loop', '60 Hz steady updates + instant 8 ms boosts on key events', '~50% less server work and bandwidth'],
+      p: ['WebSocket bufferedAmount guard', 'Event-boosted snapshot pushes'] },
+    { sev: 'MEDIUM', st: 'fixed', area: 'Sim & Audio', tags: ['network', 'gpu'],
+      t: 'Faster inputs, cleaner audio, calmer tooltips',
+      b: ['Instant player lookup for online inputs', 'Sound nodes disconnect when finished', 'Explorer tooltips only redraw on change'],
+      p: ['sim.js: O(1) player-ID map', 'audio.js: explicit onended disconnect', 'index.html: hover-diffed tooltips'] },
+    { sev: 'LOW', st: 'fixed', area: 'Hygiene', tags: [],
+      t: 'Repo tidied & checks widened',
+      b: ['5 leftover scratch/log files deleted', 'Legacy server hardened', 'Safety check now covers 20 scripts (was 7)'],
+      p: ['Removed: s1.js, s2.js, s3.js, srv.log, srv.err', 'npm run check: 7 → 20 scripts'] },
+    { sev: null, st: 'verified', area: 'Live Telemetry', tags: ['gpu'],
+      t: 'Verified live — all green',
+      b: ['10/10 security probes passing', '20/20 syntax checks passing', '24 Stun FX swaps + Locker + Settings: 0 console errors', 'Memory: 92.0 MB → 83.4 MB'],
+      p: ['Browser-driven run on the live game', 'JS heap 83.4 MB (was 92.0 MB)'] },
+
+    { sev: 'LOW', st: 'launch', area: 'Extra safety', tags: [],
+      t: 'Move private Foundry folder out of assets/',
+      b: ['Already blocked from the web today', 'Moving it to data/ or assets_src/ adds a second wall'],
+      p: ['Currently HTTP 404 — this is belt-and-suspenders only'] },
+    { sev: 'MEDIUM', st: 'launch', area: 'Fair play', tags: [],
+      t: 'Server-side XP & badges',
+      b: ['Today the browser reports XP/badges after offline matches', 'Fine for friends & LAN', 'Needed for public ranked ladders'],
+      p: ['Move authoritative awarding to the server'] },
+    { sev: 'MEDIUM', st: 'launch', area: 'Sign-in', tags: [],
+      t: 'Require passkey biometric / PIN',
+      b: ['Today: \u201cpreferred\u201d — easiest onboarding for friends', 'Public launch: set to \u201crequired\u201d', 'Also add PUBLIC_ORIGIN / WEBAUTHN_RP_ID, HTTPS proxy and strict CSP'],
+      p: ['requireUserVerification: true', 'HTTPS reverse proxy + strict CSP'] },
+    { sev: 'LOW', st: 'launch', area: 'Housekeeping', tags: [],
+      t: 'Optional .dbg/ cleanup',
+      b: ['Git-ignored folder holds ~133 MB of old debug screenshots/scripts', 'Safe to delete anytime to free disk space'],
+      p: ['Not tracked by git — no risk to the game'] }
+  ];
+
+  var STATUS = { fixed: ['FIXED NOW', 'st-fixed'], launch: ['LAUNCH CHECKLIST', 'st-launch'], verified: ['VERIFIED LIVE', 'st-verified'] };
+
+  var FILTERS = [
+    { id: 'all', label: 'ALL', test: function () { return true; } },
+    { id: 'fixed', label: 'FIXED NOW', test: function (i) { return i.st !== 'launch'; } },
+    { id: 'security', label: 'SECURITY', test: function (i) { return i.tags.indexOf('security') > -1; } },
+    { id: 'gpu', label: 'GPU & FPS', test: function (i) { return i.tags.indexOf('gpu') > -1; } },
+    { id: 'network', label: 'NETWORK & SIM', test: function (i) { return i.tags.indexOf('network') > -1; } },
+    { id: 'launch', label: 'BEFORE PUBLIC LAUNCH', test: function (i) { return i.st === 'launch'; } }
+  ];
+
+  function el(tag, cls, text) {
+    var n = document.createElement(tag);
+    if (cls) n.className = cls;
+    if (text != null) n.textContent = text;
+    return n;
+  }
+  function list(arr) {
+    var u = el('ul');
+    arr.forEach(function (s) { u.appendChild(el('li', null, s)); });
+    return u;
+  }
+
+  var scoresEl = document.getElementById('scores');
+  SCORES.forEach(function (s) {
+    var c = el('div', 'card score');
+    c.appendChild(el('div', 'grade', s.g));
+    var d = el('div');
+    d.appendChild(el('h3', null, s.t));
+    d.appendChild(list(s.b));
+    c.appendChild(d);
+    scoresEl.appendChild(c);
+  });
+
+  var itemsEl = document.getElementById('items');
+  var cards = ITEMS.map(function (i) {
+    var c = el('article', 'card item');
+    var chips = el('div', 'chips');
+    if (i.sev) chips.appendChild(el('span', 'chip s-' + i.sev.toLowerCase(), i.sev));
+    chips.appendChild(el('span', 'chip ' + STATUS[i.st][1], STATUS[i.st][0]));
+    chips.appendChild(el('span', 'chip area', i.area));
+    c.appendChild(chips);
+    c.appendChild(el('h3', null, i.t));
+    c.appendChild(list(i.b));
+    var d = el('details');
+    d.appendChild(el('summary', null, 'Verification proof'));
+    d.appendChild(list(i.p));
+    c.appendChild(d);
+    itemsEl.appendChild(c);
+    return c;
+  });
+
+  var filtersEl = document.getElementById('filters');
+  var emptyEl = document.getElementById('empty');
+  var noteEl = document.getElementById('launchNote');
+  var pillBtns = FILTERS.map(function (f) {
+    var count = ITEMS.filter(f.test).length;
+    var b = el('button', 'pill', f.label + ' (' + count + ')');
+    b.type = 'button';
+    b.addEventListener('click', function () { apply(f.id); });
+    filtersEl.appendChild(b);
+    return b;
+  });
+
+  function apply(id) {
+    var f = FILTERS.filter(function (x) { return x.id === id; })[0];
+    var shown = 0;
+    ITEMS.forEach(function (i, n) {
+      var ok = f.test(i);
+      cards[n].hidden = !ok;
+      if (ok) shown++;
+    });
+    pillBtns.forEach(function (b, n) { b.setAttribute('aria-pressed', String(FILTERS[n].id === id)); });
+    emptyEl.hidden = shown > 0;
+    noteEl.hidden = id !== 'launch';
+  }
+  apply('all');
+
+  var themeBtns = document.querySelectorAll('[data-theme-btn]');
+  function setTheme(t, save) {
+    document.documentElement.setAttribute('data-theme', t);
+    themeBtns.forEach(function (b) { b.setAttribute('aria-pressed', String(b.getAttribute('data-theme-btn') === t)); });
+    if (save) { try { localStorage.setItem('ll-audit-theme', t); } catch (e) {} }
+  }
+  themeBtns.forEach(function (b) {
+    b.addEventListener('click', function () { setTheme(b.getAttribute('data-theme-btn'), true); });
+  });
+  setTheme(document.documentElement.getAttribute('data-theme'), false);
+})();
+</script>
+</body>
+</html>

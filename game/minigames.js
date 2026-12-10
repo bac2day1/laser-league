@@ -12,8 +12,8 @@ const LAB_CURVE_K = 2.05;
 const LOCAL_SCORES_KEY = 'll-mg-local-v1';
 
 export const GAMES = [
-  { id: 'golf',     name: 'DISC GOLF',    skill: 'SHOOTING',    ico: '⛳', accent: '#ffd23f', desc: '9-hole trick-shot course. Bank off walls & bend banana curves around shields for Gold medals.', keys: ['DRAG AIM', 'Q/E CURVE', 'SPACE RECALL'] },
-  { id: 'drones',   name: 'DRONE PASS',   skill: 'PASSING',     ico: '🎯', accent: '#19e3ff', desc: '45s rhythm blitz. Lead-pass, bank-pass or curve-pass into sprinting cyan runners to stack ×5 combos.', keys: ['DRAG PASS', 'Q/E CURVE', 'SPACE RECALL'] },
+  { id: 'golf',     name: 'DISC GOLF',    skill: 'SHOOTING',    ico: '⛳', accent: '#ffd23f', desc: '9-hole trick-shot course. Bank off walls & bend banana curves around shields for Gold medals.', keys: ['DRAG AIM', 'SWEEP TO CURVE', 'SPACE RECALL'] },
+  { id: 'drones',   name: 'DRONE PASS',   skill: 'PASSING',     ico: '🎯', accent: '#19e3ff', desc: '45s rhythm blitz. Lead-pass, bank-pass or curve-pass into sprinting cyan runners to stack ×5 combos.', keys: ['DRAG PASS', 'SWEEP TO CURVE', 'SPACE RECALL'] },
   { id: 'juke',     name: 'JUKE RUSH',    skill: 'JUKING',      ico: '⚡', accent: '#9a7bff', desc: 'Carry the disc & sidestep-hop past waves of lunging tacklers. Scoop gold orbs & break ankles.', keys: ['WASD MOVE', 'SPACE HOP JUKE'] },
   { id: 'onetimer', name: 'CHAIN BLITZ',  skill: 'CHAIN SHOTS', ico: '💥', accent: '#ff8a1f', desc: '10 rapid slot feeds. Click in your catch ring to chain faster & faster rockets into bonus corners!', keys: ['MOUSE AIM', 'CLICK IN RING'] },
   { id: 'keeper',   name: 'KEEPER WALL',  skill: 'GOALTENDING', ico: '🛡', accent: '#4df29c', desc: 'Defend your goal against 12 escalating rockets, wall banks & banana curves with clutch dive saves.', keys: ['WASD MOVE', 'SPACE DIVE'] },
@@ -40,17 +40,22 @@ function makeSynth() {
     o.connect(g); g.connect(c.destination);
     o.start(now); o.stop(now + dur + 0.02);
   };
+  const tryGameSfx = (key, v = 0) => {
+    const a = window.__audio;
+    if (a?.ready && !a.muted && a.settings?.sfxOn) { a.play(key, 0, 0, v); return true; }
+    return false;
+  };
   return {
-    unlock: ensure,
-    launch(p, curved) { tone(curved ? 260 + p * 220 : 190 + p * 180, 0.12, curved ? 'sine' : 'sawtooth', 0.065, curved ? 1.95 : 1.75); },
-    bounce(n, boost = false) { tone(NOTES[Math.min(NOTES.length - 1, n)] * (boost ? 1.25 : 1), 0.1, 'triangle', 0.09, 1.06); },
-    star() { tone(987.77, 0.08, 'sine', 0.08, 1.33); },
-    catch() { tone(440, 0.07, 'sine', 0.07, 1.5); },
-    juke() { tone(360, 0.1, 'sine', 0.08, 2.2); },
-    hit() { tone(160, 0.18, 'sawtooth', 0.09, 0.45); },
-    pass() { [587.33, 880, 1174.66].forEach((f, i) => setTimeout(() => tone(f, 0.14, 'triangle', 0.08, 1.03), i * 42)); },
-    save(n) { const f = NOTES[Math.min(NOTES.length - 1, Math.max(0, n))]; tone(f, 0.1, 'triangle', 0.09, 1.2); setTimeout(() => tone(f * 1.5, 0.13, 'sine', 0.08, 1.05), 48); },
-    goal(gold) { (gold ? [523.25, 659.25, 783.99, 1046.5, 1318.5] : [523.25, 659.25, 783.99, 1046.5]).forEach((f, i) => setTimeout(() => tone(f, 0.26, 'triangle', 0.09, 1.02), i * 50)); },
+    unlock() { ensure(); try { window.__audio?.unlock?.(); } catch { /* ignore */ } },
+    launch(p, curved) { if (tryGameSfx('throw', curved ? 1.25 : p)) return; tone(curved ? 260 + p * 220 : 190 + p * 180, 0.12, curved ? 'sine' : 'sawtooth', 0.065, curved ? 1.95 : 1.75); },
+    bounce(n, boost = false) { if (tryGameSfx(boost ? 'field' : 'wall', 12 + n * 3)) return; tone(NOTES[Math.min(NOTES.length - 1, n)] * (boost ? 1.25 : 1), 0.1, 'triangle', 0.09, 1.06); },
+    star() { if (tryGameSfx('mg_star', 0)) return; tone(987.77, 0.08, 'sine', 0.08, 1.33); },
+    catch() { if (tryGameSfx('grab', 0)) return; tone(440, 0.07, 'sine', 0.07, 1.5); },
+    juke() { if (tryGameSfx('juke', 0)) return; tone(360, 0.1, 'sine', 0.08, 2.2); },
+    hit() { if (tryGameSfx('discHit', 0)) return; tone(160, 0.18, 'sawtooth', 0.09, 0.45); },
+    pass() { if (tryGameSfx('ui_confirm', 0)) return; [587.33, 880, 1174.66].forEach((f, i) => setTimeout(() => tone(f, 0.14, 'triangle', 0.08, 1.03), i * 42)); },
+    save(n) { if (tryGameSfx('mg_save', n)) return; const f = NOTES[Math.min(NOTES.length - 1, Math.max(0, n))]; tone(f, 0.1, 'triangle', 0.09, 1.2); setTimeout(() => tone(f * 1.5, 0.13, 'sine', 0.08, 1.05), 48); },
+    goal(gold) { if (tryGameSfx(gold ? 'ui_confirm' : 'goal', 1)) return; (gold ? [523.25, 659.25, 783.99, 1046.5, 1318.5] : [523.25, 659.25, 783.99, 1046.5]).forEach((f, i) => setTimeout(() => tone(f, 0.26, 'triangle', 0.09, 1.02), i * 50)); },
   };
 }
 
@@ -330,11 +335,6 @@ export function mountMiniGames(host, { onClose, getPlayerName, setPlayerName } =
           <span class="mg-stat" data-s="score">SCORE <b>0</b></span>
           <span class="mg-stat" data-s="combo">COMBO <b>0</b></span>
           <span class="mg-stat" data-s="extra">TRY <b>1/2</b></span>
-          <span class="mg-curve" hidden>
-            <button class="mg-cbtn" data-spin="-1">⟲ L</button>
-            <button class="mg-cbtn mid" data-spin="0">0%</button>
-            <button class="mg-cbtn" data-spin="1">R ⟳</button>
-          </span>
           <div class="mg-chase" hidden>
             <span class="mg-chase-lbl">BEAT NOVA · 1,800</span>
             <div class="mg-chase-bar"><div class="mg-chase-fill"></div></div>
@@ -378,8 +378,6 @@ export function mountMiniGames(host, { onClose, getPlayerName, setPlayerName } =
   const scoreEl = el.querySelector('[data-s="score"] b');
   const comboEl = el.querySelector('[data-s="combo"] b');
   const extraEl = el.querySelector('[data-s="extra"]');
-  const curveBox = el.querySelector('.mg-curve');
-  const curveMid = el.querySelector('.mg-cbtn.mid');
   const chaseBox = el.querySelector('.mg-chase');
   const chaseLbl = el.querySelector('.mg-chase-lbl');
   const chaseFill = el.querySelector('.mg-chase-fill');
@@ -549,12 +547,8 @@ export function mountMiniGames(host, { onClose, getPlayerName, setPlayerName } =
   };
 
   function setSpin(v) {
-    // Snap cleanly on exact 10% increments (-100%..0%..+100%) so Q/E and Scroll Wheel ALWAYS land back on exact 0%!
-    dialSpin = Math.max(-1, Math.min(1, Math.round(v * 10) / 10));
-    if (Math.abs(dialSpin) < 0.05) dialSpin = 0;
-    const pct = Math.round(Math.abs(dialSpin) * 100);
-    curveMid.textContent = pct ? `${dialSpin < 0 ? '⟲ ' : '⟳ '}${pct}%` : '0%';
-    curveMid.classList.toggle('hot', pct >= 10);
+    dialSpin = Math.max(-1, Math.min(1, v));
+    if (Math.abs(dialSpin) < 0.04) dialSpin = 0;
   }
 
   function updateChase(curScore) {
@@ -631,7 +625,7 @@ export function mountMiniGames(host, { onClose, getPlayerName, setPlayerName } =
     titleEl.textContent = gm.name;
     titleEl.style.color = gm.accent;
     keysEl.innerHTML = gm.keys.map((k) => `<span class="mk-pill">${k}</span>`).join('');
-    curveBox.hidden = !(id === 'golf' || id === 'drones');
+
     cardEl.hidden = id !== 'golf';
 
     const { x, y, w, h } = pad, cx = x + w * 0.5, cy = y + h * 0.5;
@@ -889,6 +883,7 @@ export function mountMiniGames(host, { onClose, getPlayerName, setPlayerName } =
     if (p.imm > 0) p.imm = Math.max(0, p.imm - dt);
     let ix = (keys.has('d') || keys.has('arrowright') ? 1 : 0) - (keys.has('a') || keys.has('arrowleft') ? 1 : 0);
     let iy = (keys.has('s') || keys.has('arrowdown') ? 1 : 0) - (keys.has('w') || keys.has('arrowup') ? 1 : 0);
+    if (mgGp.active && (mgGp.mx || mgGp.my)) { ix = mgGp.mx; iy = mgGp.my; }
     const il = Math.hypot(ix, iy); if (il > 1) { ix /= il; iy /= il; }
     if (p.jukeT <= 0) {
       const sp = 310;
@@ -995,6 +990,7 @@ export function mountMiniGames(host, { onClose, getPlayerName, setPlayerName } =
     if (s.shooter.warnT > 0) s.shooter.warnT = Math.max(0, s.shooter.warnT - dt);
     let ix = (keys.has('d') || keys.has('arrowright') ? 1 : 0) - (keys.has('a') || keys.has('arrowleft') ? 1 : 0);
     let iy = (keys.has('s') || keys.has('arrowdown') ? 1 : 0) - (keys.has('w') || keys.has('arrowup') ? 1 : 0);
+    if (mgGp.active && (mgGp.mx || mgGp.my)) { ix = mgGp.mx; iy = mgGp.my; }
     const il = Math.hypot(ix, iy); if (il > 1) { ix /= il; iy /= il; }
     if (p.diveT <= 0) {
       p.vx += (ix * 300 - p.vx) * (1 - Math.exp(-13 * dt));
@@ -1035,11 +1031,108 @@ export function mountMiniGames(host, { onClose, getPlayerName, setPlayerName } =
     syncPlayHud();
   }
 
+  const mgGp = { active: false, mx: 0, my: 0, ax: 1, ay: 0, aimA: 0, pow: 0, shootDown: false, actDown: false, recDown: false, bDown: false };
+  function pollArcadeGamepad(dt) {
+    const pads = navigator.getGamepads?.();
+    let pad = null;
+    if (pads) for (let i = 0; i < pads.length; i++) { const p = pads[i]; if (p && p.connected) { pad = p; if (p.mapping === 'standard') break; } }
+    if (!pad || !st || st.done) { mgGp.mx = mgGp.my = 0; mgGp.shootDown = mgGp.actDown = mgGp.recDown = mgGp.bDown = false; return; }
+    const swap = !!window.__flow?.gamepad?.swap;
+    const rd = (x, y, dz = 0.16) => { const m = Math.hypot(x || 0, y || 0); if (m <= dz) return [0, 0, 0]; const s = Math.min(1, (m - dz) / (1 - dz)); return [(x / m) * s, (y / m) * s, s]; };
+    const mv = swap ? rd(pad.axes[2], pad.axes[3]) : rd(pad.axes[0], pad.axes[1]);
+    const am = swap ? rd(pad.axes[0], pad.axes[1]) : rd(pad.axes[2], pad.axes[3]);
+    const lt = (pad.buttons[6]?.value || (pad.buttons[6]?.pressed ? 1 : 0)) > 0.28;
+    const rt = (pad.buttons[7]?.value || (pad.buttons[7]?.pressed ? 1 : 0)) > 0.28;
+    const bA = !!pad.buttons[0]?.pressed, bB = !!pad.buttons[1]?.pressed, bRec = !!pad.buttons[4]?.pressed || !!pad.buttons[5]?.pressed || !!pad.buttons[2]?.pressed || !!pad.buttons[3]?.pressed;
+    const shootP = swap ? lt : rt, jukeP = swap ? rt : lt;
+    if (mv[2] > 0 || am[2] > 0 || lt || rt || bA || bB || bRec) { mgGp.active = true; sfx.unlock(); }
+    mgGp.mx = mv[0]; mgGp.my = mv[1];
+
+    if (bB && !mgGp.bDown) { mgGp.bDown = true; leavePlay(); return; }
+    mgGp.bDown = bB;
+
+    if (st.id === 'golf' || st.id === 'drones') {
+      const d = st.disc;
+      if ((jukeP || bRec) && !mgGp.recDown && d.state === 'fly') {
+        d.state = 'recall'; d.vx = d.vy = d.spin = 0;
+        if (st.id === 'golf') st.tries++; else st.combo = 0;
+        syncPlayHud();
+      }
+      mgGp.recDown = jukeP || bRec;
+      if (am[2] > 0.12) {
+        const na = Math.atan2(am[1], am[0]);
+        if (shootP && mgGp.shootDown) {
+          const da = Math.atan2(Math.sin(na - mgGp.aimA), Math.cos(na - mgGp.aimA));
+          setSpin(dialSpin + da * 1.45);
+        }
+        mgGp.aimA = na; mgGp.ax = Math.cos(na); mgGp.ay = Math.sin(na);
+      }
+      if (shootP && !mgGp.shootDown && d.state !== 'fly') {
+        if (d.state === 'recall' || d.state === 'return') { const tee = st.id === 'golf' ? st.hole.tee : st.tee; d.x = tee.x; d.y = tee.y; d.state = 'tee'; }
+        setSpin(0); mgGp.pow = 0.25;
+        st.drag = { on: true, pid: -1, sx: d.x, sy: d.y, x: d.x - mgGp.ax * 70, y: d.y - mgGp.ay * 70, prevA: mgGp.aimA };
+        d.state = 'aim';
+      } else if (shootP && mgGp.shootDown && st.drag?.on && st.drag.pid === -1) {
+        mgGp.pow = Math.min(1, mgGp.pow + dt * 0.95);
+        const pull = 36 + mgGp.pow * 180;
+        st.drag.x = st.drag.sx - mgGp.ax * pull; st.drag.y = st.drag.sy - mgGp.ay * pull;
+      } else if (!shootP && mgGp.shootDown && st.drag?.on && st.drag.pid === -1) {
+        st.drag.on = false;
+        const px = st.drag.sx - st.drag.x, py = st.drag.sy - st.drag.y, pl = Math.hypot(px, py) || 1;
+        const pw = Math.min(1, pl / 210), sp = 520 + pw * 1080;
+        d.vx = (px / pl) * sp; d.vy = (py / pl) * sp;
+        d.spin = Math.abs(dialSpin) >= 0.08 ? dialSpin : 0;
+        st.curved = Math.abs(d.spin) >= 0.25; st.banks = 0; st.slowT = 0; d.state = 'fly'; d.trail.length = 0;
+        sfx.launch(pw, st.curved); burst(d.x, d.y, st.curved ? '#ff5cf4' : '#19e3ff', 14, 70);
+      }
+      mgGp.shootDown = shootP;
+    } else if (st.id === 'onetimer') {
+      if (am[2] > 0.14) { mouse.x = st.spot.x + am[0] * 260; mouse.y = st.spot.y + am[1] * 260; }
+      const fireP = shootP || jukeP || bA;
+      if (fireP && !mgGp.actDown && st.phase === 'feed' && !st.disc.fired) {
+        const d = st.disc, dist = Math.hypot(d.x - st.spot.x, d.y - st.spot.y);
+        if (dist <= st.spot.r + 36) {
+          const perfect = dist <= st.spot.r + 6;
+          if (perfect) st.perfects++;
+          const ax = mouse.x - d.x, ay = mouse.y - d.y, al = Math.hypot(ax, ay) || 1;
+          const sp = (perfect ? 1020 : 800) + Math.min(5, st.streak) * 115;
+          d.vx = (ax / al) * sp; d.vy = (ay / al) * sp; d.fired = true; d.perfect = perfect;
+          sfx.launch(1, perfect); burst(d.x, d.y, st.streak >= 2 ? '#ff8a1f' : perfect ? '#ffd23f' : '#19e3ff', 18, 95);
+          if (perfect) pop(d.x, d.y - 24, st.streak >= 2 ? `🔥 CHAIN x${st.streak + 1} ROCKET!` : '⚡ PERFECT CHAIN!', st.streak >= 2 ? '#ff9d2e' : '#ffd23f');
+        } else {
+          st.streak = 0; sfx.hit(); pop(st.spot.x, st.spot.y - 24, 'TOO EARLY!', '#ff8a5c');
+        }
+      }
+      mgGp.actDown = fireP;
+    } else if (st.id === 'juke') {
+      const actP = lt || rt || bA;
+      if (actP && !mgGp.actDown && st.p.jukeCd <= 0) {
+        let ix = mgGp.mx, iy = mgGp.my;
+        if (!ix && !iy) { ix = st.p.vx; iy = st.p.vy; }
+        const l = Math.hypot(ix, iy) || 1;
+        st.p.vx = (ix / l) * 680; st.p.vy = (iy / l) * 680; st.p.jukeT = 0.22; st.p.jukeCd = 1.65;
+        sfx.juke(); burst(st.p.x, st.p.y, '#ffd23f', 12, 65);
+      }
+      mgGp.actDown = actP;
+    } else if (st.id === 'keeper') {
+      const actP = lt || rt || bA;
+      if (actP && !mgGp.actDown && st.p.diveCd <= 0) {
+        let ix = mgGp.mx, iy = mgGp.my;
+        if (!ix && !iy && st.disc) { ix = st.disc.x - st.p.x; iy = st.disc.y - st.p.y; }
+        const l = Math.hypot(ix, iy) || 1;
+        st.p.vx = (ix / l) * 640; st.p.vy = (iy / l) * 640; st.p.diveT = 0.24; st.p.diveCd = 1.1;
+        sfx.juke(); burst(st.p.x, st.p.y, '#4df29c', 12, 65);
+      }
+      mgGp.actDown = actP;
+    }
+  }
+
   function renderPlay(now) {
     if (!visible || !activeGame || !st) return;
     playRaf = requestAnimationFrame(renderPlay);
     const dt = Math.min(0.04, (now - lastT) / 1000 || 0.016); lastT = now;
     const tSec = now * 0.001;
+    pollArcadeGamepad(dt);
 
     if (st.id === 'golf' || st.id === 'drones') stepSlingGame(st, dt, tSec);
     else if (st.id === 'juke') stepJukeGame(st, dt);
@@ -1203,7 +1296,8 @@ export function mountMiniGames(host, { onClose, getPlayerName, setPlayerName } =
         syncPlayHud(); return;
       }
       if (d.state === 'recall' || d.state === 'return') { const tee = st.id === 'golf' ? st.hole.tee : st.tee; d.x = tee.x; d.y = tee.y; d.state = 'tee'; }
-      st.drag = { on: true, pid: e.pointerId, sx: px, sy: py, x: px, y: py }; d.state = 'aim';
+      setSpin(0);
+      st.drag = { on: true, pid: e.pointerId, sx: px, sy: py, x: px, y: py, prevA: null }; d.state = 'aim';
       try { cv.setPointerCapture(e.pointerId); } catch { /* ignore */ }
     } else if (st.id === 'onetimer' && st.phase === 'feed' && !st.disc.fired) {
       const d = st.disc, dist = Math.hypot(d.x - st.spot.x, d.y - st.spot.y);
@@ -1223,7 +1317,18 @@ export function mountMiniGames(host, { onClose, getPlayerName, setPlayerName } =
   });
   cv.addEventListener('pointermove', (e) => {
     mouse.x = e.clientX; mouse.y = e.clientY;
-    if (st && st.drag && st.drag.on && e.pointerId === st.drag.pid) { st.drag.x = e.clientX; st.drag.y = e.clientY; }
+    if (st && st.drag && st.drag.on && e.pointerId === st.drag.pid) {
+      st.drag.x = e.clientX; st.drag.y = e.clientY;
+      const px = st.drag.sx - st.drag.x, py = st.drag.sy - st.drag.y;
+      if (Math.hypot(px, py) > 18) {
+        const a = Math.atan2(py, px);
+        if (st.drag.prevA != null) {
+          const da = Math.atan2(Math.sin(a - st.drag.prevA), Math.cos(a - st.drag.prevA));
+          setSpin(dialSpin + da * 1.45);
+        }
+        st.drag.prevA = a;
+      }
+    }
   });
   const endDrag = (e) => {
     if (!st || !st.drag || !st.drag.on || (e && e.pointerId !== st.drag.pid)) return;
@@ -1237,15 +1342,11 @@ export function mountMiniGames(host, { onClose, getPlayerName, setPlayerName } =
     sfx.launch(pw, st.curved); burst(st.disc.x, st.disc.y, st.curved ? '#ff5cf4' : '#19e3ff', 14, 70);
   };
   cv.addEventListener('pointerup', endDrag); cv.addEventListener('pointercancel', endDrag);
-  el.addEventListener('wheel', (e) => { if (visible && activeGame && (activeGame === 'golf' || activeGame === 'drones')) { e.preventDefault(); setSpin(dialSpin + Math.sign(e.deltaY) * 0.1); } }, { passive: false });
 
   addEventListener('keydown', (e) => {
     if (!visible || !activeGame) return;
     const k = e.key.toLowerCase(); keys.add(k);
     if (k === 'escape') { leavePlay(); return; }
-    if ((k === 'q' || k === 'e') && (activeGame === 'golf' || activeGame === 'drones')) {
-      e.preventDefault(); setSpin(dialSpin + (k === 'q' ? -0.1 : 0.1)); return;
-    }
     if (e.code === 'Space' && !e.repeat) {
       e.preventDefault(); sfx.unlock();
       if (st.id === 'golf' || st.id === 'drones') {
@@ -1296,7 +1397,6 @@ export function mountMiniGames(host, { onClose, getPlayerName, setPlayerName } =
     sfx.unlock();
     if (b.dataset.sel) { selectedId = b.dataset.sel; demoRunning = false; cancelAnimationFrame(hubRaf); renderHub(); return; }
     if (b.dataset.gid) { launchGame(b.dataset.gid); return; }
-    if (b.dataset.spin !== undefined) { const v = Number(b.dataset.spin); setSpin(v === 0 ? 0 : dialSpin + v * 0.2); return; }
     const a = b.dataset.a;
     if (a === 'close') { close(); }
     else if (a === 'demo') { demoRunning = !demoRunning; renderHub(); if (demoRunning) startHubAnim(); else cancelAnimationFrame(hubRaf); }

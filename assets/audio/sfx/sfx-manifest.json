@@ -1,0 +1,316 @@
+{
+  "project": "laser-league",
+  "name": "Laser League",
+  "vibe": "Neon Arena Sport — Tron meets Rocket League: crisp physical punch, electric snaps & real stadium energy",
+  "exportedAt": "2026-12-09T20:42:57.414Z",
+  "sounds": {
+    "crowd_roar": {
+      "slotId": "crowd_roar",
+      "name": "Goal Crowd Eruption (Instant Peak)",
+      "type": "single",
+      "file": "crowd_roar.mp3",
+      "gain": 1,
+      "loop": false
+    },
+    "goal": {
+      "slotId": "goal_horn",
+      "name": "Goal Celebration Horn & Impact",
+      "type": "single",
+      "file": "goal.mp3",
+      "gain": 1,
+      "loop": false
+    },
+    "crowd_hype": {
+      "slotId": "crowd_hype",
+      "name": "Redzone Tension Crowd Swell (Loop)",
+      "type": "single",
+      "file": "crowd_hype.mp3",
+      "gain": 1,
+      "loop": true
+    },
+    "crowd_ooh": {
+      "slotId": "crowd_ooh",
+      "name": "Clutch Save / Steal Crowd Gasp",
+      "type": "single",
+      "file": "crowd_ooh.mp3",
+      "gain": 1,
+      "loop": false
+    },
+    "throw": {
+      "slotId": "disc_throw",
+      "name": "Disc Release (Hand Separation Snap)",
+      "type": "single",
+      "file": "throw.mp3",
+      "gain": 1,
+      "loop": false
+    },
+    "disc_flight_hum": {
+      "slotId": "disc_flight_hum",
+      "name": "Spinning Disc Core Hum (Live Speed Loop)",
+      "type": "single",
+      "file": "disc_flight_hum.mp3",
+      "gain": 1,
+      "loop": true
+    },
+    "disc_flight_wind": {
+      "slotId": "disc_flight_wind",
+      "name": "Disc Air Disruption Slice (Live Speed Loop)",
+      "type": "single",
+      "file": "disc_flight_wind.mp3",
+      "gain": 1,
+      "loop": true
+    },
+    "grab": {
+      "slotId": "disc_grab",
+      "name": "Disc Catch / Magnetic Snatch",
+      "type": "single",
+      "file": "grab.mp3",
+      "gain": 1,
+      "loop": false
+    },
+    "throw_onetimer": {
+      "slotId": "disc_onetimer",
+      "name": "One-Timer Rocket Shot",
+      "type": "single",
+      "file": "throw_onetimer.mp3",
+      "gain": 1,
+      "loop": false
+    },
+    "throw_overcharge": {
+      "slotId": "solar_blast",
+      "name": "Solar Overcharge Thunder Shot",
+      "type": "single",
+      "file": "throw_overcharge.mp3",
+      "gain": 1,
+      "loop": false
+    },
+    "wall": {
+      "slotId": "disc_wall",
+      "name": "Arena Wall Ricochet",
+      "type": "single",
+      "file": "wall.mp3",
+      "gain": 1,
+      "loop": false
+    },
+    "discHit": {
+      "slotId": "disc_hit",
+      "name": "Disc Knockdown Hit (Player Smacked)",
+      "type": "single",
+      "file": "dischit.mp3",
+      "gain": 1,
+      "loop": false
+    },
+    "stun": {
+      "slotId": "body_stun",
+      "name": "Body Slam / Tackle Stun",
+      "type": "combo",
+      "loop": false,
+      "layers": [
+        {
+          "file": "stun_layer1.mp3",
+          "gain": 1,
+          "delayMs": 100,
+          "pitchSemitones": -6
+        },
+        {
+          "file": "stun_layer2.mp3",
+          "gain": 1,
+          "delayMs": 50,
+          "pitchSemitones": -6
+        },
+        {
+          "file": "stun_layer3.mp3",
+          "gain": 1,
+          "delayMs": 0,
+          "pitchSemitones": -6
+        }
+      ]
+    },
+    "parry": {
+      "slotId": "parry",
+      "name": "Perfect Shield Parry",
+      "type": "combo",
+      "loop": false,
+      "layers": [
+        {
+          "file": "parry_layer1.mp3",
+          "gain": 0.25,
+          "delayMs": 0,
+          "pitchSemitones": -6
+        },
+        {
+          "file": "parry_layer2.mp3",
+          "gain": 0.35,
+          "delayMs": 0,
+          "pitchSemitones": -6
+        },
+        {
+          "file": "parry_layer3.mp3",
+          "gain": 1.05,
+          "delayMs": 0,
+          "pitchSemitones": -6
+        }
+      ]
+    },
+    "boost": {
+      "slotId": "boost_dive",
+      "name": "Turbo Dive / Dash",
+      "type": "single",
+      "file": "boost.mp3",
+      "gain": 1,
+      "loop": false
+    },
+    "juke": {
+      "slotId": "juke_hop",
+      "name": "Ankle-Breaker Sidestep Juke",
+      "type": "single",
+      "file": "juke.mp3",
+      "gain": 1,
+      "loop": false
+    },
+    "block": {
+      "slotId": "shield_block",
+      "name": "Energy Shield Activate",
+      "type": "combo",
+      "loop": false,
+      "layers": [
+        {
+          "file": "block_layer1.mp3",
+          "gain": 1,
+          "delayMs": 0,
+          "pitchSemitones": 0
+        },
+        {
+          "file": "block_layer2.mp3",
+          "gain": 1,
+          "delayMs": 80,
+          "pitchSemitones": 0
+        },
+        {
+          "file": "block_layer3.mp3",
+          "gain": 1,
+          "delayMs": 0,
+          "pitchSemitones": 0
+        }
+      ]
+    },
+    "overcharge": {
+      "slotId": "overcharge_ready",
+      "name": "Solar Sweet-Spot Ignition Ping",
+      "type": "single",
+      "file": "overcharge.mp3",
+      "gain": 1,
+      "loop": false
+    },
+    "field": {
+      "slotId": "energy_field",
+      "name": "Goal Zone / Force-Field Bounce",
+      "type": "single",
+      "file": "field.mp3",
+      "gain": 1,
+      "loop": false
+    },
+    "thud": {
+      "slotId": "body_thud",
+      "name": "Wall / Pillar Body Thud",
+      "type": "combo",
+      "loop": false,
+      "layers": [
+        {
+          "file": "thud_layer1.mp3",
+          "gain": 1,
+          "delayMs": 0,
+          "pitchSemitones": -6
+        },
+        {
+          "file": "thud_layer2.mp3",
+          "gain": 1,
+          "delayMs": 0,
+          "pitchSemitones": -6
+        },
+        {
+          "file": "thud_layer3.mp3",
+          "gain": 1,
+          "delayMs": 0,
+          "pitchSemitones": -6
+        }
+      ]
+    },
+    "counter": {
+      "slotId": "counter_clash",
+      "name": "Counter-Stun Clash",
+      "type": "combo",
+      "loop": false,
+      "layers": [
+        {
+          "file": "counter_layer1.mp3",
+          "gain": 1,
+          "delayMs": 0,
+          "pitchSemitones": 0
+        },
+        {
+          "file": "counter_layer2.mp3",
+          "gain": 1,
+          "delayMs": 80,
+          "pitchSemitones": 0
+        }
+      ]
+    },
+    "crowd_bed": {
+      "slotId": "crowd_bed",
+      "name": "Stadium Arena Ambience Loop",
+      "type": "single",
+      "file": "crowd_bed.mp3",
+      "gain": 1,
+      "loop": true
+    },
+    "start": {
+      "slotId": "match_start",
+      "name": "Arena Kickoff / Faceoff Sting",
+      "type": "single",
+      "file": "start.mp3",
+      "gain": 1,
+      "loop": false
+    },
+    "countdown": {
+      "slotId": "countdown_tick",
+      "name": "3-2-1 Countdown Pip",
+      "type": "single",
+      "file": "countdown.mp3",
+      "gain": 1,
+      "loop": false
+    },
+    "ui_click": {
+      "slotId": "ui_click",
+      "name": "Menu Hover & Select Click",
+      "type": "single",
+      "file": "ui_click.mp3",
+      "gain": 1,
+      "loop": false
+    },
+    "ui_confirm": {
+      "slotId": "ui_confirm",
+      "name": "Play / Unlock / Personal Best Fanfare",
+      "type": "single",
+      "file": "ui_confirm.mp3",
+      "gain": 1,
+      "loop": false
+    },
+    "mg_star": {
+      "slotId": "mg_star",
+      "name": "Mini-Game Gold Star / Orb Pickup",
+      "type": "single",
+      "file": "mg_star.mp3",
+      "gain": 1,
+      "loop": false
+    },
+    "mg_save": {
+      "slotId": "mg_save",
+      "name": "Keeper Save / Combo Streak Chime",
+      "type": "single",
+      "file": "mg_save.mp3",
+      "gain": 1,
+      "loop": false
+    }
+  }
+}

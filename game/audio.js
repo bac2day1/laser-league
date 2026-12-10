@@ -14,13 +14,147 @@ const LEAD = [[0, 4, 2, 0], [2, 5, 1, 1], [3, 6, 1, 0], [4, 7, 3, 1], [8, 6, 2, 
 const TONES = (c) => [c.q[0], c.q[1], c.q[2], c.q[3], 12 + c.q[0], 12 + c.q[1], 12 + c.q[2], 12 + c.q[3]];
 
 export function createAudio() {
-  let ctx = null, master, meter, comp, sfxBus, musBus, musLp, sideBus, sfxSend, musSend, noiseBuf, delay, delayIn, fileBus;
+  let ctx = null, master, meter, comp, sfxBus, crowdBus, musBus, musLp, sideBus, sfxSend, musSend, noiseBuf, delay, delayIn, fileBus;
   const L = {}; // music layer gains
   const S = { muted: false, vol: 0.9, sfxOn: true, sfxVol: 1, musOn: true, musVol: 1 }; // sound effects and music each have their own switch and level (0..1), remembered between visits
   try { if (localStorage.getItem('ll-mute2') === '1') S.sfxOn = S.musOn = false; const o = JSON.parse(localStorage.getItem('ll-audio3') || '{}'); for (const k of Object.keys(S)) if (k in o && typeof o[k] === typeof S[k] && k !== 'muted') S[k] = o[k]; } catch { /* storage may be blocked */ }
-  const st = { intensity: 0.3, heat: 0, lx: 0, ly: 0, duck: 0 };
+  const st = { intensity: 0.3, heat: 0, redzone: 0, lx: 0, ly: 0, duck: 0, goalRoarT: 0 };
   let voices = 0, nextStep = 0, stepN = 0, timer = 0, lastLayerSet = 0, padFilter;
   const lastPlay = {};
+
+  // ---------------------------------------------------------------- studio SFX pack (assets/audio/sfx/sfx-manifest.json)
+  const SFX_BASE = '/assets/audio/sfx/';
+  const pack = { ready: false, loading: false, defs: {}, buffers: new Map() };
+  const loops = { humSrc: null, humGain: null, windSrc: null, windGain: null, windLp: null, discPan: null, bedSrc: null, bedGain: null, hypeSrc: null, hypeGain: null };
+
+  function startFlightLoops() {
+    if (!ctx || !sfxBus || !loops.discPan) return;
+    if (!loops.humSrc) {
+      const def = pack.defs.disc_flight_hum, buf = def?.file ? pack.buffers.get(def.file) : null;
+      if (buf) {
+        const src = ctx.createBufferSource(); src.buffer = buf; src.loop = true;
+        const g = gainNode(0, loops.discPan);
+        src.connect(g); src.start(ctx.currentTime + 0.02);
+        loops.humSrc = src; loops.humGain = g;
+      }
+    }
+    if (!loops.windSrc) {
+      const def = pack.defs.disc_flight_wind, buf = def?.file ? pack.buffers.get(def.file) : null;
+      if (buf) {
+        const src = ctx.createBufferSource(); src.buffer = buf; src.loop = true;
+        const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 1800; lp.Q.value = 0.7;
+        const g = gainNode(0, loops.discPan);
+        src.connect(lp).connect(g); src.start(ctx.currentTime + 0.02);
+        loops.windSrc = src; loops.windLp = lp; loops.windGain = g;
+      }
+    }
+  }
+
+  function startCrowdLoops() {
+    if (!ctx || !crowdBus) return;
+    if (!loops.bedSrc) {
+      const def = pack.defs.crowd_bed, buf = def?.file ? pack.buffers.get(def.file) : null;
+      if (buf) {
+        const src = ctx.createBufferSource(); src.buffer = buf; src.loop = true;
+        const g = gainNode(0, crowdBus);
+        src.connect(g); src.start(ctx.currentTime + 0.02);
+        loops.bedSrc = src; loops.bedGain = g;
+      }
+    }
+    if (!loops.hypeSrc) {
+      const def = pack.defs.crowd_hype, buf = def?.file ? pack.buffers.get(def.file) : null;
+      if (buf) {
+        const src = ctx.createBufferSource(); src.buffer = buf; src.loop = true;
+        const g = gainNode(0, crowdBus);
+        src.connect(g); src.start(ctx.currentTime + 0.02);
+        loops.hypeSrc = src; loops.hypeGain = g;
+      }
+    }
+  }
+
+  async function loadSfxPack() {
+    if (!ctx || pack.loading || pack.ready) return;
+    pack.loading = true;
+    try {
+      const res = await fetch(`${SFX_BASE}sfx-manifest.json`, { cache: 'no-store' });
+      if (!res.ok) return;
+      const manifest = await res.json();
+      pack.defs = manifest.sounds || {};
+      const files = new Set();
+      for (const def of Object.values(pack.defs)) {
+        if (def.type === 'combo' && Array.isArray(def.layers)) {
+          for (const l of def.layers) if (l.file) files.add(l.file);
+        } else if (def.file) files.add(def.file);
+      }
+      const trimLeadingSilence = (buf) => {
+        const ch = buf.numberOfChannels, len = buf.length, sr = buf.sampleRate;
+        const maxScan = Math.min(len, Math.floor(sr * 0.45));
+        let first = 0;
+        scan: for (let i = 0; i < maxScan; i++) {
+          for (let c = 0; c < ch; c++) {
+            if (Math.abs(buf.getChannelData(c)[i]) > 0.015) { first = i; break scan; }
+          }
+        }
+        const lead = Math.max(0, first - Math.floor(sr * 0.002));
+        if (lead < Math.floor(sr * 0.008) || lead >= len - 64) return buf;
+        const out = ctx.createBuffer(ch, len - lead, sr);
+        for (let c = 0; c < ch; c++) out.getChannelData(c).set(buf.getChannelData(c).subarray(lead));
+        return out;
+      };
+      const loopFiles = new Set();
+      for (const def of Object.values(pack.defs)) {
+        if (def.loop && def.file) loopFiles.add(def.file);
+      }
+      const ver = manifest.exportedAt ? `?v=${encodeURIComponent(manifest.exportedAt)}` : '';
+      await Promise.all([...files].map(async (f) => {
+        try {
+          const r = await fetch(`${SFX_BASE}${encodeURIComponent(f)}${ver}`, { cache: 'no-store' });
+          if (!r.ok) return;
+          const arr = await r.arrayBuffer();
+          const decoded = await ctx.decodeAudioData(arr);
+          pack.buffers.set(f, loopFiles.has(f) ? decoded : trimLeadingSilence(decoded));
+        } catch { /* fallback to synth for missing file */ }
+      }));
+      pack.ready = true;
+      startFlightLoops();
+      startCrowdLoops();
+    } catch { /* fallback to procedural synth */ } finally {
+      pack.loading = false;
+    }
+  }
+
+  function playSampleDef(key, t, dest, { gainScale = 1, pitchMul = 1, delaySec = 0 } = {}) {
+    const def = pack.defs[key];
+    if (!def) return false;
+    let played = false;
+    if (def.type === 'combo' && Array.isArray(def.layers) && def.layers.length) {
+      const norm = def.layers.length > 1 ? 1 / Math.sqrt(def.layers.length * 0.72) : 1;
+      for (const lay of def.layers) {
+        const buf = pack.buffers.get(lay.file);
+        if (!buf) continue;
+        const src = ctx.createBufferSource();
+        src.buffer = buf;
+        const semiRate = Math.pow(2, Number(lay.pitchSemitones || 0) / 12);
+        src.playbackRate.value = clamp(semiRate * pitchMul, 0.35, 2.5);
+        const g = gainNode(Math.max(0, Number(lay.gain ?? 1) * gainScale * norm), dest);
+        src.connect(g);
+        src.onended = () => { try { src.disconnect(); g.disconnect(); } catch { /* ignore */ } };
+        src.start(t + delaySec + Math.max(0, Number(lay.delayMs || 0) / 1000));
+        played = true;
+      }
+      return played;
+    }
+    const buf = def.file ? pack.buffers.get(def.file) : null;
+    if (!buf) return false;
+    const src = ctx.createBufferSource();
+    src.buffer = buf;
+    src.playbackRate.value = clamp(pitchMul, 0.35, 2.5);
+    const g = gainNode(Math.max(0, Number(def.gain ?? 1) * gainScale), dest);
+    src.connect(g);
+    src.onended = () => { try { src.disconnect(); g.disconnect(); } catch { /* ignore */ } };
+    src.start(t + delaySec);
+    return true;
+  }
 
   // ---------------------------------------------------------------- building blocks
   const gainNode = (v = 1, dest) => { const g = ctx.createGain(); g.gain.value = v; if (dest) g.connect(dest); return g; };
@@ -42,16 +176,19 @@ export function createAudio() {
     master = gainNode(S.muted ? 0 : S.vol, ctx.destination);
     meter = ctx.createAnalyser(); meter.fftSize = 2048; master.connect(meter);
     comp = ctx.createDynamicsCompressor(); comp.threshold.value = -14; comp.knee.value = 8; comp.ratio.value = 6; comp.attack.value = 0.003; comp.release.value = 0.16; comp.connect(master);
-    // a soft clipper on the effects bus gives them weight and bite
-    const drive = ctx.createWaveShaper(), curve = new Float32Array(1024); for (let i = 0; i < 1024; i++) { const x = i / 512 - 1; curve[i] = Math.tanh(x * 2.2) / Math.tanh(2.2); } drive.curve = curve;
+    // a gentle soft clipper on effects adds weight while keeping studio samples clean; stadium crowd gets its own clean bus
+    const drive = ctx.createWaveShaper(), curve = new Float32Array(1024); for (let i = 0; i < 1024; i++) { const x = i / 512 - 1; curve[i] = Math.tanh(x * 1.45) / Math.tanh(1.45); } drive.curve = curve;
     sfxBus = gainNode(1, drive); drive.connect(comp);
+    crowdBus = gainNode(1, comp);
     musBus = gainNode(0.8, null); musLp = ctx.createBiquadFilter(); musLp.type = 'lowpass'; musLp.frequency.value = 9000; musLp.Q.value = 0.7; musBus.connect(musLp); musLp.connect(comp);
     // arena reverb: decaying stereo noise
     const len = ctx.sampleRate * 1.6, ir = ctx.createBuffer(2, len, ctx.sampleRate);
     for (let c = 0; c < 2; c++) { const d = ir.getChannelData(c); for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 3); }
     const rev = ctx.createConvolver(); rev.buffer = ir; const revLp = ctx.createBiquadFilter(); revLp.type = 'lowpass'; revLp.frequency.value = 4600; rev.connect(revLp).connect(comp);
-    sfxSend = gainNode(0.14, rev); musSend = gainNode(0.12, rev);
+    sfxSend = gainNode(0.12, rev); musSend = gainNode(0.12, rev);
     musBus.connect(musSend);
+    loops.discPan = ctx.createStereoPanner ? ctx.createStereoPanner() : gainNode(1);
+    loops.discPan.connect(sfxBus); loops.discPan.connect(sfxSend);
     // dotted-eighth echo for the arp and lead
     delay = ctx.createDelay(1); delay.delayTime.value = STEP * 3; const fb = gainNode(0.32, delay), dlp = ctx.createBiquadFilter(); dlp.type = 'lowpass'; dlp.frequency.value = 3000;
     delayIn = gainNode(1); delayIn.connect(delay); delay.connect(dlp).connect(fb); dlp.connect(musBus);
@@ -62,6 +199,7 @@ export function createAudio() {
     padFilter = ctx.createBiquadFilter(); padFilter.type = 'lowpass'; padFilter.frequency.value = 900; padFilter.connect(L.pad);
     nextStep = ctx.currentTime + 0.12;
     fileBus = gainNode(0, comp); mf.timer = setInterval(fileTick, 200);
+    loadSfxPack();
     loadList().then(() => { syncSynthTimer(); fileTick(); });
     play('start');
   }
@@ -202,20 +340,74 @@ export function createAudio() {
       voice(t + 0.1, 3.6, 0.55, 0.35, out, (g) => { noise(t + 0.1, 3.6, g, 'bandpass', 520, 0, 0.6); noise(t + 0.1, 3.6, g, 'bandpass', 1500, 0, 0.8); });
     },
   };
-  const COOL = { wall: 0.05, thud: 0.07, field: 0.06, grab: 0.05, stun: 0.04, discHit: 0.04, throw: 0.03, overcharge: 0.18, boost: 0.05, juke: 0.05, block: 0.05, parry: 0.05, counter: 0.1, goal: 1.5, start: 5 };
+  const COOL = { wall: 0.05, thud: 0.07, field: 0.06, grab: 0.05, stun: 0.04, discHit: 0.04, throw: 0.03, overcharge: 0.18, boost: 0.05, juke: 0.05, block: 0.05, parry: 0.05, counter: 0.1, goal: 1.5, start: 3.5, crowd_ooh: 3.2, ui_click: 0.03, ui_confirm: 0.2, countdown: 0.15, mg_star: 0.04, mg_save: 0.06 };
+  const CENTER_SOUNDS = new Set(['goal', 'start', 'crowd_roar', 'crowd_ooh', 'ui_click', 'ui_confirm', 'countdown', 'mg_star', 'mg_save']);
+  const VARIANCE_SOUNDS = new Set(['throw', 'grab', 'wall', 'thud', 'field', 'juke', 'boost', 'discHit']);
 
   // play a named effect at a world position; panned and softened by distance from the human player
   function play(name, x = 0, y = 0, v = 0) {
-    if (!ctx || S.muted || !S.sfxOn || S.sfxVol < 0.01 || !FX[name] || voices > 26) return;
+    if (!ctx || S.muted || !S.sfxOn || S.sfxVol < 0.01 || voices > 28) return;
+    const hasSample = Boolean(pack.defs[name]);
+    if (!hasSample && !FX[name]) return;
     const t = ctx.currentTime;
     if (lastPlay[name] && t - lastPlay[name] < (COOL[name] || 0.03)) return; lastPlay[name] = t;
-    const dx = x - st.lx, dy = y - st.ly, d = Math.hypot(dx, dy), big = name === 'goal' || name === 'start';
-    const vol = big ? 1 : 0.3 + 0.7 / (1 + (d / 18) ** 2), pan = big ? 0 : clamp(dx / 16, -1, 1) * 0.85;
-    const g = gainNode(vol * S.sfxVol), p = ctx.createStereoPanner ? ctx.createStereoPanner() : null; if (p) { p.pan.value = pan; g.connect(p); p.connect(sfxBus); p.connect(sfxSend); } else { g.connect(sfxBus); g.connect(sfxSend); }
+    const dx = x - st.lx, dy = y - st.ly, d = Math.hypot(dx, dy), big = CENTER_SOUNDS.has(name);
+    const vol = big ? 1 : 0.34 + 0.66 / (1 + (d / 18) ** 2), pan = big ? 0 : clamp(dx / 16, -1, 1) * 0.85;
+    const isCrowd = name === 'crowd_roar' || name === 'crowd_ooh';
+    const g = gainNode(vol * S.sfxVol);
+    const p = !big && ctx.createStereoPanner ? ctx.createStereoPanner() : null;
+    if (p) { p.pan.value = pan; g.connect(p); p.connect(isCrowd ? crowdBus : sfxBus); if (!isCrowd) p.connect(sfxSend); }
+    else { g.connect(isCrowd ? crowdBus : sfxBus); if (!isCrowd && name !== 'ui_click') g.connect(sfxSend); }
     voices++;
-    setTimeout(() => { voices--; try { g.disconnect(); p?.disconnect(); } catch { /* already disconnected */ } }, name === 'goal' ? 4200 : 950);
-    FX[name](t + 0.005, v, g);
-    if (name === 'goal') { st.heat = 1.4; st.duck = 1; }
+    setTimeout(() => { voices--; try { g.disconnect(); p?.disconnect(); } catch { /* already disconnected */ } }, name === 'goal' || isCrowd ? 4500 : 1400);
+
+    const t0 = t + 0.004;
+    const jitter = VARIANCE_SOUNDS.has(name) ? (0.97 + Math.random() * 0.06) : 1;
+    let handled = false;
+
+    if (pack.ready) {
+      if (name === 'throw') {
+        const ov = v > 1.5, ot = !ov && v > 1.05;
+        const okRel = playSampleDef('throw', t0, g, { gainScale: 0.92, pitchMul: jitter * (0.96 + clamp(v, 0, 1) * 0.1) });
+        if (ov) handled = playSampleDef('throw_overcharge', t0, g, { gainScale: 0.95, delaySec: 0.015 }) || okRel;
+        else if (ot) handled = playSampleDef('throw_onetimer', t0, g, { gainScale: 0.92, delaySec: 0.015 }) || okRel;
+        else handled = okRel;
+      } else if (name === 'goal') {
+        const okHorn = playSampleDef('goal', t0, g, { gainScale: 0.92 });
+        const cg = gainNode(0.48 * S.sfxVol, crowdBus);
+        const okCrowd = playSampleDef('crowd_roar', t0, cg, { gainScale: 1, delaySec: 0.1 });
+        setTimeout(() => { try { cg.disconnect(); } catch { /* ignore */ } }, 4600);
+        if (okCrowd) st.goalRoarT = 3.4;
+        handled = okHorn || okCrowd;
+      } else if (name === 'wall') {
+        const k = clamp(v > 0 ? v / 22 : 0.7, 0.28, 1.05);
+        handled = playSampleDef('wall', t0, g, { gainScale: k, pitchMul: jitter * (0.94 + k * 0.12) });
+      } else if (name === 'thud') {
+        const k = clamp(v > 0 ? v / 14 : 0.65, 0.25, 0.95);
+        handled = playSampleDef('thud', t0, g, { gainScale: k, pitchMul: jitter });
+      } else if (name === 'ui_click') {
+        handled = playSampleDef('ui_click', t0, g, { gainScale: clamp(v > 0 ? v : 0.55, 0.25, 0.85) });
+      } else if (name === 'mg_star' || name === 'mg_save' || name === 'countdown') {
+        const stepPitch = v > 0 ? Math.pow(2, Math.min(8, v) / 12) : 1;
+        handled = playSampleDef(name, t0, g, { gainScale: 0.82, pitchMul: stepPitch });
+      } else {
+        handled = playSampleDef(name, t0, g, { gainScale: 0.9, pitchMul: jitter });
+      }
+    }
+
+    if (!handled && FX[name]) FX[name](t0, v, g);
+
+    // Reactive AAA crowd gasp ("OHHHH!") when a clutch parry, counter-stun, or force-field block breaks redzone tension!
+    if ((name === 'parry' || name === 'counter' || (name === 'field' && Math.abs(y) > 22)) && (Math.abs(y) > 19 || st.redzone > 0.35)) {
+      if (pack.ready && (!lastPlay.crowd_ooh || t - lastPlay.crowd_ooh >= COOL.crowd_ooh)) {
+        lastPlay.crowd_ooh = t;
+        const og = gainNode(0.36 * S.sfxVol, crowdBus);
+        playSampleDef('crowd_ooh', t0, og, { gainScale: 1, delaySec: 0.08 });
+        setTimeout(() => { try { og.disconnect(); } catch { /* ignore */ } }, 3200);
+      }
+    }
+
+    if (name === 'goal') { st.heat = 1.4; st.duck = 1; st.redzone = 0; }
     else if (name === 'stun' || name === 'discHit' || name === 'counter') st.heat = Math.min(1.2, st.heat + 0.22);
     else if (name === 'parry') st.heat = Math.min(1.2, st.heat + 0.12);
   }
@@ -292,15 +484,56 @@ export function createAudio() {
   }
 
   // ---------------------------------------------------------------- per-frame update
-  // s: { discX, discY, discSpeed, hx, hy, play (round live), mode }
+  // s: { discX, discY, discVx, discVy, discSpeed, discSpin, discAirborne, hx, hy, play (round live), menu }
   function update(dt, s) {
     if (!ctx) return;
     st.lx = s.hx || 0; st.ly = s.hy || 0;
-    st.heat = Math.max(0, st.heat - dt * (st.heat > 1 ? 0.25 : 0.08)); st.duck = Math.max(0, st.duck - dt * 0.5);
-    const prox = smooth(22, 36, Math.abs(s.discY || 0)), sp = clamp((s.discSpeed || 0) / 28, 0, 1);
+    st.heat = Math.max(0, st.heat - dt * (st.heat > 1 ? 0.25 : 0.08));
+    st.duck = Math.max(0, st.duck - dt * 0.5);
+    st.goalRoarT = Math.max(0, st.goalRoarT - dt);
+    const prox = smooth(19, 35, Math.abs(s.discY || 0)), sp = clamp((s.discSpeed || 0) / 30, 0, 1);
+    const rzTarget = s.play && !s.menu ? clamp(prox * (0.65 + sp * 0.35), 0, 1) : 0;
+    st.redzone += (rzTarget - st.redzone) * (1 - Math.exp(-dt * (rzTarget > st.redzone ? 2.4 : 1.5)));
     const target = clamp((s.play ? 0.3 : 0.34) + prox * 0.36 + sp * 0.16 + st.heat * 0.45, 0, 1);
     st.intensity += (target - st.intensity) * (1 - Math.exp(-dt * 1.6));
     const t = ctx.currentTime, I = st.intensity;
+    const sfxLive = !S.muted && S.sfxOn && S.sfxVol >= 0.01 && ctx.state === 'running';
+
+    // 3-part physical Disc Flight loops: spinning core hum + aerodynamic air disruption slice (with real Doppler + stereo pan!)
+    const airborne = sfxLive && s.play && !s.menu && s.discAirborne && (s.discSpeed || 0) > 1.5;
+    if (loops.humGain || loops.windGain) {
+      if (airborne) {
+        const dx = (s.discX || 0) - st.lx, dy = (s.discY || 0) - st.ly, dist = Math.hypot(dx, dy);
+        const att = 0.24 + 0.76 / (1 + (dist / 16) ** 2);
+        const pan = clamp(dx / 15, -1, 1) * 0.86;
+        const vRad = dist > 0.4 ? (dx * (s.discVx || 0) + dy * (s.discVy || 0)) / dist : 0;
+        const doppler = clamp(1 - vRad / 115, 0.84, 1.18); // pitches up approaching, drops passing!
+        const spin = clamp(Math.abs(s.discSpin || 0) / 7, 0, 1);
+        if (loops.discPan?.pan) loops.discPan.pan.setTargetAtTime(pan, t, 0.03);
+        if (loops.humSrc && loops.humGain) {
+          loops.humSrc.playbackRate.setTargetAtTime((0.76 + sp * 0.66) * doppler, t, 0.04);
+          loops.humGain.gain.setTargetAtTime((0.12 + sp * 0.32) * att * S.sfxVol, t, 0.045);
+        }
+        if (loops.windSrc && loops.windGain && loops.windLp) {
+          loops.windSrc.playbackRate.setTargetAtTime((0.82 + sp * 0.54 + spin * 0.14) * doppler, t, 0.04);
+          loops.windLp.frequency.setTargetAtTime(680 + clamp(sp * 0.85 + spin * 0.25, 0, 1) * 6400, t, 0.045);
+          loops.windGain.gain.setTargetAtTime(smooth(0.16, 0.95, sp + spin * 0.2) * 0.42 * att * S.sfxVol, t, 0.045);
+        }
+      } else {
+        if (loops.humGain) loops.humGain.gain.setTargetAtTime(0, t, 0.035);
+        if (loops.windGain) loops.windGain.gain.setTargetAtTime(0, t, 0.035);
+      }
+    }
+
+    // 4-piece Reactive AAA Stadium Crowd loops: subtle ambient bed + smooth Redzone Tension swell (completely silent whenever menu UI is visible!)
+    if (loops.bedGain || loops.hypeGain) {
+      const roarDuck = st.goalRoarT > 0 ? 0.35 : 1;
+      const bedLvl = sfxLive && !s.menu ? 0.075 * S.sfxVol * roarDuck * (1 - st.redzone * 0.35) : 0;
+      const hypeLvl = sfxLive && s.play && !s.menu ? st.redzone * 0.18 * S.sfxVol * roarDuck : 0;
+      if (loops.bedGain) loops.bedGain.gain.setTargetAtTime(bedLvl, t, 0.18);
+      if (loops.hypeGain) loops.hypeGain.gain.setTargetAtTime(hypeLvl, t, 0.16);
+    }
+
     if (t - lastLayerSet > 0.2) {
       lastLayerSet = t; const k = 0.5;
       L.pad.gain.setTargetAtTime(0.7 + I * 0.4, t, k); padFilter.frequency.setTargetAtTime(500 + I * 2600, t, 0.6);
@@ -318,5 +551,5 @@ export function createAudio() {
   function setting(k, v) { if (!(k in S) || k === 'muted' || typeof v !== typeof S[k]) return; S[k] = v; try { localStorage.setItem('ll-audio3', JSON.stringify(S)); } catch { /* ignore */ } lastLayerSet = 0; } // lastLayerSet = 0 re-applies the levels on the very next frame
   // peak and RMS of what is actually leaving the speakers (diagnostics)
   function level() { if (!meter) return { peak: 0, rms: 0 }; const d = new Float32Array(meter.fftSize); meter.getFloatTimeDomainData(d); let pk = 0, sq = 0; for (const v of d) { pk = Math.max(pk, Math.abs(v)); sq += v * v; } return { peak: pk, rms: Math.sqrt(sq / d.length) }; }
-  return { unlock, play, update, setMuted, setting, get settings() { return { ...S }; }, get music() { return mf; }, level, get muted() { return S.muted; }, get ready() { return !!ctx; }, get running() { return !!ctx && ctx.state === 'running'; }, get intensity() { return st.intensity; }, get ctx() { return ctx; }, get layers() { return L; } };
+  return { unlock, play, update, setMuted, setting, get settings() { return { ...S }; }, get music() { return mf; }, get pack() { return pack; }, level, get muted() { return S.muted; }, get ready() { return !!ctx; }, get running() { return !!ctx && ctx.state === 'running'; }, get intensity() { return st.intensity; }, get ctx() { return ctx; }, get layers() { return L; } };
 }

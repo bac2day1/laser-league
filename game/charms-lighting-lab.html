@@ -1,0 +1,703 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Laser League · Charm Lighting Lab · Producer Workbench</title>
+<link rel="icon" href="data:,">
+<script>try { if (JSON.parse(localStorage.getItem('ll-charm-lab-ui') || '{}').theme === 'dark') document.documentElement.dataset.theme = 'dark'; } catch {}</script>
+<script type="importmap">
+{ "imports": { "three": "/node_modules/three/build/three.module.js", "three/examples/jsm/": "/node_modules/three/examples/jsm/" } }
+</script>
+<style>
+@font-face { font-family: 'Fredoka'; src: url('/assets/fonts/fredoka.woff2') format('woff2'); font-weight: 300 700; }
+@font-face { font-family: 'Rajdhani'; src: url('/assets/fonts/rajdhani-600.woff2') format('woff2'); font-weight: 600; }
+@font-face { font-family: 'Rajdhani'; src: url('/assets/fonts/rajdhani-700.woff2') format('woff2'); font-weight: 700; }
+
+:root { --team: #19e3ff; --team-ink: #04222b; --radius: 16px; --court: #050a16; }
+:root[data-theme="light"] {
+  --bg: #eef3fa; --panel: #ffffff; --line: #d6e0ee; --ink: #0d1a2c; --mut: #5a6a84; --chip: #e7eef8; --bar: rgba(255, 255, 255, .92);
+  --lift: 0 6px 22px rgba(30, 60, 110, .09); --accent: #0b8fb3; --accent-ink: #ffffff;
+}
+:root[data-theme="dark"] {
+  --bg: #070b14; --panel: #0f1727; --line: #26324a; --ink: #eaf2ff; --mut: #8c99b2; --chip: #18233b; --bar: rgba(10, 16, 30, .94);
+  --lift: 0 6px 22px rgba(0, 0, 0, .4); --accent: #19e3ff; --accent-ink: #04222b;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; }
+body { overflow-x: hidden; background: var(--bg); color: var(--ink); font: 600 16px/1.3 Rajdhani, system-ui, sans-serif; transition: background .25s, color .25s; }
+button, input { font: inherit; color: inherit; }
+button { cursor: pointer; }
+:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+
+.app { height: 100vh; display: grid; grid-template-rows: auto minmax(0, 1fr) auto; }
+
+/* ---------- header ---------- */
+.top { display: flex; align-items: center; gap: 14px; padding: 9px 18px; background: var(--bar); border-bottom: 2px solid var(--line); backdrop-filter: blur(10px); }
+.brand { display: flex; align-items: center; gap: 12px; min-width: 0; margin-right: auto; }
+.brand b { display: grid; place-items: center; flex: none; width: 36px; height: 36px; border-radius: 11px; background: var(--accent); color: var(--accent-ink); font: 700 19px Fredoka, sans-serif; }
+.brand h1 { margin: 0; font: 700 20px/1 Fredoka, sans-serif; white-space: nowrap; }
+.brand small { display: block; margin-top: 3px; color: var(--mut); font-weight: 700; font-size: 12.5px; letter-spacing: .1em; text-transform: uppercase; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.note { color: var(--mut); font-weight: 700; font-size: 13px; letter-spacing: .08em; white-space: nowrap; }
+.note i { display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: #0a1330; border: 2px solid var(--accent); margin-right: 6px; vertical-align: -1px; }
+
+.seg { display: inline-flex; padding: 3px; gap: 3px; background: var(--chip); border: 2px solid var(--line); border-radius: 999px; }
+.seg button { border: 0; background: transparent; border-radius: 999px; padding: 4px 13px; font-weight: 700; font-size: 14.5px; letter-spacing: .06em; color: var(--mut); white-space: nowrap; transition: background .15s, color .15s; }
+.seg button:hover { color: var(--ink); }
+.seg button.on { background: var(--ink); color: var(--bg); }
+.dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 6px; vertical-align: -1px; }
+
+/* ---------- workspace ---------- */
+.work { display: grid; grid-template-columns: minmax(0, 1fr) 392px; min-height: 0; }
+.left { display: grid; grid-template-rows: minmax(0, 1fr) auto; min-height: 0; min-width: 0; }
+
+.viewport { position: relative; min-height: 260px; margin: 12px 0 0 12px; border-radius: var(--radius); overflow: hidden; background: var(--court); border: 2px solid var(--line); box-shadow: var(--lift); touch-action: none; }
+#gl { position: absolute; inset: 0; width: 100%; height: 100%; display: block; cursor: grab; }
+#gl:active { cursor: grabbing; }
+.glass { background: rgba(6, 12, 26, .72); border: 1.5px solid rgba(120, 170, 255, .22); backdrop-filter: blur(8px); color: #eaf2ff; }
+.vp-top, .vp-bot { position: absolute; left: 12px; right: 12px; display: flex; gap: 10px; align-items: center; justify-content: space-between; pointer-events: none; flex-wrap: wrap; }
+.vp-top { top: 12px; } .vp-bot { bottom: 12px; align-items: flex-end; }
+.vp-top > *, .vp-bot > * { pointer-events: auto; }
+.glass.seg { background: rgba(6, 12, 26, .72); border-color: rgba(120, 170, 255, .22); }
+.glass.seg button { color: #9db0d3; }
+.glass.seg button:hover { color: #fff; }
+.glass.seg button.on { background: #eaf2ff; color: #07101f; }
+.switch { display: inline-flex; align-items: center; gap: 9px; border-radius: 999px; padding: 4px 14px 4px 5px; font-weight: 700; font-size: 14.5px; letter-spacing: .06em; }
+.switch i { width: 36px; height: 20px; border-radius: 999px; background: #34425f; position: relative; transition: background .15s; }
+.switch i::after { content: ''; position: absolute; top: 3px; left: 3px; width: 14px; height: 14px; border-radius: 50%; background: #fff; transition: transform .15s; }
+.switch[aria-pressed="true"] i { background: #1fbf6a; }
+.switch[aria-pressed="true"] i::after { transform: translateX(16px); }
+.vp-info { border-radius: 12px; padding: 6px 12px; font-size: 13.5px; letter-spacing: .06em; line-height: 1.25; pointer-events: none !important; }
+.vp-info b { font: 600 17px Fredoka, sans-serif; letter-spacing: .02em; }
+.vp-info span { display: block; color: #9db0d3; }
+.tag { position: absolute; left: 0; top: 0; transform: translate(-50%, 0); pointer-events: none; padding: 2px 10px; border-radius: 999px; font-size: 12.5px; font-weight: 700; letter-spacing: .1em; white-space: nowrap; background: rgba(4, 8, 18, .78); border: 1.5px solid currentColor; text-transform: uppercase; }
+.tag[hidden] { display: none; }
+.loading { position: absolute; inset: 0; display: grid; place-items: center; background: var(--court); color: #9db0d3; font-weight: 700; letter-spacing: .14em; font-size: 15px; transition: opacity .4s; pointer-events: none; }
+.loading.done { opacity: 0; }
+.nogl { display: none; position: absolute; inset: 0; place-items: center; padding: 20px; text-align: center; background: var(--court); color: #ff9b9b; font-weight: 700; z-index: 3; }
+
+/* ---------- charm picker ---------- */
+.picker { padding: 10px 0 10px 12px; min-width: 0; }
+.picker-h { display: flex; align-items: baseline; gap: 10px; margin: 0 2px 6px; font: 700 14px Fredoka, sans-serif; letter-spacing: .1em; text-transform: uppercase; }
+.picker-h span { color: var(--mut); font: 600 14px Rajdhani, sans-serif; letter-spacing: .04em; text-transform: none; }
+.pgrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(92px, 1fr)); gap: 7px; }
+.pc { display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 5px 4px 6px; min-width: 0; background: var(--panel); border: 2px solid var(--line); border-radius: 13px; transition: border-color .15s, transform .12s, box-shadow .15s; }
+.pc:hover { border-color: var(--accent); transform: translateY(-1px); }
+.pc canvas { width: 100%; max-width: 76px; aspect-ratio: 1; border-radius: 9px; background: #05080f; display: block; }
+.pc span { max-width: 100%; font-weight: 700; font-size: 12.5px; letter-spacing: .04em; text-transform: uppercase; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pc[aria-pressed="true"] { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 14%, var(--panel)); box-shadow: 0 0 0 2px var(--accent); }
+
+/* ---------- control panel ---------- */
+.panel { min-height: 0; overflow-y: auto; overflow-x: hidden; margin: 12px 12px 0 12px; padding: 14px 16px 16px; background: var(--panel); border: 2px solid var(--line); border-radius: var(--radius); box-shadow: var(--lift); scrollbar-width: thin; }
+.panel h2 { display: flex; align-items: center; justify-content: space-between; margin: 0 0 8px; font: 700 14px Fredoka, sans-serif; letter-spacing: .12em; text-transform: uppercase; }
+.panel h2 + .presets { margin-bottom: 14px; }
+.panel h2.sp { margin-top: 12px; padding-top: 12px; border-top: 2px solid var(--line); }
+.panel h2 em { font: 700 12.5px Rajdhani, sans-serif; font-style: normal; letter-spacing: .08em; color: var(--mut); }
+.presets { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; }
+.preset { position: relative; text-align: left; padding: 7px 11px 8px; border: 2px solid var(--line); background: var(--chip); border-radius: 13px; transition: border-color .15s, background .15s; min-width: 0; }
+.preset:hover { border-color: var(--accent); }
+.preset b { display: block; font: 600 15px/1.15 Fredoka, sans-serif; }
+.preset small { display: block; margin-top: 1px; color: var(--mut); font-size: 13px; font-weight: 600; line-height: 1.2; }
+.preset.rec { grid-column: 1 / -1; }
+.preset .badge { position: absolute; right: 9px; top: 8px; padding: 1px 9px; border-radius: 999px; background: #1fbf6a; color: #04210f; font-size: 11.5px; letter-spacing: .1em; }
+.preset[aria-pressed="true"] { border-color: var(--accent); background: var(--accent); color: var(--accent-ink); }
+.preset[aria-pressed="true"] small { color: inherit; opacity: .85; }
+
+.row { margin: 0 0 11px; }
+.row-h { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+.row-h label { font-weight: 700; font-size: 14.5px; letter-spacing: .09em; }
+.row-h output { font: 600 15px Fredoka, sans-serif; color: var(--accent); min-width: 56px; text-align: right; }
+.row-hint { margin: 0 0 2px; color: var(--mut); font-size: 13.5px; font-weight: 600; }
+.rng { position: relative; height: 22px; }
+.rng input { position: absolute; inset: 0; width: 100%; margin: 0; -webkit-appearance: none; appearance: none; background: transparent; cursor: pointer; }
+.rng input::-webkit-slider-runnable-track { height: 6px; border-radius: 99px; background: linear-gradient(to right, var(--accent) var(--p, 0%), var(--line) var(--p, 0%)); }
+.rng input::-moz-range-track { height: 6px; border-radius: 99px; background: var(--line); }
+.rng input::-moz-range-progress { height: 6px; border-radius: 99px; background: var(--accent); }
+.rng input::-webkit-slider-thumb { -webkit-appearance: none; width: 18px; height: 18px; margin-top: -6px; border-radius: 50%; background: var(--panel); border: 3px solid var(--accent); box-shadow: 0 1px 4px rgba(0, 0, 0, .3); }
+.rng input::-moz-range-thumb { width: 12px; height: 12px; border-radius: 50%; background: var(--panel); border: 3px solid var(--accent); }
+.rng .dflt { position: absolute; top: 3px; width: 2px; height: 16px; margin-left: -1px; background: var(--mut); opacity: .45; border-radius: 2px; pointer-events: none; }
+
+/* ---------- action bar ---------- */
+.bar { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; padding: 9px 18px; background: var(--bar); border-top: 2px solid var(--line); backdrop-filter: blur(10px); }
+.btn { border: 2px solid var(--line); background: var(--panel); border-radius: 999px; padding: 7px 18px; font-weight: 700; font-size: 15.5px; letter-spacing: .06em; white-space: nowrap; transition: background .15s, border-color .15s, color .15s; }
+.btn:hover { border-color: var(--accent); }
+.btn.main { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+.btn.main:hover { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+.btn.ok { background: #1fbf6a; border-color: #1fbf6a; color: #04210f; }
+.readout { display: flex; align-items: center; gap: 8px 14px; flex-wrap: wrap; margin-left: auto; }
+.rd { display: inline-flex; align-items: center; gap: 8px; color: var(--mut); font-weight: 700; font-size: 13.5px; letter-spacing: .09em; text-transform: uppercase; }
+.pill { padding: 3px 13px; border-radius: 999px; font-weight: 700; font-size: 14.5px; letter-spacing: .08em; color: #fff; background: #5a6a84; white-space: nowrap; transition: background .2s; }
+.pill.dim { background: #4a74c9; } .pill.bal { background: #14a04a; } .pill.me { background: #0b8fb3; } .pill.blind { background: #e5484d; }
+.pill.flat { background: #7a869c; } .pill.crisp { background: #14a04a; } .pill.deep { background: #7a4be0; }
+.rd .tm { display: inline-flex; align-items: center; gap: 5px; }
+.toast { position: fixed; left: 50%; bottom: 76px; transform: translate(-50%, 16px); z-index: 90; background: var(--ink); color: var(--bg); padding: 10px 20px; border-radius: 999px; font-weight: 700; letter-spacing: .04em; opacity: 0; pointer-events: none; transition: opacity .2s, transform .2s; max-width: 92vw; }
+.toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+@media (max-width: 1100px) { .note { display: none; } }
+@media (max-width: 960px) {
+  .app { height: auto; min-height: 100vh; grid-template-rows: auto auto auto; }
+  .work { grid-template-columns: minmax(0, 1fr); }
+  .viewport { height: 62vh; min-height: 360px; margin: 10px 10px 0; }
+  .picker { padding: 10px 10px 4px; }
+  .panel { margin: 10px; overflow: visible; }
+  .brand small { display: none; }
+  .readout { margin-left: 0; }
+}
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="top">
+    <div class="brand"><b>✦</b><div><h1>Charm Lighting Lab</h1><small>Laser League · Producer Workbench</small></div></div>
+    <div class="note"><i></i>COURT VIEW STAYS DARK · LIKE A REAL MATCH</div>
+    <div class="seg" id="themeSeg" role="group" aria-label="Page theme"><button data-theme="light" class="on">☀ LIGHT</button><button data-theme="dark">☾ DARK</button></div>
+  </header>
+
+  <main class="work">
+    <section class="left">
+      <div class="viewport" id="vp">
+        <canvas id="gl" aria-label="Dark court 3D stage. Drag to orbit, scroll to zoom."></canvas>
+        <div class="vp-top">
+          <div class="glass seg" id="teamSeg" role="group" aria-label="Team color">
+            <button data-team="cyan"><span class="dot" style="background:#19e3ff"></span>CYAN</button>
+            <button data-team="orange"><span class="dot" style="background:#ff8a1f"></span>ORANGE</button>
+            <button data-team="both"><span class="dot" style="background:linear-gradient(90deg,#19e3ff 50%,#ff8a1f 50%)"></span>CYAN + ORANGE</button>
+          </div>
+          <button class="glass switch" id="meSwitch" aria-pressed="true"><i></i>SHOW ME ICON</button>
+        </div>
+        <div id="tags"></div>
+        <div class="vp-bot">
+          <div class="glass vp-info" id="vpInfo"></div>
+          <div class="glass seg" id="camSeg" role="group" aria-label="Camera">
+            <button data-cam="arena">ARENA VIEW</button>
+            <button data-cam="mid">MID SHOT</button>
+            <button data-cam="close">CLOSE-UP</button>
+          </div>
+        </div>
+        <div class="loading" id="loading">LOADING DARK COURT…</div>
+        <div class="nogl" id="nogl">3D could not start on this device (WebGL unavailable).</div>
+      </div>
+      <section class="picker" aria-label="Charm picker">
+        <div class="picker-h">Pick a charm <span>All 16 at once · click any to swap it onto the hero instantly</span></div>
+        <div class="pgrid" id="pgrid"></div>
+      </section>
+    </section>
+
+    <aside class="panel" aria-label="Lighting controls">
+      <h2>Quick looks <em id="presetName">CURRENT GAME</em></h2>
+      <div class="presets" id="presets"></div>
+      <div id="sliders"></div>
+    </aside>
+  </main>
+
+  <footer class="bar">
+    <button class="btn main" id="copy">📋 Copy Tuning Recipe</button>
+    <button class="btn" id="reset">↺ Reset</button>
+    <div class="readout" id="readout" aria-live="polite"></div>
+  </footer>
+</div>
+<div class="toast" id="toast" role="status"></div>
+
+<script type="module">
+import * as THREE from 'three';
+import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
+import { Reflector } from 'three/examples/jsm/objects/Reflector.js';
+import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
+import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
+import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
+import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { createHero, TEAM_STYLE } from '../client/kaykit3d.js';
+import { makeCharm } from './fx.js';
+import { CHARMS } from './cosmetics.js';
+
+const $ = (s, r = document) => r.querySelector(s);
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+
+// ---------------------------------------------------------------- same team colours, hero height and hues as arena3d.js
+const eqHex = (h, T = 0.36) => { const c = new THREE.Color(h); c.multiplyScalar(Math.min(1.3, T / (0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b))); return c.getHex(); };
+const CA = eqHex(0x19e3ff), CB = eqHex(0xff8a1f);
+const TEAMS = [{ name: 'CYAN', ui: '#19e3ff', hex: CA }, { name: 'ORANGE', ui: '#ff8a1f', hex: CB }];
+const HERO_H = 2.1;
+TEAM_STYLE[0].hue = 192; TEAM_STYLE[1].hue = 26;
+
+// ---------------------------------------------------------------- lighting settings
+const DEFAULTS = { glow: 0.92, sat: 1, core: 0, shadow: 1.4, rim: 0, bloom: 0.65, light: 6.2, beam: 0.28, scale: 1.32 };
+const PRESETS = [
+  { id: 'game', name: 'Current Game', sub: 'Exactly what ships today', v: {} },
+  { id: 'lantern', name: 'ME-Match Lantern', sub: 'Glows like the ME icon, keeps its shape', v: { glow: 1.55, core: 14, rim: 0.45, shadow: 2.1 } },
+  { id: 'neon', name: 'Fresnel Neon Rim', sub: 'Blazing edges, deep sculpted faces', rec: true, v: { glow: 0.72, rim: 0.95, shadow: 2.2, bloom: 0.95 } },
+  { id: 'gem', name: 'Saturated Gem', sub: 'Rich color, deep shadows', v: { sat: 1.38, glow: 0.55, shadow: 2.4, light: 8.5 } },
+  { id: 'pure', name: 'Pure Light Source', sub: 'Upper limit: shading washes out', v: { glow: 2.1, core: 28, bloom: 1.2 } },
+];
+const SLIDERS = [
+  { group: 'Charm look', items: [
+    { k: 'glow', label: 'SELF-GLOW', hint: 'How much the charm lights itself up', min: 0, max: 2.4, step: 0.01, fmt: (v) => v.toFixed(2) },
+    { k: 'sat', label: 'COLOR RICHNESS', hint: 'Washed out ↔ vivid team color', min: 0.5, max: 1.8, step: 0.01, fmt: (v) => v.toFixed(2) },
+    { k: 'core', label: 'HOT CORE', hint: 'Pushes the glow toward white-hot, like a bulb', min: 0, max: 45, step: 1, fmt: (v) => Math.round(v) + '%' },
+    { k: 'shadow', label: '3D SHADOW DEPTH', hint: 'Crisp lit and shaded facets ↔ flat', min: 0, max: 3, step: 0.1, fmt: (v) => v.toFixed(1) },
+    { k: 'rim', label: 'EDGE HALO', hint: 'Glowing outline on the edges, faces stay solid', min: 0, max: 1.5, step: 0.05, fmt: (v) => v.toFixed(2) },
+    { k: 'scale', label: 'CHARM SIZE', hint: 'How big it floats over the hero', min: 0.8, max: 1.8, step: 0.01, fmt: (v) => v.toFixed(2) + '×' },
+  ] },
+  { group: 'Arena light', items: [
+    { k: 'bloom', label: 'BLOOM GLOW', hint: 'Soft light bleed around bright things', min: 0, max: 1.8, step: 0.05, fmt: (v) => v.toFixed(2) },
+    { k: 'light', label: 'LIGHT ON HERO', hint: 'How strongly the charm lights the hero below', min: 0, max: 12, step: 0.1, fmt: (v) => v.toFixed(1) },
+    { k: 'beam', label: 'BEAM HAZE', hint: 'Spotlight column behind the carrier', min: 0, max: 0.55, step: 0.01, fmt: (v) => v.toFixed(2) },
+  ] },
+];
+const S = { ...DEFAULTS };
+const ui = { team: 'cyan', cam: 'mid', me: true, charm: 'cactus', theme: document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light' };
+const CAMS = { arena: 'ARENA VIEW', mid: 'MID SHOT', close: 'CLOSE-UP' };
+const TEAM_MODES = { cyan: 'CYAN', orange: 'ORANGE', both: 'CYAN + ORANGE' };
+const byId = Object.fromEntries(CHARMS.map((c) => [c.id, c]));
+const presetOf = () => PRESETS.find((p) => Object.keys(DEFAULTS).every((k) => Math.abs(S[k] - (p.v[k] ?? DEFAULTS[k])) < 1e-6));
+
+const toast = (() => { let h = 0; const el = $('#toast'); return (msg) => { el.textContent = msg; el.classList.add('show'); clearTimeout(h); h = setTimeout(() => el.classList.remove('show'), 2400); }; })();
+
+// ---------------------------------------------------------------- renderer, scene, post (same stack as arena3d.js)
+const canvas = $('#gl'), vp = $('#vp');
+let renderer;
+try {
+  renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+} catch (err) { console.warn('3D unavailable', err); $('#nogl').style.display = 'grid'; $('#loading').remove(); }
+
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(40, 1, 0.5, 900);
+camera.position.set(0, 6, 22);
+let composer = null, bloom = null, controls = null;
+const looks = new Set(); // every live charm look (stage + thumbnails)
+
+if (renderer) {
+  renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 1.5));
+  renderer.toneMapping = THREE.NeutralToneMapping;
+  renderer.toneMappingExposure = 1.0;
+  scene.fog = new THREE.FogExp2(0x050a1e, 0.0058);
+  composer = new EffectComposer(renderer);
+  composer.addPass(new RenderPass(scene, camera));
+  bloom = new UnrealBloomPass(new THREE.Vector2(512, 512), DEFAULTS.bloom, 0.22, 1.1);
+  composer.addPass(bloom);
+  composer.addPass(new OutputPass());
+  controls = new OrbitControls(camera, canvas);
+  controls.enableDamping = true; controls.dampingFactor = 0.09; controls.rotateSpeed = 0.7; controls.zoomSpeed = 0.9;
+  controls.minDistance = 2.2; controls.maxDistance = 90; controls.maxPolarAngle = Math.PI / 2 - 0.03;
+}
+
+const basic = (c, k = 1.6, extra = {}) => new THREE.MeshBasicMaterial({ color: new THREE.Color(c).multiplyScalar(k), toneMapped: false, ...extra });
+const addMat = (c, op = 0.3, k = 1.4) => new THREE.MeshBasicMaterial({ color: new THREE.Color(c).multiplyScalar(k), toneMapped: false, transparent: true, opacity: op, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide });
+
+let heroEnv = null, tronEnv = null;
+const getHeroEnv = () => (heroEnv ||= (() => { const pm = new THREE.PMREMGenerator(renderer), tx = pm.fromScene(new RoomEnvironment(), 0.04).texture; pm.dispose(); return tx; })());
+const getTronEnv = () => (tronEnv ||= (() => { // neon studio the glossy floor reflects, same bars as arena3d.js
+  const s = new THREE.Scene(), pm = new THREE.PMREMGenerator(renderer);
+  s.add(new THREE.Mesh(new THREE.BoxGeometry(70, 36, 70), new THREE.MeshBasicMaterial({ color: 0x16254f, side: THREE.BackSide })));
+  const bar = (c, k, w, h, d, x, y, z) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), new THREE.MeshBasicMaterial({ color: new THREE.Color(c).multiplyScalar(k) })); m.position.set(x, y, z); s.add(m); };
+  for (let i = -2; i <= 2; i++) bar(i % 2 ? 0x8f7bff : 0x59e6ff, 7, 1.4, 0.4, 56, i * 12, 17, 0);
+  bar(CB, 6, 0.5, 6, 56, -34, 5, 0); bar(CA, 6, 0.5, 6, 56, 34, 5, 0);
+  bar(0xffffff, 5, 56, 1.2, 0.5, 0, 2, -34); bar(0x8f7bff, 6, 56, 2.5, 0.5, 0, 9, 34); bar(0x59e6ff, 4, 56, 0.6, 0.5, 0, 13, -34);
+  const tx = pm.fromScene(s, 0.03).texture; pm.dispose(); return tx;
+})());
+
+// ---------------------------------------------------------------- the dark court: sky, floor, pylons, lights
+const softRingTex = (() => { const S_ = 128, c = document.createElement('canvas'); c.width = c.height = S_; const g = c.getContext('2d'), gr = g.createRadialGradient(S_ / 2, S_ / 2, 0, S_ / 2, S_ / 2, S_ / 2);
+  for (let i = 0; i <= 24; i++) { const r = i / 24, k = r >= 0.96 ? 0 : Math.pow(1 - r / 0.96, 2.8) * 0.94; gr.addColorStop(r, `rgba(255,255,255,${k.toFixed(4)})`); }
+  g.fillStyle = gr; g.fillRect(0, 0, S_, S_); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; })();
+
+const pillarGeo = new THREE.CylinderGeometry(0.95, 1.05, 9, 32, 1, true).translate(0, 4.5, 0);
+{ const c = new Float32Array(pillarGeo.attributes.position.count * 3); for (let i = 0; i < c.length / 3; i++) { const k = 1 - pillarGeo.attributes.position.getY(i) / 9; c[i * 3] = c[i * 3 + 1] = c[i * 3 + 2] = k * k; } pillarGeo.setAttribute('color', new THREE.BufferAttribute(c, 3)); }
+const ringGeo = new THREE.CircleGeometry(2.45, 48).rotateX(-Math.PI / 2);
+const crownRing = new THREE.RingGeometry(1.1, 1.42, 48).rotateX(-Math.PI / 2);
+const crownDashesGeo = mergeGeometries([0, 1, 2, 3].map((i) => new THREE.RingGeometry(1.62, 1.78, 12, 1, i * Math.PI / 2, 0.55).rotateX(-Math.PI / 2)));
+const markerGeo = new THREE.ConeGeometry(0.28, 0.5, 4).rotateX(Math.PI); // the ME pointer, exactly as in arena3d.js
+const shadowGeo = new THREE.CircleGeometry(1.15, 32).rotateX(-Math.PI / 2);
+const shadowMat = new THREE.MeshBasicMaterial({ color: 0x0a101d, map: softRingTex, transparent: true, opacity: 0.34, depthWrite: false });
+
+const key = new THREE.DirectionalLight(0xfff2e2, 0.8); key.position.set(8, 30, 14);
+const hemi = new THREE.HemisphereLight(0x6f8fe0, 0x141a33, 0.34);
+scene.add(hemi, key);
+
+if (renderer) {
+  const sky = new THREE.Mesh(new THREE.SphereGeometry(700, 32, 16), new THREE.ShaderMaterial({
+    side: THREE.BackSide, depthWrite: false, fog: false,
+    uniforms: { top: { value: new THREE.Color(0x010208) }, mid: { value: new THREE.Color(0x050b22) }, hor: { value: new THREE.Color(0x0c1740) } },
+    vertexShader: 'varying vec3 vP; void main(){ vP = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }',
+    fragmentShader: 'varying vec3 vP; uniform vec3 top, mid, hor; void main(){ float y = clamp(vP.y, -0.1, 1.0); vec3 c = mix(hor, mid, smoothstep(0.0, 0.3, y)); c = mix(c, top, smoothstep(0.2, 0.9, y)); gl_FragColor = vec4(c, 1.0); }',
+  }));
+  scene.add(sky);
+
+  // midnight-navy floor with a glowing hex grid (one seamless tile, 3 x 1.732 hex radii), over a mirror for reflections
+  const R = 300, HW = R * Math.sqrt(3) / 2, tc = document.createElement('canvas'); tc.width = R * 3; tc.height = Math.round(HW * 2);
+  const tg = tc.getContext('2d'); tg.fillStyle = '#000'; tg.fillRect(0, 0, tc.width, tc.height); tg.lineJoin = 'round'; tg.strokeStyle = 'rgba(48,165,220,.62)'; tg.lineWidth = 5; tg.beginPath();
+  for (let col = -1; col <= 3; col++) for (let row = -1; row <= 3; row++) {
+    const cx = col * 1.5 * R, cy = row * 2 * HW + (col & 1 ? HW : 0);
+    for (let k = 0; k < 6; k++) { const a = k * Math.PI / 3, x = cx + Math.cos(a) * R, y = cy + Math.sin(a) * R; k ? tg.lineTo(x, y) : tg.moveTo(x, y); }
+    tg.closePath();
+  }
+  tg.stroke();
+  const glowTex = new THREE.CanvasTexture(tc); glowTex.colorSpace = THREE.SRGBColorSpace; glowTex.wrapS = glowTex.wrapT = THREE.RepeatWrapping; glowTex.anisotropy = renderer.capabilities.getMaxAnisotropy();
+  const FLOOR = 240, tileW = 1.3 * 3, tileH = tileW * tc.height / tc.width; glowTex.repeat.set(FLOOR / tileW, FLOOR / tileH);
+  const floorMat = new THREE.MeshStandardMaterial({ color: 0x050a16, roughness: 0.34, metalness: 0.22, envMap: getTronEnv(), envMapIntensity: 0.75, transparent: true, opacity: 0.84, emissive: 0xffffff, emissiveMap: glowTex, emissiveIntensity: 1 });
+  const floor = new THREE.Mesh(new THREE.PlaneGeometry(FLOOR, FLOOR).rotateX(-Math.PI / 2), floorMat); floor.position.y = 0.01; floor.renderOrder = -6; scene.add(floor);
+  const mirror = new Reflector(new THREE.PlaneGeometry(FLOOR, FLOOR), { textureWidth: 1024, textureHeight: 1024, color: 0xa8b0c4, clipBias: 0.003, multisample: 0 });
+  mirror.rotation.x = -Math.PI / 2; mirror.position.y = 0.005; mirror.renderOrder = -7; scene.add(mirror);
+
+  // dark glass pylons ringed with a thin line of team light, like the arena enclosure
+  const PN = 20, pylonMat = new THREE.MeshStandardMaterial({ color: 0x0a1028, roughness: 0.3, metalness: 0.85, envMap: getTronEnv(), envMapIntensity: 1 });
+  const pylons = new THREE.InstancedMesh(new THREE.BoxGeometry(1.1, 9, 1.1).translate(0, 4.5, 0), pylonMat, PN);
+  const lineA = new THREE.InstancedMesh(new THREE.BoxGeometry(0.1, 9, 0.1).translate(0, 4.5, 0.58), basic(CA, 1.5), PN), lineB = new THREE.InstancedMesh(new THREE.BoxGeometry(0.1, 9, 0.1).translate(0, 4.5, 0.58), basic(CB, 1.5), PN);
+  const dm = new THREE.Object3D(); let nA = 0, nB = 0;
+  for (let i = 0; i < PN; i++) { const a = (i + 0.5) / PN * Math.PI * 2, r = 38; dm.position.set(Math.sin(a) * r, 0, Math.cos(a) * r); dm.rotation.set(0, a + Math.PI, 0); dm.updateMatrix(); pylons.setMatrixAt(i, dm.matrix); if (Math.cos(a) > 0) lineA.setMatrixAt(nA++, dm.matrix); else lineB.setMatrixAt(nB++, dm.matrix); }
+  lineA.count = nA; lineB.count = nB;
+  scene.add(pylons, lineA, lineB);
+}
+
+// ---------------------------------------------------------------- a charm's "look": live glow / colour / halo / shadow tuning of its real materials
+const WHITE = new THREE.Color(1, 1, 1), hsl = {}, tmpC = new THREE.Color();
+const satInto = (src, s, out) => { src.getHSL(hsl, THREE.SRGBColorSpace); return out.setHSL(hsl.h, clamp(hsl.s * s, 0, 1), hsl.l, THREE.SRGBColorSpace); };
+const lum = (c) => 0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b;
+const ENV_AT_DEFAULT = 1.45 - DEFAULTS.shadow / 3;
+
+function makeLook(charm, teamHex) {
+  const mats = new Set();
+  charm.group.traverse((o) => { if (o.material) for (const m of [].concat(o.material)) mats.add(m); });
+  const uni = { uRim: { value: 0 }, uRimCol: { value: new THREE.Color(teamHex).lerp(WHITE, 0.35) } };
+  const list = [...mats].map((m) => ({ m, color: m.color?.clone(), emissive: m.emissive?.clone(), em: m.emissiveIntensity, env: m.envMapIntensity }));
+  for (const e of list) if (e.m.isMeshStandardMaterial) { // fresnel rim: edges that turn away from the camera blaze, faces keep their shading
+    const prev = e.m.onBeforeCompile;
+    e.m.onBeforeCompile = (sh, r) => {
+      prev?.call(e.m, sh, r); sh.uniforms.uRim = uni.uRim; sh.uniforms.uRimCol = uni.uRimCol;
+      sh.fragmentShader = 'uniform float uRim; uniform vec3 uRimCol;\n' + sh.fragmentShader.replace('#include <opaque_fragment>',
+        'float rimF = pow(1.0 - clamp(abs(dot(normalize(normal), normalize(vViewPosition))), 0.0, 1.0), 2.4);\n outgoingLight += uRimCol * rimF * uRim * 1.8;\n#include <opaque_fragment>');
+    };
+    e.m.customProgramCacheKey = () => 'charm-lab-rim';
+    e.m.needsUpdate = true;
+  }
+  const look = {
+    charm, list, uni, glowK: 1,
+    apply(s) {
+      this.glowK = s.glow / DEFAULTS.glow; uni.uRim.value = s.rim;
+      const envK = (1.45 - s.shadow / 3) / ENV_AT_DEFAULT;
+      for (const e of list) {
+        if (e.color) satInto(e.color, s.sat, e.m.color);
+        if (e.emissive) { satInto(e.emissive, s.sat, e.m.emissive); if (e.em > 0) e.m.emissive.lerp(WHITE, s.core / 100); }
+        if (e.env !== undefined) e.m.envMapIntensity = e.env * envK;
+      }
+    },
+    // the charm's own animation may rewrite emissive strength every frame, so restore the authored value, let it animate, then scale
+    beforeUpdate() { for (const e of list) if (e.em !== undefined) e.m.emissiveIntensity = e.em; },
+    afterUpdate() { for (const e of list) if (e.em !== undefined) e.m.emissiveIntensity *= this.glowK; },
+    // how bright the charm reads: median glow of its coloured parts, plus a share for the edge halo
+    brightness(s) {
+      const v = list.filter((e) => e.emissive && e.em > 0.05).map((e) => lum(e.m.emissive) * e.em * this.glowK).sort((a, b) => a - b);
+      const med = v.length ? v[v.length >> 1] : 0;
+      return med + s.rim * lum(uni.uRimCol.value);
+    },
+    dispose() { looks.delete(this); charm.dispose(); },
+  };
+  look.apply(S); looks.add(look);
+  return look;
+}
+
+// ---------------------------------------------------------------- stage: carriers (charm + ring + beam + light) and the ME reference hero
+const HEROES = []; // every hero rig, updated each frame
+let slots = [], loadToken = 0;
+
+const neonSkin = (R) => { // same costume-colour emissive feed as the arena
+  const m = R.mesh?.material; if (!m?.map?.image) return;
+  const im = m.map.image, S_ = im.width, T = S_ / 8, c = document.createElement('canvas'); c.width = c.height = S_; const g = c.getContext('2d'); g.fillStyle = '#000'; g.fillRect(0, 0, S_, S_);
+  for (const ti of R.hero.teams?.[R.kit] || R.hero.team) { const x = (ti % 8) * T, y = Math.floor(ti / 8) * T; g.drawImage(im, x, y, T, T, x, y, T, T); }
+  const tex = new THREE.CanvasTexture(c); tex.flipY = false; tex.colorSpace = THREE.SRGBColorSpace; tex.generateMipmaps = false; tex.minFilter = THREE.LinearFilter;
+  m.emissiveMap = tex; m.emissive.set(0xffffff); m.emissiveIntensity = 0.26; m.envMap = getHeroEnv(); m.envMapIntensity = 0.26; m.roughness = 0.78; m.needsUpdate = true;
+};
+
+function layout() {
+  if (ui.team === 'both') return [{ role: 'carrier', team: 0, x: -3.2 }, { role: 'me', team: 0, x: 0 }, { role: 'carrier', team: 1, x: 3.2 }];
+  const t = ui.team === 'orange' ? 1 : 0;
+  return [{ role: 'carrier', team: t, x: 0 }, { role: 'me', team: t, x: 2.8 }];
+}
+
+function buildSlot(def) {
+  const hex = TEAMS[def.team].hex, g = new THREE.Group(); g.position.x = def.x; scene.add(g);
+  const slot = { ...def, g, hex, parts: [], R: null };
+  const R = createHero({ hero: 'hiker', team: def.team, kit: def.role === 'me' ? 1 : 0, scale: 1 }); slot.R = R; g.add(R.root);
+  R.whenReady(() => {
+    if (slot.dead) return;
+    if (!R.failed) { R.root.scale.setScalar(HERO_H / R.height); neonSkin(R); R.root.updateMatrixWorld(true); const bb = new THREE.Box3().setFromObject(R.root); slot.beam = clamp((Math.max(bb.max.x - bb.min.x, bb.max.z - bb.min.z) / 2 + 0.3) / 1.0, 0.85, 1.7); for (let i = 0; i < 14; i++) R.update(0.05, i * 0.05, { stance: 'menu', alive: true }); }
+    slot.ready = true; checkLoaded();
+  });
+  const ringM = addMat(hex, 0.62, 1.38); ringM.map = softRingTex;
+  const ring = new THREE.Mesh(ringGeo, ringM); ring.position.y = 0.03; ring.renderOrder = 1; g.add(ring); slot.ring = ring;
+  const shadow = new THREE.Mesh(shadowGeo, shadowMat); shadow.position.y = 0.045; shadow.renderOrder = 2; g.add(shadow);
+  if (def.role === 'carrier') {
+    ringM.opacity = 0.42;
+    const crown = new THREE.Group(), cMat = addMat(hex, 1, 2.4), cRing = new THREE.Mesh(crownRing, cMat), dashes = new THREE.Mesh(crownDashesGeo, cMat);
+    const pillar = new THREE.Mesh(pillarGeo, new THREE.MeshBasicMaterial({ color: new THREE.Color(hex).multiplyScalar(1.5), vertexColors: true, toneMapped: false, transparent: true, opacity: 0.32, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.BackSide }));
+    pillar.renderOrder = 6; cRing.position.y = dashes.position.y = 0.06;
+    crown.add(cRing, dashes, pillar); g.add(crown);
+    const light = new THREE.PointLight(hex, S.light, 9.5, 1.5); g.add(light);
+    const accent = new THREE.SpotLight(0xfff2e2, 0, 9, 0.55, 0.7, 0); accent.target.position.set(0, HERO_H + 0.96, 0); g.add(accent, accent.target); // extra crisp key on the charm when 3D SHADOW DEPTH goes above the game's value
+    Object.assign(slot, { crown, cRing, dashes, pillar, light, accent });
+    attachCharm(slot);
+  } else {
+    ringM.opacity = 0.84; ring.scale.setScalar(1.06);
+    const marker = new THREE.Mesh(markerGeo, basic(0xffffff, 1.5)); g.add(marker); slot.marker = marker;
+  }
+  return slot;
+}
+
+function attachCharm(slot) {
+  const charm = makeCharm(ui.charm, slot.hex, getHeroEnv(), true), chev = charm.group;
+  chev.scale.setScalar(S.scale); chev.position.y = HERO_H + 0.96;
+  slot.crown.add(chev); slot.charm = charm; slot.chev = chev; slot.look = makeLook(charm, slot.hex);
+}
+function swapCharm() {
+  for (const s of slots) if (s.role === 'carrier') { s.crown.remove(s.chev); s.look.dispose(); attachCharm(s); }
+}
+function disposeSlots() {
+  for (const s of slots) {
+    s.dead = true; scene.remove(s.g); s.R.dispose(); s.look?.dispose();
+    s.ring.material.dispose(); s.pillar?.material.dispose(); s.cRing?.material.dispose(); s.marker?.material.dispose(); s.light?.dispose?.();
+  }
+  slots = [];
+}
+function buildStage() {
+  disposeSlots(); loadToken++;
+  slots = layout().map(buildSlot);
+  applyMeVisibility(); renderTags(); refreshAll();
+}
+function applyMeVisibility() { for (const s of slots) if (s.role === 'me') s.g.visible = ui.me; }
+function checkLoaded() { if (slots.every((s) => s.ready)) $('#loading')?.classList.add('done'); }
+
+// ---------------------------------------------------------------- floating labels over each hero
+const tagsEl = $('#tags');
+function renderTags() {
+  tagsEl.innerHTML = slots.map((s, i) => {
+    const txt = s.role === 'me' ? 'ME ICON · REFERENCE' : `${TEAMS[s.team].name} CARRIER`, col = s.role === 'me' ? '#ffffff' : TEAMS[s.team].ui;
+    return `<div class="tag" data-i="${i}" style="color:${col}">${txt}</div>`;
+  }).join('');
+}
+const tv = new THREE.Vector3();
+function placeTags() {
+  const w = vp.clientWidth, h = vp.clientHeight, dist = camera.position.distanceTo(controls.target);
+  for (const el of tagsEl.children) {
+    const s = slots[+el.dataset.i]; if (!s) continue;
+    tv.set(s.x, 0, 2.7).project(camera);
+    const off = dist > 26 || (s.role === 'me' && !ui.me) || tv.z > 1;
+    el.hidden = off; if (!off) el.style.transform = `translate(${((tv.x * 0.5 + 0.5) * w).toFixed(1)}px, ${((-tv.y * 0.5 + 0.5) * h).toFixed(1)}px) translate(-50%, 4px)`;
+  }
+}
+
+// ---------------------------------------------------------------- camera presets + smooth fly-to
+const sph = new THREE.Spherical(), tmpV = new THREE.Vector3();
+let tween = null, userMoved = false;
+function goalFor(name) {
+  const aspect = camera.aspect, tanV = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
+  const fit = (hw, hh) => Math.max(hh / tanV, hw / (tanV * aspect));
+  const carriers = slots.filter((s) => s.role === 'carrier'), shown = slots.filter((s) => s.role === 'carrier' || ui.me);
+  const xs = shown.map((s) => s.x), cx = (Math.min(...xs) + Math.max(...xs)) / 2, span = Math.max(...xs) - Math.min(...xs);
+  if (name === 'arena') { const vis = Math.max(27, 26 / aspect); return { t: new THREE.Vector3(cx, 0.4, 0), r: vis / (2 * Math.tan(THREE.MathUtils.degToRad(20))), phi: Math.PI / 2 - 0.8, theta: 0 }; }
+  if (name === 'close') {
+    const cxs = (ui.me ? shown : carriers).map((s) => s.x), mid = (Math.min(...cxs) + Math.max(...cxs)) / 2, sp = Math.max(...cxs) - Math.min(...cxs);
+    return { t: new THREE.Vector3(mid, 3.0, 0), r: Math.max(3.1, fit(sp / 2 + 1.25, 1.1)), phi: Math.PI / 2 - 0.08, theta: 0 };
+  }
+  return { t: new THREE.Vector3(cx, 2.0, 0), r: Math.max(7.2, fit(span / 2 + 2.3, 2.9)), phi: Math.PI / 2 - 0.2, theta: 0 };
+}
+function flyTo(name, instant = false) {
+  if (!controls) return;
+  userMoved = false;
+  const to = goalFor(name);
+  tmpV.copy(camera.position).sub(controls.target); sph.setFromVector3(tmpV);
+  const from = { t: controls.target.clone(), r: sph.radius, phi: sph.phi, theta: sph.theta };
+  const dTheta = ((to.theta - from.theta + Math.PI) % (Math.PI * 2) + Math.PI * 2) % (Math.PI * 2) - Math.PI;
+  tween = { u: instant ? 1 : 0, dur: 0.95, from, to, dTheta };
+  if (instant) stepTween(0);
+}
+function stepTween(dt) {
+  if (!tween) return;
+  tween.u = Math.min(1, tween.u + dt / tween.dur); const e = 1 - Math.pow(1 - tween.u, 3), { from, to } = tween;
+  controls.target.lerpVectors(from.t, to.t, e);
+  sph.set(Math.exp(Math.log(from.r) + (Math.log(to.r) - Math.log(from.r)) * e), from.phi + (to.phi - from.phi) * e, from.theta + tween.dTheta * e);
+  camera.position.setFromSpherical(sph).add(controls.target); camera.lookAt(controls.target);
+  if (tween.u >= 1) tween = null;
+}
+controls?.addEventListener('start', () => { tween = null; userMoved = true; });
+canvas.addEventListener('wheel', () => { tween = null; userMoved = true; }, { passive: true });
+
+// ---------------------------------------------------------------- mini compare strip: live thumbnails of all 16 charms rendered through the same shaders
+const TS = 76, thumbScene = new THREE.Scene(), thumbCam = new THREE.PerspectiveCamera(30, 1, 0.1, 20);
+const thumbs = new Map(); let thumbQueue = [], thumbTimer = 0;
+thumbCam.position.set(0, 0.1, 3.1); thumbCam.lookAt(0, 0, 0);
+thumbScene.background = new THREE.Color(0x03060d);
+const thumbHemi = new THREE.HemisphereLight(0x6f8fe0, 0x141a33, 0.34), thumbKey = new THREE.DirectionalLight(0xfff2e2, 0.8), thumbLight = new THREE.PointLight(CA, S.light, 9.5, 1.5), thumbSpot = new THREE.SpotLight(0xfff2e2, 0, 9, 0.55, 0.7, 0);
+thumbKey.position.set(8, 30, 14); thumbLight.position.set(0.85, 0.95, 0.95); thumbSpot.position.set(-1.6, 1.8, 2.4);
+thumbScene.add(thumbHemi, thumbKey, thumbLight, thumbSpot, thumbSpot.target);
+const thumbTeam = () => (ui.team === 'orange' ? 1 : 0);
+
+$('#pgrid').innerHTML = CHARMS.map((c) => `<button class="pc" data-id="${c.id}" aria-pressed="false" title="${c.name}"><canvas width="${TS}" height="${TS}"></canvas><span>${c.name}</span></button>`).join('');
+for (const c of CHARMS) thumbs.set(c.id, { ctx: $(`.pc[data-id="${c.id}"] canvas`).getContext('2d'), look: null });
+
+function rebuildThumbs() {
+  if (!renderer) return;
+  const hex = TEAMS[thumbTeam()].hex; thumbLight.color.setHex(hex);
+  for (const [id, t] of thumbs) {
+    if (t.look) { thumbScene.remove(t.look.charm.group); t.look.dispose(); }
+    const charm = makeCharm(id, hex, getHeroEnv(), true); charm.group.scale.setScalar(1.1); charm.group.visible = false; charm.update(0.9, 0.5);
+    thumbScene.add(charm.group); t.look = makeLook(charm, hex);
+  }
+  queueThumbs();
+}
+function queueThumbs() { thumbQueue = CHARMS.map((c) => c.id); }
+function scheduleThumbs() { clearTimeout(thumbTimer); thumbTimer = setTimeout(queueThumbs, 140); }
+function drawThumbs() { // snapshot a few per frame straight off the main canvas, before the stage is drawn over it
+  if (!thumbQueue.length) return;
+  const pr = renderer.getPixelRatio(), px = Math.round(TS * pr), cv = renderer.domElement; if (cv.height < px || cv.width < px) { thumbQueue = []; return; }
+  thumbLight.intensity = S.light; thumbSpot.intensity = Math.max(0, S.shadow - DEFAULTS.shadow) * 1.1;
+  const w = vp.clientWidth, h = vp.clientHeight;
+  renderer.setRenderTarget(null); renderer.setScissorTest(true); renderer.setViewport(0, 0, TS, TS); renderer.setScissor(0, 0, TS * pr, TS * pr);
+  for (let n = 0; n < 4 && thumbQueue.length; n++) {
+    const id = thumbQueue.shift(), t = thumbs.get(id); if (!t.look) continue;
+    for (const x of thumbs.values()) if (x.look) x.look.charm.group.visible = false;
+    t.look.charm.group.visible = true; t.look.beforeUpdate(); t.look.charm.update(0.9, 0.5); t.look.afterUpdate();
+    renderer.render(thumbScene, thumbCam);
+    const c2 = t.ctx; c2.canvas.width = px; c2.canvas.height = px; c2.drawImage(cv, 0, cv.height - px, px, px, 0, 0, px, px);
+  }
+  renderer.setScissorTest(false); renderer.setViewport(0, 0, w, h);
+}
+
+// ---------------------------------------------------------------- panel UI
+$('#presets').innerHTML = PRESETS.map((p) => `<button class="preset${p.rec ? ' rec' : ''}" data-p="${p.id}" aria-pressed="false"><b>${p.name}</b>${p.rec ? '<span class="badge">RECOMMENDED</span>' : ''}<small>${p.sub}</small></button>`).join('');
+$('#sliders').innerHTML = SLIDERS.map((g) => `<h2 class="sp">${g.group}</h2>` + g.items.map((it) => `
+  <div class="row"><div class="row-h"><label for="s-${it.k}">${it.label}</label><output id="o-${it.k}"></output></div>
+  <p class="row-hint">${it.hint}</p>
+  <div class="rng"><input id="s-${it.k}" data-k="${it.k}" type="range" min="${it.min}" max="${it.max}" step="${it.step}" title="Double-click to reset"><i class="dflt" style="left:calc(9px + (100% - 18px) * ${(DEFAULTS[it.k] - it.min) / (it.max - it.min)})"></i></div></div>`).join('')).join('');
+const SL = Object.fromEntries(SLIDERS.flatMap((g) => g.items).map((it) => [it.k, it]));
+
+function syncSliders() {
+  for (const [k, it] of Object.entries(SL)) {
+    const inp = $(`#s-${k}`); inp.value = S[k];
+    inp.style.setProperty('--p', ((S[k] - it.min) / (it.max - it.min) * 100).toFixed(2) + '%');
+    $(`#o-${k}`).textContent = it.fmt(S[k]);
+  }
+  const p = presetOf();
+  for (const b of document.querySelectorAll('.preset')) b.setAttribute('aria-pressed', String(b.dataset.p === p?.id));
+  $('#presetName').textContent = p ? p.name.toUpperCase() : 'CUSTOM';
+}
+
+// ---------------------------------------------------------------- live readout
+function analyze() {
+  const carriers = slots.filter((s) => s.role === 'carrier' && s.look);
+  const ME_LUM = 1.5; // the ME cone is a flat 1.5 white
+  const glowEff = S.glow * (1 + S.core / 100 * 1.5) + S.rim * 0.4, facet = S.shadow / (0.6 + glowEff);
+  const verdict = (r) => (r < 0.45 ? ['DIMMER', 'dim'] : r < 0.6 ? ['BALANCED', 'bal'] : r < 0.78 ? ['ME-MATCH', 'me'] : ['BLINDING', 'blind']);
+  const shading = facet < 0.7 ? ['FLAT', 'flat'] : facet < 1.7 ? ['CRISP 3D', 'crisp'] : ['DEEP SHADOW', 'deep'];
+  return { carriers: carriers.map((s) => ({ team: TEAMS[s.team], ratio: s.look.brightness(S) * (1 + 0.15 * (S.bloom - DEFAULTS.bloom)) / ME_LUM, verdict: null })).map((c) => ({ ...c, verdict: verdict(c.ratio) })), shading, facet };
+}
+function renderReadout() {
+  const a = analyze(), multi = a.carriers.length > 1;
+  $('#readout').innerHTML =
+    `<span class="rd">Brightness vs ME ${a.carriers.map((c) => `<span class="tm">${multi ? `<span class="dot" style="background:${c.team.ui};margin:0"></span>` : ''}<span class="pill ${c.verdict[1]}" title="About ${Math.round(c.ratio * 100)}% of the ME icon's brightness">${c.verdict[0]}</span></span>`).join('')}</span>` +
+    `<span class="rd">3D facets <span class="pill ${a.shading[1]}">${a.shading[0]}</span></span>`;
+  return a;
+}
+
+function applyAll() {
+  for (const l of looks) l.apply(S);
+  if (bloom) bloom.strength = S.bloom;
+  for (const s of slots) if (s.role === 'carrier') s.accent.intensity = Math.max(0, S.shadow - DEFAULTS.shadow) * 1.1;
+  syncSliders(); renderReadout(); scheduleThumbs();
+}
+function refreshAll() {
+  for (const b of document.querySelectorAll('[data-team]')) b.classList.toggle('on', b.dataset.team === ui.team);
+  for (const b of document.querySelectorAll('[data-cam]')) b.classList.toggle('on', b.dataset.cam === ui.cam);
+  for (const b of document.querySelectorAll('.pc')) b.setAttribute('aria-pressed', String(b.dataset.id === ui.charm));
+  $('#meSwitch').setAttribute('aria-pressed', String(ui.me));
+  const c = byId[ui.charm];
+  $('#vpInfo').innerHTML = `<b>${c.name}</b><span>${TEAM_MODES[ui.team]} · ${CAMS[ui.cam]} · ME icon ${ui.me ? 'on' : 'off'}</span><span>Drag to orbit · scroll to zoom</span>`;
+  applyAll();
+}
+
+// ---------------------------------------------------------------- interactions
+function setTheme(t) {
+  ui.theme = t; document.documentElement.dataset.theme = t;
+  try { localStorage.setItem('ll-charm-lab-ui', JSON.stringify({ theme: t })); } catch {}
+  for (const b of $('#themeSeg').children) b.classList.toggle('on', b.dataset.theme === t);
+}
+function setPreset(p) { Object.assign(S, DEFAULTS, p.v); applyAll(); }
+
+document.addEventListener('click', (e) => {
+  const t = e.target.closest('button'); if (!t) return;
+  if (t.dataset.theme) setTheme(t.dataset.theme);
+  else if (t.dataset.team) { if (ui.team !== t.dataset.team) { ui.team = t.dataset.team; buildStage(); rebuildThumbs(); flyTo(ui.cam); } }
+  else if (t.dataset.cam) { ui.cam = t.dataset.cam; refreshAll(); flyTo(ui.cam); }
+  else if (t.dataset.id) { if (ui.charm !== t.dataset.id) { ui.charm = t.dataset.id; swapCharm(); refreshAll(); } }
+  else if (t.dataset.p) setPreset(PRESETS.find((p) => p.id === t.dataset.p));
+  else if (t.id === 'meSwitch') { ui.me = !ui.me; applyMeVisibility(); refreshAll(); flyTo(ui.cam); }
+});
+$('#sliders').addEventListener('input', (e) => { const k = e.target.dataset.k; if (k) { S[k] = +e.target.value; applyAll(); } });
+$('#sliders').addEventListener('dblclick', (e) => { const k = e.target.dataset.k; if (k) { S[k] = DEFAULTS[k]; applyAll(); } });
+$('#reset').addEventListener('click', () => { Object.assign(S, DEFAULTS); applyAll(); toast('Reset to Current Game values'); });
+
+$('#copy').addEventListener('click', async () => {
+  const c = byId[ui.charm], a = analyze(), p = presetOf();
+  const all = SLIDERS.flatMap((g) => g.items);
+  const json = { charm: c.id, team: ui.team, camera: ui.cam, meIcon: ui.me, preset: p?.name ?? 'Custom',
+    settings: { emissiveIntensity: +S.glow.toFixed(2), saturation: +S.sat.toFixed(2), hotCorePercent: Math.round(S.core), shadowContrast: +S.shadow.toFixed(1), rimHalo: +S.rim.toFixed(2), bloomStrength: +S.bloom.toFixed(2), carrierLightIntensity: +S.light.toFixed(1), beamOpacity: +S.beam.toFixed(2), charmScale: +S.scale.toFixed(2) } };
+  const text = [
+    'LASER LEAGUE · CHARM LIGHTING RECIPE',
+    `Charm: ${c.name} · Team view: ${TEAM_MODES[ui.team]} · Camera: ${CAMS[ui.cam]} · ME icon: ${ui.me ? 'ON' : 'OFF'}`,
+    `Look: ${p?.name ?? 'Custom'}`, '',
+    ...all.map((it) => `${it.label.padEnd(16)} ${it.fmt(S[it.k])}`), '',
+    `Reads as: ${a.carriers.map((x) => `${x.team.name} ${x.verdict[0]} vs ME`).join(' · ')} · ${a.shading[0]} facets`, '',
+    'JSON:', JSON.stringify(json, null, 2),
+  ].join('\n');
+  try { await navigator.clipboard.writeText(text); }
+  catch { const ta = Object.assign(document.createElement('textarea'), { value: text }); document.body.append(ta); ta.select(); document.execCommand('copy'); ta.remove(); }
+  const b = $('#copy'); b.classList.add('ok'); b.textContent = '✓ Copied!'; setTimeout(() => { b.classList.remove('ok'); b.textContent = '📋 Copy Tuning Recipe'; }, 1800);
+  toast('Tuning recipe copied — paste it into chat');
+});
+
+// ---------------------------------------------------------------- resize + main loop
+function resize() {
+  if (!renderer) return;
+  const w = Math.max(2, vp.clientWidth), h = Math.max(2, vp.clientHeight), pr = renderer.getPixelRatio();
+  renderer.setSize(w, h, false); composer.setSize(w, h); bloom.setSize(Math.round(w * pr / 2), Math.round(h * pr / 2));
+  camera.aspect = w / h; camera.updateProjectionMatrix();
+  if (slots.length && !userMoved) flyTo(ui.cam, true);
+}
+new ResizeObserver(resize).observe(vp);
+
+const timer = new THREE.Timer();
+function frame(ts) {
+  timer.update(ts); const dt = Math.min(timer.getDelta(), 0.05), t = timer.getElapsed();
+  stepTween(dt); controls.update();
+  const pu = 0.5 + 0.5 * Math.sin(t * 6);
+  for (const s of slots) {
+    if (s.ready && !s.R.failed) s.R.update(dt, t, { stance: 'menu', alive: true });
+    if (s.role === 'carrier') {
+      s.dashes.rotation.y = t * 2.2; s.cRing.scale.setScalar(1 + 0.06 * pu);
+      s.chev.position.y = HERO_H + 0.96 + Math.sin(t * 5) * 0.1; s.chev.scale.setScalar(S.scale);
+      s.look.beforeUpdate(); s.charm.update(t, pu); s.look.afterUpdate();
+      s.pillar.material.opacity = S.beam * (0.857 + 0.286 * pu); const bs = s.beam || 1; s.pillar.scale.set(bs, 1, bs);
+      s.light.intensity = S.light * (1 + 0.29 * pu); s.light.position.set(0.85, s.chev.position.y + 0.95, 0.95);
+      s.accent.position.set(-1.6, s.chev.position.y + 1.8, 2.4);
+    } else { s.marker.position.y = HERO_H + 0.75 + Math.sin(t * 4) * 0.12; s.marker.rotation.y = t * 2; }
+  }
+  drawThumbs();
+  composer.render();
+  placeTags();
+  requestAnimationFrame(frame);
+}
+
+// ---------------------------------------------------------------- go
+setTheme(ui.theme);
+syncSliders();
+if (renderer) {
+  resize();
+  buildStage(); rebuildThumbs();
+  flyTo(ui.cam, true);
+  requestAnimationFrame(frame);
+  window.__lab = { S, ui, DEFAULTS, setPreset, PRESETS, get slots() { return slots; }, analyze, camera, controls, scene, renderer, bloom };
+}
+</script>
+</body>
+</html>

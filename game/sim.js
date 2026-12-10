@@ -1,6 +1,6 @@
 // Pure zero-DOM authoritative simulation engine for Laser League Disc Arena.
 // Runs identically in Node.js (serve.mjs dedicated server + Monte Carlo lab) and in the browser (Solo, Training, Home Demo, Client Prediction).
-import { randTrail, randStun, trailOk, stunOk } from './cosmetics.js';
+import { randTrail, randStun, randCharm, trailOk, stunOk, charmOk } from './cosmetics.js';
 
 const NM = { '08': 'Nest', '09': 'Nest', 14: 'Pac-Man', 15: 'Pac-Man', 16: 'Pac-Man', 17: 'Pac-Man', 25: 'Station', 37: 'Satellite', 38: 'Double Diamonds', 39: 'Double Diamonds', 20: 'Bow-Tie', 23: 'Bow-Tie', '04': 'Boot', '05': 'Boot', '01': 'Shoulder', '02': 'Shoulder', 21: 'Cloud', 22: 'Cloud' };
 const nameOf = (id) => NM[id.slice(1)] || '';
@@ -157,7 +157,7 @@ const setMap = (id) => {
 };
 const TUBE_X = [-2.66, -0.01, 2.63];
 
-const SP = { thrust: 20, accel: 95, coast: 80, cap: 9.6, capHold: 8.64, dive: 14, boostT: 0.34, juke: 15.2, jukeT: 0.16, boostCd: 1.1, drag: 1.3, pr: 0.7, dr: 0.4, slide: 6.5 };
+const SP = { thrust: 20, accel: 95, coast: 80, cap: 9.6, capHold: 9.12, dive: 14, boostT: 0.34, juke: 17.5, jukeT: 0.22, boostCd: 1.1, drag: 1.3, pr: 0.7, dr: 0.4, slide: 6.5 };
 const CFG = { // every tunable the Monte Carlo lab flips
   stun: 0.8, // helpless time: long enough to loosen a nearby player and make space
   counterStun: 1.0, // the attacker's stun when you block in time
@@ -185,6 +185,8 @@ const CFG = { // every tunable the Monte Carlo lab flips
   legendTeam: null, legendRole: null, lgOff: 'ram', tune: null, lgP: null, // lab only: legendTeam ('A'/'B') plays at LEGEND level (legendRole 'goalie'/'field' narrows it, lgOff lists behaviours to switch off); tune sets raw bot fields per team
   skillUp: 0, // 0 = average bots, 0.5 = sharp, quick-reacting bots (the difficulty setting)
   target: 0, // first to this many points wins the match (0 = endless, which is what the lab and the attract screen use)
+  matchMode: 'score', // 'score' (first to target) or 'time' (countdown clock + sudden-death overtime)
+  timeSec: 180, // match length in seconds when matchMode === 'time'
   aggrScale: 2, // bots: scales how often a lunge is actually taken (1 = every ready presser lunges)
   chaseBoost: 0.25, // bots: chance a loose-disc chaser spends its boost on the chase
   windup: 0.3, // bots: visible plant-and-stare before a rush, so the target can block or sidestep
@@ -205,7 +207,7 @@ function mkPlayer(team, role, slot, human) {
 }
 // LEGEND: a ten-thousand-hour player. Sees the play almost at once, reads shots cleanly, passes early and ahead of runners, and goes for every steal; still human (it can be out-run, out-juked and out-banked)
 // GOD-MODE HIVE-MIND: cohesive 4-bot unit playing 100% within the laws of physics and abilities, zero hesitation, unified team brain!
-const applyGod = (p) => { p.god = true; p.lg = true; p.lgCaps = null; p.react = 0.08 + Math.random() * 0.025; p.skill = 1.0; p.aggr = 1.0; p.dodgePref = true; if (CFG.lgP) Object.assign(p, typeof CFG.lgP === 'function' ? CFG.lgP() : CFG.lgP); };
+const applyGod = (p) => { p.god = true; p.lg = true; p.lgCaps = null; p.react = 0.035 + Math.random() * 0.015; p.skill = 1.0; p.aggr = 1.0; p.dodgePref = true; if (CFG.lgP) Object.assign(p, typeof CFG.lgP === 'function' ? CFG.lgP() : CFG.lgP); };
 const applyLegend = (p) => { p.god = false; p.lg = true; p.lgCaps = null; p.react = 0.17 + Math.random() * 0.06; p.skill = 0.95; p.aggr = 0.95; p.dodgePref = true; if (CFG.lgP) Object.assign(p, typeof CFG.lgP === 'function' ? CFG.lgP() : CFG.lgP); }; // a player with 10,000 hours: reads the game early and plays it cleanly, but still has human reflexes (about a fifth of a second) and the odd slip
 const applyTier = (p) => { // smooth ladder from Rookie -> Pro -> All-Star -> Legend -> God
   p.god = false; p.lg = false;
@@ -221,14 +223,26 @@ function resetPlayers() {
     [p.x, p.y] = spawnOf(p); p.vx = p.vy = 0; p.stun = 0; p.imm = 0; p.lock = null; p.pushT = 0; p.blockT = 0; p.blockCd = 0; p.blockReq = false; p.threatT = 0; p.boostCd = 0; p.boostT = 0; p.recT = 0; p.grabCd = 0; p.charging = false; p.charge = 0; p.throwReq = false; p.shootDelay = 0.4 + Math.random() * 0.6; p.aimx = 0; p.aimy = down ? -1 : 1;
   });
 }
-const MT = { pass: { A: 0, B: 0 }, steal: { A: 0, B: 0 }, long: { A: 0, B: 0 }, stun: { A: 0, B: 0 }, longest: { A: 0, B: 0 }, fastest: { A: 0, B: 0 } }; // running tally for end-of-match & high-score records
+const MT = { pass: { A: 0, B: 0 }, steal: { A: 0, B: 0 }, save: { A: 0, B: 0 }, block: { A: 0, B: 0 }, long: { A: 0, B: 0 }, stun: { A: 0, B: 0 }, juke: { A: 0, B: 0 }, poss: { A: 0, B: 0 }, longest: { A: 0, B: 0 }, fastest: { A: 0, B: 0 }, dur: 0, pStats: [] }; // running team + per-hero box score
+function ensurePStat(p) {
+  if (!p) return null;
+  let ps = MT.pStats.find((x) => x.p === p);
+  if (!ps) { ps = { p, pts: 0, goals: 0, ast: 0, passes: 0, steals: 0, saves: 0, blocks: 0, stuns: 0, jukes: 0, longs: 0, fastest: 0, longest: 0 }; MT.pStats.push(ps); }
+  return ps;
+}
 function newGame() {
   for (const k in MT) if (MT[k] && typeof MT[k] === 'object' && 'A' in MT[k]) MT[k].A = MT[k].B = 0;
+  MT.dur = 0; MT.pStats = [];
   if (TRAIN) { newTraining(); return; }
   P = []; if (!ONLINE) meP = null;
   if (ONLINE) P = onlineRoster(ONLINE.roster, ONLINE.me);
   else {
-    for (const t of ['A', 'B']) for (let i = 0; i < CFG.teamSize; i++) P.push(mkPlayer(t, i === 0 ? 'goalie' : t === 'A' && i === 1 && !MENU ? 'human' : 'striker', i, t === 'A' && i === 1 && !MENU));
+    const huSlot = CFG.teamSize === 1 ? 0 : 1;
+    for (const t of ['A', 'B']) for (let i = 0; i < CFG.teamSize; i++) {
+      const isHu = !MENU && t === 'A' && i === huSlot;
+      const role = CFG.teamSize === 1 ? (isHu ? 'human' : 'striker') : i === 0 ? 'goalie' : isHu ? 'human' : 'striker';
+      P.push(mkPlayer(t, role, i, isHu));
+    }
     if (!MENU) P.unshift(P.splice(P.findIndex((p) => p.human), 1)[0]); // the input handlers and camera read the human as P[0]
   }
   for (const t of ['A', 'B']) { // every field bot gets a motive, so a team plays like a team instead of three copies: one hunts, the rest ambush, flank or lurk
@@ -236,8 +250,9 @@ function newGame() {
     for (const p of P) if (p.team === t && p.role !== 'goalie') p.persona = p.human ? 'flanker' : k++ === 0 ? 'hunter' : pool.shift() || 'lurker';
   }
   disc = { x: 0, y: 0, vx: 0, vy: 0, r: SP.dr, holder: null, lastTeam: null, thrower: null, throwT: 9, fromX: 0, fromY: 0, trail: [], bank: 0, spin: 0 };
-  G = { mode: 'count', t: 1.6, score: { A: 0, B: 0 }, msg: 'READY', msgT: 1.6, clock: 0, next: null };
+  G = { mode: 'count', t: 1.6, score: { A: 0, B: 0 }, msg: 'READY', msgT: 1.6, clock: 0, next: null, rem: CFG.matchMode === 'time' ? (CFG.timeSec || 180) : 0, ot: false };
   nameBots();
+  for (const p of P) ensurePStat(p);
   for (const p of P) if (!p.human || AUTO) {
     if ((CFG.skillUp >= 2 || MENU || CFG.godTeam === p.team) && (!CFG.legendRole || (CFG.legendRole === 'goalie') === (p.role === 'goalie'))) applyGod(p);
     else if ((CFG.skillUp >= 1 || CFG.legendTeam === p.team) && (!CFG.legendRole || (CFG.legendRole === 'goalie') === (p.role === 'goalie'))) applyLegend(p);
@@ -383,42 +398,80 @@ function doBoost(p) {
   if (p.boostCd > 0 || p.stun > 0 || (p.slipT || 0) > 0 || p.blockT > 0 || p.recT > 0 || p.boostT > 0 || (p.jukeT || 0) > 0) return;
   let dx = p.aimx, dy = p.aimy; if (p.human && !AUTO && (p.inx || p.iny)) [dx, dy] = norm(p.inx, p.iny);
   if (disc.holder === p) {
-    // True Ankle-Breaker Sidestep Hop: crisp lateral hop in your WASD direction (or perpendicular to aim if standing still) + overshoots & stumbles nearby defenders!
-    if (p.human && !AUTO && !p.inx && !p.iny) [dx, dy] = [-p.aimy, p.aimx];
+    if (p.jukeDir) { dx = p.jukeDir[0]; dy = p.jukeDir[1]; p.jukeDir = null; }
+    else if (p.human && !AUTO && !p.inx && !p.iny) [dx, dy] = [-p.aimy, p.aimx];
     p.dvx = dx; p.dvy = dy; p.vx = dx * SP.juke; p.vy = dy * SP.juke;
     p.jukeT = SP.jukeT; p.charging = false; p.charge = 0; p.overT = 0; p.overFired = false;
     let brokeClutch = false;
     for (const q of P) {
       if (q.team === p.team || q.stun > 0) continue;
       const d = Math.hypot(q.x - p.x, q.y - p.y);
-      if (d < 4.4) {
+      if (d < 5.0) {
         const rushing = q.boostT > 0 || q.windT > 0;
-        if (rushing) brokeClutch = true;
-        q.windT = 0; q.slipT = Math.max(q.slipT || 0, rushing ? 0.55 : 0.42);
-        // Overshoot defender past where the carrier just hopped away from!
-        const [ux, uy] = norm(p.x - q.x, p.y - q.y);
-        q.vx = q.vx * 0.55 + ux * 6.5; q.vy = q.vy * 0.55 + uy * 6.5;
+        if (rushing) {
+          brokeClutch = true;
+          q.jukePenalty = Math.max(q.jukePenalty || 0, 0.65); // whiffed tackler eats a longer floor recovery skid!
+        }
+        q.windT = 0; q.slipT = Math.max(q.slipT || 0, rushing ? 0.95 : 0.48);
+        if (!MENU && !TRAIN) { MT.juke[p.team] = (MT.juke[p.team] || 0) + 1; const ps = ensurePStat(p); if (ps) ps.jukes++; }
+        if (rushing) {
+          const sp = Math.hypot(q.vx, q.vy);
+          if (sp > 2) { q.vx *= 0.85; q.vy *= 0.85; }
+        } else {
+          q.vx *= 0.35; q.vy *= 0.35;
+        }
       }
     }
+    if (brokeClutch) p.trickBoostT = Math.max(p.trickBoostT || 0, 1.25); // counter-juke speed surge for the juker!
     const cd = brokeClutch ? CFG.jukeCd * 0.6 : CFG.jukeCd;
     p.boostCd = cd; p.boostCdMax = cd;
     sfx('juke', p.x, p.y); if (ST) ST.boosts++;
     return;
   }
+  p.jukeDir = null;
   const lone = inZone(p, p.team) && !P.some((q) => q !== p && q.team === p.team && q.stun <= 0 && inZone(q, p.team));
   const cd = lone ? CFG.boostCd * 0.6 : CFG.boostCd;
   p.dvx = dx; p.dvy = dy; p.vx = dx * SP.dive + p.vx * 0.1; p.vy = dy * SP.dive + p.vy * 0.1; p.boostT = SP.boostT; p.boostCd = cd; p.boostCdMax = cd; p.charging = false; p.charge = 0; sfx('boost', p.x, p.y); if (ST) ST.boosts++;
 }
-function doBlock(p) { if (!CFG.block || p.blockCd > 0 || p.blockT > 0 || p.stun > 0 || p.recT > 0 || p.boostT > 0) return; p.blockT = CFG.blockT; p.blockCd = CFG.blockCd; sfx('block', p.x, p.y); if (ST) ST.blocks++; }
+function doCancelCharge(p) {
+  if (disc.holder !== p || !p.charging || p.charge < 0.16) return false;
+  p.charging = false; p.charge = 0; p.overT = 0; p.overFired = false; p.throwReq = false;
+  p.fakeT = 0.28; // crisp Fake-Pump flash & audio cue to bait lunging defenders/goalies!
+  sfx('overcharge', p.x, p.y);
+  return true;
+}
+function doDropPass(p) {
+  if (disc.holder !== p || p.stun > 0 || p.boostT > 0 || (p.jukeT || 0) > 0) return false;
+  const pSp = Math.hypot(p.vx, p.vy);
+  // Drop gently behind movement stride (or opposite aim when standing still) primed for a teammate's One-Timer!
+  const [bx, by] = pSp > 1.2 ? [-p.vx / pSp, -p.vy / pSp] : [-p.aimx, -p.aimy];
+  const ox = disc.x, oy = disc.y;
+  const sx = p.x + bx * (p.r + disc.r + 0.18), sy = p.y + by * (p.r + disc.r + 0.18);
+  p.charging = false; p.charge = 0; p.overT = 0; p.overFired = false; p.freeSolar = false; p.freeSolarSp = 0;
+  p.oneTimerAt = -9; p.chainCount = 0; p.throwReq = false;
+  disc.holder = null; disc.kind = 'drop'; disc.dropPass = p.team; disc.rcv = null;
+  disc.x = sx; disc.y = sy; disc.vx = bx * 2.2; disc.vy = by * 2.2; disc.spin = 0; disc.bank = 0;
+  const fc = fieldCross(ox, oy, sx, sy, disc.r);
+  if (fc) { disc.x = fc.px; disc.y = fc.py; disc.vx = fc.nx * 2.4; disc.vy = fc.ny * 2.4; }
+  disc.lastTeam = p.team; disc.thrower = p; disc.throwT = 0; disc.fromX = p.x; disc.fromY = p.y; disc.chain = 0; disc.oneTimer = 0; disc.overcharge = 0; p.grabCd = 0.5;
+  sfx('throw', p.x, p.y, 0.08); rpThrow(p);
+  return true;
+}
+function doBlock(p) {
+  if (disc.holder === p) { if (p.charging) doCancelCharge(p); else doDropPass(p); return; }
+  if (!CFG.block || p.blockCd > 0 || p.blockT > 0 || p.stun > 0 || p.recT > 0 || p.boostT > 0) return;
+  p.blockT = CFG.blockT; p.blockAt = G.clock; p.blockCd = CFG.blockCd; sfx('block', p.x, p.y); if (ST) ST.blocks++;
+}
 function throwDisc(p) {
   if (disc.holder !== p) return;
   const c = p.charge, hot = G.clock - (p.oneTimerAt || -9) < 0.48, chainN = hot ? Math.max(1, p.chainCount || 1) : 0;
-  const ov = (!hot && (p.overT || 0) > 0) || chainN >= 3;
+  const freeSol = !!p.freeSolar && inZone(p, p.team);
+  const ov = freeSol || (!hot && (p.overT || 0) > 0) || chainN >= 3;
   // Escalating CHAIN SHOT: every chained redirect GAINS speed (x1 ~44, x2 ~54, x3+ auto-ignites 66-72 m/s blazing Solar Comet!)
   const chainSp = Math.min(72, Math.max(42 + (chainN - 1) * 9, (p.oneTimerSp || 28) + 9 + c * 6));
-  const sp = hot ? Math.max(throwSpeed(c), chainSp) : ov ? 70 : throwSpeed(c), ox = disc.x, oy = disc.y;
-  p.oneTimerAt = -9; p.chainCount = 0; p.overT = 0; p.overFired = false;
-  disc.holder = null; disc.kind = p.kind || 'free'; disc.rcv = !p.human && p.pass && /pass/.test(disc.kind) ? p.pass.m : null; if (/pass/.test(disc.kind)) { p.passedAt = G.clock; p.passedY = p.y; } p.kind = null;
+  const sp = freeSol ? Math.max(66, p.freeSolarSp || 70) : hot ? Math.max(throwSpeed(c), chainSp) : ov ? 70 : throwSpeed(c), ox = disc.x, oy = disc.y;
+  p.oneTimerAt = -9; p.chainCount = 0; p.overT = 0; p.overFired = false; p.freeSolar = false; p.freeSolarSp = 0;
+  disc.holder = null; disc.kind = p.kind || 'free'; disc.dropPass = null; disc.rcv = !p.human && p.pass && /pass/.test(disc.kind) ? p.pass.m : null; if (/pass/.test(disc.kind)) { p.passedAt = G.clock; p.passedY = p.y; } p.kind = null;
   const sx = p.x + p.aimx * (p.r + disc.r + 0.15), sy = p.y + p.aimy * (p.r + disc.r + 0.15);
   disc.x = sx; disc.y = sy; disc.vx = p.vx * 0.8 + p.aimx * sp; disc.vy = p.vy * 0.8 + p.aimy * sp;
   const rawSpin = c >= 0.12 ? (p.spin || 0) : 0;
@@ -427,7 +480,7 @@ function throwDisc(p) {
   if (fc) { disc.x = fc.px; disc.y = fc.py; const vn = disc.vx * fc.nx + disc.vy * fc.ny; if (vn < 0) { disc.vx -= (1 + CFG.wallRest) * vn * fc.nx; disc.vy -= (1 + CFG.wallRest) * vn * fc.ny; } disc.spin *= 0.45; disc.bank = 1; sfx('field', disc.x, disc.y); }
   else disc.bank = 0;
   disc.lastTeam = p.team; disc.thrower = p; disc.throwT = 0; disc.fromX = p.x; disc.fromY = p.y; disc.chain = chainN; disc.oneTimer = chainN; disc.overcharge = ov ? 2 : 0; p.grabCd = 0.45;
-  { const outSp = Math.hypot(disc.vx, disc.vy); if (outSp > MT.fastest[p.team]) MT.fastest[p.team] = Math.round(outSp); }
+  { const outSp = Math.round(Math.hypot(disc.vx, disc.vy)); if (outSp > MT.fastest[p.team]) MT.fastest[p.team] = outSp; const ps = ensurePStat(p); if (ps && outSp > ps.fastest) ps.fastest = outSp; }
   p.vx -= p.aimx * (0.6 + c * 1.6); p.vy -= p.aimy * (0.6 + c * 1.6); sfx('throw', p.x, p.y, ov ? 1.8 : hot ? Math.min(1.75, 1.25 + chainN * 0.18) : c); rpThrow(p);
   if (ST) { ST.throws++; ST.kinds[disc.kind] = (ST.kinds[disc.kind] || 0) + 1; const gy = p.team === 'A' ? -GY : GY, gx = -p.x, gd = Math.hypot(gx, gy - p.y) || 1, shot = (p.aimx * gx + p.aimy * (gy - p.y)) / gd > 0.94 && gd < 30; ST.lastRel = shot ? 'shot' : 'pass'; if (shot) ST.shots++; if (sp > CFG.discStunSpeed) ST.hardThrows++; }
 }
@@ -458,26 +511,78 @@ function zoneFire(T) {
 }
 function stunPlayer(v, dur, kx, ky, kind, by) {
   if (v.stun > 0 || v.imm > 0 || (kind === 'ram' && atHome(v))) return false; const wasHolder = disc.holder === v; v.stun = dur; v.stunFx = by && by.stunfx || null; v.charging = false; v.charge = 0; v.grabCd = dur; v.blockT = 0; v.boostT = 0; v.recT = 0;
-  if (by && by.team) MT.stun[by.team]++;
+  if (by && by.team) { MT.stun[by.team]++; const ps = ensurePStat(by); if (ps) ps.stuns++; }
   if (disc.holder === v) { disc.holder = null; disc.vx = v.vx + kx * 3 + (Math.random() - 0.5) * 3; disc.vy = v.vy + ky * 3 + (Math.random() - 0.5) * 3; disc.throwT = 9; if (ST) { ST.drops++; ST.lastRel = 'stun'; } }
   v.vx = v.vy = 0; sfx(kind === 'disc' ? 'discHit' : kind === 'counter' ? 'counter' : 'stun', v.x, v.y);
   if (ST) { ST.stuns[kind] = (ST.stuns[kind] || 0) + 1; ST.stunOn[v.team]++; if (wasHolder) ST.holderStuns++; }
   return true;
 }
+// 360-degree obstacle-, force-field-, and defender-safe Ankle-Breaker Juke solver for carriers
+function bestJukeDir(p, foes, threat, atkY, ownY) {
+  const solidsL = sight(), dirY = Math.sign(atkY);
+  let best = null;
+  for (let i = 0; i < 16; i++) {
+    const a = (i / 16) * Math.PI * 2, jx = Math.cos(a), jy = Math.sin(a);
+    const m1x = p.x + jx * 1.9, m1y = p.y + jy * 1.9, ex = p.x + jx * 3.85, ey = p.y + jy * 3.85;
+    if (!reelFree(m1x, m1y, p.r + 0.35, true, ownY) || !reelFree(ex, ey, p.r + 0.35, true, ownY)) continue;
+    if (fieldCross(p.x, p.y, ex, ey, disc.r + 0.18) || diveCrossesOwnGoal(p, jx, jy, ownY)) continue;
+    let minF = 14, crossPen = 0;
+    for (const q of foes) {
+      const fx = q.x + q.vx * 0.24, fy = q.y + q.vy * 0.24;
+      minF = Math.min(minF, Math.hypot(fx - ex, fy - ey));
+      const qs = Math.hypot(q.vx, q.vy);
+      if (q.boostT > 0 || qs > 8) {
+        for (const tm of [0.08, 0.16, 0.24]) {
+          const px = p.x + jx * SP.juke * tm, py = p.y + jy * SP.juke * tm;
+          const qx = q.x + q.vx * tm, qy = q.y + q.vy * tm;
+          const dc = Math.hypot(px - qx, py - qy);
+          if (dc < 2.2) crossPen += (2.2 - dc) * 5.0;
+        }
+      }
+    }
+    let sc = Math.min(minF, 10.5) * 2.4 - crossPen;
+    if (threat) {
+      const [tx, ty] = norm(p.x - threat.x, p.y - threat.y);
+      const dot = jx * tx + jy * ty;
+      const perp = Math.abs(jx * -ty + jy * tx);
+      sc += perp * 2.8 + Math.max(-0.3, dot) * 1.8;
+    }
+    if (Math.abs(ex) < HW - 3.6) sc += 1.6;
+    sc += (ey - p.y) * dirY * 0.32;
+    if (Math.abs(ey - atkY) < 26 && clearBand(ex, ey, 0, atkY, solidsL, 0.45)) sc += 2.0;
+    if (!best || sc > best.sc) best = { jx, jy, sc };
+  }
+  return best;
+}
 // bots read the same threats a human can see: a boosting enemy rushing in, or a hard disc coming at them, then react after a human-ish delay
 function botBlock(p, dt) {
+  if (p.stun > 0) { p.threatT = 0; return; }
+  // GOD Face-Deflect Reflex: snap aim toward any incoming fast enemy disc (> 22 m/s) so we parry it cleanly instead of eating a back-stun!
+  if (p.god && disc.holder !== p && !disc.holder && disc.lastTeam && disc.lastTeam !== p.team) {
+    const dx = p.x - disc.x, dy = p.y - disc.y, d = Math.hypot(dx, dy) || 1, s = Math.hypot(disc.vx, disc.vy) || 1;
+    if (s > 22 && d < 11.5 && (disc.vx * dx + disc.vy * dy) / (d * s) > 0.82) {
+      aimAt(p, disc.x, disc.y);
+    }
+  }
   let threat = false, rammer = null;
-  if (p.stun <= 0 && (CFG.block && p.blockCd <= 0 && p.blockT <= 0 || CFG.dodge && !CFG.diveDrop && disc.holder === p && p.boostCd <= 0)) {
-    for (const q of P) { if (q.team === p.team || (q.boostT <= 0 && q.windT <= 0)) continue; const dx = p.x - q.x, dy = p.y - q.y, d = Math.hypot(dx, dy) || 1; if (d < CFG.threatR && (q.windT > 0 ? (q.aimx * dx + q.aimy * dy) / d > 0.8 : (q.vx * dx + q.vy * dy) / d > 3)) { threat = true; rammer = q; } }
+  if (CFG.block && p.blockCd <= 0 && p.blockT <= 0 || CFG.dodge && !CFG.diveDrop && disc.holder === p && p.boostCd <= 0) {
+    for (const q of P) { if (q.team === p.team || (q.boostT <= 0 && q.windT <= 0)) continue; const dx = p.x - q.x, dy = p.y - q.y, d = Math.hypot(dx, dy) || 1; if (d < CFG.threatR && (q.windT > 0 ? (q.aimx * dx + q.aimy * dy) / d > 0.72 : (q.vx * dx + q.vy * dy) / d > 2.6)) { threat = true; rammer = q; } }
     if (!disc.holder && disc.lastTeam && disc.lastTeam !== p.team) { const dx = p.x - disc.x, dy = p.y - disc.y, d = Math.hypot(dx, dy) || 1, s = Math.hypot(disc.vx, disc.vy) || 1; if (s > CFG.discStunSpeed && d < 9 && (disc.vx * dx + disc.vy * dy) / (d * s) > 0.85) threat = true; }
   }
   if (!threat) { p.threatT = 0; p.skillRoll = Math.random() < p.skill; return; }
   p.threatT += dt;
   if (!p.skillRoll || p.threatT <= p.react) return;
-  if (rammer && CFG.dodge && disc.holder === p && p.boostCd <= 0 && p.dodgePref) { // crisp upright juke sidestep across the rammer's line!
-    const dx = p.x - rammer.x, dy = p.y - rammer.y, d = Math.hypot(dx, dy) || 1, side = Math.sign(rammer.vx * dy - rammer.vy * dx) || 1;
-    const jx = -dy / d * side, jy = dx / d * side, ownY = p.team === 'A' ? GY : -GY;
-    if (!diveCrossesOwnGoal(p, jx, jy, ownY)) { p.aimx = jx; p.aimy = jy; p.boostReq = true; return; }
+  if (rammer && CFG.dodge && disc.holder === p && p.boostCd <= 0 && p.dodgePref && !atHome(p)) { // crisp upright juke sidestep across the rammer's line!
+    const ownY = p.team === 'A' ? GY : -GY, atkY = -ownY;
+    if (p.god) {
+      const foes = P.filter((q) => q.team !== p.team && q.stun <= 0);
+      const best = bestJukeDir(p, foes, rammer, atkY, ownY);
+      if (best) { p.jukeDir = [best.jx, best.jy]; p.aimx = best.jx; p.aimy = best.jy; p.boostReq = true; p.charging = false; p.charge = 0; p.throwReq = false; return; }
+    } else {
+      const dx = p.x - rammer.x, dy = p.y - rammer.y, d = Math.hypot(dx, dy) || 1, side = Math.sign(rammer.vx * dy - rammer.vy * dx) || 1;
+      const jx = -dy / d * side, jy = dx / d * side;
+      if (!diveCrossesOwnGoal(p, jx, jy, ownY)) { p.jukeDir = [jx, jy]; p.aimx = jx; p.aimy = jy; p.boostReq = true; return; }
+    }
   }
   if (CFG.block && p.blockCd <= 0 && p.blockT <= 0) p.blockReq = true;
 }
@@ -509,15 +614,19 @@ function movePlayer(p, dt) {
   p.ox = p.x; p.oy = p.y;
   p.boostCd = Math.max(0, p.boostCd - dt);
   p.slipT = Math.max(0, (p.slipT || 0) - dt);
-  { const wasJ = (p.jukeT || 0) > 0; p.jukeT = Math.max(0, (p.jukeT || 0) - dt); if (wasJ && p.jukeT <= 0) { p.vx *= 0.52; p.vy *= 0.52; } } // crisp landing brake after hop so juke is a snappy sidestep, never a lingering speed boost!
-  { const air = p.boostT > 0; p.boostT = Math.max(0, p.boostT - dt); if (air && p.boostT <= 0) { p.recMax = p.diveHit ? CFG.diveRecHit : CFG.diveRec; p.recT = p.recMax; p.diveHit = false; } p.recT = Math.max(0, p.recT - dt); } p.grabCd = Math.max(0, p.grabCd - dt); p.blockT = Math.max(0, p.blockT - dt);   p.blockCd = Math.max(0, p.blockCd - dt); p.imm = Math.max(0, p.imm - dt); p.ramWait = Math.max(0, p.ramWait - dt);
+  p.trickBoostT = Math.max(0, (p.trickBoostT || 0) - dt);
+  p.fakeT = Math.max(0, (p.fakeT || 0) - dt);
+  if (p.freeSolar && (disc.holder !== p || !inZone(p, p.team))) p.freeSolar = false;
+  { const wasJ = (p.jukeT || 0) > 0; p.jukeT = Math.max(0, (p.jukeT || 0) - dt); if (wasJ && p.jukeT <= 0) { p.vx *= 0.65; p.vy *= 0.65; } } // crisp landing brake after hop so juke is a snappy sidestep, never a lingering speed boost!
+  { const air = p.boostT > 0; p.boostT = Math.max(0, p.boostT - dt); if (air && p.boostT <= 0) { p.recMax = (p.diveHit ? CFG.diveRecHit : CFG.diveRec) + (p.jukePenalty || 0); p.recT = p.recMax; p.diveHit = false; p.jukePenalty = 0; } p.recT = Math.max(0, p.recT - dt); } p.grabCd = Math.max(0, p.grabCd - dt); p.blockT = Math.max(0, p.blockT - dt);   p.blockCd = Math.max(0, p.blockCd - dt); p.imm = Math.max(0, p.imm - dt); p.ramWait = Math.max(0, p.ramWait - dt);
   const wasStunned = p.stun > 0; p.stun = Math.max(0, p.stun - dt); if (wasStunned && p.stun <= 0) p.imm = CFG.imm;
   const ld = laneDir(p), withLane = ld !== 0 && p.stun <= 0 && p.blockT <= 0 && p.recT <= 0 && (p.iny * ld > 0.25 || p.vy * ld > 2.5);
   p.inTurbo = withLane;
   if (withLane) p.turboHold = 0.28; else if ((p.turboHold || 0) > 0) p.turboHold = Math.max(0, p.turboHold - dt);
   const live = p.stun <= 0 && G.mode === 'play' && p.blockT <= 0 && p.boostT <= 0 && p.recT <= 0 && p.jukeT <= 0;
   const turboAdd = withLane ? 3.8 : (p.turboHold || 0) > 0 ? 3.8 * (p.turboHold / 0.28) : 0;
-  const cap = ((disc.holder === p ? SP.capHold : SP.cap) + turboAdd) * ((p.slipT || 0) > 0 ? 0.45 : 1);
+  const trickMul = (p.trickBoostT || 0) > 0 ? 1.22 : 1;
+  const cap = ((disc.holder === p ? SP.capHold : SP.cap) + turboAdd) * trickMul * ((p.slipT || 0) > 0 ? 0.45 : 1);
   if (p.stun > 0 && p.pushT <= 0) {
     if ((p.ovHitT || 0) > 0) { p.ovHitT = Math.max(0, p.ovHitT - dt); const f = Math.exp(-5.5 * dt); p.vx *= f; p.vy *= f; }
     else { p.vx = p.vy = 0; }
@@ -554,6 +663,7 @@ function collidePlayers() {
     if (rv < 0) { const j2 = -(1.6) * rv / 2; a.vx -= j2 * nx; a.vy -= j2 * ny; b.vx += j2 * nx; b.vy += j2 * ny; }
     if (a.team !== b.team) {
       const ram = (att, def, ax, ay) => {
+        if ((def.jukeT || 0) > 0.03) return;
         if (stunPlayer(def, CFG.stun, -ax, -ay, 'ram', att)) { att.diveHit = true; att.boostT = Math.min(att.boostT, 0.05); } // a dive that lands a tackle pops straight back up
       };
       if (a.boostT > 0 && b.boostT <= 0) ram(a, b, -nx, -ny);
@@ -566,7 +676,7 @@ function collidePlayers() {
 let RP = null;
 function rpNew() { RP = AUTO || MENU ? null : { t: 0, acc: 0, pacc: 0, poss: P.map(() => 0), throws: P.map(() => 0), passes: P.map(() => 0), tl: [], path: [], chain: [], ev: [], lastSteal: -9, bounces: 0, last: -1, prev: -1 }; }
 function rpEv(k, p, extra) { if (MT[k]) MT[k][p.team]++; RP.ev.push({ k, t: RP.t, x: p.x, y: p.y, team: p.team, ...extra }); if (RP.ev.length > 80) RP.ev.shift(); } // throw, pass (a teammate catches it) or steal (the other team takes it), for the recap map
-function rpTouch(p) { if (!RP) return; const i = P.indexOf(p); if (i === RP.last) return; if (RP.last >= 0 && P[RP.last].team === p.team) { RP.prev = RP.last; RP.passes[RP.last]++; rpEv('pass', p); } else { RP.prev = -1; if (RP.last >= 0 && RP.t - RP.lastSteal >= 0.7) { rpEv('steal', p); RP.lastSteal = RP.t; } } RP.last = i; RP.chain.push(i); if (RP.chain.length > 24) RP.chain.shift(); }
+function rpTouch(p) { if (!RP) return; const i = P.indexOf(p); if (i === RP.last) return; if (RP.last >= 0 && P[RP.last].team === p.team) { RP.prev = RP.last; RP.passes[RP.last]++; rpEv('pass', p); const ps = ensurePStat(P[RP.last]); if (ps) ps.passes++; } else { RP.prev = -1; if (RP.last >= 0 && RP.t - RP.lastSteal >= 0.7) { rpEv('steal', p); RP.lastSteal = RP.t; const ps = ensurePStat(p); if (ps) ps.steals++; } } RP.last = i; RP.chain.push(i); if (RP.chain.length > 24) RP.chain.shift(); }
 function rpThrow(p) { if (!RP) return; rpTouch(p); RP.throws[P.indexOf(p)]++; rpEv('throw', p, { ax: p.aimx, ay: p.aimy }); }
 function rpTick(dt) {
   if (!RP) return; RP.t += dt; const h = disc.holder ? P.indexOf(disc.holder) : -1;
@@ -591,7 +701,18 @@ function mkReport(team, pts, far, own) {
 function scoreGoal(side, cx = 0) { // side +1: disc went through the bottom goal (orange scores); -1: top goal (cyan scores); cx: where on the line it crossed
   const team = side < 0 ? 'A' : 'B', gy = side * BUBBLE_Y, own = !!disc.lastTeam && disc.lastTeam !== team, far = !own && Math.hypot(disc.fromX, disc.fromY - gy) > BUBBLE, pts = far ? 3 : 2; // the goal counts from either side, and an own goal still scores for the other team
   if (own) (MT.ownLog = MT.ownLog || []).push({ t: +G.clock.toFixed(1), cause: disc.holder ? 'carry' : G.clock - (disc.fieldAt || -9) < 1.5 ? 'field' : disc.kind || 'loose', who: (disc.holder || disc.thrower || {}).role, team: disc.lastTeam, x: +disc.x.toFixed(1), y: +disc.y.toFixed(1) });
-  G.score[team] += pts; if (far) MT.long[team]++; if (!own) { const sd = Math.hypot(disc.fromX - cx, disc.fromY - side * GY); if (sd > MT.longest[team]) MT.longest[team] = +sd.toFixed(1); } G.mode = 'goal'; G.t = AUTO ? 3.4 : MENU ? 5.4 : TRAIN ? 2.6 : 5; G.msg = `${team === 'A' ? 'CYAN' : 'ORANGE'} +${pts}${far ? ' LONG SHOT' : own ? ' OWN GOAL' : ''}`; G.msgT = G.t; G.next = side; G.rep = RP ? mkReport(team, pts, far, own) : null; sfx('goal', 0, side * GY, pts);
+  G.score[team] += pts; if (far) MT.long[team]++; if (!own) { const sd = Math.hypot(disc.fromX - cx, disc.fromY - side * GY); if (sd > MT.longest[team]) MT.longest[team] = +sd.toFixed(1); }
+  const scorer = (!own && disc.thrower && disc.thrower.team === team) ? disc.thrower : (RP && RP.last >= 0 && P[RP.last]?.team === team ? P[RP.last] : P.find((q) => q.team === team && q.human) || P.find((q) => q.team === team));
+  const teamNm = team === 'A' ? 'CYAN' : 'ORANGE', scNm = scorer ? repName(scorer) : teamNm;
+  const gTags = []; if (far) gTags.push('LONG SHOT'); if (disc.overcharge) gTags.push('🔥 SOLAR'); if (disc.bank > 0 && !own) gTags.push('BANK SHOT'); if (own) gTags.push('OWN GOAL');
+  G.mode = 'goal'; G.t = AUTO ? 1.85 : MENU ? 3.2 : TRAIN ? 1.8 : 1.75;
+  G.msg = own ? `${teamNm} +${pts} OWN GOAL` : `${scNm} (${teamNm}) SCORES +${pts}${gTags.length ? ' · ' + gTags.join(' · ') : ''}`;
+  G.msgT = G.t; G.next = side; G.rep = RP ? mkReport(team, pts, far, own) : null; sfx('goal', 0, side * GY, pts);
+  if (!MENU && !TRAIN && !own) {
+    const ps = ensurePStat(scorer);
+    if (ps) { ps.goals++; ps.pts += pts; if (far) ps.longs++; const sd = +Math.hypot(disc.fromX - cx, disc.fromY - side * GY).toFixed(1); if (sd > ps.longest) ps.longest = sd; }
+    if (RP && RP.prev >= 0 && P[RP.prev]?.team === team && P[RP.prev] !== scorer) { const aps = ensurePStat(P[RP.prev]); if (aps) aps.ast++; }
+  }
   if (ST) { ST.goals++; ST.goalPts += pts; ST.pts[team] += pts; ST.goalsBy[team]++; if (far) ST.longGoals++; if (disc.bank > 0) ST.bankGoals++; ST.goalTimes.push(ST.playT); }
   disc.holder = null; disc.vx = disc.vy = 0; disc.x = cx; disc.y = side * GY; disc.frozen = true; // the disc stops dead on the line where it scored and stays put until the next round
 }
@@ -629,8 +750,8 @@ function moveDisc(dt) {
       if (G.mode === 'play') for (const s of [-1, 1]) { const gy = s * GY; if ((py - gy) * (disc.y - gy) < 0 && py !== disc.y) { const t = (gy - py) / (disc.y - py), x = disc.x - disc.vx * sdt * (1 - t); if (Math.abs(x) < GW - 0.1) { scoreGoal(s, x); return; } } }
       maxHit = Math.max(maxHit, collideStatic(disc, disc.overcharge >= 2 ? 0.84 : CFG.wallRest, true));
     }
-    if (maxHit > 4) { if (disc.overcharge) disc.overcharge = Math.max(0, disc.overcharge - 1); sfx('wall', disc.x, disc.y, maxHit); if (RP) RP.bounces++; }
-    if (disc.overcharge && Math.hypot(disc.vx, disc.vy) < 20) disc.overcharge = 0;
+    if (maxHit > 4) { if (disc.overcharge > 1) disc.overcharge = 1; sfx('wall', disc.x, disc.y, maxHit); if (RP) RP.bounces++; }
+    if (disc.overcharge && Math.hypot(disc.vx, disc.vy) <= throwSpeed(1)) disc.overcharge = 0;
   }
   if (G.mode === 'play' && !disc.holder) {
     const sp = Math.hypot(disc.vx, disc.vy);
@@ -645,7 +766,20 @@ function moveDisc(dt) {
       const facing = p.aimx * nx + p.aimy * ny > CFG.faceDot;
       if (sp > CFG.discStunSpeed && p.team !== disc.lastTeam && (p.blockT > 0 || (!facing && p.boostT <= 0))) { // a fast disc flattens anyone who isn't looking at it
         const vn = disc.vx * nx + disc.vy * ny;
-        if (p.blockT > 0) { if (vn < 0) { disc.vx -= 1.9 * vn * nx; disc.vy -= 1.9 * vn * ny; } disc.lastTeam = p.team; disc.thrower = null; if (ST) ST.parries++; sfx('parry', p.x, p.y); continue; } // a parry sends it back as yours
+        if (p.blockT > 0) {
+          const ownY = p.team === 'A' ? GY : -GY, onTarget = !!goalForecast(ownY, -Math.sign(ownY), 1.6);
+          if (!MENU && !TRAIN) { const ps = ensurePStat(p); if (onTarget) { MT.save[p.team]++; if (ps) ps.saves++; } else { MT.block[p.team]++; if (ps) ps.blocks++; } }
+          // GOALIE PERFECT-CATCH COUNTER-LAUNCH: ONLY on opposing team's FIERY shot at goal! Absorbs that exact fiery speed while staying inside your 2-pt box!
+          if (disc.overcharge > 0 && inZone(p, p.team) && (G.clock - (p.blockAt ?? -9)) <= 0.16) {
+            p.blockT = 0; p.freeSolar = true; p.freeSolarSp = Math.max(66, Math.min(74, Math.round(sp)));
+            disc.holder = p; disc.lastTeam = p.team; disc.thrower = null; disc.spin = 0; disc.chain = 0; disc.oneTimer = 0; disc.overcharge = 0; disc.dropPass = null;
+            p.charge = 0; p.overT = 0; p.overFired = false; p.spin = 0; p.imm = Math.max(p.imm, CFG.grabImm);
+            sfx('parry', p.x, p.y); sfx('overcharge', p.x, p.y); rpTouch(p);
+            if (ST) ST.parries++;
+            break;
+          }
+          if (vn < 0) { disc.vx -= 1.9 * vn * nx; disc.vy -= 1.9 * vn * ny; } disc.lastTeam = p.team; disc.thrower = null; if (ST) ST.parries++; sfx('parry', p.x, p.y); continue;
+        } // a parry sends it back as yours
         const wasOv = !!disc.overcharge;
         const stunDur = wasOv ? CFG.stun * 1.38 : CFG.stun;
         stunPlayer(p, stunDur, -nx, -ny, 'disc', disc.thrower);
@@ -658,9 +792,17 @@ function moveDisc(dt) {
         if (vn < 0) { disc.vx -= 1.6 * vn * nx; disc.vy -= 1.6 * vn * ny; } disc.lastTeam = null; continue;
       }
       if (sp > CFG.discStunSpeed && facing && p.team !== disc.lastTeam && p.boostT <= 0 && CFG.faceDeflect) { // looking at a fast enemy disc lets you knock it away, but not hold it
+        const ownY = p.team === 'A' ? GY : -GY, onTarget = !!goalForecast(ownY, -Math.sign(ownY), 1.6);
+        if (!MENU && !TRAIN) { const ps = ensurePStat(p); if (onTarget) { MT.save[p.team]++; if (ps) ps.saves++; } else { MT.block[p.team]++; if (ps) ps.blocks++; } }
         const vn = disc.vx * nx + disc.vy * ny; if (vn < 0) { disc.vx -= 1.7 * vn * nx; disc.vy -= 1.7 * vn * ny; } disc.lastTeam = null; disc.thrower = null; p.grabCd = 0.25; sfx('parry', p.x, p.y); continue;
       }
-      if (p.boostT > 0) { p.diveHit = true; p.boostT = Math.min(p.boostT, 0.05); p.vx *= 0.42; p.vy *= 0.42; } // a dive that snags the disc pops straight back up and brakes so you don't slide into the force field
+      if (!MENU && !TRAIN && disc.lastTeam && disc.lastTeam !== p.team && sp > 9) {
+        const ownY = p.team === 'A' ? GY : -GY, onTarget = !!goalForecast(ownY, -Math.sign(ownY), 1.6);
+        const ps = ensurePStat(p);
+        if (onTarget) { MT.save[p.team]++; if (ps) ps.saves++; }
+        else if (sp > 14 && (disc.throwT || 0) < 1.35) { MT.block[p.team]++; if (ps) ps.blocks++; }
+      }
+      if (p.boostT > 0) { p.diveHit = true; p.boostT = Math.min(p.boostT, 0.05); p.vx *= 0.42; p.vy *= 0.42; p.trickBoostT = Math.max(p.trickBoostT || 0, 0.55); } // dive catch pops straight up with a crisp breakaway micro-boost!
       // Fiery Overcharge Energy Absorption: catching face-on pushes you back cleanly (~1.5 m), catching in-stride carries you smoothly (~12-13.8 m/s)!
       if (disc.overcharge && sp > 36) {
         const [ux, uy] = norm(disc.vx, disc.vy), heat = Math.max(0.25, Math.min(1, (sp - 38) / 32));
@@ -678,9 +820,10 @@ function moveDisc(dt) {
       p.windT = 0; p.boostReq = false; // catching the disc cancels any pending tackle lunge!
       p.gotFrom = disc.thrower && disc.thrower.team === p.team && disc.thrower !== p ? disc.thrower : null; p.chain = p.gotFrom ? (p.gotFrom.chain || 0) + 1 : 0; // who threw it to me, and how many passes this possession
       // catching a fast teammate pass (>= 20 m/s) primes an escalating CHAIN SHOT redirect for 0.48 s — every chain GAINS speed!
-      if (p.gotFrom && sp >= 20) { p.oneTimerAt = G.clock; p.oneTimerSp = Math.min(64, sp); p.chainCount = (disc.chain || 0) + 1; } else { p.oneTimerAt = -9; p.chainCount = 0; }
+      const gotDrop = disc.dropPass === p.team && disc.thrower && disc.thrower !== p;
+      if ((p.gotFrom && sp >= 20) || gotDrop) { p.oneTimerAt = G.clock; p.oneTimerSp = gotDrop ? 44 : Math.min(64, sp); p.chainCount = (disc.chain || 0) + 1; } else { p.oneTimerAt = -9; p.chainCount = 0; }
       p.stealAt = disc.lastTeam && disc.lastTeam !== p.team ? G.clock : -9;
-      disc.holder = p; disc.lastTeam = p.team; disc.thrower = null; disc.spin = 0; disc.chain = 0; disc.oneTimer = 0; disc.overcharge = 0; p.charge = 0; p.overT = 0; p.overFired = false; p.spin = 0; p.imm = Math.max(p.imm, CFG.grabImm); sfx('grab', p.x, p.y); rpTouch(p);
+      disc.holder = p; disc.lastTeam = p.team; disc.thrower = null; disc.spin = 0; disc.chain = 0; disc.oneTimer = 0; disc.overcharge = 0; disc.dropPass = null; p.charge = 0; p.overT = 0; p.overFired = false; p.fakedGoalie = false; p.spin = 0; p.imm = Math.max(p.imm, CFG.grabImm); sfx('grab', p.x, p.y); rpTouch(p);
       if (ST) {
         ST.grabs++; { let nr = 99; for (const q of P) if (q.team !== p.team) nr = Math.min(nr, Math.hypot(q.x - p.x, q.y - p.y)); ST.grabNear.push(nr); }
         if (ST.lastHolderTeam !== p.team) { if (ST.lastHolderTeam) { ST.turnovers++; ST.ends[ST.lastRel] = (ST.ends[ST.lastRel] || 0) + 1; ST.possLens.push(ST.playT - ST.possStart); ST.possPasses.push(ST.curPasses); } ST.poss++; ST.possStart = ST.playT; ST.curPasses = 0; }
@@ -697,19 +840,45 @@ function moveDisc(dt) {
 function rayClear(x, y, a, len, r, carry = false, ownY = 0) { const c = Math.cos(a), s = Math.sin(a); for (let d = 0.9; d <= len + 0.01; d += 0.9) if (!reelFree(x + c * d, y + s * d, r, carry, ownY)) return false; return true; }
 function detour(p, tx, ty) {
   const dx = tx - p.x, dy = ty - p.y, d = Math.hypot(dx, dy); if (d < 1.6 || p.boostT > 0 || p.recT > 0) return [tx, ty];
-  const a0 = Math.atan2(dy, dx), len = Math.min(d, 7), carry = disc.holder === p, ownY = carry ? (p.team === 'A' ? GY : -GY) : 0, r = p.r + (carry ? 0.65 : 0.45);
-  if (p.dvT === undefined || G.clock - p.dvT > 0.12 || G.clock < p.dvT || p.dvC !== carry) {
-    p.dvT = G.clock; p.dvC = carry;
-    if (rayClear(p.x, p.y, a0, len, r, carry, ownY)) p.dvO = 0;
-    else { const first = p.dvO > 0 ? 1 : p.dvO < 0 ? -1 : (p.vx * -dy + p.vy * dx) >= 0 ? 1 : -1; let pick = null; for (let o = 0.3; o <= 2.4 && pick === null; o += 0.3) for (const sg of [first, -first]) if (rayClear(p.x, p.y, a0 + sg * o, len, r, carry, ownY)) { pick = sg * o; break; } p.dvO = pick === null ? 0 : pick; }
+  const a0 = Math.atan2(dy, dx), len0 = Math.min(d, 7), carry = disc.holder === p, ownY = carry ? (p.team === 'A' ? GY : -GY) : 0, r = p.r + (carry ? 0.65 : 0.45);
+  if (p.dvT === undefined || G.clock - p.dvT > (p.god ? 0.08 : 0.12) || G.clock < p.dvT || p.dvC !== carry) {
+    p.dvT = G.clock; p.dvC = carry; p.dvLen = len0;
+    if (rayClear(p.x, p.y, a0, len0, r, carry, ownY)) { p.dvO = 0; }
+    else {
+      const first = p.dvO > 0 ? 1 : p.dvO < 0 ? -1 : (p.vx * -dy + p.vy * dx) >= 0 ? 1 : -1;
+      let pick = null, pickLen = len0;
+      for (const tryLen of [len0, Math.min(d, 3.6), Math.min(d, 2.1)]) {
+        for (let o = 0.3; o <= 3.1 && pick === null; o += 0.3) {
+          for (const sg of [first, -first]) {
+            if (rayClear(p.x, p.y, a0 + sg * o, tryLen, r, carry, ownY)) { pick = sg * o; pickLen = tryLen; break; }
+          }
+        }
+        if (pick !== null) break;
+      }
+      p.dvO = pick === null ? 0 : pick; p.dvLen = pickLen;
+    }
   }
   if (!p.dvO) return [tx, ty];
-  const a = a0 + p.dvO; return [p.x + Math.cos(a) * len, p.y + Math.sin(a) * len];
+  const a = a0 + p.dvO, L = p.dvLen || len0; return [p.x + Math.cos(a) * L, p.y + Math.sin(a) * L];
 }
 function steer(p, tx, ty, maxV = 9, k = 2.4) {
   const carry = disc.holder === p, ownY = carry ? (p.team === 'A' ? GY : -GY) : 0, mr = p.r + (carry ? 0.45 : 0.2);
   if (!reelFree(tx, ty, mr, carry, ownY)) for (const f of [0.8, 0.6, 0.4, 0.2]) { const x = p.x + (tx - p.x) * f, y = p.y + (ty - p.y) * f; if (reelFree(x, y, mr, carry, ownY)) { tx = x; ty = y; break; } } // never aim into a wall, block, or (while carrying) a force field or own goal mouth
   [tx, ty] = detour(p, tx, ty);
+  const tryingToMove = Math.hypot(tx - p.x, ty - p.y) > 0.8;
+  if (tryingToMove && Math.hypot(p.vx, p.vy) < 1.35 && p.stun <= 0 && p.boostT <= 0 && p.recT <= 0 && p.windT <= 0 && p.blockT <= 0) {
+    p.stuckT = (p.stuckT || 0) + 1 / 60;
+    if (p.stuckT > 0.22) {
+      let bestA = null, bestClear = 0;
+      for (let i = 0; i < 12; i++) {
+        const a = (i / 12) * Math.PI * 2;
+        let clr = 0;
+        for (let step = 0.8; step <= 4.8; step += 0.8) { if (reelFree(p.x + Math.cos(a) * step, p.y + Math.sin(a) * step, mr + 0.15, carry, ownY)) clr = step; else break; }
+        if (clr > bestClear) { bestClear = clr; bestA = a; }
+      }
+      if (bestA !== null && bestClear >= 1.6) { tx = p.x + Math.cos(bestA) * bestClear; ty = p.y + Math.sin(bestA) * bestClear; p.dvO = 0; p.dvT = -9; }
+    }
+  } else { p.stuckT = 0; }
   const dx = tx - p.x, dy = ty - p.y, d = Math.hypot(dx, dy) || 1, sv = Math.min(maxV, d * k), cap = disc.holder === p ? SP.capHold : SP.cap; // the stick is a target speed (a share of the runner's top speed), so asking for 9 m/s really means running flat out
   if (d < 0.12) { p.inx = p.iny = 0; return; } const f = Math.min(1, sv / cap); p.inx = (dx / d) * f; p.iny = (dy / d) * f;
 }
@@ -717,22 +886,30 @@ function aimAt(p, tx, ty) { const [x, y] = norm(tx - p.x, ty - p.y); p.aimx = x;
 // nobody rams a raised shield or a freshly woken player; each bot also waits between attempts and only goes for some of them
 // where a lunge should land: the carrier's path a moment ahead, off by a miss that gets smaller with skill, so a lunge is a guess a sharp carrier can beat
 function lungePoint(p, v) {
-  const d = Math.hypot(v.x - p.x, v.y - p.y), t = Math.max(0.12, Math.min(0.38, d / SP.dive)), [ux, uy] = norm(v.x - p.x, v.y - p.y), off = p.lungeOff || 0;
-  return [v.x + v.vx * t * 0.9 - uy * off, v.y + v.vy * t * 0.9 + ux * off];
+  const d = Math.hypot(v.x - p.x, v.y - p.y), t = Math.max(0.10, Math.min(0.36, d / SP.dive)), [ux, uy] = norm(v.x - p.x, v.y - p.y), off = p.god ? 0 : (p.lungeOff || 0);
+  return [v.x + v.vx * t * 0.92 - uy * off, v.y + v.vy * t * 0.92 + ux * off];
 }
 function ramTarget(p, v) {
   const d = Math.hypot(v.x - p.x, v.y - p.y); if (p.windT <= 0) { const [lx, ly] = lungePoint(p, v); aimAt(p, lx, ly); }
-  if (d < 5.5 && p.boostCd <= 0 && p.ramWait <= 0 && p.windT <= 0 && v.blockT <= 0 && v.imm <= 0 && !atHome(v)) {
-    const sharp = LG(p, 'ram'), trapped = (CFG.diveDrop && disc.holder === v) || v.boostCd > 0.25 || v.charging || Math.hypot(v.vx, v.vy) < 2; // a legend only commits when the carrier cannot sidestep without losing the disc, or is planted mid-throw
-    if (sharp ? trapped : p.ramGo) { p.lungeOff = (Math.random() - 0.5) * 2 * (sharp ? 0.3 : 0.35 + (1 - p.skill) * 1.5); if (CFG.windup > 0) { p.windT = sharp ? 0.2 : CFG.windup; p.windV = v; if (ST) ST.lunges++; } else p.boostReq = true; }
-    p.ramWait = CFG.ramWait * (0.7 + Math.random() * 0.6) * (sharp ? 0.5 : 1); p.ramGo = Math.random() < p.aggr * CFG.aggrScale;
+  if (d < (p.god ? 5.8 : 5.5) && p.boostCd <= 0 && p.ramWait <= 0 && p.windT <= 0 && v.blockT <= 0 && v.imm <= 0 && !atHome(v)) {
+    const sharp = LG(p, 'ram'), ownY = p.team === 'A' ? GY : -GY;
+    const trapped = p.god
+      ? (v.boostCd > 0.2 || v.charging || Math.hypot(v.vx, v.vy) < 3.6 || d < 3.8 || Math.abs(v.y - ownY) < 20)
+      : ((CFG.diveDrop && disc.holder === v) || v.boostCd > 0.25 || v.charging || Math.hypot(v.vx, v.vy) < 2);
+    if (sharp ? trapped : p.ramGo) {
+      p.lungeOff = p.god ? 0 : (Math.random() - 0.5) * 2 * (sharp ? 0.3 : 0.35 + (1 - p.skill) * 1.5);
+      if (CFG.windup > 0) { p.windT = p.god ? 0.11 : sharp ? 0.2 : CFG.windup; p.windV = v; if (ST) ST.lunges++; }
+      else p.boostReq = true;
+    }
+    p.ramWait = CFG.ramWait * (p.god ? (0.22 + Math.random() * 0.14) : (0.7 + Math.random() * 0.6) * (sharp ? 0.5 : 1));
+    p.ramGo = Math.random() < p.aggr * CFG.aggrScale;
   }
 }
-function shoot(p, gx, gy, minCharge, noise = p.noise, kind = 'shot', spin = 0) { // hold the throw until charged, then release
+function shoot(p, gx, gy, minCharge, noise = p.noise, kind = 'shot', spin = 0, overcharge = false) { // hold the throw until charged, then release
   const n = p.god ? 0 : noise;
-  let need = minCharge;
+  let need = overcharge ? 1.0 : minCharge;
   const hot = G.clock - (p.oneTimerAt || -9) < 0.45;
-  if (p.god && minCharge > 0.12 && !spin && !hot) {
+  if (p.god && !overcharge && minCharge > 0.12 && !spin && !hot) {
     // Compensate for backward carrier drift on direct/bank shots (keep exact charge on spin shots so curve matches simThrow!)
     const [dx, dy] = norm(gx - p.x, gy - p.y), along = (p.vx * dx + p.vy * dy) * 0.8;
     const wantAir = throwSpeed(minCharge);
@@ -740,9 +917,9 @@ function shoot(p, gx, gy, minCharge, noise = p.noise, kind = 'shot', spin = 0) {
     need = Math.min(0.88, Math.pow(Math.max(0, (reqThrow - 14) / 38), 1 / 1.2));
   }
   const cEff = Math.max(p.charge, need);
-  const aimSp = hot ? Math.max(throwSpeed(cEff), Math.max(38, Math.min(50, (p.oneTimerSp || 28) * 1.22 + cEff * 8))) : throwSpeed(cEff);
+  const aimSp = hot ? Math.max(throwSpeed(cEff), Math.max(42, Math.min(68, (p.oneTimerSp || 28) + 9 + cEff * 6))) : overcharge ? 70 : throwSpeed(cEff);
   p.charging = true; p.spin = spin; aimLead(p, gx + n, gy, aimSp);
-  if (p.charge >= need) { p.throwReq = true; p.kind = kind; }
+  if (overcharge ? (p.charge >= 1 && (p.overT || 0) > 0) : p.charge >= need) { p.throwReq = true; p.kind = kind; }
 }
 // a bot never gifts a goal. flightIntoOwnGoal follows a throw through its bounces (stopping at a teammate who would catch it); guardCarry stops the carrier walking the disc across his own goal line
 function flightIntoOwnGoal(p, ax, ay, sp, spin = 0) {
@@ -816,8 +993,21 @@ function aiCore(p, dt) {
   if (p.role === 'goalie') {
     const sg = Math.sign(ownY), dsp = Math.hypot(disc.vx, disc.vy);
     // goalie stays HOME behind the force field (never baited out in front of BARR_Y, leaving the goal wide open)
-    const discInCrease = Math.sign(disc.y) === sg && Math.abs(disc.y) > BARR_Y + 0.4 && Math.abs(disc.x) < 8.5;
+    const discInCrease = Math.sign(disc.y) === sg && Math.abs(disc.y) > BARR_Y + 0.4 && Math.hypot(disc.x, disc.y - sg * BUBBLE_Y) < (p.god ? 9.4 : 10.6);
     const foeInCrease = holder && holder.team !== p.team && Math.sign(holder.y) === sg && Math.abs(holder.y) > BARR_Y + 0.8 && Math.hypot(holder.x, holder.y - ownY) < 8.5;
+    // GOD Goalie anti-dive sidestep: never let an empty-handed enforcer dive-stun our goalie in the crease!
+    if (p.god && holder !== p && !(!holder && dsp > 8 && goalForecast(ownY, dirY, 1.5))) {
+      for (const q of P) {
+        if (q.team === p.team || (q.boostT <= 0 && !(q.windT > 0 && q.windV === p))) continue;
+        const dx = p.x - q.x, dy = p.y - q.y, d = Math.hypot(dx, dy);
+        const qx = q.boostT > 0 ? q.vx : q.aimx, qy = q.boostT > 0 ? q.vy : q.aimy, ql = Math.hypot(qx, qy) || 1;
+        if (d > 0.4 && d < 5.4 && (qx * dx + qy * dy) / (d * ql) > 0.82) {
+          const sd = Math.sign(qx * dy - qy * dx) || 1, [ux, uy] = norm(-dy * sd, dx * sd);
+          steer(p, Math.max(-GW - 1.5, Math.min(GW + 1.5, p.x + ux * 3.2)), sg * Math.max(BARR_Y + 1.8, Math.min(GY - 1.6, Math.abs(p.y + uy * 2.5))), 10.5);
+          aimAt(p, disc.x, disc.y); return;
+        }
+      }
+    }
     // where a free disc heading for our goal will cross a line 3 m in front of it
     // (the path is followed through every bounce, so a shot that rebounds off a wall or block is read too)
     const iy = ownY + dirY * 3, pr = !holder && dsp > 3 && disc.lastTeam !== p.team ? predictCross(iy, dirY, 1.7) : null, tI = pr ? pr.t : -1, ix = pr ? pr.x : 0;
@@ -870,14 +1060,15 @@ function aiCore(p, dt) {
       }
     }
   }
-  // Enforcer Sidestep: if an enemy diver is rocketing straight at this Legend off-ball defender, sidestep perpendicular instead of eating the tackle
+  // Enforcer Sidestep: if an enemy diver (or winding-up tackler) is targeting this Legend/God off-ball player, sidestep perpendicular instead of eating the tackle
   if (p.lg && (!holder || holder.team !== p.team)) {
     for (const q of P) {
-      if (q.team === p.team || q.boostT <= 0) continue;
+      if (q.team === p.team || (q.boostT <= 0 && !(p.god && q.windT > 0 && q.windV === p))) continue;
       const dx = p.x - q.x, dy = p.y - q.y, d = Math.hypot(dx, dy);
-      if (d > 0.5 && d < 5.5 && (q.vx * dx + q.vy * dy) / (d * (Math.hypot(q.vx, q.vy) || 1)) > 0.85) {
-        const sd = Math.sign(q.vx * dy - q.vy * dx) || 1, [ux, uy] = norm(-dy * sd, dx * sd);
-        p.act = 'juke'; steer(p, p.x + ux * 5, p.y + uy * 5, 10); aimAt(p, disc.x, disc.y); return;
+      const qx = q.boostT > 0 ? q.vx : q.aimx, qy = q.boostT > 0 ? q.vy : q.aimy, ql = Math.hypot(qx, qy) || 1;
+      if (d > 0.5 && d < 6.0 && (qx * dx + qy * dy) / (d * ql) > 0.80) {
+        const sd = Math.sign(qx * dy - qy * dx) || 1, [ux, uy] = norm(-dy * sd, dx * sd);
+        p.act = 'juke'; steer(p, p.x + ux * 5.2, p.y + uy * 5.2, 10); aimAt(p, disc.x, disc.y); return;
       }
     }
   }
@@ -921,9 +1112,10 @@ function aiCore(p, dt) {
     const goalPartner = p.lg && Math.abs(holder.y - ownY) < 11.5 && gl ? mates.filter((q) => q !== hunter).reduce((a, q) => (!a || Math.hypot(q.x, q.y - ownY) < Math.hypot(a.x, a.y - ownY) ? q : a), null) : null;
     if (p === hunter || !rank.length) {
       p.act = 'press';
-      const [ux, uy] = CFG.standGoal ? (th.main ? norm(th.main[0] - holder.x, th.main[1] - holder.y) : norm(0 - holder.x, ownY - holder.y)) : norm(p.x - holder.x, p.y - holder.y);
-      const sw = Math.sin(G.clock * 2.1 + p.slot * 1.7) * 0.75, cs = Math.cos(sw), sn = Math.sin(sw), wx = ux * cs - uy * sn, wy = ux * sn + uy * cs; // circles the carrier instead of standing in front of him
-      steer(p, hx + wx * CFG.standoff, hy + wy * CFG.standoff, 9.6); aimAt(p, holder.x, holder.y);
+      const [ux, uy] = (CFG.standGoal || p.god) ? (th.main ? norm(th.main[0] - holder.x, th.main[1] - holder.y) : norm(0 - holder.x, ownY - holder.y)) : norm(p.x - holder.x, p.y - holder.y);
+      const sw = Math.sin(G.clock * 2.1 + p.slot * 1.7) * (p.god ? 0.35 : 0.75), cs = Math.cos(sw), sn = Math.sin(sw), wx = ux * cs - uy * sn, wy = ux * sn + uy * cs;
+      const stOff = p.god ? 1.8 : CFG.standoff;
+      steer(p, hx + wx * stOff, hy + wy * stOff, 9.6); aimAt(p, holder.x, holder.y);
       if (p.windT > 0) steer(p, hx, hy, 10);
       ramTarget(p, holder);
     }
@@ -963,8 +1155,9 @@ function aiCore(p, dt) {
       if (p.windT > 0) steer(p, hx, hy, 10);
       if (hd < (p.persona === 'lurker' ? 5.5 : 4.2)) ramTarget(p, holder);
     }
-  } else if (p.lg && LG(p, 'spot')) lgOffense(p, holder, atkY, dirY);
-  else { p.act = 'support'; const s = openSpot(p, holder, atkY, dirY); steer(p, s[0], s[1], 8); aimAt(p, holder.x, holder.y); }
+  } else if (doubleTeamSupport(p, holder, atkY, dirY)) { /* flashing bailout outlet or weak-side combo dagger */ }
+  else if (p.lg && LG(p, 'spot')) lgOffense(p, holder, atkY, dirY);
+  else { p.act = 'support'; const s = openSpot(p, holder, atkY, dirY); steer(p, s[0], s[1], 8.6); aimAt(p, holder.x, holder.y); }
 }
 // home-zone rule, bot side: which area (if any) this bot must stay out of right now
 function zoneOf(p) { for (const T of ['A', 'B']) if (T !== p.team && (zoneGuard(T) || (ZN[T].lock && p.lock === T))) return T; return null; }
@@ -1034,22 +1227,25 @@ function goalForecast(ownY, dirY, maxT) {
   }
   goalForecast.at = G.clock; goalForecast.k = ownY; goalForecast.vx = disc.vx; goalForecast.vy = disc.vy; goalForecast.r = r; return r;
 }
-// the Legend goalie: reads every way in (straight, banked, or round the back) with human 10,000-hour reflexes (sharp, but beatable by open corners, cross-crease one-timers, and tricky back-wall banks)
+// the Legend / God goalie: reads every way in (straight, curved, banked, or round the back)
 function lgGoalie(p, ownY, dirY, holder) {
   const dsp = Math.hypot(disc.vx, disc.vy), fc = !holder && dsp > 3 ? goalForecast(ownY, dirY, 2.8) : null;
   if (!fc) { p.gSeen = -9; return false; }
-  const tricky = disc.oneTimer || Math.abs(disc.spin || 0) > 0.3;
-  if (p.gSeen < 0 || p.gSeen === undefined) { p.gSeen = G.clock; p.gErr = (Math.random() - 0.5) * (p.god ? (fc.back ? 1.35 : tricky ? 2.15 : 1.35) : (fc.back ? 2.1 : tricky ? 2.3 : 1.65)); }
-  if (G.clock - p.gSeen < p.react * (p.god ? (fc.back ? 0.9 : tricky ? 1.65 : 1.15) : (fc.back ? 1.15 : dsp > 28 ? 1.18 : 1.0))) return false;
+  const tricky = disc.oneTimer || Math.abs(disc.spin || 0) > 0.3 || disc.overcharge;
+  if (p.gSeen < 0 || p.gSeen === undefined) {
+    p.gSeen = G.clock;
+    p.gErr = (Math.random() - 0.5) * (p.god ? (fc.back ? 0.20 : tricky ? 0.36 : 0.10) : (fc.back ? 2.1 : tricky ? 2.3 : 1.65));
+  }
+  if (G.clock - p.gSeen < p.react * (p.god ? (fc.back ? 0.35 : tricky ? 0.65 : 0.3) : (fc.back ? 1.15 : dsp > 28 ? 1.18 : 1.0))) return false;
   const tx = Math.max(-GW - 0.4, Math.min(GW + 0.4, fc.x + p.gErr)), ty = fc.back ? ownY - dirY * 1.9 : ownY + dirY * 2.0, dist = Math.hypot(tx - p.x, ty - p.y), left = fc.t;
   steer(p, tx, ty, 10.5);
-  // keep facing the direction the shot is coming from (never spin around toward your own goal line right as you make the catch!)
-  aimAt(p, disc.x, fc.back ? ownY - dirY * 4 : ownY + dirY * 10);
+  // ALWAYS face directly toward the incoming disc so close wing shots can never catch the goalie looking sideways and stun them!
+  aimAt(p, disc.x, disc.y);
   const need = dist / 14;
   const dax = (tx - p.x) / (dist || 1), day = (ty - p.y) / (dist || 1);
   // empty-handed goalie CAN dive straight through the open goal mouth to reach a back-wall bounce before the disc arrives!
   const safeDive = fc.back ? (Math.hypot(disc.x - p.x, disc.y - p.y) > 2.2) : !diveCrossesOwnGoal(p, dax, day, ownY);
-  if (p.boostCd <= 0 && dist > 1.8 && dist < 8.5 && left <= need + 0.08 && dist / 9.5 > left - 0.1 && safeDive) { p.boostReq = true; p.aimx = dax; p.aimy = day; }
+  if (p.boostCd <= 0 && dist > (p.god ? 1.25 : 1.8) && dist < 9.0 && left <= need + (p.god ? 0.18 : 0.08) && dist / 9.5 > left - 0.12 && safeDive) { p.boostReq = true; p.aimx = dax; p.aimy = day; }
   return true;
 }
 const thr = { A: null, B: null };
@@ -1069,14 +1265,14 @@ function threatFor(team, origin, ownY) {
 function guardSpot(p, holder, ownY, dirY) {
   const origin = holder && holder.team !== p.team ? holder : !holder && disc.lastTeam !== p.team ? disc : null; if (!origin) return null;
   const th = threatFor(p.team, origin, ownY); if (!th.lines.length) return null;
-  // when a Legend goalie faces a wing shooter (< 22 m, |x| > 4.2), hold tight near the mouth so both front and back-wall bounces are within quick reach
-  const wingThreat = p.lg && Math.abs(origin.y - ownY) < 22 && Math.abs(origin.x) > 4.2;
+  // when a Legend/God goalie faces a threat, hold tight near the mouth so front corners and back-wall bounces are within instant diving reach
+  const wingThreat = p.god || (p.lg && Math.abs(origin.y - ownY) < 22 && Math.abs(origin.x) > 4.2);
   let sx = 0, sy = 0, sw = 0;
   for (const l of th.lines) {
     const [gx, gy] = l.pts[l.pts.length - 1], [qx, qy] = l.pts[l.pts.length - 2], [ux, uy] = norm(qx - gx, qy - gy), w = (l.bank ? 0.7 : 1) * 10 / Math.max(6, l.len);
-    sx += (gx + ux * (wingThreat ? 2.2 : 4)) * w; sy += (gy + uy * (wingThreat ? 2.2 : 4)) * w; sw += w;
+    sx += (gx + ux * (p.god ? 2.1 : wingThreat ? 2.2 : 4)) * w; sy += (gy + uy * (p.god ? 2.1 : wingThreat ? 2.2 : 4)) * w; sw += w;
   }
-  return [Math.max(-GW - 1.5, Math.min(GW + 1.5, sx / sw)), ownY + dirY * Math.max(wingThreat ? 1.5 : 2, Math.min(wingThreat ? 2.8 : 6, Math.abs(sy / sw - ownY)))];
+  return [Math.max(-GW - 1.5, Math.min(GW + 1.5, sx / sw)), ownY + dirY * Math.max(p.god ? 1.8 : wingThreat ? 1.5 : 2, Math.min(p.god ? 2.5 : wingThreat ? 2.8 : 6, Math.abs(sy / sw - ownY)))];
 }
 // one blocker per uncovered open line (the straight shot first): the nearest free defender stands on it
 function blockSpots(th, team, mates, hunter, holder) {
@@ -1174,65 +1370,72 @@ function simBankPass(p, bx, by, m, sp, foes) {
   }
   return false;
 }
-// pick a goal point the disc can actually reach: clear straight shot, physics-verified 1-bounce bank, or (for Legends) a verified double-bounce geometry shot
+// pick a goal point the disc can actually reach: clear straight shot, whipped banana curve, physics-verified 1-bounce bank, double-bounce geometry shot, or 70 m/s Solar Overcharge snipe
 function findShot(p, atkY, foes) {
   const solidsL = sight(), dirY = Math.sign(atkY), gl = foes.find((q) => q.role === 'goalie'), fieldFoes = foes.filter((q) => q !== gl); let best = null;
   const hotOT = G.clock - (p.oneTimerAt || -9) < 0.45;
-  const estSp = hotOT ? Math.max(30, (p.oneTimerSp || 30) * 0.92) : throwSpeed(p.god ? 0.72 : 0.68);
-  const edgePad = p.god ? 0.72 : 0.52;
-  for (const f of [-1, -0.5, 0, 0.5, 1]) {
+  let nearFoe = 99; for (const q of fieldFoes) nearFoe = Math.min(nearFoe, Math.hypot(q.x - p.x, q.y - p.y));
+  const estSp = hotOT ? Math.max(40, (p.oneTimerSp || 30) + 10) : throwSpeed(p.god ? 0.72 : 0.68);
+  const edgePad = p.god ? 0.46 : 0.52;
+  const pts = p.god ? [-1, -0.68, -0.34, 0, 0.34, 0.68, 1] : [-1, -0.5, 0, 0.5, 1];
+  for (const f of pts) {
     const gx = f * (GW - edgePad), l = Math.hypot(gx - p.x, atkY - p.y);
-    if (p.god && (atkY - p.y) * dirY < 1.8) continue; // never shoot straight sideways from behind the goal line
-    if (!clearBand(p.x, p.y, gx, atkY, solidsL, 0.48)) continue;
+    if (p.god && (atkY - p.y) * dirY < 1.2) continue;
+    if (!clearBand(p.x, p.y, gx, atkY, solidsL, p.god ? 0.44 : 0.48)) continue;
     const lane = p.god ? dynLane(fieldFoes, p.x, p.y, gx, atkY, estSp) : laneOf(fieldFoes, p.x, p.y, gx, atkY);
-    if (lane < (p.god ? 1.45 : 1.25)) continue;
-    const glLane = gl ? segDist(gl.x, gl.y, p.x, p.y, gx, atkY) : 9; if (glLane < (p.god ? 0.9 : 0.85)) continue;
-    const glGap = gl ? Math.abs(gx - gl.x) : 3.8;
-    // GOD-MODE EXACT PHYSICS VERIFICATION: forward-simulate the real 30 Hz disc path (posts, force-field poles, blocks, moving foes)!
+    if (lane < (p.god ? 1.15 : 1.25)) continue;
+    const glPx = gl ? gl.x + gl.vx * 0.20 : 0, glPy = gl ? gl.y + gl.vy * 0.16 : 0;
+    const glLane = gl ? Math.min(segDist(gl.x, gl.y, p.x, p.y, gx, atkY), segDist(glPx, glPy, p.x, p.y, gx, atkY)) : 9;
+    if (glLane < (p.god ? (hotOT ? 0.95 : 1.38) : 0.85)) continue;
+    const glGap = gl ? Math.abs(gx - glPx) : 3.8;
+    if (p.god && !hotOT && gl && glGap < 1.25) continue;
     if (p.god) {
       const [dx, dy] = norm(gx - p.x, atkY - p.y), vx0 = p.vx * 0.8, vy0 = p.vy * 0.8;
       const along = vx0 * dx + vy0 * dy, px = vx0 - along * dx, py = vy0 - along * dy;
-      const reqSp = Math.max(estSp, Math.min(48, estSp - along * 0.75));
+      const reqSp = Math.max(estSp, Math.min(50, estSp - along * 0.75));
       const r = Math.min(0.95, Math.hypot(px, py) / reqSp), k = Math.sqrt(1 - r * r);
-      const res = simThrow(p, -px / reqSp + k * dx, -py / reqSp + k * dy, reqSp, atkY, fieldFoes, 1.25, 0, 0.35);
+      const res = simThrow(p, -px / reqSp + k * dx, -py / reqSp + k * dy, reqSp, atkY, fieldFoes, 1.3, 0, 0.25);
       if (!res.scored || res.hitFoe) continue;
     }
-    const awayFromGoalie = Math.min(3.8, glGap) * (p.god ? 1.85 : 1.15);
-    // Reward snapping the shot AGAINST the goalie's lateral slide momentum (true goalie-baiting!)
-    const wrongFoot = p.god && gl && (gx - gl.x) * gl.vx < -1.5 ? 2.2 : 0;
-    const score = Math.min(lane, 4) + awayFromGoalie + wrongFoot + Math.min(glLane, 3) * 0.7 - l * 0.03;
-    if (!best || score > best.score) best = { ax: gx, ay: atkY, len: l, bank: false, dbl: false, score };
+    const awayFromGoalie = Math.min(4.2, glGap) * (p.god ? 2.1 : 1.15);
+    const wrongFoot = p.god && gl && (gx - gl.x) * gl.vx < -1.2 ? 2.5 : 0;
+    const farBonus = p.god && l > BUBBLE + 1.2 ? 0.9 : 0;
+    const overcharge = p.god && !hotOT && nearFoe > 8.2 && l >= 12 && l <= 28 && glGap >= 1.2;
+    const score = Math.min(lane, 4) + awayFromGoalie + wrongFoot + farBonus + Math.min(glLane, 3) * 0.7 - l * 0.025 + (overcharge ? 1.4 : 0);
+    if (!best || score > best.score) best = { ax: gx, ay: atkY, len: l, bank: false, dbl: false, overcharge, score };
   }
-  if (best) return best;
-  // GOD-MODE BANANA CURVE FIRST: try bending a fast curve shot around the force field / opposite the goalie BEFORE ever considering a slow backboard bank!
-  if (p.god && Math.abs(p.y - atkY) >= 8 && Math.abs(p.y - atkY) <= 26) {
+  if (p.god && Math.abs(p.y - atkY) >= 7.5 && Math.abs(p.y - atkY) <= 28) {
     const spCurv = throwSpeed(0.76);
-    for (const s of [-1, 1]) for (const off of [4.8, 7.8, 10.5]) {
-      const tx = s * off, ty = atkY, spin = s * dirY * 0.92;
+    for (const s of [-1, 1]) for (const spMag of [0.72, 0.96]) for (const off of [4.2, 6.8, 9.6]) {
+      const tx = s * off, ty = atkY, spin = s * dirY * spMag;
       const [dx, dy] = norm(tx - p.x, ty - p.y), vx0 = p.vx * 0.8, vy0 = p.vy * 0.8;
       const along = vx0 * dx + vy0 * dy, px = vx0 - along * dx, py = vy0 - along * dy, r = Math.min(0.95, Math.hypot(px, py) / spCurv), k = Math.sqrt(1 - r * r);
-      const res = simThrow(p, -px / spCurv + k * dx, -py / spCurv + k * dy, spCurv, atkY, fieldFoes, 1.35, spin, 0.35);
-      if (res.scored && !res.hitFoe && res.bounces === 0 && (!gl || Math.abs((res.gx ?? 0) - gl.x) > 0.95)) {
-        return { ax: tx, ay: ty, len: Math.hypot(tx - p.x, ty - p.y), bank: false, dbl: false, spin, score: 5.5 };
+      const res = simThrow(p, -px / spCurv + k * dx, -py / spCurv + k * dy, spCurv, atkY, fieldFoes, 1.4, spin, 0.25);
+      if (res.scored && !res.hitFoe && res.bounces === 0) {
+        const gGap = gl ? Math.abs((res.gx ?? 0) - gl.x) : 3.5;
+        if (gGap < 1.0) continue;
+        const cScore = 4.2 + Math.min(4.2, gGap) * 2.15 + (Math.abs(p.y - atkY) > BUBBLE ? 1.1 : 0) - res.t * 0.8;
+        if (!best || cScore > best.score) best = { ax: tx, ay: ty, len: Math.hypot(tx - p.x, ty - p.y), bank: false, dbl: false, spin, score: cScore };
       }
     }
   }
+  if (best && (!p.god || best.score >= 7.2)) return best;
   if (!CFG.bank) return best;
-  // Backboard awareness: an awake goalie sitting near the goal with Dive ready ALWAYS dives through the goal to catch slow back-wall rebounds!
-  // Only fire a back-wall bank when the goalie is stunned, baited way out of position, or just burned their dive.
-  const goalieGuardsBack = p.god && gl && gl.stun <= 0 && gl.boostCd < 0.9 && Math.abs(gl.x) < GW + 1.4;
-  const spBank = throwSpeed(0.84);
-  for (const gx of [0, -1.3, 1.3]) {
-    const bk = bankPath(p.x, p.y, gx, atkY, foes, 1.3, 32);
+  const spBank = throwSpeed(0.86);
+  for (const gx of [0, -1.5, 1.5]) {
+    const bk = bankPath(p.x, p.y, gx, atkY, fieldFoes, p.god ? 1.0 : 1.3, 34);
     if (!bk) continue;
-    if (goalieGuardsBack && Math.abs(bk.by) > GY + 0.5) continue;
     const [dx, dy] = norm(bk.bx - p.x, bk.by - p.y), vx0 = p.vx * 0.8, vy0 = p.vy * 0.8;
     const along = vx0 * dx + vy0 * dy, px = vx0 - along * dx, py = vy0 - along * dy, r = Math.min(0.95, Math.hypot(px, py) / spBank), k = Math.sqrt(1 - r * r);
-    const res = simThrow(p, -px / spBank + k * dx, -py / spBank + k * dy, spBank, atkY, foes, 1.65);
-    if (res.scored && !res.hitFoe && (!best || bk.len < best.len)) best = { ax: bk.bx, ay: bk.by, len: bk.len, bank: true, dbl: res.bounces >= 2, score: 1 };
+    const res = simThrow(p, -px / spBank + k * dx, -py / spBank + k * dy, spBank, atkY, fieldFoes, 1.65, 0, p.god ? 0.3 : 1);
+    if (res.scored && !res.hitFoe) {
+      const gGap = gl ? Math.abs((res.gx ?? gx) - gl.x) : 3.5;
+      if (p.god && gl && gl.stun <= 0 && gGap < 1.25) continue;
+      const bScore = p.god ? 3.8 + Math.min(4.0, gGap) * 1.9 - res.t * 0.6 : 1;
+      if (!best || (p.god ? bScore > best.score : bk.len < best.len)) best = { ax: bk.bx, ay: bk.by, len: bk.len, bank: true, dbl: res.bounces >= 2, score: bScore };
+    }
   }
-  if (best || !LG(p, 'shoot') || Math.abs(p.y - atkY) > 25) return best;
-  // Time-slice Legend trick shots (banana curves on even plans, double-bounce on odd plans) to keep per-frame CPU silky flat at 144+ Hz!
+  if (best || !LG(p, 'shoot') || Math.abs(p.y - atkY) > 26) return best;
   p.trickFlip = !p.trickFlip;
   if (p.trickFlip && !p.god) {
     const spCurv = throwSpeed(0.78);
@@ -1245,17 +1448,19 @@ function findShot(p, atkY, foes) {
         return { ax: tx, ay: ty, len: Math.hypot(tx - p.x, ty - p.y), bank: false, dbl: false, spin, score: 0.9 };
       }
     }
-  } else if (!goalieGuardsBack) {
+  } else {
     const spDbl = throwSpeed(0.92);
     const targets = [];
     for (const s of [-1, 1]) targets.push([s * (HW - 0.4), atkY - dirY * 2.5], [s * (HW - 0.4), atkY - dirY * 7.5], [s * 8.5, atkY + dirY * 3.1]);
     for (const [tx, ty] of targets) {
       const [dx, dy] = norm(tx - p.x, ty - p.y), vx0 = p.vx * 0.8, vy0 = p.vy * 0.8;
       const along = vx0 * dx + vy0 * dy, px = vx0 - along * dx, py = vy0 - along * dy, r = Math.min(0.95, Math.hypot(px, py) / spDbl), k = Math.sqrt(1 - r * r);
-      const res = simThrow(p, -px / spDbl + k * dx, -py / spDbl + k * dy, spDbl, atkY, foes, 1.75);
+      const res = simThrow(p, -px / spDbl + k * dx, -py / spDbl + k * dy, spDbl, atkY, fieldFoes, 1.75, 0, p.god ? 0.3 : 1);
       if (res.scored && !res.hitFoe && res.bounces >= 2) {
+        const gGap = gl ? Math.abs((res.gx ?? 0) - gl.x) : 3.5;
+        if (p.god && gl && gl.stun <= 0 && gGap < 1.35) continue;
         const len = Math.hypot(tx - p.x, ty - p.y) + 8;
-        if (!best || res.t < best.t) best = { ax: tx, ay: ty, len, bank: true, dbl: true, t: res.t, score: 0.5 };
+        if (!best || res.t < best.t) best = { ax: tx, ay: ty, len, bank: true, dbl: true, t: res.t, score: 3.5 + gGap };
       }
     }
   }
@@ -1268,6 +1473,22 @@ function aimLead(p, tx, ty, sp) {
 }
 // keep moving while winding up a throw: actively dodge away from nearby defenders in 360° (never brake to a stop!)
 function evade(p, foes, dt) {
+  if (p.god) {
+    const ownY = p.team === 'A' ? GY : -GY;
+    for (const q of foes) {
+      if (q.boostT <= 0) continue;
+      const dx = p.x - q.x, dy = p.y - q.y, d = Math.hypot(dx, dy);
+      const qsp = Math.hypot(q.vx, q.vy) || 1;
+      if (d > 0.4 && d < 6.4 && (q.vx * dx + q.vy * dy) / (d * qsp) > 0.72) {
+        const perp = Math.sign(q.vx * dy - q.vy * dx) || (p.x >= 0 ? -1 : 1);
+        const [ux, uy] = norm(-q.vy * perp, q.vx * perp);
+        const tx = p.x + ux * 5.2, ty = p.y + uy * 5.2;
+        if (reelFree(tx, ty, p.r + 0.4, true, ownY)) { steer(p, tx, ty, 9.6); return; }
+        const tx2 = p.x - ux * 5.2, ty2 = p.y - uy * 5.2;
+        if (reelFree(tx2, ty2, p.r + 0.4, true, ownY)) { steer(p, tx2, ty2, 9.6); return; }
+      }
+    }
+  }
   let f = null, fd = 99; for (const q of foes) { const d = Math.hypot(q.x - p.x, q.y - p.y); if (d < fd) { fd = d; f = q; } }
   const atkY = p.team === 'A' ? -GY : GY, ownY = -atkY, dirY = Math.sign(atkY);
   if (!f || fd > 10) { drive(p, foes, atkY, dirY); return; } // nobody close: keep running upfield at full pace while the throw charges
@@ -1320,10 +1541,10 @@ function bestMate(p, foes, dirY) {
     const sprinting = lg && m.role !== 'goalie' && m.vy * dirY > 5.2 && d >= 8 && d <= 17 && fwd > 3;
     // foosball rocket chain pass: crisp 28-36 m/s laser pass (quick 0.35 s charge so carriers don't pump-fake into tackles!)
     const atkY = dirY * GY;
-    const canOneTimer = lg && m.role !== 'goalie' && Math.abs(m.y - atkY) < 25 && d >= 6 && d <= 26 && clearBand(m.x, m.y, 0, atkY, solidsL, 0.45);
+    const canOneTimer = (p.god && m.role !== 'goalie' && d >= 5.5 && d <= 28 && fwd > -3) || (lg && m.role !== 'goalie' && Math.abs(m.y - atkY) < 25 && d >= 6 && d <= 26 && clearBand(m.x, m.y, 0, atkY, solidsL, 0.45));
     let lob = false, rocket = false;
     let sp0 = d < CFG.tossMax ? TOSS : Math.max(CFG.passMin, Math.min(CFG.passMax, d * CFG.passK));
-    if (canOneTimer) { rocket = true; sp0 = Math.max(28, Math.min(36, d * 1.9)); }
+    if (canOneTimer) { rocket = true; sp0 = Math.max(p.god ? 31 : 28, Math.min(p.god ? 38 : 36, d * (p.god ? 2.0 : 1.9))); }
     else if (sprinting && !p.god) {
       const lobSp = 16.5, [lx, ly] = interceptPt(p, m, lobSp);
       if (inPoly(lx, ly, OUT) && !solidsL.some((b) => hitSolid(b.poly, lx, ly, 0.8)) && clearBand(p.x, p.y, lx, ly, solidsL, disc.r + 0.08)) {
@@ -1493,6 +1714,83 @@ function lgPlan(team, holder, atkY, dirY) {
   for (const q of left.slice()) give(q, 'open'); // always keep an active open outlet searching for wide, clear pass lanes
   return pl;
 }
+function doubleTeamSupport(p, holder, atkY, dirY) {
+  const foes = P.filter((q) => q.team !== p.team && q.stun <= 0);
+  const pressers = foes.filter((q) => {
+    const d = Math.hypot(q.x - holder.x, q.y - holder.y);
+    return d < 9.2 || (q.boostT > 0 && d < 11.5) || (q.windT > 0 && q.windV === holder && d < 10.5);
+  });
+  const urgent = pressers.length >= 2 || pressers.some((q) => Math.hypot(q.x - holder.x, q.y - holder.y) < 4.8 || q.boostT > 0);
+  if (!urgent) return false;
+  const fieldMates = P.filter((q) => q.team === p.team && q !== holder && q.role !== 'goalie' && q.stun <= 0)
+    .sort((a, b) => Math.hypot(a.x - holder.x, a.y - holder.y) - Math.hypot(b.x - holder.x, b.y - holder.y));
+  if (!fieldMates.length) return false;
+  const solids = sight();
+  const ok = (x, y) => inPoly(x, y, OUT) && !solids.some((b) => hitSolid(b.poly, x, y, 1.05));
+  const clampX = (x) => Math.max(-HW + 2.2, Math.min(HW - 2.2, x));
+  const clampY = (y) => Math.max(-33, Math.min(33, y));
+
+  if (fieldMates[0] === p) {
+    let pcx = 0, pcy = 0;
+    for (const q of pressers) { pcx += q.x; pcy += q.y; }
+    pcx /= pressers.length; pcy /= pressers.length;
+    const [ex, ey] = norm(holder.x - pcx, holder.y - pcy);
+    let best = null;
+    for (let i = 0; i < 16; i++) {
+      const a = (i / 16) * Math.PI * 2, ux = Math.cos(a), uy = Math.sin(a);
+      for (const dist of [7.0, 9.6, 12.2]) {
+        const sx = clampX(holder.x + ux * dist), sy = clampY(holder.y + uy * dist);
+        if (!ok(sx, sy) || !clearBand(holder.x, holder.y, sx, sy, solids, disc.r + 0.08)) continue;
+        const lane = laneOf(foes, holder.x, holder.y, sx, sy);
+        if (lane < 1.35) continue;
+        let open = 14; for (const q of foes) open = Math.min(open, Math.hypot(q.x + q.vx * 0.28 - sx, q.y + q.vy * 0.28 - sy));
+        if (open < 3.2) continue;
+        const awayDot = ux * ex + uy * ey;
+        const fwd = (sy - holder.y) * dirY;
+        const upOpen = clearBand(sx, sy, 0, atkY, solids, 0.45) ? 2.4 : 0;
+        const sc = Math.min(lane, 5) * 2.5 + Math.min(open, 9) * 1.4 + awayDot * 2.6 + (fwd > -3 ? Math.min(fwd + 3, 12) * 0.22 : -2.5) + upOpen - Math.hypot(sx - p.x, sy - p.y) * 0.22;
+        if (!best || sc > best.sc) best = { sx, sy, sc };
+      }
+    }
+    if (best) {
+      p.act = 'bailout'; p.offRole = 'bailout'; p.spot = [best.sx, best.sy];
+      steer(p, best.sx, best.sy, 10); aimAt(p, holder.x, holder.y);
+      return true;
+    }
+  }
+
+  if (fieldMates.length >= 2 && fieldMates[1] === p) {
+    const bail = fieldMates[0];
+    const weakSide = Math.abs(holder.x) > 2.5 ? -Math.sign(holder.x) : (p.x >= 0 ? 1 : -1);
+    const cands = [
+      [clampX(weakSide * 7.8), clampY(atkY - dirY * 12.5)],
+      [clampX(weakSide * 10.5), clampY(atkY - dirY * 15.5)],
+      [clampX(weakSide * 5.2), clampY(atkY - dirY * 10.5)],
+      [clampX(weakSide * 9.5), clampY(holder.y + dirY * 15)],
+      [clampX(weakSide * 12.2), clampY(holder.y + dirY * 11)],
+    ];
+    let best = null;
+    for (const [sx, sy] of cands) {
+      if (!ok(sx, sy)) continue;
+      let open = 14; for (const q of foes) open = Math.min(open, Math.hypot(q.x + q.vx * 0.32 - sx, q.y + q.vy * 0.32 - sy));
+      if (open < 3.4) continue;
+      const fromHolder = clearBand(holder.x, holder.y, sx, sy, solids, disc.r + 0.05) ? laneOf(foes, holder.x, holder.y, sx, sy) : 0;
+      const fromBail = bail && clearBand(bail.x, bail.y, sx, sy, solids, disc.r + 0.05) ? laneOf(foes, bail.x, bail.y, sx, sy) : 0;
+      const bestLane = Math.max(fromHolder, fromBail);
+      if (bestLane < 1.3) continue;
+      const shotLine = clearBand(sx, sy, 0, atkY, solids, 0.45) ? 4.5 : 0;
+      const sc = Math.min(open, 10) * 1.4 + Math.min(bestLane, 5) * 2.0 + shotLine - Math.hypot(sx - p.x, sy - p.y) * 0.14;
+      if (!best || sc > best.sc) best = { sx, sy, sc };
+    }
+    if (best) {
+      p.act = 'combo'; p.offRole = 'combo'; p.spot = [best.sx, best.sy];
+      steer(p, best.sx, best.sy, 10); aimAt(p, holder.x, holder.y);
+      return true;
+    }
+  }
+  return false;
+}
+
 function lgOffense(p, holder, atkY, dirY) {
   const pl = lgPlan(p.team, holder, atkY, dirY), r = pl.roles.get(p), wing = pl.wings.get(p) || 0, solids = sight();
   const foes = P.filter((q) => q.team !== p.team && q.stun <= 0);
@@ -1547,14 +1845,25 @@ function lgOffense(p, holder, atkY, dirY) {
   if (s) { p.spot = s; steer(p, s[0], s[1], 9.6); aimAt(p, holder.x, holder.y); return; }
   const o = openSpot(p, holder, atkY, dirY, wing); steer(p, o[0], o[1], 9.6); aimAt(p, holder.x, holder.y);
 }
-// a Legend defender who can reach a thrown disc by diving does it (and reads passes aimed at his own mark even faster: Bait-and-Jump)
+// a Legend / God defender who can reach a thrown disc by diving does it (reads curves & bounces too for God!)
 function lgIntercept(p) {
   const bait = disc.rcv && p.markTarget === disc.rcv;
-  if (disc.holder || disc.lastTeam === p.team || !disc.thrower || p.boostCd > 0 || p.recT > 0 || p.boostT > 0 || p.stun > 0 || disc.throwT < p.react * (p.god ? (bait ? 0.22 : 0.32) : (bait ? 0.35 : 0.5))) return false;
+  if (disc.holder || disc.lastTeam === p.team || !disc.thrower || p.boostCd > 0 || p.recT > 0 || p.boostT > 0 || p.stun > 0 || disc.throwT < p.react * (p.god ? (bait ? 0.15 : 0.25) : (bait ? 0.35 : 0.5))) return false;
   const sp = Math.hypot(disc.vx, disc.vy); if (sp < 10) return false;
-  const stamp = Math.round((G.clock - disc.throwT) * 20); if (p.icptStamp !== stamp) { p.icptStamp = stamp; p.icptGo = Math.random() < (p.god ? (bait ? 0.72 : 0.56) : Math.min(0.85, CFG.lgIcpt + (bait ? 0.25 : 0))); }
+  const stamp = Math.round((G.clock - disc.throwT) * 20); if (p.icptStamp !== stamp) { p.icptStamp = stamp; p.icptGo = Math.random() < (p.god ? (bait ? 0.96 : 0.90) : Math.min(0.85, CFG.lgIcpt + (bait ? 0.25 : 0))); }
   if (!p.icptGo) return false;
   const ownY = p.team === 'A' ? GY : -GY;
+  if (p.god) {
+    const e = { x: disc.x, y: disc.y, vx: disc.vx, vy: disc.vy, r: disc.r, spin: disc.spin || 0 }, dtS = 0.05;
+    for (let t = dtS; t <= 0.55; t += dtS) {
+      applyCurve(e, dtS); e.x += e.vx * dtS; e.y += e.vy * dtS;
+      collideStatic(e, CFG.wallRest, true);
+      if (!inPoly(e.x, e.y, OUT)) break;
+      const d = Math.hypot(e.x - p.x, e.y - p.y), reach = SP.dive * Math.min(t, SP.boostT) + CFG.diveReach + 0.55;
+      if (d <= reach && d > 1.4 && d / SP.dive <= t + 0.06 && !diveCrossesOwnGoal(p, (e.x - p.x) / d, (e.y - p.y) / d, ownY)) { p.boostReq = true; p.aimx = (e.x - p.x) / d; p.aimy = (e.y - p.y) / d; return true; }
+    }
+    return false;
+  }
   for (let t = 0.08; t <= 0.5; t += 0.06) {
     const x = disc.x + disc.vx * t, y = disc.y + disc.vy * t, d = Math.hypot(x - p.x, y - p.y), reach = SP.dive * Math.min(t, SP.boostT) + CFG.diveReach + 0.5;
     if (!inPoly(x, y, OUT)) break;
@@ -1572,6 +1881,19 @@ function drive(p, foes, atkY, dirY) {
   // GOD-MODE GOALIE-BAIT LATERAL DRAG: when in the attacking slot with space and a set goalie blocking the mouth, drag laterally across the arc to pull the goalie off center & open the far corner / cross-crease sniper!
   const dGoal = Math.hypot(p.x, p.y - atkY);
   const gl = foes.find((q) => q.role === 'goalie');
+  // Smooth attacking force-field flank: approaching the enemy barrier head-on? Immediately whip wide around the cleaner pole at full speed (zero stutter!)
+  const atkBarrY = Math.sign(atkY) * BARR_Y;
+  const approachingAtkField = Math.sign(p.y) === Math.sign(atkY) && (atkBarrY - p.y) * dirY > -1.5 && (atkBarrY - p.y) * dirY < 9.5 && Math.abs(p.x) < 5.6;
+  if (approachingAtkField) {
+    const scoreFlank = (s) => {
+      const fx = s * 7.6, fy = atkBarrY + dirY * 1.4;
+      let mf = 12; for (const q of foes) mf = Math.min(mf, Math.hypot(q.x + q.vx * 0.35 - fx, q.y + q.vy * 0.35 - fy));
+      return mf - Math.abs(p.x - fx) * 0.35;
+    };
+    const side = Math.abs(p.x) > 1.8 ? Math.sign(p.x) : (scoreFlank(1) >= scoreFlank(-1) ? 1 : -1);
+    const fx = side * 7.6, fy = atkBarrY + dirY * 1.4;
+    if (reelFree(fx, fy, p.r + 0.45, true, ownY)) { p.drive = [fx, fy]; p.driveT = 0.25; steer(p, fx, fy, 9.6); return; }
+  }
   if (p.god && dGoal < 22 && dGoal > 7.5 && near > 4.2 && gl && gl.stun <= 0 && !p.shot) {
     if (!(p.baitT > 0)) { p.baitSide = p.x >= 0 ? -1 : 1; p.baitT = 0.55; }
     p.baitT -= 1 / 60;
@@ -1590,9 +1912,10 @@ function drive(p, foes, atkY, dirY) {
       const c = Math.cos(a), s = Math.sin(a), dx = gx * c - gy * s, dy = gx * s + gy * c, px = p.x + dx * len, py = p.y + dy * len;
       if (!reelFree(px, py, p.r + 0.5, true, ownY) || !clearLine(p.x, p.y, px, py, solidsL)) continue;
       let fd = 12; for (const q of foes) fd = Math.min(fd, Math.hypot(q.x + q.vx * 0.55 - px, q.y + q.vy * 0.55 - py), segDist(q.x, q.y, p.x, p.y, px, py) + 1.8);
-      const fastBreak = p.lg && G.clock - (p.stealAt || -9) < 3.0;
-      const laneBonus = fastBreak && laneDir({ x: px, y: py }) === dirY ? 3.2 : 0; // Slingshot Breakaway: ride YOUR OWN purple arrow lane toward center court!
-      const score = Math.min(fd, 9.5) * (near < 6 ? 2.1 : 0.9) - Math.abs(a) * (near < 6 ? 0.25 : 1.4) - Math.max(Math.abs(atkY - py), 8) * (near < 6 ? 0.12 : 0.3) + laneBonus + (p.drive && Math.sign(a) === p.driveSign ? 0.45 : 0);
+      const fastBreak = p.god || (p.lg && G.clock - (p.stealAt || -9) < 3.0);
+      const laneBonus = fastBreak && laneDir({ x: px, y: py }) === dirY ? (p.god ? 3.8 : 3.2) : 0; // Slingshot Breakaway: ride YOUR OWN purple arrow lane toward center court!
+      const wallAvoid = p.god && Math.abs(px) > HW - 3.0 ? -2.2 : 0;
+      const score = Math.min(fd, 9.5) * (near < 6 ? 2.1 : 0.9) - Math.abs(a) * (near < 6 ? 0.25 : 1.4) - Math.max(Math.abs(atkY - py), 8) * (near < 6 ? 0.12 : 0.3) + laneBonus + wallAvoid + (p.drive && Math.sign(a) === p.driveSign ? 0.45 : 0);
       if (!best || score > best.score) best = { px, py, score, a };
     }
     if (best) break;
@@ -1603,95 +1926,150 @@ function drive(p, foes, atkY, dirY) {
   else if (nearF) { const [ux, uy] = norm(p.x - nearF.x, p.y - nearF.y); p.drive = null; steer(p, p.x + ux * 5, p.y + uy * 5, 9.5); }
   else { p.drive = null; steer(p, p.x * 0.4, atkY - dirY * 13, 8.5); }
 }
+// keep a goalie holding the disc strictly inside his own 11 m safe immunity bubble (max 9.3 m from bubble center)
+function clampGoalieInBox(tx, ty, ownY) {
+  const cy = Math.sign(ownY) * BUBBLE_Y, dx = tx, dy = ty - cy, d = Math.hypot(dx, dy);
+  const maxR = BUBBLE - 1.7;
+  return d <= maxR ? [tx, ty] : [(dx / d) * maxR, cy + (dy / d) * maxR];
+}
 // exit waypoint around the left or right goal post (if in the back pocket) and around the goal force-field poles, so a carrier never walks through the goal mouth or the glass
-function exitBarrier(p, ownY, dirY, foes) {
+function exitBarrier(p, ownY, dirY, foes, stayInBox = false) {
   const sg = Math.sign(ownY), scoreSide = (s) => {
-    let minF = 12; for (const q of foes) minF = Math.min(minF, Math.hypot(q.x - s * 6.8, q.y - sg * (BARR_Y - 1)));
-    return minF - Math.abs(p.x - s * 6.8) * 0.4;
+    let minF = 12; for (const q of foes) minF = Math.min(minF, Math.hypot(q.x - s * 6.4, q.y - sg * (BARR_Y + 1.8)));
+    return minF - Math.abs(p.x - s * 6.4) * 0.4;
   };
   const side = Math.abs(p.x) > 1.2 ? Math.sign(p.x) : (scoreSide(1) >= scoreSide(-1) ? 1 : -1);
-  if ((ownY - p.y) * sg < 0 && Math.abs(p.x) < GW + POST_W + 1.0) return [side * (GW + POST_W + 1.5), sg * Math.max(GY + 1.6, Math.abs(p.y))];
+  if ((ownY - p.y) * sg < 0 && Math.abs(p.x) < GW + POST_W + 1.0) {
+    const pt = [side * (GW + POST_W + 1.5), sg * Math.max(GY + 1.6, Math.abs(p.y))];
+    return stayInBox ? clampGoalieInBox(pt[0], pt[1], ownY) : pt;
+  }
+  if (stayInBox) {
+    return clampGoalieInBox(side * 6.3, sg * (BARR_Y + 1.8), ownY);
+  }
   return Math.abs(p.x) < 5.9 ? [side * 7.0, sg * Math.max(BARR_Y + 2.3, Math.min(GY - 2.6, Math.abs(p.y)))] : [side * 7.0, sg * (BARR_Y - 3.2)];
 }
 function holderAI(p, dt, atkY, dirY) {
   const ownY = -atkY, foes = P.filter((q) => q.team !== p.team && q.stun <= 0);
   if (!p.shootSet) { p.shootSet = true; p.holdT = 0; p.planT = 0; p.pass = null; p.shot = null; p.shootDelay = 0.3 + Math.random() * 0.7; p.noise = (Math.random() - 0.5) * 1.8; p.chargeGoal = 0.45 + Math.random() * 0.5; p.holdMax = 3 + Math.random() * 3; p.passDelay = 0.9 + Math.random() * 0.9;
-    if (p.god) { p.holdMax = 1.35 + Math.random() * 0.6; p.passDelay = 0.06; p.shootDelay = 0.03; p.noise *= 0.12; p.chargeGoal = 0.62 + Math.random() * 0.14; }
+    if (p.god) { p.holdMax = 1.2 + Math.random() * 0.45; p.passDelay = 0.03; p.shootDelay = 0.02; p.noise = 0; p.chargeGoal = 0.62 + Math.random() * 0.16; }
     else {
-      if (LG(p, 'pass')) { p.holdMax = CFG.lgHold[0] + Math.random() * CFG.lgHold[1]; p.passDelay = CFG.lgDelay[0] + Math.random() * CFG.lgDelay[1]; if (G.clock - (p.stealAt || -9) < 0.6) p.passDelay = 0.08; } // a steal is passed on at once: that is the combo
+      if (LG(p, 'pass')) { p.holdMax = CFG.lgHold[0] + Math.random() * CFG.lgHold[1]; p.passDelay = CFG.lgDelay[0] + Math.random() * CFG.lgDelay[1]; if (G.clock - (p.stealAt || -9) < 0.6) p.passDelay = 0.08; }
       if (LG(p, 'shoot')) { p.shootDelay = 0.12 + Math.random() * 0.2; p.noise *= 0.5; p.chargeGoal = 0.6 + Math.random() * 0.3; }
     }
     p.driveT = 0; p.drive = null; }
-  let near = 99; for (const q of foes) near = Math.min(near, Math.hypot(q.x - p.x, q.y - p.y));
+  let near = 99, nearF = null; for (const q of foes) { const d = Math.hypot(q.x - p.x, q.y - p.y); if (d < near) { near = d; nearF = q; } }
   const dGoal = Math.hypot(p.x, p.y - atkY), goalie = p.role === 'goalie';
-  p.holdT += dt; p.planT -= dt; if (p.planT <= 0) { p.planT = near < 5.5 ? 0.1 : 0.18; let np = bestMate(p, foes, dirY); if (np && passIntoOwnGoal(p, np)) np = null; if (np) { p.pass = np; p.passMiss = 0; } else if (goalie && p.pass && (p.passMiss = (p.passMiss || 0) + 0.2) < 0.8) { /* a goalie rides out a brief lane flicker instead of snapping his aim back and forth */ } else p.pass = null; p.shot = goalie || dGoal > 30 ? null : findShot(p, atkY, foes); }
-  const lgp = LG(p, 'pass') && !goalie, pressed = lgp ? (near < 3.3 && p.holdT > 0.3) || p.holdT > p.holdMax : near < 4.5 || p.holdT > p.holdMax;
-  const shotOpen = !!p.shot && (p.shot.bank ? p.shot.len < 30 : dGoal < (lgp ? (p.shot.score > 4.5 || p.chain >= 1 ? 28 : 24) : 22));
-  const danger = foes.some((q) => (q.windT > 0 && q.windV === p) || (q.boostCd <= 0 && q.ramWait <= 0 && Math.hypot(q.x - p.x, q.y - p.y) < CFG.dangerR));
-  const canDodge = CFG.dodge && !CFG.diveDrop && p.boostCd <= 0 && p.dodgePref; // a carrier who can still dive without dropping the disc sidesteps a rush instead of giving the disc away
+  p.holdT += dt; p.planT -= dt;
+  if (p.planT <= 0) {
+    p.planT = p.god ? 0.04 : (near < 5.5 ? 0.1 : 0.18);
+    let np = bestMate(p, foes, dirY);
+    if (np && passIntoOwnGoal(p, np)) np = null;
+    if (np) { p.pass = np; p.passMiss = 0; }
+    else if (goalie && p.pass && (p.passMiss = (p.passMiss || 0) + 0.2) < 0.8) { /* ride out brief flicker */ }
+    else p.pass = null;
+    p.shot = goalie || dGoal > (p.god ? 31 : 30) ? null : findShot(p, atkY, foes);
+  }
+  const lgp = LG(p, 'pass') && !goalie, pressed = lgp ? (near < (p.god ? (p.boostCd > 0.15 ? 5.2 : 3.6) : 3.3) && p.holdT > (p.god ? 0.06 : 0.3)) || p.holdT > p.holdMax : near < 4.5 || p.holdT > p.holdMax;
+  const shotOpen = !!p.shot && (p.shot.bank ? p.shot.len < 32 : dGoal < (p.god ? 30 : lgp ? (p.shot.score > 4.5 || p.chain >= 1 ? 28 : 24) : 22));
+  const danger = foes.some((q) => (q.windT > 0 && q.windV === p) || (q.boostT > 0 && Math.hypot(q.x - p.x, q.y - p.y) < 6.4) || (q.boostCd <= 0 && q.ramWait <= 0 && Math.hypot(q.x - p.x, q.y - p.y) < CFG.dangerR));
+  const canDodge = CFG.dodge && !CFG.diveDrop && p.boostCd <= 0 && p.dodgePref;
   const behindOwn = Math.sign(p.y) === Math.sign(ownY) && Math.abs(p.y) > BARR_Y - 1.5 && Math.abs(p.x) < 6.0;
-  // a carried disc is knocked loose by force fields in BOTH directions: step wide around the poles instead of touching the glass
-  const fh = fieldHit({ x: p.x + p.vx * 0.45 + p.aimx * 1.15, y: p.y + p.vy * 0.45 + p.aimy * 1.15, r: disc.r + 0.55 });
-  if (fh) {
-    if (behindOwn || (Math.abs(p.y) > BARR_Y - 3.5 && Math.abs(p.x) < 6.2)) {
-      const [ex, ey] = exitBarrier(p, ownY, dirY, foes);
-      steer(p, ex, ey, 9); aimAt(p, ex, ey);
+  const hotOneTimer = G.clock - (p.oneTimerAt || -9) < 0.45 && LG(p, 'shoot');
+  if (p.god && !goalie && !hotOneTimer && !atHome(p) && p.boostCd <= 0 && (p.jukeT || 0) <= 0 && nearF) {
+    const imminent = near < 3.1 || (nearF.boostT > 0 && near < 6.4) || (nearF.windT > 0 && nearF.windV === p && near < 5.6);
+    if (imminent && !(shotOpen && p.charge >= 0.48 && near > 2.4)) {
+      const best = bestJukeDir(p, foes, nearF, atkY, ownY);
+      if (best) { p.jukeDir = [best.jx, best.jy]; p.aimx = best.jx; p.aimy = best.jy; p.boostReq = true; p.charging = false; p.charge = 0; p.throwReq = false; return; }
+    }
+  }
+  const fh = fieldHit({ x: p.x + p.vx * 0.20 + p.aimx * 0.95, y: p.y + p.vy * 0.20 + p.aimy * 0.95, r: disc.r + 0.22 });
+  const wantFireNow = p.god && (hotOneTimer || (shotOpen && !fieldCross(p.x, p.y, p.x + p.aimx * (p.r + disc.r + 0.2), p.y + p.aimy * (p.r + disc.r + 0.2), disc.r)));
+  if (fh && !wantFireNow) {
+    if (behindOwn || (Math.sign(p.y) === Math.sign(ownY) && Math.abs(p.y) > BARR_Y - 2.5 && Math.abs(p.x) < 6.2)) {
+      const [ex, ey] = exitBarrier(p, ownY, dirY, foes, goalie);
+      steer(p, ex, ey, goalie ? 8.5 : 9.5); aimAt(p, ex, ey);
+    } else if (Math.sign(p.y) === Math.sign(atkY) && Math.abs(p.y) > BARR_Y - 3.5 && Math.abs(p.x) < 6.4) {
+      const side = Math.abs(p.x) > 1.2 ? Math.sign(p.x) : (p.vx >= 0 ? 1 : -1);
+      const wx = side * 7.5, wy = Math.sign(atkY) * (BARR_Y + 1.2);
+      steer(p, wx, wy, 9.6); aimAt(p, wx, wy);
     } else {
-      steer(p, p.x + fh[0] * 4, p.y + fh[1] * 4, 7); aimAt(p, p.x + fh[0] * 4, p.y + fh[1] * 4);
+      const side = p.x >= 0 ? 1 : -1;
+      const sx = p.x + fh[0] * 2.2 + side * (Math.abs(fh[1]) > 0.5 ? 3.5 : 0), sy = p.y + fh[1] * 2.2 + dirY * (Math.abs(fh[0]) > 0.5 ? 3.5 : 0);
+      steer(p, sx, sy, 9.2); aimAt(p, sx, sy);
     }
     p.charging = false; p.charge = 0;
     return;
   }
   if (ST) { ST.hFrames++; if (p.pass) ST.hPass++; if (near < 4.5) ST.hPressed++; }
-  const hotOneTimer = G.clock - (p.oneTimerAt || -9) < 0.45 && LG(p, 'shoot');
-  // God-Mode Hive-Mind Cross-Crease Bait-and-Snap: when a teammate is open on the OPPOSITE side of the goalie (weak-side sniper or back-door slot), zip the rocket setup pass so they bury an instant 0.00 s One-Timer while the goalie is stranded!
   const glFoe = foes.find((q) => q.role === 'goalie');
-  const crossCreaseOpen = p.god && p.pass && !p.pass.bank && p.pass.m.role !== 'goalie' && Math.abs(p.pass.m.y - atkY) < 19 && glFoe && Math.abs(p.pass.m.x - glFoe.x) > 3.5 && p.pass.m.x * glFoe.x <= 0 && p.pass.score > 12.5 && !hotOneTimer;
-  const godSetup = crossCreaseOpen && (!p.shot || p.shot.bank || (dGoal > 16 && p.shot.score < 3.4));
-  if (!godSetup && shotOpen && (hotOneTimer || p.holdT > p.shootDelay) && (!pressed || !p.pass || dGoal < 18 || hotOneTimer) && !(danger && (p.pass || p.god) && dGoal > 12 && !hotOneTimer)) {
-    const s = p.shot, cg = hotOneTimer && !s.bank && !s.spin ? 0.06 : s.dbl ? 0.92 : s.bank ? 0.84 : s.spin ? 0.76 : (danger && !p.god) ? Math.min(p.chargeGoal, 0.4) : p.chargeGoal;
-    evade(p, foes, dt); shoot(p, s.ax, s.ay, cg, s.bank || s.spin ? 0 : p.noise * (hotOneTimer ? 0.12 : 0.45), s.bank ? 'bank' : 'shot', s.spin || 0);
-    // Re-verify direct shot lane at release so drifting behind a force field during charge never fires into the glass!
-    if (p.throwReq && p.god && !s.bank && !s.spin && !clearBand(p.x, p.y, s.ax, s.ay, sight(), 0.44)) { p.throwReq = false; p.charging = false; p.charge = 0; p.shot = null; p.planT = 0; }
+  const crossCreaseOpen = p.god && p.pass && !p.pass.bank && p.pass.m.role !== 'goalie' && Math.abs(p.pass.m.y - atkY) < 20 && glFoe && Math.abs(p.pass.m.x - glFoe.x) > 3.2 && p.pass.m.x * glFoe.x <= 0 && p.pass.score > 11.5 && !hotOneTimer;
+  const godSetup = crossCreaseOpen && (!p.shot || p.shot.bank || (dGoal > 15 && p.shot.score < 5.6));
+  if (!godSetup && shotOpen && (hotOneTimer || p.holdT > p.shootDelay) && (!pressed || !p.pass || dGoal < 19 || hotOneTimer) && !(danger && p.pass && dGoal > 14 && !hotOneTimer)) {
+    const s = p.shot;
+    // GOD Goalie Fake-Pump & Drag: if squared up with the goalie inside 17m and unpressed, flash a Fake-Pump to pull them off post!
+    if (p.god && !hotOneTimer && !s.bank && !s.spin && dGoal < 17 && glFoe && near > 4.2 && !p.fakedGoalie && p.charge >= 0.36 && Math.abs(s.ax - glFoe.x) < 1.85) {
+      p.fakedGoalie = true; doCancelCharge(p); p.shot = null; p.planT = 0.22;
+      const cutSide = p.x >= glFoe.x ? 1 : -1;
+      steer(p, Math.max(-HW + 3, Math.min(HW - 3, p.x + cutSide * 5.2)), p.y + dirY * 2.2, 9.6);
+      return;
+    }
+    const useOv = !!s.overcharge && near > 7.8 && !danger;
+    const quickSnap = p.god && (near < 4.2 || danger) && !s.bank && !s.spin;
+    const cg = hotOneTimer && !s.bank && !s.spin ? 0.04 : useOv ? 1.0 : s.dbl ? 0.92 : s.bank ? 0.86 : s.spin ? 0.78 : quickSnap ? 0.72 : p.god ? Math.max(0.82, p.chargeGoal) : dGoal < 14 ? Math.min(p.chargeGoal, 0.56) : (danger && !p.god) ? Math.min(p.chargeGoal, 0.4) : p.chargeGoal;
+    evade(p, foes, dt);
+    shoot(p, s.ax, s.ay, cg, s.bank || s.spin ? 0 : p.noise * (hotOneTimer ? 0.12 : 0.45), s.bank ? 'bank' : 'shot', s.spin || 0, useOv);
+    if (p.throwReq && p.god && !s.bank && !s.spin && !clearBand(p.x, p.y, s.ax, s.ay, sight(), 0.42)) {
+      const alt = findShot(p, atkY, foes);
+      if (alt && (alt.spin || alt.bank)) { p.shot = alt; p.throwReq = false; }
+      else { p.throwReq = false; p.shot = null; p.planT = 0; }
+    }
     return;
   }
-  // only fire a one-touch chain pass when a teammate is genuinely WIDE OPEN upfield (never blind ping-pong back into traffic!)
-  const chainHot = hotOneTimer && p.holdT >= (p.god ? 0.03 : 0.06) && p.pass && !p.pass.bank && !p.pass.lob && p.pass.m !== p.gotFrom && (p.pass.m.y - p.y) * dirY > (p.god ? 3 : 5) && p.pass.score > (p.god ? 11.5 : 14.5);
-  if (p.pass && p.pass.m.stun <= 0 && (godSetup || chainHot || (pressed && (!lgp || p.pass.score > (p.god ? 4.5 : CFG.lgPressScore) || p.holdT > p.holdMax)) || (danger && !canDodge) || (goalie && p.holdT > (p.god ? 0.16 : p.lg ? 0.25 : 0.5)) || (p.pass.score > (G.clock - (p.stealAt || -9) < 0.8 ? 8 : p.god ? 7.0 : lgp ? CFG.lgGo : 12) && p.holdT > p.passDelay))) {
+  const chainHot = hotOneTimer && p.holdT >= (p.god ? 0.02 : 0.06) && p.pass && !p.pass.bank && !p.pass.lob && p.pass.m !== p.gotFrom && (p.pass.m.y - p.y) * dirY > (p.god ? -1 : 5) && p.pass.score > (p.god ? 8.5 : 14.5);
+  if (p.pass && p.pass.m.stun <= 0 && (godSetup || chainHot || (pressed && (!lgp || p.pass.score > (p.god ? 3.5 : CFG.lgPressScore) || p.holdT > p.holdMax)) || (danger && !canDodge) || (goalie && p.holdT > (p.god ? 0.10 : p.lg ? 0.25 : 0.5)) || (p.pass.score > (G.clock - (p.stealAt || -9) < 0.8 ? 7.5 : p.god ? 6.5 : lgp ? CFG.lgGo : 12) && p.holdT > p.passDelay))) {
     const { m, d, bank, lob, rocket } = p.pass, toss = !p.god && d < CFG.tossMax && !bank && !lob && !rocket && !chainHot;
-    // Target TRUE airspeed (compensate for carrier's forward/backward drift so evading backward NEVER produces weak 16 m/s floater passes!)
-    const targetSp = toss ? TOSS : chainHot ? Math.min(58, Math.max(38, (p.oneTimerSp || 30) + 8)) : lob ? 16.5 : rocket ? Math.max(30, Math.min(37, d * 2.0)) : bank ? Math.min(CFG.passMax, Math.max(34, d * 2.2)) : Math.max(p.god ? 29 : CFG.passMin, Math.min(p.god ? 36 : CFG.passMax, d * (p.god ? 1.85 : CFG.passK)));
+    const targetSp = toss ? TOSS : chainHot ? Math.min(64, Math.max(42, (p.oneTimerSp || 32) + 9)) : lob ? 16.5 : rocket ? Math.max(p.god ? 32 : 30, Math.min(p.god ? 39 : 37, d * 2.0)) : bank ? Math.min(CFG.passMax, Math.max(34, d * 2.2)) : Math.max(p.god ? 31 : CFG.passMin, Math.min(p.god ? 38 : CFG.passMax, d * (p.god ? 1.9 : CFG.passK)));
     let ix = 0, iy = 0;
     if (bank) { ix = bank.bx; iy = bank.by; } else { [ix, iy] = interceptPt(p, m, targetSp); }
     const [pdx, pdy] = norm(ix - p.x, iy - p.y);
     const alongDrift = (p.vx * pdx + p.vy * pdy) * 0.8;
     const throwSpReq = toss || chainHot ? targetSp : Math.max(18, Math.min(48, targetSp - alongDrift));
     const need = toss || chainHot ? 0 : Math.pow(Math.max(0, (throwSpReq - 14) / 38), 1 / 1.2); p.spin = 0;
-    if (behindOwn) { const [ex, ey] = exitBarrier(p, ownY, dirY, foes); steer(p, ex, ey, goalie ? 6 : 8); }
-    else if (!(goalie && atHome(p))) evade(p, foes, dt); // a goalie in his own area can't be rammed, so he stands and waits for the outlet
+    if (goalie) {
+      const [ex, ey] = exitBarrier(p, ownY, dirY, foes, true);
+      if (behindOwn || !atHome(p)) steer(p, ex, ey, 8.5);
+      else { p.inx = p.iny = 0; }
+    } else if (behindOwn) { const [ex, ey] = exitBarrier(p, ownY, dirY, foes, false); steer(p, ex, ey, 8.8); }
+    else evade(p, foes, dt);
     aimLead(p, ix, iy, throwSpReq);
     if (need <= 0.02) { p.charge = Math.max(p.charge, need); p.throwReq = true; } else { p.charging = true; if (p.charge >= need) p.throwReq = true; }
-    if (p.throwReq && lgp && !bank && p.holdT <= p.holdMax && near >= 2.6) { // re-verify disc-wide lane at release without over-aborting clean passes
-      if (!clearBand(p.x, p.y, ix, iy, sight(), disc.r + 0.05) || dynLane(foes, p.x, p.y, ix, iy, targetSp) < (p.god ? 1.05 : CFG.lgLane * 0.75)) { p.throwReq = false; p.charging = false; p.charge = 0; p.pass = null; p.planT = 0; return; }
+    if (p.throwReq && flightIntoOwnGoal(p, p.aimx, p.aimy, throwSpReq, 0)) { p.throwReq = false; p.charging = false; p.charge = 0; p.pass = null; p.planT = 0; return; }
+    if (p.throwReq && lgp && !bank && p.holdT <= p.holdMax && near >= 2.6) {
+      if (!clearBand(p.x, p.y, ix, iy, sight(), disc.r + 0.05) || dynLane(foes, p.x, p.y, ix, iy, targetSp) < (p.god ? 0.95 : CFG.lgLane * 0.75)) { p.throwReq = false; p.pass = null; p.planT = 0; return; }
     }
     if (p.throwReq) p.kind = bank ? 'passBank' : lob ? 'passLob' : 'pass';
     return;
   }
   p.charging = false; p.charge = 0;
-  if (behindOwn) { // trapped behind our own goal force field with no clean lane yet: walk wide around the pole, keeping the disc aimed away from the glass
-    const [ex, ey] = exitBarrier(p, ownY, dirY, foes);
-    steer(p, ex, ey, goalie ? 7.5 : 9); aimAt(p, ex, ey);
+  if (behindOwn) {
+    const [ex, ey] = exitBarrier(p, ownY, dirY, foes, goalie);
+    steer(p, ex, ey, goalie ? 8.5 : 9.4); aimAt(p, ex, ey);
     return;
   }
-  if (goalie) { steer(p, Math.sign(p.x || 1) * 7, ownY + dirY * 10, 6.5); aimAt(p, 0, atkY); if (p.holdT > 2.5) shoot(p, (Math.random() - 0.5) * 20, atkY, 0.7); return; }
-  // Proactive God Juke: if pressed tight (< 3.4 m) with no open pass/shot and Juke ready, sidestep into open space instead of freezing into a tackle!
-  if (p.god && !goalie && near < 3.4 && p.boostCd <= 0 && (p.jukeT || 0) <= 0 && !atHome(p)) {
-    const f = foes.reduce((a, q) => (!a || Math.hypot(q.x - p.x, q.y - p.y) < Math.hypot(a.x - p.x, a.y - p.y) ? q : a), null);
-    if (f) {
-      const [ux, uy] = norm(p.x - f.x, p.y - f.y), side = p.x >= 0 ? -1 : 1;
-      const [jx, jy] = norm(-uy * side + ux * 0.4, ux * side + uy * 0.4);
-      if (!diveCrossesOwnGoal(p, jx, jy, ownY)) { p.aimx = jx; p.aimy = jy; p.boostReq = true; return; }
+  if (goalie) {
+    const [gx, gy] = exitBarrier(p, ownY, dirY, foes, true);
+    steer(p, gx, gy, 8.5); aimAt(p, Math.sign(gx || 1) * 14, atkY * 0.25);
+    if (p.holdT > (p.god ? 0.75 : 2.0)) {
+      const side = Math.sign(gx || p.x || 1);
+      const tx = side * 15, ty = Math.sign(ownY) * 6;
+      if (clearBand(p.x, p.y, tx, ty, sight(), disc.r + 0.05)) shoot(p, tx, ty, 0.68, 0, 'pass');
+      else shoot(p, side * 12, atkY * 0.3, 0.72, 0, 'pass');
     }
+    return;
+  }
+  if (p.god && !goalie && near < 3.6 && p.boostCd <= 0 && (p.jukeT || 0) <= 0 && !atHome(p) && nearF) {
+    const best = bestJukeDir(p, foes, nearF, atkY, ownY);
+    if (best) { p.jukeDir = [best.jx, best.jy]; p.aimx = best.jx; p.aimy = best.jy; p.boostReq = true; return; }
   }
   aimAt(p, 0, atkY); drive(p, foes, atkY, dirY);
 }
@@ -1708,51 +2086,7 @@ function reelFree(x, y, r, carry = false, ownY = 0) { // can a player's body sta
   }
   return true;
 }
-const reelApi = { get P() { return P; }, get disc() { return disc; }, get G() { return G; }, get PREVIEW() { return PREVIEW; }, setTS(v) { TS = v; } };
-let PREVIEW = null;
-function startPreview(o) {
-  stopPreview(true);
-  setMap('classic');
-  PICK = { hero: o.hero, kit: o.kit || 0, trail: trailOk(o.trail) ? o.trail : 'team', stunfx: stunOk(o.stunfx) ? o.stunfx : 'stars' };
-  const atk = mkPlayer('A', 'field', 1, false);
-  atk.hero = o.hero; atk.kit = o.kit || 0; atk.trail = PICK.trail; atk.stunfx = PICK.stunfx;
-  // 100% obstacle-free 12 m runway along y = 4.5 (-9.8 -> +2.2): clean sprint, long blazing 8 m dive trail, then crunching stun tackle!
-  atk.x = -9.8; atk.y = 4.5; atk.vx = 6.5; atk.vy = 0; atk.aimx = 1; atk.aimy = 0; atk.inx = 1; atk.iny = 0;
-  const riv = mkPlayer('B', 'field', 1, false);
-  riv.hero = o.rival || 'rogue-hooded'; riv.kit = 0; riv.trail = 'team'; riv.stunfx = 'stars';
-  riv.x = 2.2; riv.y = 4.5; riv.vx = 0; riv.vy = 0; riv.aimx = -1; riv.aimy = 0; riv.inx = 0; riv.iny = 0;
-  P = [atk, riv];
-  ZN = mkZN(); disc.holder = riv; disc.frozen = false; disc.x = riv.x - 1; disc.y = riv.y; disc.vx = disc.vy = 0; disc.spin = 0; disc.oneTimer = 0; disc.lastTeam = 'B'; disc.thrower = null; disc.trail.length = 0;
-  G.mode = 'play'; G.t = 0; G.msg = ''; G.msgT = 0; G.rep = null;
-  PREVIEW = { t: 0, dived: false, hitAt: -1, atk, riv, onEnd: o.onEnd };
-}
-function stopPreview(silent) {
-  if (!PREVIEW) return;
-  const cb = PREVIEW.onEnd; PREVIEW = null; TS = 1;
-  if (!silent) { if (cb) cb(); if (MENU) newGame(); }
-}
-function previewStep(dt) {
-  const pv = PREVIEW, { atk, riv } = pv;
-  // Slight 0.68x cinematic pace during the dive so the full trail pops vividly, then 0.45x beat right on impact!
-  const inDive = pv.dived && pv.hitAt < 0 && atk.boostT > 0;
-  const slow = pv.hitAt > 0 && pv.t - pv.hitAt < 0.4 ? 0.45 : inDive ? 0.68 : 1;
-  const sdt = dt * slow;
-  pv.t += sdt;
-  if (onReelUpdate && MENU) onReelUpdate(dt);
-  G.clock += sdt;
-  // Sprint cleanly from -9.8 to -5.5 (0.48 s), then launch a long, full-width blazing 8 m dive straight into the rival at +2.2!
-  if (!pv.dived && pv.t < 0.48) { atk.inx = 1; atk.iny = 0; atk.aimx = 1; atk.aimy = 0; }
-  else if (!pv.dived) { pv.dived = true; atk.aimx = 1; atk.aimy = 0; doBoost(atk); atk.boostT = 0.65; }
-  else { atk.inx = 0; atk.iny = 0; }
-  riv.inx = 0; riv.iny = 0; riv.aimx = -1; riv.aimy = 0;
-  const n = 4, h = sdt / n;
-  for (let i = 0; i < n; i++) {
-    movePlayer(atk, h); movePlayer(riv, h); collidePlayers(); moveDisc(h);
-  }
-  if (pv.hitAt < 0 && riv.stun > 0) { pv.hitAt = pv.t; riv.stun = Math.max(riv.stun, 3.1); }
-  if (!disc.frozen) { disc.trail.push([disc.x, disc.y]); if (disc.trail.length > 16) disc.trail.shift(); }
-  if (pv.t >= 4.9) stopPreview(false);
-}
+const reelApi = { get P() { return P; }, get disc() { return disc; }, get G() { return G; }, setTS(v) { TS = v; } };
 // pick a clean open spawn point for the disc after a goal (never inside a Bow-Tie or other map block!)
 function safeDiscSpawn(side) {
   if (side == null) return [0, 0];
@@ -1766,7 +2100,7 @@ function safeDiscSpawn(side) {
   return [0, side * 11];
 }
 function resetRound(side) {
-  ZN = mkZN(); resetPlayers(); disc.holder = null; disc.frozen = false; disc.vx = disc.vy = 0; disc.spin = 0; disc.trail.length = 0;
+  ZN = mkZN(); resetPlayers(); disc.holder = null; disc.frozen = false; disc.vx = disc.vy = 0; disc.spin = 0; disc.overcharge = 0; disc.oneTimer = 0; disc.trail.length = 0;
   const [sx, sy] = G.discTo ? G.discTo : safeDiscSpawn(side);
   disc.x = sx; disc.y = sy; disc.lastTeam = null; disc.thrower = null; G.discTo = null; G.rep = null;
   G.mode = 'count'; G.t = MENU ? 0.32 : 1.4; G.msg = 'READY'; G.msgT = G.t; rpNew();
@@ -1791,16 +2125,27 @@ function glideStep(dt) {
   disc.x = G.dgx + (G.discTo[0] - G.dgx) * e; disc.y = G.dgy + (G.discTo[1] - G.dgy) * e;
 }
 function stepSim(dt) {
-  if (PREVIEW) { previewStep(dt); return; }
   if (onReelUpdate && MENU) onReelUpdate(dt); else if (TS !== 1) TS = 1;
   G.clock += dt; if (G.msgT > 0) G.msgT -= dt; if (G.discPop > 0 && G.mode !== 'glide') G.discPop -= dt;
   if (G.mode === 'count') { G.t -= dt; if (G.t <= 0) { G.mode = 'play'; G.msg = 'GO!'; G.msgT = 0.7; for (const p of P) { const s = p.team === 'A' ? -1 : 1; p.vy = s * 10; } } }
   else if (G.mode === 'final') return; // the match is over: the winners dance until the result card sends you on
-  else if (G.mode === 'goal') { G.t -= dt; if (G.t <= 0) { if (TRAIN) trainDisc(); else if (CFG.target && !AUTO && Math.max(G.score.A, G.score.B) >= CFG.target) { G.mode = 'final'; G.t = 0; G.rep = null; G.msgT = 0; } else if (MENU && Math.max(G.score.A, G.score.B) >= 9) { G.score.A = G.score.B = 0; resetRound(G.next); } else if (G.rep) { G.mode = 'report'; G.t = REPORT_T; G.rt = 0; } else resetRound(G.next); } }
+  else if (G.mode === 'goal') { G.t -= dt; if (G.t <= 0) { if (TRAIN) trainDisc(); else if (!AUTO && ((CFG.matchMode === 'time' && G.ot && G.score.A !== G.score.B) || (CFG.matchMode !== 'time' && CFG.target && Math.max(G.score.A, G.score.B) >= CFG.target))) { G.mode = 'final'; G.t = 0; G.rep = null; G.msgT = 0; } else if (MENU && Math.max(G.score.A, G.score.B) >= 9) { G.score.A = G.score.B = 0; resetRound(G.next); } else if (G.rep) { G.mode = 'report'; G.t = REPORT_T; G.rt = 0; } else resetRound(G.next); } }
   else if (G.mode === 'report') { G.t -= dt; G.rt += dt; if (G.t <= 0) startGlide(); }
   else if (G.mode === 'glide') { G.t -= dt; if (G.t <= 0) { resetRound(G.next); return; } glideStep(dt); return; }
+  if (G.mode === 'play' && !MENU && !TRAIN && !AUTO && CFG.matchMode === 'time') {
+    if (!G.ot) {
+      G.rem = Math.max(0, (G.rem ?? CFG.timeSec ?? 180) - dt);
+      if (G.rem <= 0) {
+        if (G.score.A !== G.score.B) { G.mode = 'final'; G.t = 0; G.rep = null; G.msgT = 0; return; }
+        G.ot = true; G.msg = 'OVERTIME · NEXT GOAL WINS!'; G.msgT = 2.2;
+      }
+    }
+  }
   const n = Math.max(2, Math.min(4, Math.ceil(dt * 240))), h = dt / n; // 240–288 Hz physics whether on 60 Hz or 144+ Hz monitors
-  if (G.mode === 'play') zoneStep(dt);
+  if (G.mode === 'play') {
+    zoneStep(dt);
+    if (!MENU && !TRAIN) { MT.dur += dt; if (disc.holder) MT.poss[disc.holder.team] += dt; }
+  }
   for (const p of P) controls(p, dt);
   for (let i = 0; i < n; i++) { for (const p of P) movePlayer(p, h); collidePlayers(); moveDisc(h); }
   if (ST && G.mode === 'play') collect(dt);
@@ -1817,25 +2162,33 @@ function stepSim(dt) {
     for (const r of roster) {
       const role = r.slot === 0 ? 'goalie' : 'striker', isHuman = r.pid != null, isMe = isHuman && r.pid === mePid;
       const p = mkPlayer(r.team, role, r.slot, isHuman);
-      p.name = r.name || null; p.hero = r.hero; p.kit = r.kit || 0; p.trail = trailOk(r.trail) ? r.trail : 'team'; p.stunfx = stunOk(r.stunfx) ? r.stunfx : 'stars';
+      p.name = r.name || null; p.hero = r.hero; p.kit = r.kit || 0; p.trail = trailOk(r.trail) ? r.trail : 'team'; p.stunfx = stunOk(r.stunfx) ? r.stunfx : 'stars'; p.charm = charmOk(r.charm) ? r.charm : 'arrow';
       p.me = isMe; p.remote = isHuman && !isMe; p.pid = r.pid; p.net = p.remote ? { ix: 0, iy: 0, ax: 0, ay: r.team === 'A' ? -1 : 1, sp: 0 } : null;
       if (isMe) meP = p; out.push(p);
     }
     return out;
   }
+  let pidMap = new Map();
+  const rebuildPidMap = () => {
+    pidMap.clear();
+    for (const p of P) if (p.remote && p.pid != null) pidMap.set(p.pid, p);
+  };
   function startDedicated(o) {
-    stopPreview(true);
     ONLINE = { role: 'host', me: -1, roster: o.roster, n: 0, sentRep: undefined };
     MENU = false; TRAIN = null; AUTO = false;
     setMap(o.map || 'classic');
+    CFG.matchMode = o.matchMode === 'time' ? 'time' : 'score';
     CFG.target = Number(o.target) || 10;
+    CFG.timeSec = Number(o.timeSec) || 180;
+    CFG.teamSize = Math.max(1, Math.min(4, Number(o.teamSize) | 0 || 4));
     CFG.skillUp = Number(o.skill) || 0;
     evQueue.length = 0;
     newGame();
+    rebuildPidMap();
   }
   function applyInput(pid, d) {
     if (!ONLINE || ONLINE.role !== 'host' || !d) return null;
-    const p = P.find((q) => q.remote && q.pid === pid);
+    const p = pidMap.get(pid);
     if (d.t === 'in' && p) {
       p.net.ix = Math.max(-1, Math.min(1, fin(d.ix))); p.net.iy = Math.max(-1, Math.min(1, fin(d.iy)));
       const [ax, ay] = norm(fin(d.ax), fin(d.ay, -1)); p.net.ax = ax; p.net.ay = ay;
@@ -1844,24 +2197,43 @@ function stepSim(dt) {
       if (d.k === 'down') { if (G.mode === 'play' && p.stun <= 0) p.charging = true; }
       else if (d.k === 'up') { if (p.charging) { if (disc.holder === p) p.throwReq = true; else { p.charging = false; p.charge = 0; } } }
       else if (d.k === 'boost') p.boostReq = true;
+      else if (d.k === 'block') p.blockReq = true;
+      else if (d.k === 'cancel') doCancelCharge(p);
+      else if (d.k === 'drop') doDropPass(p);
     } else if (d.t === 'p') return { t: 'q', n: d.n };
     return null;
   }
   function dropPlayer(pid) {
-    const p = P.find((q) => q.remote && q.pid === pid); if (!p) return;
-    p.human = p.remote = p.me = false; p.net = null; p.charging = false; p.charge = 0; p.throwReq = false; p.boostReq = false; p.pid = null;
+    const p = pidMap.get(pid) || P.find((q) => q.remote && q.pid === pid); if (!p) return;
+    pidMap.delete(pid);
+    p.human = p.remote = p.me = false; p.net = null; p.charging = false; p.charge = 0; p.throwReq = false; p.boostReq = false; p.pid = null; p.name = null;
     if (p.role !== 'goalie') p.persona = 'flanker';
     if (CFG.skillUp >= 2) applyGod(p);
-    else if (CFG.skillUp >= 1) applyLegend(p);
+    else if (CFG.skillUp >= 0.5) applyLegend(p);
     else applyTier(p);
+  }
+  function takeOverBot(rosterIdx, pid, pick = {}) {
+    const p = P[rosterIdx]; if (!p) return false;
+    p.pid = pid; p.human = true; p.remote = true; p.me = false;
+    p.name = pick.name || 'PLAYER';
+    if (pick.hero) p.hero = pick.hero;
+    p.kit = pick.kit || 0;
+    if (pick.trail && trailOk(pick.trail)) p.trail = pick.trail;
+    if (pick.stunfx && stunOk(pick.stunfx)) p.stunfx = pick.stunfx;
+    if (pick.charm && charmOk(pick.charm)) p.charm = pick.charm;
+    p.net = { ix: 0, iy: 0, ax: p.aimx || 0, ay: p.aimy || (p.team === 'A' ? -1 : 1), sp: 0 };
+    p.charging = false; p.charge = 0; p.throwReq = false; p.boostReq = false;
+    pidMap.set(pid, p);
+    return true;
   }
   function snapOut() {
     const O = ONLINE, s = {
-      t: 's', n: ++O.n, g: [G.mode, r2(G.t), G.score.A, G.score.B, G.msg, r2(G.msgT), r2(G.clock), r2(G.discPop || 0), G.next == null ? null : G.next, r2(G.rt || 0)],
+      t: 's', n: ++O.n, g: [G.mode, r2(G.t), G.score.A, G.score.B, G.msg, r2(G.msgT), r2(G.clock), r2(G.discPop || 0), G.next == null ? null : G.next, r2(G.rt || 0), r2(G.rem || 0), G.ot ? 1 : 0],
       d: [r2(disc.x), r2(disc.y), r2(disc.vx), r2(disc.vy), P.indexOf(disc.holder), disc.lastTeam, disc.frozen ? 1 : 0, r2(disc.spin || 0), disc.oneTimer ? 1 : 0, disc.overcharge || 0],
-      p: P.map((p) => [r2(p.x), r2(p.y), r2(p.vx), r2(p.vy), r2(p.aimx), r2(p.aimy), r2(p.stun), r2(p.imm), r2(p.boostT), r2(p.boostCd), r2(p.recT), r2(p.recMax || 0), r2(p.blockT), r2(p.charge), p.charging ? 1 : 0, r2(p.tpT || 0), p.stunFx, p.lock, r2(p.dvx), r2(p.dvy), r2(p.jukeT || 0), r2(p.overT || 0), G.clock - (p.oneTimerAt || -9) < 0.48 ? Math.max(1, p.chainCount || 1) : 0]),
+      p: P.map((p) => [r2(p.x), r2(p.y), r2(p.vx), r2(p.vy), r2(p.aimx), r2(p.aimy), r2(p.stun), r2(p.imm), r2(p.boostT), r2(p.boostCd), r2(p.recT), r2(p.recMax || 0), r2(p.blockT), r2(p.charge), p.charging ? 1 : 0, r2(p.tpT || 0), p.stunFx, p.lock, r2(p.dvx), r2(p.dvy), r2(p.jukeT || 0), r2(p.overT || 0), G.clock - (p.oneTimerAt || -9) < 0.48 ? Math.max(1, p.chainCount || 1) : 0, p.freeSolar ? 1 : 0]),
       z: [r2(ZN.A.t), ZN.A.lock ? 1 : 0, r2(ZN.B.t), ZN.B.lock ? 1 : 0, ZN.ev.id, ZN.ev.T],
-      m: [MT.pass.A, MT.pass.B, MT.steal.A, MT.steal.B, MT.long.A, MT.long.B, MT.stun.A, MT.stun.B, MT.longest.A, MT.longest.B, MT.fastest.A, MT.fastest.B],
+      m: [MT.pass.A, MT.pass.B, MT.steal.A, MT.steal.B, MT.long.A, MT.long.B, MT.stun.A, MT.stun.B, MT.longest.A, MT.longest.B, MT.fastest.A, MT.fastest.B, MT.save.A, MT.save.B, MT.block.A, MT.block.B, r2(MT.poss.A), r2(MT.poss.B), r2(MT.dur)],
+      ps: P.map((p) => { const q = ensurePStat(p); return [q.pts, q.goals, q.ast, q.passes, q.steals, q.saves, q.blocks, q.stuns, q.jukes, q.longs, q.fastest, q.longest]; }),
       e: evQueue.splice(0),
     };
     if (G.rep !== O.sentRep) { O.sentRep = G.rep; s.rep = G.rep && JSON.stringify(G.rep).length < 40000 ? G.rep : null; }
@@ -1890,7 +2262,7 @@ function stepSim(dt) {
     OUT, XS, HW, GY, BUBBLE, BUBBLE_Y, TW, CURVE_K, SP, CFG, MAPS, SLICE, ALL, LAYOUTS, MT,
     get WALLS() { return WALLS; }, get GATES() { return GATES; }, get BARR() { return BARR; }, get FIELDS() { return FIELDS; }, get FIELD_POSTS() { return FIELD_POSTS; }, get POSTS() { return POSTS; }, get LANES() { return LANES; },
     get GW() { return GW; }, get BLK() { return BLK; }, get MAP() { return MAP; }, get mapVer() { return mapVer; },
-    get P() { return P; }, get disc() { return disc; }, get G() { return G; }, get ZN() { return ZN; }, get PREVIEW() { return PREVIEW; },
+    get P() { return P; }, get disc() { return disc; }, get G() { return G; }, get ZN() { return ZN; },
     get MENU() { return MENU; }, set MENU(v) { MENU = !!v; },
     get AUTO() { return AUTO; }, set AUTO(v) { AUTO = !!v; },
     get TS() { return TS; }, set TS(v) { TS = v; },
@@ -1899,7 +2271,7 @@ function stepSim(dt) {
     get ONLINE() { return ONLINE; }, set ONLINE(v) { ONLINE = v; },
     get meP() { return meP; }, set meP(v) { meP = v; },
     ME, setMap, setGoalW, newGame, resetRound, stepSim, movePlayer, doBoost, throwDisc, reelFree,
-    startPreview, stopPreview, trainDisc, trainAdd, trainSet, trainRemove,
-    startDedicated, applyInput, dropPlayer, snapOut, onlineRoster, runGames,
+    trainDisc, trainAdd, trainSet, trainRemove,
+    startDedicated, applyInput, dropPlayer, takeOverBot, snapOut, onlineRoster, runGames,
   };
 }

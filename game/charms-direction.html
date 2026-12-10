@@ -1,0 +1,583 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Laser League · Disc Holder Charms · Art Direction Studio</title>
+<link rel="icon" href="data:,">
+<script>try { const u = JSON.parse(localStorage.getItem('ll-charm-dir1-ui') || '{}'); if (u.theme === 'dark') document.documentElement.dataset.theme = 'dark'; } catch {}</script>
+<script type="importmap">
+{ "imports": { "three": "/node_modules/three/build/three.module.js", "three/examples/jsm/": "/node_modules/three/examples/jsm/" } }
+</script>
+<style>
+@font-face { font-family: 'Fredoka'; src: url('/assets/fonts/fredoka.woff2') format('woff2'); font-weight: 300 700; }
+@font-face { font-family: 'Rajdhani'; src: url('/assets/fonts/rajdhani-600.woff2') format('woff2'); font-weight: 600; }
+@font-face { font-family: 'Rajdhani'; src: url('/assets/fonts/rajdhani-700.woff2') format('woff2'); font-weight: 700; }
+
+:root {
+  --team: #19e3ff; --team-ink: #04222b;
+  --ship: #14a04a; --tweak: #e59a00; --cut: #e5484d;
+  --radius: 18px;
+}
+:root[data-theme="light"] {
+  --bg: #f1f5fb; --panel: #ffffff; --line: #d9e2ef; --ink: #0d1a2c; --mut: #5a6a84; --chip: #eaf0f8;
+  --stage1: #fbfdff; --stage2: #d3e1f1; --lift: 0 8px 24px rgba(30, 60, 110, .09); --bar: rgba(241, 245, 251, .94);
+  --scrim: rgba(226, 234, 246, .78);
+}
+:root[data-theme="dark"] {
+  --bg: #070b14; --panel: #0f1727; --line: #26324a; --ink: #eaf2ff; --mut: #8c99b2; --chip: #18233b;
+  --stage1: #22345a; --stage2: #0a1120; --lift: 0 8px 24px rgba(0, 0, 0, .35); --bar: rgba(7, 11, 20, .94);
+  --scrim: rgba(3, 6, 12, .78);
+  --ship: #2ddb76; --tweak: #ffb82e; --cut: #ff6b6f;
+}
+* { box-sizing: border-box; }
+html { background: var(--bg); }
+body { margin: 0; min-height: 100vh; overflow-x: hidden; background: var(--bg); color: var(--ink); font: 600 16px/1.3 Rajdhani, system-ui, sans-serif; transition: background .25s, color .25s; }
+button, input { font: inherit; color: inherit; }
+button { cursor: pointer; }
+:focus-visible { outline: 3px solid var(--team); outline-offset: 2px; }
+#gl { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 50; pointer-events: none; display: block; }
+
+/* ---------- header ---------- */
+.top { position: sticky; top: 0; z-index: 60; background: var(--bar); backdrop-filter: blur(10px); border-bottom: 2px solid var(--line); }
+.top-in { max-width: 1640px; margin: 0 auto; padding: 10px 20px; display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+.brand { display: flex; align-items: center; gap: 12px; min-width: 0; margin-right: auto; }
+.brand b { display: grid; place-items: center; width: 38px; height: 38px; border-radius: 12px; background: var(--team); color: var(--team-ink); font: 700 20px Fredoka, sans-serif; transition: background .2s; }
+.brand h1 { margin: 0; font: 700 21px/1 Fredoka, sans-serif; letter-spacing: .01em; }
+.brand small { display: block; margin-top: 3px; color: var(--mut); font-weight: 700; font-size: 13px; letter-spacing: .1em; text-transform: uppercase; }
+.seg { display: inline-flex; padding: 4px; gap: 4px; background: var(--chip); border: 2px solid var(--line); border-radius: 999px; }
+.seg button { border: 0; background: transparent; border-radius: 999px; padding: 5px 14px; font-weight: 700; font-size: 15px; letter-spacing: .06em; color: var(--mut); white-space: nowrap; transition: background .15s, color .15s; }
+.seg button:hover { color: var(--ink); }
+.seg button.on { background: var(--ink); color: var(--bg); }
+.seg.teams button.on { background: var(--team); color: var(--team-ink); }
+.dot { display: inline-block; width: 11px; height: 11px; border-radius: 50%; margin-right: 6px; vertical-align: -1px; border: 2px solid currentColor; }
+
+main { max-width: 1640px; margin: 0 auto; padding: 18px 20px 48px; }
+
+/* ---------- summary strip ---------- */
+.strip { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; margin-bottom: 16px; }
+.rules { background: var(--panel); border: 2px solid var(--line); border-radius: var(--radius); padding: 12px 16px 14px; box-shadow: var(--lift); }
+.rules h2 { margin: 0 0 8px; font: 700 15px Fredoka, sans-serif; letter-spacing: .08em; text-transform: uppercase; display: flex; align-items: center; gap: 8px; }
+.rules h2 i { font-style: normal; display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; color: #fff; font-size: 13px; }
+.rules.keep h2 { color: var(--ship); } .rules.keep h2 i { background: var(--ship); }
+.rules.cut h2 { color: var(--cut); } .rules.cut h2 i { background: var(--cut); }
+.rules ul { margin: 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 290px), 1fr)); gap: 6px 18px; }
+.rules li { position: relative; padding-left: 16px; font-size: 16px; font-weight: 700; }
+.rules li::before { content: ''; position: absolute; left: 0; top: .48em; width: 8px; height: 8px; border-radius: 3px; background: var(--ship); }
+.rules.cut li::before { background: var(--cut); }
+.sw { display: inline-block; width: 10px; height: 10px; border-radius: 50%; vertical-align: -1px; }
+
+/* ---------- controls ---------- */
+.controls { position: sticky; top: var(--hh, 62px); z-index: 55; margin: 0 -20px; padding: 10px 20px; background: var(--bar); backdrop-filter: blur(10px); border-bottom: 2px solid var(--line); display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.pills { display: flex; flex-wrap: wrap; gap: 6px; }
+.pill { border: 2px solid var(--line); background: var(--panel); border-radius: 999px; padding: 5px 14px; font-weight: 700; font-size: 15px; letter-spacing: .05em; white-space: nowrap; transition: background .15s, border-color .15s; }
+.pill:hover { border-color: var(--team); }
+.pill.on { background: var(--team); border-color: var(--team); color: var(--team-ink); }
+.pill sup { font-size: 11px; margin-left: 4px; }
+.copy { margin-left: auto; border: 0; border-radius: 999px; padding: 8px 18px; background: var(--ink); color: var(--bg); font-weight: 700; font-size: 15px; letter-spacing: .06em; white-space: nowrap; }
+.copy:hover { background: var(--team); color: var(--team-ink); }
+.info { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin: 12px 2px 14px; color: var(--mut); font-weight: 700; font-size: 15px; letter-spacing: .04em; }
+.info b { color: var(--ink); }
+.info .c { display: inline-flex; align-items: center; gap: 5px; padding: 2px 10px; background: var(--chip); border-radius: 999px; }
+.info .c.s b { color: var(--ship); } .info .c.t b { color: var(--tweak); } .info .c.x b { color: var(--cut); }
+.info .tip { margin-left: auto; font-weight: 600; }
+
+/* ---------- card grid ---------- */
+.grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 188px), 1fr)); gap: 14px; }
+.card { background: var(--panel); border: 2px solid var(--line); border-radius: var(--radius); padding: 8px 8px 10px; display: flex; flex-direction: column; gap: 7px; box-shadow: var(--lift); transition: border-color .15s; min-width: 0; }
+.card:hover { border-color: var(--team); }
+.card[hidden] { display: none; }
+.card.v-ship { border-color: var(--ship); } .card.v-tweak { border-color: var(--tweak); } .card.v-cut { border-color: var(--cut); }
+.card.v-cut .stage { opacity: .55; }
+.stage { position: relative; aspect-ratio: 1 / .86; border-radius: 12px; background: radial-gradient(120% 95% at 50% 28%, var(--stage1), var(--stage2)); cursor: pointer; overflow: hidden; }
+.stage .num { position: absolute; left: 8px; top: 6px; font: 700 13px Fredoka, sans-serif; color: var(--mut); letter-spacing: .06em; }
+.stage .zoom { position: absolute; right: 8px; bottom: 6px; font-weight: 700; font-size: 12px; letter-spacing: .08em; color: var(--mut); opacity: 0; transition: opacity .15s; }
+.stage:hover .zoom, .stage:focus-visible .zoom { opacity: 1; }
+.stage .flag { position: absolute; right: 8px; top: 6px; font-weight: 700; font-size: 12px; letter-spacing: .06em; padding: 1px 8px; border-radius: 999px; color: #fff; display: none; }
+.v-ship .flag, .v-tweak .flag, .v-cut .flag { display: block; }
+.v-ship .flag { background: var(--ship); } .v-tweak .flag { background: var(--tweak); color: #1d1300; } .v-cut .flag { background: var(--cut); }
+.card h3 { margin: 2px 4px 0; font: 600 17px/1.15 Fredoka, sans-serif; }
+.chips { display: flex; flex-wrap: wrap; gap: 5px; margin: 0 4px; }
+.chip { font-weight: 700; font-size: 11.5px; letter-spacing: .05em; padding: 2px 8px; border-radius: 999px; background: var(--chip); color: var(--mut); white-space: nowrap; }
+.chip.NEW { background: color-mix(in srgb, var(--team) 28%, var(--panel)); color: var(--ink); }
+.chip.CLEANED { background: color-mix(in srgb, var(--tweak) 24%, var(--panel)); color: var(--ink); }
+.note { margin: 0 4px; padding-left: 14px; font-size: 14.5px; font-weight: 600; color: var(--mut); line-height: 1.25; flex: 1; }
+.note li::marker { color: var(--team); }
+.qn { margin: 0 4px; font-size: 13.5px; font-weight: 700; color: var(--ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.qn:empty { display: none; }
+.verdicts { display: flex; gap: 5px; margin: 0 2px; }
+.verdicts button { flex: 1; border: 2px solid var(--line); background: var(--panel); border-radius: 999px; padding: 3px 0; font-weight: 700; font-size: 13.5px; letter-spacing: .04em; white-space: nowrap; transition: background .12s, border-color .12s, color .12s; }
+.verdicts button[data-v="ship"]:hover { border-color: var(--ship); color: var(--ship); }
+.verdicts button[data-v="tweak"]:hover { border-color: var(--tweak); color: var(--tweak); }
+.verdicts button[data-v="cut"]:hover { border-color: var(--cut); color: var(--cut); }
+.verdicts button[aria-pressed="true"] { color: #fff; border-color: transparent; }
+.verdicts button[data-v="ship"][aria-pressed="true"] { background: var(--ship); }
+.verdicts button[data-v="tweak"][aria-pressed="true"] { background: var(--tweak); color: #1d1300; }
+.verdicts button[data-v="cut"][aria-pressed="true"] { background: var(--cut); }
+.empty { grid-column: 1 / -1; text-align: center; color: var(--mut); padding: 40px 0; font-size: 18px; }
+
+/* ---------- spotlight modal ---------- */
+.modal { position: fixed; inset: 0; z-index: 45; display: grid; place-items: center; padding: 18px; background: var(--scrim); backdrop-filter: blur(6px); animation: fade .18s ease-out; }
+.modal[hidden] { display: none; }
+@keyframes fade { from { opacity: 0; } }
+body.modal-open { overflow: hidden; }
+body.modal-open .top, body.modal-open .controls { z-index: 1; }
+.m-card { width: min(1120px, 100%); height: min(680px, 100%); display: grid; grid-template-columns: minmax(0, 1fr) 340px; background: var(--panel); border: 2px solid var(--line); border-radius: 24px; overflow: hidden; box-shadow: 0 24px 80px rgba(0, 0, 0, .3); }
+.m-stage { position: relative; margin: 12px; border-radius: 16px; background: radial-gradient(120% 95% at 50% 30%, var(--stage1), var(--stage2)); cursor: grab; touch-action: none; user-select: none; }
+.m-stage.drag { cursor: grabbing; }
+.m-hint { position: absolute; left: 0; right: 0; top: 12px; text-align: center; color: var(--mut); font-weight: 700; font-size: 13px; letter-spacing: .12em; pointer-events: none; }
+.m-side { display: flex; flex-direction: column; gap: 12px; padding: 18px 20px 18px 8px; overflow-y: auto; min-height: 0; }
+.m-x { align-self: flex-end; width: 34px; height: 34px; border-radius: 50%; border: 2px solid var(--line); background: var(--chip); font-size: 16px; line-height: 1; flex: none; }
+.m-x:hover { border-color: var(--cut); color: var(--cut); }
+.m-num { color: var(--mut); font-weight: 700; font-size: 13px; letter-spacing: .12em; margin-top: -4px; }
+.m-side h2 { margin: -6px 0 0; font: 700 30px/1.05 Fredoka, sans-serif; }
+.m-side p { margin: 0; color: var(--mut); font-size: 16.5px; }
+.m-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.m-row > label { font-weight: 700; font-size: 13px; letter-spacing: .12em; color: var(--mut); min-width: 54px; }
+.switch { display: inline-flex; align-items: center; gap: 10px; border: 2px solid var(--line); background: var(--chip); border-radius: 999px; padding: 4px 14px 4px 5px; font-weight: 700; font-size: 15px; letter-spacing: .06em; }
+.switch i { width: 38px; height: 22px; border-radius: 999px; background: var(--line); position: relative; transition: background .15s; }
+.switch i::after { content: ''; position: absolute; top: 3px; left: 3px; width: 16px; height: 16px; border-radius: 50%; background: #fff; transition: transform .15s; }
+.switch[aria-pressed="true"] { border-color: var(--team); }
+.switch[aria-pressed="true"] i { background: var(--team); }
+.switch[aria-pressed="true"] i::after { transform: translateX(16px); }
+.m-side .verdicts { margin: 0; }
+.m-side .verdicts button { padding: 7px 0; font-size: 15px; }
+#mNote { width: 100%; border: 2px solid var(--line); background: var(--chip); border-radius: 12px; padding: 8px 12px; font-weight: 600; font-size: 16px; }
+#mNote:focus { border-color: var(--team); outline: none; }
+.m-nav { display: flex; gap: 8px; margin-top: auto; }
+.m-nav button { flex: 1; border: 2px solid var(--line); background: var(--panel); border-radius: 999px; padding: 7px 0; font-weight: 700; letter-spacing: .06em; }
+.m-nav button:hover { border-color: var(--team); }
+.toast { position: fixed; left: 50%; bottom: 24px; transform: translate(-50%, 20px); z-index: 90; background: var(--ink); color: var(--bg); padding: 10px 20px; border-radius: 999px; font-weight: 700; letter-spacing: .04em; opacity: 0; pointer-events: none; transition: opacity .2s, transform .2s; max-width: 92vw; }
+.toast.show { opacity: 1; transform: translate(-50%, 0); }
+.nogl { display: none; margin-bottom: 14px; padding: 12px 16px; border-radius: 14px; background: var(--cut); color: #fff; font-weight: 700; }
+
+@media (max-width: 899px) {
+  .top { position: static; }
+  .controls { position: static; margin: 0 -20px; }
+  .strip { grid-template-columns: 1fr; }
+  .copy { margin-left: 0; }
+  .info .tip { margin-left: 0; }
+  .m-card { grid-template-columns: 1fr; grid-template-rows: minmax(0, 46%) minmax(0, 1fr); height: 100%; max-height: 760px; }
+  .m-side { padding: 0 18px 16px; }
+  .m-x { position: absolute; right: 22px; top: 22px; z-index: 3; }
+}
+@media (max-width: 520px) {
+  .top-in, main { padding-left: 12px; padding-right: 12px; }
+  .controls { margin: 0 -12px; padding: 10px 12px; }
+  .brand h1 { font-size: 17px; }
+  .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .card h3 { font-size: 15px; }
+  .verdicts button { font-size: 12px; }
+}
+</style>
+</head>
+<body>
+<canvas id="gl"></canvas>
+
+<header class="top" id="top">
+  <div class="top-in">
+    <div class="brand"><b>◎</b><div><h1>Disc Holder Charms</h1><small>Laser League · Art Direction Studio</small></div></div>
+    <div class="seg" id="themeSeg" role="group" aria-label="Theme"><button data-theme="light" class="on">☀ LIGHT</button><button data-theme="dark">☾ DARK</button></div>
+  </div>
+</header>
+
+<main>
+  <section class="strip" aria-label="Art direction summary">
+    <div class="rules keep">
+      <h2><i>✓</i>Style Rules</h2>
+      <ul>
+        <li>Classic chunky low-poly 3D</li>
+        <li>1 (maybe 2) colors in team <span class="sw" style="background:#19e3ff"></span> Cyan / <span class="sw" style="background:#ff8a1f"></span> Orange</li>
+        <li>Crisp directional light &amp; shadows for depth</li>
+        <li>One clean motion per charm</li>
+      </ul>
+    </div>
+    <div class="rules cut">
+      <h2><i>✕</i>What We Cut</h2>
+      <ul>
+        <li>No dark metal armor cages</li>
+        <li>No decorative plates / braziers</li>
+        <li>No globular glow blobs</li>
+        <li>No circling rings on the lightning bolt</li>
+      </ul>
+    </div>
+  </section>
+
+  <div class="nogl" id="nogl">3D preview could not start on this device. Verdict buttons and Copy Picks still work.</div>
+
+  <nav class="controls" id="controls" aria-label="Controls">
+    <div class="seg teams" id="teamSeg" role="group" aria-label="Team color">
+      <button data-team="0" class="on"><span class="dot" style="color:#19e3ff;background:#19e3ff"></span>CYAN TEAM</button>
+      <button data-team="1"><span class="dot" style="color:#ff8a1f;background:#ff8a1f"></span>ORANGE TEAM</button>
+    </div>
+    <div class="pills" id="filters" role="group" aria-label="Filter charms"></div>
+    <button class="copy" id="copy">⧉ COPY PICKS SUMMARY</button>
+  </nav>
+
+  <div class="info" id="info"></div>
+  <section class="grid" id="grid" aria-label="Charm gallery"></section>
+</main>
+
+<div class="modal" id="modal" hidden role="dialog" aria-modal="true" aria-labelledby="mTitle">
+  <div class="m-card">
+    <div class="m-stage" id="mStage"><div class="m-hint">DRAG TO TURN 360°</div></div>
+    <aside class="m-side">
+      <button class="m-x" id="mClose" aria-label="Close">✕</button>
+      <div class="m-num" id="mNum"></div>
+      <h2 id="mTitle"></h2>
+      <div class="chips" id="mChips" style="margin:0"></div>
+      <p id="mDesc"></p>
+      <div class="m-row"><label>TEAM</label><div class="seg teams" id="mTeamSeg">
+        <button data-team="0"><span class="dot" style="color:#19e3ff;background:#19e3ff"></span>CYAN</button>
+        <button data-team="1"><span class="dot" style="color:#ff8a1f;background:#ff8a1f"></span>ORANGE</button></div></div>
+      <div class="m-row"><label>VIEW</label><button class="switch" id="mHero" aria-pressed="false"><i></i><span id="mHeroTxt">ON HERO HEAD</span></button></div>
+      <div class="verdicts" id="mVerdicts"></div>
+      <input id="mNote" type="text" maxlength="120" placeholder="Quick note (e.g. make it chunkier)" aria-label="Quick note">
+      <div class="m-nav"><button id="mPrev">← PREV</button><button id="mNext">NEXT →</button></div>
+    </aside>
+  </div>
+</div>
+<div class="toast" id="toast" role="status"></div>
+
+<script type="module">
+import * as THREE from 'three';
+import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
+import { makeCharm } from './fx.js';
+import { createHero } from '../client/kaykit3d.js';
+
+const $ = (s, r = document) => r.querySelector(s);
+const TEAMS = [{ name: 'CYAN', hex: '#19e3ff', ink: '#04222b' }, { name: 'ORANGE', hex: '#ff8a1f', ink: '#2b1300' }];
+const VERDICTS = [['ship', '★ SHIP'], ['tweak', '✎ TWEAK'], ['cut', '✕ CUT']];
+const STORE = 'll-charm-dir1', STORE_UI = 'll-charm-dir1-ui';
+const HERO_H = 2.1; // same head-to-charm gap as the arena
+
+const CHARMS = [
+  { id: 'arrow', name: 'Arrow', origin: 'CLEANED', motion: 'ROTATING', note: 'Chunky block arrow — collars & rings removed', desc: 'Chunky downward block arrow. Pure silhouette, zero collars or rings.' },
+  { id: 'bowarrow', name: 'Bow Arrow', origin: 'NEW', motion: 'ROTATING', note: 'Archer arrow — wood shaft, team-color head & feathers', desc: 'Classic chunky archer\'s arrow pointing down, with a team-color barbed head and feathers.' },
+  { id: 'crown', name: 'Crown', origin: 'CLEANED', motion: 'ROTATING', note: 'Simple solid 5-point crown — no pearls or rims', desc: 'Classic one-piece low-poly 5-point crown. No pearls, rims or extra ornaments.' },
+  { id: 'earth', name: 'Earth', origin: 'NEW', motion: 'ROTATING', note: 'Low-poly world map raised in 3D relief', desc: 'Low-poly globe with crisp, accurate continents raised in 3D relief. No clouds.' },
+  { id: 'diamond', name: 'Sims Diamond', origin: 'NEW', motion: 'ROTATING', note: 'Tall 6-sided crystal — sharp light/shadow facets', desc: 'Tall 6-sided Plumbob crystal. Sharp light-vs-shadow facets as it spins.' },
+  { id: 'gem', name: 'Sparkle Gem', origin: 'NEW', motion: 'ROTATING', note: 'Brilliant-cut gem with twinkling sparkles', desc: 'Shiny 8-sided gemstone spinning with five twinkling white sparkles.' },
+  { id: 'mappin', name: 'Map Pin', origin: 'NEW', motion: 'ROTATING', note: 'Plump GPS pin — white center dot on both sides', desc: 'Plump GPS teardrop pin with crisp white center dot on both sides.' },
+  { id: 'bolt', name: 'Lightning', origin: 'CLEANED', motion: 'ROTATING', note: 'Pure chunky bolt — circling rings removed', desc: 'Pure chunky 3D lightning bolt. Circle & orbiting rings completely removed.' },
+  { id: 'angel', name: 'Winged Halo', origin: 'NEW', motion: 'ROTATING', note: 'Tilted halo with cute flapping wings', desc: 'Classic tilted low-poly halo flanked by a pair of cute flapping angel wings.' },
+  { id: 'trident', name: 'Trident', origin: 'NEW', motion: 'ROTATING', note: 'Classic 3-prong sea-king trident', desc: 'Classic three-pronged low-poly trident with a crossbar collar.' },
+  { id: 'plunger', name: 'Plunger', origin: 'NEW', motion: 'ROTATING', note: 'Team-color cup + wood handle at a cheeky tilt', desc: 'Team-colored rubber suction cup + warm wood handle at a cheeky tilt.' },
+  { id: 'cactus', name: 'Cactus', origin: 'NEW', motion: 'ROTATING', note: 'Chunky saguaro, mini pot & tiny yellow bud', desc: 'Chunky saguaro with upturned arms, mini pot & tiny yellow flower bud.' },
+  { id: 'heart', name: 'Heart', origin: 'NEW', motion: 'ROTATING', note: 'Puffy faceted heart — soft double heartbeat', desc: 'Puffy faceted pillow-heart with a soft double heartbeat pulse.' },
+  { id: 'star', name: 'Sparkling Star', origin: 'NEW', motion: 'ROTATING', note: 'Spinning star with twinkling sparkles', desc: 'Chunky star that now rotates smoothly while 6 crisp sparkles twinkle around it.' },
+  { id: 'fire', name: 'Animated Fire', origin: 'CLEANED', motion: 'ANIMATED · SPARKS', note: 'Clean moving flame + rising sparks — plate & glow blob removed', desc: 'Clean sculpted flame with rising sparks. Base plate & glow blob cut.' },
+  { id: 'poo', name: 'Emoji Poo', origin: 'NEW', motion: 'FLOAT', note: 'Soft-serve swirl with big eyes — gentle float up & down', desc: 'Iconic swirled emoji poo with big expressive eyes, floating gently up & down.' },
+];
+CHARMS.forEach((c, i) => { c.i = i; c.rot = c.motion === 'ROTATING'; });
+const byId = Object.fromEntries(CHARMS.map((c) => [c.id, c]));
+
+// ---------------------------------------------------------------- saved picks & UI state
+const readJSON = (k) => { try { return JSON.parse(localStorage.getItem(k)) || {}; } catch { return {}; } };
+const writeJSON = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} };
+const saved = readJSON(STORE);
+const picks = { verdicts: saved.verdicts || {}, notes: saved.notes || {} };
+const ui = { team: 0, theme: 'light', filter: 'all', ...readJSON(STORE_UI) };
+if (ui.team !== 1) ui.team = 0;
+if (ui.theme !== 'dark') ui.theme = 'light';
+ui.filter = 'all';
+const savePicks = () => writeJSON(STORE, picks);
+const saveUI = () => writeJSON(STORE_UI, { team: ui.team, theme: ui.theme });
+const teamHex = () => parseInt(TEAMS[ui.team].hex.slice(1), 16);
+
+const FILTERS = [
+  ['all', 'ALL', () => true],
+  ['new', 'NEW IDEAS', (c) => c.origin === 'NEW'],
+  ['cleaned', 'CLEANED EXISTING', (c) => c.origin === 'CLEANED'],
+  ['rot', 'ROTATING', (c) => c.rot],
+  ['anim', 'ANIMATED / STATIC', (c) => !c.rot],
+  ['kept', '★ KEPT', (c) => picks.verdicts[c.id] === 'ship'],
+];
+
+// ---------------------------------------------------------------- page chrome
+const grid = $('#grid');
+grid.innerHTML = CHARMS.map((c) => `
+  <article class="card" data-id="${c.id}">
+    <div class="stage" tabindex="0" role="button" aria-label="Inspect ${c.name} in 3D"><span class="num">${String(c.i + 1).padStart(2, '0')}</span><span class="flag"></span><span class="zoom">⤢ INSPECT</span></div>
+    <h3>${c.name}</h3>
+    <div class="chips"><span class="chip">${c.motion}</span><span class="chip ${c.origin}">${c.origin}</span></div>
+    <ul class="note"><li>${c.note}</li></ul>
+    <div class="qn"></div>
+    <div class="verdicts">${VERDICTS.map(([v, t]) => `<button data-v="${v}" aria-pressed="false">${t}</button>`).join('')}</div>
+  </article>`).join('') + '<div class="empty" id="empty" hidden>Nothing here yet — mark a charm ★ SHIP to keep it.</div>';
+const cards = CHARMS.map((c) => { const el = grid.querySelector(`[data-id="${c.id}"]`); return { c, el, stage: $('.stage', el) }; });
+$('#mVerdicts').innerHTML = VERDICTS.map(([v, t]) => `<button data-v="${v}" aria-pressed="false">${t}</button>`).join('');
+
+const toast = (() => { let h = 0; const el = $('#toast'); return (msg) => { el.textContent = msg; el.classList.add('show'); clearTimeout(h); h = setTimeout(() => el.classList.remove('show'), 2400); }; })();
+const isOn = (c) => FILTERS.find((f) => f[0] === ui.filter)[2](c);
+
+function renderFilters() {
+  $('#filters').innerHTML = FILTERS.map(([k, label, fn]) => {
+    const n = CHARMS.filter(fn).length;
+    const count = k === 'kept' ? (n ? `<sup>${n}</sup>` : '') : k === 'rot' || k === 'anim' ? '' : ` (${n})`;
+    return `<button class="pill${ui.filter === k ? ' on' : ''}" data-f="${k}" aria-pressed="${ui.filter === k}">${label}${count}</button>`;
+  }).join('');
+}
+function renderInfo() {
+  const n = (v) => CHARMS.filter((c) => picks.verdicts[c.id] === v).length;
+  const shown = CHARMS.filter(isOn).length, undecided = CHARMS.filter((c) => !picks.verdicts[c.id]).length;
+  $('#info').innerHTML = `<span>Showing <b>${shown}</b> of ${CHARMS.length}</span>
+    <span class="c s">★ SHIP <b>${n('ship')}</b></span><span class="c t">✎ TWEAK <b>${n('tweak')}</b></span><span class="c x">✕ CUT <b>${n('cut')}</b></span>
+    <span class="c">UNDECIDED <b>${undecided}</b></span><span class="tip">Click any 3D preview to inspect it big</span>`;
+}
+function renderCards() {
+  for (const { c, el } of cards) {
+    el.hidden = !isOn(c);
+    const v = picks.verdicts[c.id] || '';
+    el.classList.remove('v-ship', 'v-tweak', 'v-cut'); if (v) el.classList.add('v-' + v);
+    $('.flag', el).textContent = v ? VERDICTS.find((x) => x[0] === v)[1] : '';
+    for (const b of el.querySelectorAll('.verdicts button')) b.setAttribute('aria-pressed', String(b.dataset.v === v));
+    const q = $('.qn', el), note = picks.notes[c.id] || ''; q.textContent = note ? '✎ ' + note : ''; q.title = note;
+  }
+  $('#empty').hidden = cards.some((x) => !x.el.hidden);
+}
+function refresh() { renderFilters(); renderInfo(); renderCards(); if (modal.open) syncModal(); }
+
+function setVerdict(id, v) {
+  if (picks.verdicts[id] === v) delete picks.verdicts[id]; else picks.verdicts[id] = v;
+  savePicks(); refresh();
+}
+function setTheme(t) {
+  ui.theme = t; document.documentElement.dataset.theme = t; saveUI();
+  for (const b of $('#themeSeg').children) b.classList.toggle('on', b.dataset.theme === t);
+  applyShadowLook();
+}
+function setTeam(i) {
+  ui.team = i; saveUI();
+  const T = TEAMS[i], rs = document.documentElement.style;
+  rs.setProperty('--team', T.hex); rs.setProperty('--team-ink', T.ink);
+  for (const b of $('#teamSeg').children) b.classList.toggle('on', +b.dataset.team === i);
+  for (const b of $('#mTeamSeg').children) b.classList.toggle('on', +b.dataset.team === i);
+  if (gl) { buildGridCharms(); if (modal.open) { buildModalCharm(); loadHero(); } ring.material.color.set(T.hex); }
+}
+
+document.addEventListener('click', (e) => {
+  const t = e.target.closest('button'); if (!t) return;
+  if (t.dataset.theme) setTheme(t.dataset.theme);
+  else if (t.dataset.team !== undefined) setTeam(+t.dataset.team);
+  else if (t.dataset.f) { ui.filter = t.dataset.f; refresh(); }
+  else if (t.dataset.v) { const id = t.closest('.card')?.dataset.id || modal.id; if (id) setVerdict(id, t.dataset.v); }
+});
+for (const { c, stage } of cards) {
+  stage.addEventListener('click', () => openModal(c.id));
+  stage.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openModal(c.id); } });
+}
+
+$('#copy').addEventListener('click', async () => {
+  const names = (v) => CHARMS.filter((c) => picks.verdicts[c.id] === v);
+  const line = (c) => `- ${c.name}${picks.notes[c.id] ? ' — ' + picks.notes[c.id] : ''}`;
+  const out = [`LASER LEAGUE · DISC HOLDER CHARMS — MY PICKS (previewed in ${TEAMS[ui.team].name} TEAM)`];
+  for (const [v, t] of VERDICTS) { const list = names(v); if (list.length) out.push('', `${t.toUpperCase()} (${list.length})`, ...list.map(line)); }
+  const rest = CHARMS.filter((c) => !picks.verdicts[c.id]);
+  if (rest.length) out.push('', `UNDECIDED (${rest.length})`, ...rest.map(line));
+  const text = out.join('\n');
+  try { await navigator.clipboard.writeText(text); }
+  catch { const ta = Object.assign(document.createElement('textarea'), { value: text }); document.body.append(ta); ta.select(); document.execCommand('copy'); ta.remove(); }
+  toast('Picks copied — paste them into chat');
+});
+
+// ---------------------------------------------------------------- shared 3D renderer (one canvas, one viewport per card)
+const canvas = $('#gl');
+let renderer = null, env = null, gl = false;
+const gridScene = new THREE.Scene(), modalScene = new THREE.Scene();
+const gridCam = new THREE.PerspectiveCamera(28, 1, 0.1, 40), modalCam = new THREE.PerspectiveCamera(26, 1, 0.1, 60);
+const gridCharms = new Map();
+const rigs = [];
+
+try {
+  renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'high-performance' });
+  renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2));
+  renderer.outputColorSpace = THREE.SRGBColorSpace;
+  renderer.toneMapping = THREE.NeutralToneMapping;
+  renderer.setClearColor(0x000000, 0);
+  renderer.autoClear = false;
+  renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap;
+  const pm = new THREE.PMREMGenerator(renderer); env = pm.fromScene(new RoomEnvironment(), 0.04).texture; pm.dispose();
+  gl = true;
+} catch (err) { console.warn('3D preview unavailable', err); $('#nogl').style.display = 'block'; }
+
+// warm key + cool fill + cyan/orange rim lights from behind, and a see-through floor that only catches the shadow
+function buildRig(scene, ext, map) {
+  scene.environment = env; scene.environmentIntensity = 0.35;
+  scene.add(new THREE.HemisphereLight(0xb9ceff, 0x0a1020, 0.32));
+  const key = new THREE.DirectionalLight(0xfff0dc, 3.1); key.position.set(2.4, 3.9, 3.0);
+  key.castShadow = true; key.shadow.mapSize.set(map, map); key.shadow.bias = -0.002; key.shadow.normalBias = 0.01;
+  Object.assign(key.shadow.camera, { near: 0.5, far: 16, left: -ext, right: ext, top: ext, bottom: -ext });
+  scene.add(key);
+  const fill = new THREE.DirectionalLight(0x6f9bff, 0.7); fill.position.set(-4, 1.6, 3.2); scene.add(fill);
+  const rimA = new THREE.DirectionalLight(0x19e3ff, 3.4); rimA.position.set(-4, 2.5, -3); scene.add(rimA);
+  const rimB = new THREE.DirectionalLight(0xff8a1f, 2.2); rimB.position.set(4, 1.5, -3); scene.add(rimB);
+  const floor = new THREE.Mesh(new THREE.PlaneGeometry(24, 24).rotateX(-Math.PI / 2), new THREE.ShadowMaterial({ opacity: 0.3 }));
+  floor.receiveShadow = true; scene.add(floor);
+  const r = { key, floor }; rigs.push(r); return r;
+}
+function applyShadowLook() { for (const r of rigs) r.floor.material.opacity = ui.theme === 'dark' ? 0.55 : 0.3; }
+
+const GRID_FLOOR = -0.62;
+let gridRig = null, modalRig = null, ring = null, turn = null;
+if (gl) {
+  gridRig = buildRig(gridScene, 1.3, 512); gridRig.floor.position.y = GRID_FLOOR;
+  modalRig = buildRig(modalScene, 1.3, 2048);
+  turn = new THREE.Group(); modalScene.add(turn);
+  ring = new THREE.Mesh(new THREE.RingGeometry(0.86, 1, 64).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: TEAMS[0].hex, transparent: true, opacity: 0.7, toneMapped: false, depthWrite: false }));
+  ring.position.y = 0.012; modalScene.add(ring);
+  applyShadowLook();
+}
+function buildGridCharms() {
+  for (const ch of gridCharms.values()) ch.dispose();
+  gridCharms.clear();
+  for (const c of CHARMS) { const ch = makeCharm(c.id, teamHex(), env); ch.group.visible = false; gridScene.add(ch.group); gridCharms.set(c.id, ch); }
+}
+
+function frameCam(cam, aspect, lookY, ext, wid, elev) {
+  const t = Math.tan(THREE.MathUtils.degToRad(cam.fov / 2));
+  const d = Math.max(ext / (2 * t), wid / (2 * t * aspect));
+  cam.aspect = aspect; cam.position.set(0, lookY + d * elev, d); cam.lookAt(0, lookY, 0); cam.updateProjectionMatrix();
+}
+
+// ---------------------------------------------------------------- spotlight turntable modal
+const modal = { open: false, id: null, hero: false, ret: null };
+const m = { charm: null, heroObj: null, tok: 0, yaw: 0, vyaw: 0, drag: null, idle: 9, clock: 0, lookY: 0.62, ext: 1.5, wid: 1.5, charmY: 0.66, k: 0 };
+const mStage = $('#mStage');
+
+function buildModalCharm() {
+  if (m.charm) m.charm.dispose();
+  m.charm = makeCharm(modal.id, teamHex(), env);
+  turn.add(m.charm.group);
+}
+function loadHero() {
+  const my = ++m.tok;
+  if (m.heroObj) { m.heroObj.dispose(); m.heroObj = null; }
+  if (!modal.hero) { $('#mHeroTxt').textContent = 'ON HERO HEAD'; return; }
+  $('#mHeroTxt').textContent = 'LOADING HERO…';
+  const R = createHero({ hero: 'hiker', team: ui.team, kit: 0, scale: 1 });
+  R.whenReady(() => {
+    if (my !== m.tok) { R.dispose(); return; }
+    if (R.failed) { modal.hero = false; syncModal(); toast('Could not load the hero'); return; }
+    for (let i = 0; i < 14; i++) R.update(0.05, i * 0.05, { stance: 'menu', alive: true });
+    turn.add(R.root); m.heroObj = R; $('#mHeroTxt').textContent = 'ON HERO HEAD';
+  });
+}
+function syncModal() {
+  const c = byId[modal.id], v = picks.verdicts[c.id] || '';
+  $('#mNum').textContent = `CHARM ${String(c.i + 1).padStart(2, '0')} / ${CHARMS.length}`;
+  $('#mTitle').textContent = c.name;
+  $('#mChips').innerHTML = `<span class="chip">${c.motion}</span><span class="chip ${c.origin}">${c.origin}</span>`;
+  $('#mDesc').textContent = c.desc;
+  $('#mHero').setAttribute('aria-pressed', String(modal.hero));
+  for (const b of $('#mVerdicts').children) b.setAttribute('aria-pressed', String(b.dataset.v === v));
+  for (const b of $('#mTeamSeg').children) b.classList.toggle('on', +b.dataset.team === ui.team);
+  if (document.activeElement !== $('#mNote')) $('#mNote').value = picks.notes[c.id] || '';
+}
+function openModal(id) {
+  if (!gl) return;
+  if (!modal.open) { modal.ret = document.activeElement; }
+  modal.id = id; modal.open = true; $('#modal').hidden = false; document.body.classList.add('modal-open');
+  m.yaw = m.vyaw = 0; m.idle = 9; m.clock = 0;
+  buildModalCharm(); loadHero(); syncModal();
+  $('#mClose').focus({ preventScroll: true });
+}
+function closeModal() {
+  if (!modal.open) return;
+  modal.open = false; $('#modal').hidden = true; document.body.classList.remove('modal-open');
+  m.charm?.dispose(); m.charm = null; m.tok++; m.heroObj?.dispose(); m.heroObj = null;
+  modal.ret?.focus?.({ preventScroll: true });
+}
+function step(dir) {
+  const list = cards.filter((x) => !x.el.hidden).map((x) => x.c.id); if (!list.length) return;
+  const at = list.indexOf(modal.id), next = list[(at + dir + list.length) % list.length];
+  modal.id = next; m.yaw = m.vyaw = 0; m.idle = 9; m.clock = 0;
+  buildModalCharm(); syncModal();
+}
+$('#mClose').addEventListener('click', closeModal);
+$('#modal').addEventListener('pointerdown', (e) => { if (e.target === $('#modal')) closeModal(); });
+$('#mPrev').addEventListener('click', () => step(-1));
+$('#mNext').addEventListener('click', () => step(1));
+$('#mHero').addEventListener('click', () => { modal.hero = !modal.hero; syncModal(); loadHero(); });
+$('#mNote').addEventListener('input', (e) => {
+  const v = e.target.value.trim(); if (v) picks.notes[modal.id] = v; else delete picks.notes[modal.id];
+  savePicks(); renderCards();
+});
+document.addEventListener('keydown', (e) => {
+  if (!modal.open) return;
+  if (e.key === 'Escape') closeModal();
+  else if (e.target.id !== 'mNote' && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) step(e.key === 'ArrowLeft' ? -1 : 1);
+  else if (e.key === 'Tab') { // keep focus inside the dialog
+    const f = [...$('#modal').querySelectorAll('button, input')].filter((x) => x.offsetParent);
+    const first = f[0], last = f[f.length - 1];
+    if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+    else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+  }
+});
+mStage.addEventListener('pointerdown', (e) => { m.drag = e.clientX; m.idle = 0; mStage.classList.add('drag'); mStage.setPointerCapture(e.pointerId); });
+mStage.addEventListener('pointermove', (e) => { if (m.drag === null) return; const dx = e.clientX - m.drag; m.drag = e.clientX; m.yaw += dx * 0.012; m.vyaw = dx * 0.012 * 60; });
+const endDrag = () => { m.drag = null; mStage.classList.remove('drag'); };
+mStage.addEventListener('pointerup', endDrag); mStage.addEventListener('pointercancel', endDrag);
+
+// ---------------------------------------------------------------- frame loop
+let W = 0, H = 0, last = null, time = 0;
+function sizeCanvas() {
+  const w = canvas.clientWidth, h = canvas.clientHeight;
+  if (w === W && h === H) return;
+  W = w; H = h; renderer.setSize(w, h, false);
+}
+function view(el) {
+  const r = el.getBoundingClientRect();
+  if (r.width < 4 || r.height < 4 || r.bottom < 0 || r.top > H || r.right < 0 || r.left > W) return null;
+  const x = Math.round(r.left), y = Math.round(H - r.bottom), w = Math.round(r.width), h = Math.round(r.height);
+  renderer.setViewport(x, y, w, h); renderer.setScissor(x, y, w, h);
+  return w / h;
+}
+function frame(now) {
+  requestAnimationFrame(frame);
+  const dt = last === null ? 0 : Math.min(0.05, Math.max(0, (now - last) / 1000)); last = now; time += dt;
+  sizeCanvas();
+  renderer.setScissorTest(false); renderer.setViewport(0, 0, W, H); renderer.clear(); renderer.setScissorTest(true);
+
+  if (!modal.open) {
+    for (const { c, stage } of cards) {
+      if (stage.offsetParent === null) continue;
+      const aspect = view(stage); if (aspect === null) continue;
+      const ch = gridCharms.get(c.id); if (!ch) continue;
+      for (const o of gridCharms.values()) o.group.visible = o === ch;
+      ch.update(time);
+      frameCam(gridCam, aspect, -0.02, 1.4, 1.3, 0.28);
+      renderer.render(gridScene, gridCam);
+    }
+    return;
+  }
+
+  const c = byId[modal.id], k = 1 - Math.exp(-6 * dt);
+  if (m.drag === null) { m.idle += dt; m.yaw += m.vyaw * dt; m.vyaw *= Math.pow(0.04, dt); if (Math.abs(m.vyaw) < 0.2 && m.idle > 1.4 && (modal.hero || !c.rot)) m.yaw += dt * 0.5; }
+  if (!(c.rot && (m.drag !== null || m.idle < 1.4))) m.clock += dt; // rotating charms hold still while you turn them
+  turn.rotation.y = m.yaw;
+  const hero = modal.hero;
+  m.charmY += ((hero ? HERO_H + 0.85 + Math.sin(m.clock * 5) * 0.1 : 0.66) - m.charmY) * (hero ? 1 : k);
+  m.lookY += ((hero ? 1.72 : 0.6) - m.lookY) * k; m.ext += ((hero ? 4.2 : 1.4) - m.ext) * k; m.wid += ((hero ? 2.8 : 1.5) - m.wid) * k;
+  m.charm.group.position.y = m.charmY; m.charm.update(m.clock);
+  if (m.heroObj) m.heroObj.update(dt, time, { stance: 'menu', alive: true });
+  const rs = hero ? 1 : 0.4; ring.scale.x += (rs - ring.scale.x) * k; ring.scale.z = ring.scale.x;
+  const e = hero ? 3.8 : 1.3; if (modalRig.key.shadow.camera.top !== e) { Object.assign(modalRig.key.shadow.camera, { left: -e, right: e, top: e, bottom: -e }); modalRig.key.shadow.camera.updateProjectionMatrix(); }
+  const aspect = view(mStage); if (aspect === null) return;
+  frameCam(modalCam, aspect, m.lookY, m.ext, m.wid, 0.16);
+  renderer.render(modalScene, modalCam);
+}
+
+// ---------------------------------------------------------------- go
+setTheme(ui.theme);
+setTeam(ui.team);
+const syncHeaderHeight = () => document.documentElement.style.setProperty('--hh', $('#top').offsetHeight + 'px');
+new ResizeObserver(syncHeaderHeight).observe($('#top')); syncHeaderHeight();
+refresh();
+if (gl) {
+  canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); toast('3D preview lost — reload the page'); });
+  requestAnimationFrame(frame);
+}
+</script>
+</body>
+</html>

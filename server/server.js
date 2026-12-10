@@ -12,7 +12,6 @@ import { MAPS, mapById } from '../shared/maps.js';
 import { encodeSnapshot, patchAck, decodeInput, MSG_INPUT } from '../shared/protocol.js';
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'dist');
-const KAYKIT_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', 'assets_src', 'kaykit', 'The Complete KayKit Collection v8');
 const PORT = Number(process.env.PORT || 8080);
 const MIME = {
   '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css',
@@ -22,21 +21,11 @@ const MIME = {
 };
 
 const server = http.createServer((req, res) => {
-  let p = decodeURIComponent((req.url || '/').split('?')[0]);
-  if (p.startsWith('/kaykit-assets/')) {
-    const file = path.resolve(KAYKIT_ROOT, p.slice('/kaykit-assets/'.length));
-    const relative = path.relative(KAYKIT_ROOT, file);
-    if (!relative || relative.startsWith('..') || path.isAbsolute(relative)) { res.writeHead(403); return res.end(); }
-    if (!['.gltf', '.glb', '.bin', '.png', '.jpg', '.jpeg', '.webp'].includes(path.extname(file).toLowerCase())) { res.writeHead(403); return res.end(); }
-    return fs.readFile(file, (err, data) => {
-      if (err) { res.writeHead(404); return res.end('not found'); }
-      res.writeHead(200, { 'Content-Type': MIME[path.extname(file).toLowerCase()] || 'application/octet-stream', 'Cache-Control': 'public, max-age=3600' });
-      res.end(data);
-    });
-  }
+  let p;
+  try { p = decodeURIComponent((req.url || '/').split('?')[0]); } catch { res.writeHead(400); return res.end('bad request'); }
   if (p === '/') p = '/index.html';
-  const file = path.normalize(path.join(ROOT, p));
-  if (!file.startsWith(ROOT)) { res.writeHead(403); return res.end(); }
+  const file = path.resolve(ROOT, '.' + p);
+  if (!file.startsWith(ROOT + path.sep)) { res.writeHead(403); return res.end(); }
   fs.readFile(file, (err, data) => {
     if (err) { res.writeHead(404); return res.end('not found'); }
     res.writeHead(200, { 'Content-Type': MIME[path.extname(file)] || 'application/octet-stream', 'Cache-Control': 'no-cache' });

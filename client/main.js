@@ -737,8 +737,6 @@ function showTitle() {
   for (const [ic, label, fn, k] of [[ICON.sliders, 'Settings', () => showSettings('title'), 'settings'], [ICON.help, 'How to play', showHow, 'how']]) {
     const b = el('button', 'tbtn small', `<span class="ti">${ic}</span><span class="tt"><b>${label}</b></span>`); b.type = 'button'; b.dataset.k = k; b.onclick = fn; pair.appendChild(b);
   }
-  const library = el('button', 'tbtn small', `<span class="ti">◈</span><span class="tt"><b>KayKit library</b></span>`);
-  library.type = 'button'; library.onclick = () => { window.location.href = 'kaykit.html'; }; pair.appendChild(library);
   list.append(
     tbtn(ICON.play, 'Play', 'Quick match against bots', () => { setupStep = 1; showSetup('quick'); }, 'play', true),
     tbtn(ICON.online, 'Online', 'Host, join or test a connection', showOnline, 'online'),

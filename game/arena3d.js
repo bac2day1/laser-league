@@ -12,7 +12,7 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { createHero, TEAM_STYLE } from '../client/kaykit3d.js';
 import { createCrowd } from './crowd3d.js';
-import { createFX, makeStun, STUNS } from './fx.js';
+import { createFX, makeStun, makeCharm, STUNS, CHARMS } from './fx.js';
 
 /* the three team colours are balanced to the same perceived brightness so cyan can't out-glow orange or violet */
 const eqHex = (h, T = 0.36) => { const c = new THREE.Color(h); c.multiplyScalar(Math.min(1.3, T / (0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b))); return c.getHex(); };
@@ -20,7 +20,7 @@ const CA = eqHex(0x19e3ff), CB = eqHex(0xff8a1f), VIO = eqHex(0x8f7bff);
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const lerp = (a, b, k) => a + (b - a) * k;
 const smooth = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
-const ROSTER = { A: ['protagonist-a', 'ranger', 'rogue', 'helper-a'], B: ['protagonist-b', 'mage', 'engineer', 'helper-b'] };
+const ROSTER = { A: ['saint', 'sparkles', 'paradochs', 'striker'], B: ['stucco', 'broken', 'pulse', 'phantom'] };
 const HERO_H = 2.1, WALL_H = 9, BLOCK_H = 1.7, ROOF_H = 3.3;
 
 export function start(sim, host) {
@@ -164,7 +164,7 @@ export function start(sim, host) {
     for (let i = -2; i <= 2; i++) bar(i % 2 ? 0x8f7bff : 0x59e6ff, 7, 1.4, 0.4, 56, i * 12, 17, 0);
     bar(CB, 6, 0.5, 6, 56, -34, 5, 0); bar(CA, 6, 0.5, 6, 56, 34, 5, 0);
     bar(0xffffff, 5, 56, 1.2, 0.5, 0, 2, -34); bar(0x8f7bff, 6, 56, 2.5, 0.5, 0, 9, 34); bar(0x59e6ff, 4, 56, 0.6, 0.5, 0, 13, -34);
-    const tx = pm.fromScene(s, 0.03).texture; pm.dispose(); return tx;
+    const tx = pm.fromScene(s, 0.03).texture; pm.dispose(); disposeGroup(s); return tx;
   })();
   // a panel: faint seam lines and a thin glowing inset (a lit seam), tiled one per metre on slabs
   const panelTex = (glow) => { const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d'); g.fillStyle = glow ? '#000' : '#fff'; g.fillRect(0, 0, 128, 128);
@@ -183,6 +183,7 @@ export function start(sim, host) {
   scene.add(key, key.target);
   const lA = new THREE.PointLight(CA, 2, 20, 1.6); lA.position.set(0, 5, GY - 3); scene.add(lA);
   const lB = new THREE.PointLight(CB, 2, 20, 1.6); lB.position.set(0, 5, -GY + 3); scene.add(lB);
+  const carrierLight = new THREE.PointLight(CA, 0, 9.5, 1.5); carrierLight.visible = false; scene.add(carrierLight);
 
   // ------------------------------------------------------------ ground outside the arena + skyline
   // Tron light-grid plaza: grid lines plus rings that echo the arena outline, pulsing outward; a goal sends a team-coloured shockwave across it
@@ -638,14 +639,16 @@ export function start(sim, host) {
     transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, fog: false, uniforms: { ...fieldU, uC: { value: new THREE.Color(hex) } },
     vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
     fragmentShader: `varying vec2 vUv; uniform vec3 uC; uniform float uT; void main(){
-      float d = abs(vUv.y - 0.5) * 3.4, ex = min(vUv.x, 1.0 - vUv.x);
-      // Energy-conserving screen-space anti-aliasing (fwidth) eliminates sub-pixel bloom pulsing as the camera moves across force-field ground rails!
+      float d = abs(vUv.y - 0.5) * 4.4, ex = min(vUv.x, 1.0 - vUv.x), ay = abs(vUv.y - 0.5);
+      // Energy-conserving screen-space anti-aliasing + smooth elliptical fade-to-zero so NO rectangular plane edges ever show!
       float fw = max(fwidth(d) * 1.8, 0.11);
       float rail = exp(-d / fw * 0.85) * (0.11 / fw);
-      float spill = exp(-d * 1.65) * 0.38;
-      float ends = smoothstep(0.0, 0.06, ex);
-      vec3 c = uC * (rail * 0.92 + spill) + vec3(1.0) * rail * 0.22;
-      gl_FragColor = vec4(c * ends, 1.0);
+      float spill = exp(-d * 1.45) * 0.34;
+      float fadeY = smoothstep(0.50, 0.06, ay);
+      float fadeX = smoothstep(0.0, 0.22, ex);
+      float edgeMask = fadeX * fadeY * fadeY;
+      vec3 c = uC * (rail * 0.88 * fadeX + spill * edgeMask) + vec3(1.0) * rail * 0.20 * fadeX;
+      gl_FragColor = vec4(c, 1.0);
     }`,
   });
   const fieldGroup = new THREE.Group(); scene.add(fieldGroup);
@@ -664,7 +667,7 @@ export function start(sim, host) {
       pane.add(new THREE.Mesh(lipGeo, basic(hex, 1.5)));
       const glass = new THREE.Mesh(new THREE.ShapeGeometry(uGlass(ix, iy, ic, yb)), fieldMat(hex, alongX ? [1, 0] : [0, 1], [ix, iy])); glass.renderOrder = 4; pane.add(glass);
       pane.position.set((x0 + x1) / 2, h / 2, (y0 + y1) / 2); pane.rotation.y = alongX ? 0 : Math.PI / 2; fieldGroup.add(pane);
-      const pool = new THREE.Mesh(new THREE.PlaneGeometry(W - 0.6, 3.4), poolMat(hex)); pool.rotation.x = -Math.PI / 2; pool.position.y = -h / 2 + 0.035; pool.renderOrder = 3; pane.add(pool); fieldMirrorHide.push(pool);
+      const pool = new THREE.Mesh(new THREE.PlaneGeometry(W + 0.6, 4.4), poolMat(hex)); pool.rotation.x = -Math.PI / 2; pool.position.y = -h / 2 + 0.035; pool.renderOrder = 3; pane.add(pool); fieldMirrorHide.push(pool);
       fields.push({ bb: [x0, y0, x1, y1], discIn: false, pIn: new Map() });
     }
   };
@@ -710,10 +713,12 @@ export function start(sim, host) {
     fragmentShader: `varying vec3 vW; uniform vec3 uC; uniform float uGy, uW; ${FIELD_GLSL}
       void main(){
         float d = abs(vW.z - uGy), x = vW.x;
+        float isBack = step(0.0, (vW.z - uGy) * uGy);
+        float maxD = mix(5.0, 2.5, isBack);
         float inX = 1.0 - smoothstep(uW - 0.5, uW + 0.3, abs(x));
         float ph = fract((d - abs(x) * 0.5) * 0.5 + uT * 0.75);
         float band = smoothstep(0.0, 0.1, ph) * (1.0 - smoothstep(0.1, 0.26, ph));
-        float fade = (1.0 - smoothstep(0.0, 5.0, d)) * smoothstep(0.3, 1.0, d);
+        float fade = (1.0 - smoothstep(0.0, maxD, d)) * smoothstep(0.3, 1.0, d);
         float lineG = exp(-sq(d / 0.3));
         vec2 tc = touch(vec3(vW.x, 1.0, vW.z));
         float a = (band * fade * 0.85 + lineG * 1.0) * inX + tc.y * 0.5 * inX;
@@ -798,20 +803,23 @@ export function start(sim, host) {
     const core = new THREE.Mesh(new THREE.CircleGeometry(0.185, 40), coreMat); core.rotation.x = -Math.PI / 2 * s; core.position.y = 0.037 * s; discTilt.add(core);
   }
   discTilt.scale.setScalar(0.9);
-  const sbC = document.createElement('canvas'); sbC.width = 1024; sbC.height = 384; const sbX = sbC.getContext('2d'), sbTex = new THREE.CanvasTexture(sbC); sbTex.colorSpace = THREE.SRGBColorSpace; sbTex.anisotropy = 8; let sbKey = '';
-  const sbMesh = new THREE.Mesh(new THREE.PlaneGeometry(8.5, 3.19).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: sbTex, transparent: true, opacity: 0.8, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false })); sbMesh.position.y = 0.07; sbMesh.renderOrder = 3; scene.add(sbMesh); mirrorHide.push(sbMesh);
+  const sbC = document.createElement('canvas'); sbC.width = 1024; sbC.height = 460; const sbX = sbC.getContext('2d'), sbTex = new THREE.CanvasTexture(sbC); sbTex.colorSpace = THREE.SRGBColorSpace; sbTex.anisotropy = 8; let sbKey = '';
+  const sbMesh = new THREE.Mesh(new THREE.PlaneGeometry(8.5, 3.82).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: sbTex, transparent: true, opacity: 0.84, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false })); sbMesh.position.y = 0.07; sbMesh.renderOrder = 3; scene.add(sbMesh); mirrorHide.push(sbMesh);
   const drawScoreboard = () => {
-    const sc = sim.G.score, ck = Math.floor(sim.G.clock), key = sc.A + ':' + sc.B + ':' + ck; if (key === sbKey) return; sbKey = key;
-    const x = sbX; x.clearRect(0, 0, 1024, 384); x.textAlign = 'center'; x.textBaseline = 'middle';
-    x.font = '700 250px Fredoka, sans-serif'; x.shadowBlur = 34; x.shadowColor = '#12b8e6'; x.fillStyle = '#7fe6ff'; x.fillText(sc.A, 220, 170); x.shadowColor = '#ff8a1f'; x.fillStyle = '#ffc07a'; x.fillText(sc.B, 804, 170);
-    x.shadowBlur = 0; x.fillStyle = '#9fb3d4'; x.fillRect(472, 168, 80, 12);
-    x.font = '600 56px Fredoka, sans-serif'; x.fillStyle = '#b9c8e6'; x.fillText(Math.floor(ck / 60) + ':' + String(ck % 60).padStart(2, '0'), 512, 330);
+    const sc = sim.G.score, timed = sim.CFG?.matchMode === 'time' && !sim.MENU && !sim.TRAIN;
+    const ck = timed ? Math.max(0, Math.ceil(sim.G.rem ?? 0)) : Math.floor(sim.G.clock);
+    const clkStr = timed && sim.G.ot ? 'OT' : `${Math.floor(ck / 60)}:${String(ck % 60).padStart(2, '0')}`;
+    const key = `${sc.A}:${sc.B}:${clkStr}`; if (key === sbKey) return; sbKey = key;
+    const x = sbX; x.clearRect(0, 0, 1024, 460); x.textAlign = 'center'; x.textBaseline = 'middle';
+    x.font = '700 250px Fredoka, sans-serif'; x.shadowBlur = 34; x.shadowColor = '#12b8e6'; x.fillStyle = '#7fe6ff'; x.fillText(sc.A, 220, 152); x.shadowColor = '#ff8a1f'; x.fillStyle = '#ffc07a'; x.fillText(sc.B, 804, 152);
+    x.shadowBlur = 0; x.fillStyle = '#9fb3d4'; x.fillRect(472, 150, 80, 12);
+    x.font = '700 112px Fredoka, sans-serif'; x.shadowBlur = 16; x.shadowColor = timed && sim.G.ot ? '#ff5a36' : '#5ea8ff'; x.fillStyle = timed && sim.G.ot ? '#ffd66b' : '#d2e2ff'; x.fillText(clkStr, 512, 362);
     sbTex.needsUpdate = true;
   };
   // (the goal shockwave is the screen-space shockPass further up)
   let spinY = 0, handBlend = 0, pSpin = 0, pSpinX = 0, pSpinZ = 0; const qWild = new THREE.Quaternion(), qFlat = new THREE.Quaternion(); const pEul = new THREE.Euler(), vDir = new THREE.Vector3(); const handV = new THREE.Vector3();
   // ---- goal party: when the disc scores it becomes a dance-club laser rig. Thin light beams shoot out of it across the arena and bounce off the walls and blocks, flipping colour on the beat
-  let partyT = 0, partyTot = 5, partyFresh = false, dropPend = false; const BORD = [0, 6, 3, 9], BAT = [0, 0.35, 1.1, 1.8]; // which rim beams exist, and when each one switches on after the drop
+  let partyT = 0, partyTot = 5, partyFresh = false, partyFire = false, dropPend = false; const BORD = [0, 6, 3, 9], BAT = [0, 0.35, 1.1, 1.8]; // which rim beams exist, and when each one switches on after the drop
   const partyDur = 5, REPORT_LEN = 6, DROP = 1.6, BOOM_AT = 1.3, PB = 4, MAXB = 5, MAXSEG = PB * MAXB, BEAM_LEN = 190; // REPORT_LEN matches the sim's recap card time: the show runs under the card
   const rayWalls = []; // every vertical surface a beam can bounce off, with how tall it really is and how much light it throws back
   const buildRayWalls = () => {
@@ -899,7 +907,12 @@ export function start(sim, host) {
   };
   const puffBurst = (x, z, dx, dz, n, speed, team) => { for (let i = 0; i < n; i++) { const a = Math.random() * 6.283, k = 0.4 + Math.random() * 0.6; puff(x, z, Math.cos(a) * speed * k + dx * 1.5, Math.sin(a) * speed * k + dz * 1.5, 0.8 + Math.random() * 0.8, 0.5, team); } };
   const FX = createFX(scene, 0.06); window.__fx = FX;
-  for (const s of STUNS) { const w = makeStun(s.id); w.group.visible = false; scene.add(w.group); } // hidden, so the warm-up pass compiles every stun object before play
+  let stunsWarmed = false;
+  const warmStuns = () => {
+    if (stunsWarmed) return; stunsWarmed = true;
+    for (const s of STUNS) { const w = makeStun(s.id); w.group.visible = false; scene.add(w.group); } // hidden, so the warm-up pass compiles every stun object before play
+    for (const c of CHARMS) { const w = makeCharm(c.id, CA); w.group.visible = false; scene.add(w.group); }
+  };
   const stepPuffs = (dt) => {
     let n = 0;
     for (const q of PUFFS) {
@@ -916,29 +929,42 @@ export function start(sim, host) {
   };
 
   // ------------------------------------------------------------ heroes
-  // a soft, blurry filled circle of team light on the floor (replaces the hollow ring; the player's blurry dark contact shadow sits cleanly OVER it!)
+  // a pure, ultra-soft cubic pool of colored light on the floor — zero ring hump, zero hard circle boundary
   const softRingTex = (() => { const S = 128, c = document.createElement('canvas'); c.width = c.height = S; const g = c.getContext('2d'), gr = g.createRadialGradient(S / 2, S / 2, 0, S / 2, S / 2, S / 2);
-    for (let i = 0; i <= 16; i++) { const r = i / 16, k = Math.exp(-Math.pow(r / 0.56, 2.2)); gr.addColorStop(r, `rgba(255,255,255,${(k * 0.85).toFixed(3)})`); }
+    for (let i = 0; i <= 24; i++) {
+      const r = i / 24;
+      const k = r >= 0.96 ? 0 : Math.pow(1 - r / 0.96, 2.8) * 0.94;
+      gr.addColorStop(r, `rgba(255,255,255,${k.toFixed(4)})`);
+    }
     g.fillStyle = gr; g.fillRect(0, 0, S, S); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; })();
   const arcCache = [], arcGeo = (v) => arcCache[v] || (arcCache[v] = new THREE.RingGeometry(1.05, 1.26, 48, 1, Math.PI / 2, -Math.PI * 2 * (v / 48 || 0.001)).rotateX(-Math.PI / 2)), arcMat = { A: basic(CA, 1.5, { side: THREE.DoubleSide }), B: basic(CB, 1.5, { side: THREE.DoubleSide }), fire: basic(0xffa62b, 2.5, { side: THREE.DoubleSide }) }; // charge arcs are built once per step and shared, so charging never allocates
   let hudMode = (() => { try { return localStorage.getItem('ll-hud') || 'compact'; } catch { return 'compact'; } })();
   const setHudMode = (m) => { hudMode = (m === 'bar' || m === 'min') ? m : 'compact'; try { localStorage.setItem('ll-hud', hudMode); } catch { /* ignore */ } };
   const getHudMode = () => hudMode;
   for (const k of ['A', 'B', 'fire']) { const w = new THREE.Mesh(arcGeo(1), arcMat[k]); w.visible = false; scene.add(w); } // hidden, so the warm-up pass compiles the arc shader before play
-  const ringGeo = new THREE.PlaneGeometry(2.7, 2.7).rotateX(-Math.PI / 2);
+  const ringGeo = new THREE.CircleGeometry(2.45, 48).rotateX(-Math.PI / 2);
   const markerGeo = new THREE.ConeGeometry(0.28, 0.5, 4).rotateX(Math.PI);
   const crownRing = new THREE.RingGeometry(1.1, 1.42, 48).rotateX(-Math.PI / 2);
   const crownDashesGeo = mergeGeometries([0, 1, 2, 3].map((i) => new THREE.RingGeometry(1.62, 1.78, 12, 1, i * Math.PI / 2, 0.55).rotateX(-Math.PI / 2)));
   const pillarGeo = new THREE.CylinderGeometry(0.95, 1.05, 9, 32, 1, true).translate(0, 4.5, 0); { const c = new Float32Array(pillarGeo.attributes.position.count * 3); for (let i = 0; i < c.length / 3; i++) { const k = 1 - pillarGeo.attributes.position.getY(i) / 9; c[i * 3] = c[i * 3 + 1] = c[i * 3 + 2] = k * k; } pillarGeo.setAttribute('color', new THREE.BufferAttribute(c, 3)); } // fades to nothing at the top
   const bubbleMat = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.FrontSide, uniforms: { uC: { value: new THREE.Color(VIO) } }, vertexShader: 'varying vec3 vN; varying vec3 vV; void main(){ vec4 mv = modelViewMatrix * vec4(position,1.0); vN = normalize(normalMatrix * normal); vV = normalize(-mv.xyz); gl_Position = projectionMatrix * mv; }', fragmentShader: 'varying vec3 vN; varying vec3 vV; uniform vec3 uC; void main(){ float f = pow(1.0 - abs(dot(vN, vV)), 2.2); gl_FragColor = vec4(uC * (0.25 + f * 1.8), 1.0); }' });
-  // heroes get bounced studio light (a soft room environment on their own materials only), so faces and undersides never go black
-  const heroEnv = (() => { const pm = new THREE.PMREMGenerator(renderer), tx = pm.fromScene(new RoomEnvironment(), 0.04).texture; pm.dispose(); return tx; })();
+  // heroes get bounced studio light (a soft room environment on their own materials only), lazily built during prewarm so start() stays fast
+  let heroEnv = null;
+  const getHeroEnv = () => (heroEnv ||= (() => { const pm = new THREE.PMREMGenerator(renderer), tx = pm.fromScene(new RoomEnvironment(), 0.04).texture; pm.dispose(); return tx; })());
   const neonSkin = (R) => { // costume-colour tiles also feed the emissive channel, so the team glow comes from the character itself
+    const envTex = getHeroEnv();
+    if (R.hero?.custom) {
+      for (const m of R.materials?.() || []) {
+        if (!m || m.transparent) continue;
+        m.envMap = envTex; m.envMapIntensity = 0.28; m.needsUpdate = true;
+      }
+      return;
+    }
     const m = R.mesh?.material; if (!m?.map?.image) return;
     const im = m.map.image, S = im.width, T = S / 8, c = document.createElement('canvas'); c.width = c.height = S; const g = c.getContext('2d'); g.fillStyle = '#000'; g.fillRect(0, 0, S, S);
     for (const ti of R.hero.teams?.[R.kit] || R.hero.team) { const x = (ti % 8) * T, y = Math.floor(ti / 8) * T; g.drawImage(im, x, y, T, T, x, y, T, T); }
     const tex = new THREE.CanvasTexture(c); tex.flipY = false; tex.colorSpace = THREE.SRGBColorSpace; tex.generateMipmaps = false; tex.minFilter = THREE.LinearFilter;
-    m.emissiveMap = tex; m.emissive.set(0xffffff); m.emissiveIntensity = 0.26; m.envMap = heroEnv; m.envMapIntensity = 0.26; m.roughness = 0.78; m.needsUpdate = true;
+    m.emissiveMap = tex; m.emissive.set(0xffffff); m.emissiveIntensity = 0.26; m.envMap = envTex; m.envMapIntensity = 0.26; m.roughness = 0.78; m.needsUpdate = true;
   };
   const DANCE_WIN = ['Cheering', 'Jump_Full_Short', 'Ranged_Magic_Raise', 'Skeletons_Taunt', 'Melee_2H_Attack_Spin', 'Ranged_Magic_Summon', 'Waving'], SAD = [['Idle_B', 0.7], ['Hit_B', 0.45], ['Crouching', 0.5], ['Lie_Idle', 0.8], ['Push_Ups', 0.9], ['Lie_Down', 0.6]]; // the team that conceded sulks: a slumped idle, a slow flinch, a crouch, flopping down, or penalty push-ups
   let heroes = [], lastP = null, lastN = 0, danceT = 0;
@@ -948,14 +974,14 @@ export function start(sim, host) {
     g.lineWidth = 8; g.strokeStyle = '#05080dcc'; g.lineJoin = 'round'; g.strokeText(name.toUpperCase(), 128, 34); g.fillStyle = col; g.shadowColor = col; g.shadowBlur = 8; g.fillText(name.toUpperCase(), 128, 34);
     const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, transparent: true, depthWrite: false, depthTest: false, toneMapped: false })); s.scale.set(3.2, 0.8, 1); s.position.y = HERO_H + 0.85; s.renderOrder = 20; return s;
   };
-  const shadowGeo = new THREE.CircleGeometry(0.85, 24).rotateX(-Math.PI / 2), shadowMat = new THREE.MeshBasicMaterial({ color: 0x1d2433, transparent: true, opacity: 0.22, depthWrite: false });
+  const shadowGeo = new THREE.CircleGeometry(1.15, 32).rotateX(-Math.PI / 2), shadowMat = new THREE.MeshBasicMaterial({ color: 0x0a101d, map: softRingTex, transparent: true, opacity: 0.34, depthWrite: false });
   const auraGeo = new THREE.CircleGeometry(1.5, 32).rotateX(-Math.PI / 2), bubbleGeo = new THREE.SphereGeometry(1, 28, 18);
   const syncHeroes = () => {
     // heroes whose player is still in the game stay as they are (a training bot can join or leave without rebuilding everyone)
     for (const h of heroes) if (!sim.P.includes(h.p)) {
-      h.R.dispose(); h.stun?.dispose();
+      h.R.dispose(); h.stun?.dispose(); h.charm?.dispose();
       h.ring.material.dispose(); h.aura.material.dispose();
-      h.crown.children[0].material.dispose(); h.crown.children[2].material.dispose(); h.crown.children[3].material.dispose();
+      h.crown.children[0].material.dispose(); h.crown.children[3]?.material?.dispose();
       if (h.marker) h.marker.material.dispose();
       if (h.plate) { h.plate.material.map?.dispose(); h.plate.material.dispose(); }
       for (const f of fields) f.pIn.delete(h.p);
@@ -964,22 +990,26 @@ export function start(sim, host) {
     heroes = heroes.filter((h) => sim.P.includes(h.p)); lastP = sim.P; lastN = sim.P.length;
     for (const p of sim.P) {
       if (heroes.some((h) => h.p === p)) continue;
-      const mine = p.team === 'A' && p.slot === 1, pk = sim.PICK, used = new Set(heroes.filter((h) => h.p.team === p.team).map((h) => h.id)), pool = ROSTER[p.team].filter((h) => !(p.team === 'A' && h === pk.hero) && !used.has(h)), id = p.hero || (mine ? pk.hero : (pool[0] || ROSTER[p.team][0])), R = createHero({ hero: id, team: p.team === 'A' ? 0 : 1, kit: p.hero ? p.kit || 0 : mine ? pk.kit : 0, scale: 1 }), g = new THREE.Group(); g.add(R.root); scene.add(g); // an online match names every player's hero and outfit
+      const mine = !sim.MENU && !sim.SPECTATING && (p.me || (!sim.ONLINE && p.team === 'A' && p.slot === (sim.CFG?.teamSize === 1 ? 0 : 1))), pk = sim.PICK, used = new Set(heroes.filter((h) => h.p.team === p.team).map((h) => h.id)), pool = ROSTER[p.team].filter((h) => !(mine && h === pk.hero) && !(p.team === 'A' && !sim.MENU && !sim.SPECTATING && h === pk.hero) && !used.has(h)), id = p.hero || (mine ? pk.hero : (pool[0] || ROSTER[p.team][0])), kit = p.hero ? p.kit || 0 : mine ? pk.kit : 0, R = createHero({ hero: id, team: p.team === 'A' ? 0 : 1, kit, scale: 1 }), g = new THREE.Group(); g.add(R.root); scene.add(g); // an online match names every player's hero and outfit
+      p.hero = id; p.kit = kit; // sync actual 3D hero & outfit back onto sim player so Post-Match Recap box scores show the exact hero!
       let plate = null; if (p.name) { plate = nameplate(p.name, p.team === 'A' ? '#19e3ff' : '#ff8a1f'); g.add(plate); }
-      const hex = teamHex(p.team), ringM = addMat(hex, 0.42, 1.35); ringM.map = softRingTex; const ring = new THREE.Mesh(ringGeo, ringM); ring.position.y = 0.03; ring.renderOrder = 1; g.add(ring);
+      const hex = teamHex(p.team), ringM = addMat(hex, 0.62, 1.38); ringM.map = softRingTex; const ring = new THREE.Mesh(ringGeo, ringM); ring.position.y = 0.03; ring.renderOrder = 1; g.add(ring);
       const shadow = new THREE.Mesh(shadowGeo, shadowMat); shadow.position.y = 0.045; shadow.renderOrder = 2; g.add(shadow);
       const aura = new THREE.Mesh(auraGeo, addMat(hex, 0.12, 1.0)); aura.position.y = 0.04; g.add(aura);
       const bubble = new THREE.Mesh(bubbleGeo, bubbleMat); bubble.visible = false; bubble.position.y = 1; g.add(bubble);
       const crown = new THREE.Group(), cMat = addMat(hex, 1, 2.4), cRing = new THREE.Mesh(crownRing, cMat), dashes = new THREE.Mesh(crownDashesGeo, cMat);
-      const chev = new THREE.Mesh(markerGeo, basic(hex, 2.4)), pillar = new THREE.Mesh(pillarGeo, new THREE.MeshBasicMaterial({ color: new THREE.Color(hex).multiplyScalar(1.8), vertexColors: true, toneMapped: false, transparent: true, opacity: 0.5, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.BackSide })); // only the far wall of the column draws, so the hero stands crisp in front of it, lit from behind
+      const charmId = p.charm || (mine ? pk.charm : null) || 'arrow';
+      const charm = makeCharm(charmId, hex, getHeroEnv(), true), chev = charm.group;
+      chev.scale.setScalar(1.0);
+      const pillar = new THREE.Mesh(pillarGeo, new THREE.MeshBasicMaterial({ color: new THREE.Color(hex).multiplyScalar(1.5), vertexColors: true, toneMapped: false, transparent: true, opacity: 0.50, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.BackSide })); // only the far wall of the column draws, so the hero & glowing charm stand crisp in front of it!
       pillar.renderOrder = 6; // always draw the carrier spotlight AFTER outer enclosure walls so far wall panels/pillars never slice across the beam!
-      cRing.position.y = dashes.position.y = 0.06; chev.scale.setScalar(1.6); crown.add(cRing, dashes, chev, pillar); crown.visible = false; g.add(crown);
+      cRing.position.y = dashes.position.y = 0.06; crown.add(cRing, dashes, chev, pillar); crown.visible = false; g.add(crown);
       let marker = null;
       if (isMe(p)) {
         marker = new THREE.Mesh(markerGeo, basic(0xffffff, 1.5)); g.add(marker);
       }
       R.root.rotation.order = 'YXZ'; // yaw first, then the forward tip used by the dive
-      const H = { p, id, R, g, ring, shadow, aura, bubble, crown, chev, dashes, stun: null, stunId: '', fxc: {}, marker, plate, seed: sim.P.indexOf(p) * 5 + 1, spin: 0, face: p.team === 'A' ? Math.PI : 0, pitch: 0, acc: 0, wasAir: false, wasSlip: false, arc: null, arcV: -1 };
+      const H = { p, id, R, g, ring, shadow, aura, bubble, crown, chev, charm, dashes, stun: null, stunId: '', fxc: {}, marker, plate, seed: sim.P.indexOf(p) * 5 + 1, spin: 0, face: p.team === 'A' ? Math.PI : 0, pitch: 0, acc: 0, wasAir: false, wasSlip: false, arc: null, arcV: -1 };
       R.whenReady(() => { R.root.scale.setScalar(HERO_H / R.height); R.root.traverse((o) => { if (o.isMesh) o.castShadow = false; }); neonSkin(R); R.root.updateMatrixWorld(true); const bb = new THREE.Box3().setFromObject(R.root); H.beam = clamp((Math.max(bb.max.x - bb.min.x, bb.max.z - bb.min.z) / 2 + 0.3) / 1.0, 0.85, 1.7); }); // heroes use their own smooth dive-reactive floor shadow (H.shadow) so we never re-skin 60k tris in the shadow pass!
       heroes.push(H);
     }
@@ -1099,17 +1129,25 @@ export function start(sim, host) {
       for (const F of fadeSets) {
         F.v += (1 - F.v) * (1 - Math.exp(-dt * 8)); for (const m of F.mats) m.opacity = F.v; // goals stay solid: they are real structures, never part of the back wall
       }
-      for (const g of pulses) { const { dir, off, gy, m } = g.userData, ph = (t * 0.45 + off) % 1; g.position.z = gy + dir * (0.3 + (1 - ph) * 6.5); m.opacity = Math.sin(ph * Math.PI) * (0.05 + prox * 0.2); }
+      for (const g of pulses) {
+        const { dir, off, gy, m } = g.userData, ph = (t * 0.45 + off) % 1;
+        // Back side of the goal (toward the end wall) is half as deep so suction rings never clip through the back wall!
+        const isBack = dir * gy > 0;
+        const span = isBack ? 3.0 : 6.5, baseOff = isBack ? 0.2 : 0.3;
+        g.position.z = gy + dir * (baseOff + (1 - ph) * span);
+        m.opacity = Math.sin(ph * Math.PI) * (0.05 + prox * 0.2);
+      }
     }
-    const { disc, G } = sim, hu = sim.ME ? sim.ME() : sim.P[0], cine = sim.MENU || G.mode === 'final';
+    const { disc, G } = sim, hu = sim.ME ? sim.ME() : sim.P[0], cine = sim.MENU || sim.SPECTATING || G.mode === 'final';
     let foX = hu.x, foY = hu.y;
-    if (sim.MENU) { foX = disc.x; foY = disc.y; }
+    if (sim.MENU || sim.SPECTATING) { foX = disc.x; foY = disc.y; }
     else if (G.mode === 'final') { const wt = G.msg.startsWith('ORANGE') ? 'B' : 'A'; let sx = 0, sy = 0, cnt = 0; for (const e of sim.P) if (e.team === wt) { sx += e.x; sy += e.y; cnt++; } if (cnt) { foX = sx / cnt; foY = sy / cnt; } }
 
     // camera
     // every screen frames the same 27 m of arena height, so bigger or sharper screens simply show heroes larger (only a very narrow window widens the view to keep the sides in sight)
+    const flipB = !sim.MENU && !sim.SPECTATING && hu?.team === 'B' && G.mode !== 'final';
     const vis = Math.max(27, 26 / camera.aspect), camDist = vis / (2 * Math.tan(THREE.MathUtils.degToRad(20))) * (camS.d / 34), lead = clamp(vis / 24.8, 0.6, 1.4);
-    const wide = view === 1; let tx = DBG_AT ? DBG_AT[0] : wide ? 0 : clamp(hu.x * 0.9 + clamp(hu.vx, -7, 7) * 0.2, -9 - SHIFT * 0.8, 9 + SHIFT * 0.8); let tz = DBG_AT ? DBG_AT[1] : wide ? 0 : clamp(hu.y - 4 * lead + clamp(hu.vy, -7, 7) * 0.25 * lead, -29, 33); let dist = DBG_AT ? DBG_AT[2] : wide ? 98 : camDist, tilt = DBG_AT && DBG_AT[3] ? DBG_AT[3] : wide ? 1.2 : 0.8;
+    const wide = view === 1; let tx = DBG_AT ? DBG_AT[0] : wide ? 0 : clamp(hu.x * 0.9 + clamp(hu.vx, -7, 7) * 0.2, -9 - SHIFT * 0.8, 9 + SHIFT * 0.8); let tz = DBG_AT ? DBG_AT[1] : wide ? 0 : flipB ? clamp(hu.y + 4 * lead + clamp(hu.vy, -7, 7) * 0.25 * lead, -33, 29) : clamp(hu.y - 4 * lead + clamp(hu.vy, -7, 7) * 0.25 * lead, -29, 33); let dist = DBG_AT ? DBG_AT[2] : wide ? 98 : camDist, tilt = DBG_AT && DBG_AT[3] ? DBG_AT[3] : wide ? 1.2 : 0.8;
     // menu and match-end shots: the camera eases off the hero and drifts around the action (the attract match follows the disc, the winners' dance is framed up close)
     camS.c = (camS.c || 0) + ((cine && !DBG_AT ? 1 : 0) - (camS.c || 0)) * (1 - Math.exp(-dt * 2.2)); const cs = smooth(0, 1, camS.c); let yawC = 0;
     if (cs > 0.001) { const fin = G.mode === 'final'; tx = lerp(tx, clamp(foX * 0.7, -8, 8), cs); tz = lerp(tz, clamp(fin ? foY - 3 : foY * 0.85, -28, 30), cs); dist = lerp(dist, camDist * (fin ? 0.62 : 0.95), cs); tilt = lerp(tilt, fin ? 0.5 : 0.6, cs); yawC = cs * Math.sin(t * 0.17) * (fin ? 0.6 : 0.42); }
@@ -1119,8 +1157,12 @@ export function start(sim, host) {
     else { const k = 1 - Math.exp(-dt * (rc ? rc.k : lerp(wide ? 3 : 5, 2.4, cs))); camS.x += (tx - camS.x) * k; camS.z += (tz - camS.z) * k; }
     camS.d += (camS.tD - camS.d) * (1 - Math.exp(-dt * 6));
     const wantFov = wide ? 38 : 40; if (camera.fov !== wantFov) { camera.fov = wantFov; camera.updateProjectionMatrix(); }
-    const dyaw = (DBG_AT && DBG_AT[4] ? DBG_AT[4] : 0) + yawC, dy0 = (DBG_AT && DBG_AT[5] ? DBG_AT[5] : 0) + (rc && rc.y ? rc.y : 0);
-    camera.position.set(camS.x + Math.sin(dyaw) * Math.cos(tilt) * dist, Math.sin(tilt) * dist + dy0, wide || Math.abs(dyaw) > 1e-3 ? camS.z + Math.cos(dyaw) * Math.cos(tilt) * dist : Math.min(60, camS.z + Math.cos(tilt) * dist)); camera.lookAt(camS.x, dy0, camS.z);
+    const dyaw = (DBG_AT && DBG_AT[4] ? DBG_AT[4] : 0) + yawC + (flipB ? Math.PI : 0), dy0 = (DBG_AT && DBG_AT[5] ? DBG_AT[5] : 0) + (rc && rc.y ? rc.y : 0);
+    const czRaw = camS.z + Math.cos(dyaw) * Math.cos(tilt) * dist;
+    const czPos = wide || Math.abs(yawC) > 1e-3 ? czRaw : flipB ? Math.max(-60, czRaw) : Math.min(60, czRaw);
+    camera.position.set(camS.x + Math.sin(dyaw) * Math.cos(tilt) * dist, Math.sin(tilt) * dist + dy0, czPos); camera.lookAt(camS.x, dy0, camS.z);
+    // Orient the center-court floor scoreboard cleanly for Cyan (0°), Orange (180°), or Spectator/Homepage right-sideline broadcast (always +90°).
+    sbMesh.rotation.y = (sim.MENU || sim.SPECTATING) ? Math.PI / 2 : flipB ? Math.PI : 0;
     { // true 3D camera-ray obstacle cutaway: ONLY fades an obstacle when a player or the disc is genuinely BEHIND it from the camera (never when merely touching its front face!), with silky smooth fade-out & fade-in
       const cx0 = camera.position.x, cy0 = camera.position.y, cz0 = camera.position.z;
       const blocksRay = (F, sx, sy, sz) => {
@@ -1164,11 +1206,17 @@ export function start(sim, host) {
       const air = p.boostT > 0, slide = p.recT > 0, dive = air || slide, juke = (p.jukeT || 0) > 0;
       const fx = dive ? p.dvx : watch ? disc.x - p.x : p.aimx, fz = dive ? p.dvy : watch ? disc.y - p.y : p.aimy;
       if (p.stun <= 0 && fx * fx + fz * fz > 0.01) H.face += wrap(Math.atan2(fx, fz) - H.face) * (1 - Math.exp(-dt * (dive ? 30 : isMe(p) ? 22 : 13)));
-      // the dive: launch flat, skid along the floor, then push back up; a juke is a snappy athletic HOP off the floor with a lateral bank lean!
-      const rt = slide ? p.recT / (p.recMax || CFG.diveRec) : 0, pitchT = air ? 1.3 : slide ? (p.recMax < 0.3 ? 0.35 : 1.5) * smooth(0, 0.45, rt) : juke ? 0.14 : 0;
+      // Airborne parabolic dive: launch high into the air horizontally, then fall cleanly back down to the court as the dive trails off; juke stays an upright lateral hop!
+      const rt = slide ? p.recT / (p.recMax || CFG.diveRec) : 0;
+      const airPhase = air ? clamp(1 - p.boostT / SP.boostT, 0, 1) : 1;
+      const pitchT = air ? (1.38 - airPhase * 0.12) : slide ? (p.recMax < 0.3 ? 0.35 : 1.48) * smooth(0, 0.48, rt) : juke ? 0.14 : 0;
       H.pitch += (pitchT - H.pitch) * (1 - Math.exp(-dt * (air || juke ? 26 : 14)));
       const jukePhase = juke ? clamp(1 - (p.jukeT || 0) / (SP.jukeT || 0.16), 0, 1) : 0;
-      const sPitch = Math.sin(H.pitch), arcY = air ? Math.sin(Math.PI * clamp(1 - p.boostT / SP.boostT, 0, 1)) * 0.45 : juke ? Math.sin(Math.PI * jukePhase) * 0.82 : 0;
+      const sPitch = Math.sin(H.pitch);
+      const diveArcY = air
+        ? Math.sin(Math.PI * Math.pow(airPhase, 0.62) * 0.88 + 0.08) * 1.28
+        : (slide && rt > 0.72 ? smooth(0.72, 1.0, rt) * 0.37 : 0);
+      const arcY = dive ? diveArcY : juke ? Math.sin(Math.PI * jukePhase) * 0.82 : 0;
       if (juke && !H.wasJuke) { FX.burst('hit', p.x, p.y, 10, 1.25); puffBurst(p.x, p.y, -p.dvx, -p.dvy, 7, 2.8, p.team); }
       H.wasJuke = juke;
       const slip = (p.slipT || 0) > 0;
@@ -1184,19 +1232,24 @@ export function start(sim, host) {
       } else { H.sad = null; H.spin += (Math.round(H.spin / 6.2832) * 6.2832 - H.spin) * (1 - Math.exp(-dt * 8)); }
       R.root.rotation.set(H.pitch, H.face + H.spin, lean);
       R.root.position.set(-Math.sin(H.face) * 1.0 * sPitch, arcY + 0.3 * sPitch + hop, -Math.cos(H.face) * 1.0 * sPitch);
-      H.shadow.scale.setScalar(1 + sPitch * 0.5);
+      // Grounded shadow scales down subtly as the hero soars higher in the air so elevation reads cleanly!
+      H.shadow.scale.setScalar(Math.max(0.55, 1 + sPitch * 0.42 - arcY * 0.18));
       const tr = p.trail && p.trail !== 'team' ? p.trail : null, dl = Math.hypot(p.dvx, p.dvy) || 1;
       if (air && !H.wasAir) { if (tr) FX.burst(tr, p.x, p.y, 7, 1.15); else puffBurst(p.x, p.y, p.dvx, p.dvy, 5, 3.0, H.p.team); }
       if (!air && H.wasAir) { if (tr) FX.burst(tr, p.x, p.y, 9, 0.95); else puffBurst(p.x, p.y, p.dvx, p.dvy, 7, 2.0, H.p.team); }
       H.wasAir = air;
-      if (tr) { // a styled dive trail: low, grounded skid-wake behind the leap and slide only
-        if (dive) FX.trail(tr, H.fxc, p.x, p.y, p.dvx / dl, p.dvy / dl, air ? 0.72 : 0.25 + 0.45 * rt, dt);
+      if (tr) { // styled dive trail follows the hero's airborne height as they soar and descend to the court!
+        if (dive) FX.trail(tr, H.fxc, p.x, p.y, p.dvx / dl, p.dvy / dl, air ? 0.88 : 0.25 + 0.45 * rt, dt, Math.max(0.22, arcY + 0.24));
         else FX.trailEnd(H.fxc);
       }
       if (!tr && slide && rt > 0.3) { H.acc += dt * 55; while (H.acc >= 1) { H.acc -= 1; puff(p.x - p.dvx * 0.6, p.y - p.dvy * 0.6, 0, 0, 0.5 + Math.random() * 0.5, 0.45, H.p.team); } } else H.acc = 0;
       if (sp > 4.5 && !win) { H.aAcc = (H.aAcc || 0) + dt * (p.inTurbo ? 28 : sp > 6 ? 16 : 9); while (H.aAcc >= 1) { H.aAcc -= 1; puff(p.x - p.dvx * 0.35, p.y - p.dvy * 0.35, -p.vx * 0.1, -p.vy * 0.1, (p.inTurbo ? 0.55 : 0.35) + Math.random() * 0.4, 0.55, p.team, p.inTurbo ? 0xc09bff : null); } } // team sprint ribbon — turns bright electric purple when riding a slingshot lane toward centre!
       const rk = clamp((clamp(sp / 6, 0, 1.55) * 0.74 - 0.3) / 0.3, 0, 1), stride = 1.15 + 0.95 * rk * rk * (3 - 2 * rk), gait = sp > 0.15 ? clamp(sp / stride, 0.5, 3.2) : 0.9; // stride loops/s = ground speed / distance one loop covers (about 1.15 walking, 2.1 sprinting), so planted feet don't skate
-      R.update(dt * (sim.TS || 1), t, { vx: p.vx, vy: p.vy, face: H.face, speed01: clamp(sp / 6, 0, 1.55) * 0.74, cadence: gait, alive: true, jetting: dive && H.pitch > 0.5, stunned: p.stun > 0, holding: disc.holder === p, charge: p.charge || 0, celebrate: win === p.team, lose: !!win && win !== p.team, dance, danceRate });
+      const activeTrk = disc.holder === p && H.idleTrk ? { kind: H.idleTrk.kind, u: clamp(H.idleTrk.t / H.idleTrk.dur, 0, 1) } : null;
+      const pLefty = !!(p.lefty ?? (isMe(p) && sim.PICK?.lefty));
+      // Keep holding=true during tricks (only pause on waistOrbit/bootStall/summon) so the hand NEVER snaps/jerks at start or end!
+      const holdAnim = disc.holder === p && (!activeTrk || activeTrk.kind === 'spinAir' || activeTrk.kind === 'flip' || activeTrk.kind === 'boomerang');
+      R.update(dt * (sim.TS || 1), t, { vx: p.vx, vy: p.vy, face: H.face, speed01: clamp(sp / 6, 0, 1.55) * 0.74, cadence: gait, alive: true, jetting: dive && H.pitch > 0.5, stunned: p.stun > 0, holding: holdAnim, lefty: pLefty, charge: p.charge || 0, celebrate: win === p.team, lose: !!win && win !== p.team, dance, danceRate, trick: activeTrk });
       if (p.tpFx) { puffBurst(p.tpFx[0], p.tpFx[1], 0, 0, 14, 4, p.team); puffBurst(p.x, p.y, 0, 0, 14, 4, p.team); p.tpFx = null; } // a reset jump: a puff where they were, and they pop in at their start spot
       { const x = p.tpT > 0 ? 1 - p.tpT / 0.5 - 1 : 0; g.scale.setScalar(p.tpT > 0 ? Math.max(0.02, 1 + 2.70158 * x * x * x + 1.70158 * x * x) : 1); }
       { // everyone who isn't holding the disc wears a clear ring in their team colour; the carrier trades it for a gold crown; a lone defender holding the 2-pt box gets a subtle clutch pulse
@@ -1204,10 +1257,10 @@ export function start(sim, host) {
         const ownBy = p.team === 'A' ? BUBBLE_Y : -BUBBLE_Y;
         const loneCrease = !carrier && p.stun <= 0 && Math.hypot(p.x, p.y - ownBy) < BUBBLE && !sim.P.some((q) => q !== p && q.team === p.team && q.stun <= 0 && Math.hypot(q.x, q.y - ownBy) < BUBBLE);
         const pulse = loneCrease ? 0.5 + 0.5 * Math.sin(t * 9) : 0;
-        H.ring.material.opacity = p.stun > 0 ? 0.15 : carrier ? 0.15 : loneCrease ? 0.58 + 0.28 * pulse : isMe(p) ? 0.55 : 0.4;
-        H.ring.scale.setScalar(loneCrease ? 1.04 + 0.08 * pulse : 1);
+        H.ring.material.opacity = p.stun > 0 ? 0.24 : carrier ? 0.42 : loneCrease ? 0.78 + 0.22 * pulse : isMe(p) ? 0.84 : 0.68;
+        H.ring.scale.setScalar(loneCrease ? 1.06 + 0.08 * pulse : isMe(p) ? 1.06 : 1);
         H.aura.visible = false;
-        H.crown.visible = carrier; if (carrier) { const pu = 0.5 + 0.5 * Math.sin(t * 6); H.dashes.rotation.y = t * 2.2; H.crown.children[0].scale.setScalar(1 + 0.06 * pu); H.chev.position.y = HERO_H + 0.8 + Math.sin(t * 5) * 0.1; H.chev.rotation.y = t * 2.4; H.crown.children[3].material.opacity = 0.45 + 0.2 * pu; const bs = H.beam || 1; H.crown.children[3].scale.set(bs, 1, bs); }
+        H.crown.visible = carrier; if (carrier) { const pu = 0.5 + 0.5 * Math.sin(t * 6); H.dashes.rotation.y = t * 2.2; H.crown.children[0].scale.setScalar(1 + 0.06 * pu); H.chev.position.y = HERO_H + 0.88 + Math.sin(t * 5) * 0.1; H.charm?.update(t, pu); H.crown.children[3].material.opacity = 0.42 + 0.16 * pu; const bs = H.beam || 1; H.crown.children[3].scale.set(bs, 1, bs); carrierLight.visible = true; carrierLight.color.setHex(teamHex(p.team)); carrierLight.intensity = 12.0 + pu * 1.8; carrierLight.position.set(p.x + 0.85, H.chev.position.y + 0.95, p.y + 0.95); }
       }
       if (p.stun > 0) { // whatever the attacker picked circles the victim's head
         const sid = p.stunFx || 'stars';
@@ -1215,9 +1268,12 @@ export function start(sim, host) {
         H.stun.group.visible = true; H.stun.update(t);
       } else if (H.stun) H.stun.group.visible = false;
       H.bubble.visible = p.blockT > 0; if (p.blockT > 0) { H.bubble.scale.setScalar(p.r + 0.7); H.bubble.position.y = 1; }
-      if (H.marker) { H.marker.position.y = HERO_H + 0.75 + Math.sin(t * 4) * 0.12; H.marker.rotation.y = t * 2; }
+      if (H.marker) { H.marker.visible = !sim.MENU && !sim.SPECTATING && disc.holder !== p; H.marker.position.y = HERO_H + 0.75 + Math.sin(t * 4) * 0.12; H.marker.rotation.y = t * 2; }
       if ((p.ovAbsorbT || 0) > 0) { p.ovAbsorbT = Math.max(0, p.ovAbsorbT - dt); if (Math.random() < 0.7) FX.burst('solar', p.x, p.y, 2, 0.85); }
       if ((p.ovHitT || 0) > 0 && Math.random() < 0.7) FX.burst('ember', p.x, p.y, 2, 0.9);
+      if ((p.fakeT || 0) > 0.22) { FX.burst('sparkle', p.x, p.y, 3, 1.0); }
+      if ((p.trickBoostT || 0) > 0 && Math.random() < 0.45) puff(p.x - p.vx * 0.05, p.y - p.vy * 0.05, 0, 0, 0.45, 0.35, p.team, 0xffe27a);
+      if (p.freeSolar && disc.holder === p && Math.random() < 0.45) FX.burst('solar', p.x, p.y, 1, 0.55);
       if (p.charging && p.charge > 0.02 && disc.holder === p) { // charge arc around the holder + fiery Solar Overcharge pulse!
         const v = Math.round(p.charge * 48), ov = (p.overT || 0) > 0;
         if (v !== H.arcV) { H.arcV = v; if (!H.arc) { H.arc = new THREE.Mesh(arcGeo(v), arcMat[p.team]); H.arc.position.y = 0.08; g.add(H.arc); } else H.arc.geometry = arcGeo(v); }
@@ -1272,21 +1328,134 @@ export function start(sim, host) {
     // disc
     // disc: gripped in the holder's hand while held, then eases out of the hand when thrown
     const held = !!disc.holder, dy = held ? 1.15 : 0.95; // a scored disc stays exactly where it stopped, at its normal height, and spins in place
+    if (!held) carrierLight.visible = false;
     let dtx = disc.x, dty = dy, dtz = disc.y, tiltT = 0;
-    const HH = held ? heroes.find((h) => h.p === disc.holder) : null, hand = HH && HH.R.hands.r;
-    if (hand) {
+    const HH = held ? heroes.find((h) => h.p === disc.holder) : null;
+    const hLefty = !!(HH && (HH.p.lefty ?? (isMe(HH.p) && sim.PICK?.lefty)));
+    const hand = HH ? (hLefty ? (HH.R.hands.l || HH.R.hands.r) : HH.R.hands.r) : null;
+    const sideS = hLefty ? -1 : 1;
+    // Living 3D Idle Disc-Holder Tricks (5 crisp, zero-jerk flourishes + quick Summon Disc snap!) — instant frame-0 cancel on move/charge/throw!
+    const IDLE_TRICKS = ['spinAir', 'flip', 'boomerang', 'waistOrbit', 'bootStall'];
+    const TRICK_DUR = { spinAir: 1.75, flip: 1.05, boomerang: 1.35, waistOrbit: 1.45, bootStall: 1.75, summon: 0.54 };
+    let trkAct = null, trkU = 0;
+    if (HH && hand) {
+      const hp = HH.p, hSp = Math.hypot(hp.vx, hp.vy);
+      const isSummon = HH.idleTrk?.kind === 'summon';
+      const calm = G.mode === 'play' && !hp.charging && !(hp.jukeT > 0) && hp.stun <= 0 && !hp.freeSolar && (isSummon || hSp < 1.85);
+      if (calm) {
+        HH.idleHoldT = (HH.idleHoldT || 0) + dt;
+        if (!HH.idleTrk && HH.idleHoldT >= 1.55) {
+          const pool = IDLE_TRICKS.filter((k) => k !== HH.lastTrk);
+          const pick = pool[(Math.random() * pool.length) | 0];
+          HH.idleTrk = { kind: pick, t: 0, dur: TRICK_DUR[pick] || 1.5 };
+          HH.lastTrk = pick;
+        }
+        if (HH.idleTrk) {
+          HH.idleTrk.t += dt;
+          if (HH.idleTrk.t >= HH.idleTrk.dur) { HH.idleTrk = null; HH.idleHoldT = -0.35; }
+          else { trkAct = HH.idleTrk.kind; trkU = HH.idleTrk.t / HH.idleTrk.dur; }
+        }
+      } else {
+        HH.idleHoldT = 0;
+        HH.idleTrk = null;
+      }
       hand.getWorldPosition(handV);
-      const fa = HH.face, ch = HH.p.charge || 0;
-      dtx = handV.x + Math.sin(fa) * 0.22; dtz = handV.z + Math.cos(fa) * 0.22; dty = Math.max(0.6, handV.y);
+      const fa = HH.face, ch = hp.charge || 0;
+      const fx = Math.sin(fa), fz = Math.cos(fa), rx = Math.cos(fa), rz = -Math.sin(fa);
+      const baseX = handV.x + fx * 0.22, baseZ = handV.z + fz * 0.22, baseY = Math.max(0.6, handV.y);
+      dtx = baseX; dtz = baseZ; dty = baseY;
       tiltT = 0.35 + ch * 0.9;
+      if (trkAct === 'spinAir') {
+        // Lock horizontal hover offset on frame 1 so the spinning disc sits rock-solid straight above the raised palm (ZERO sideways jerk!)
+        if (HH.idleTrk.bx == null) { HH.idleTrk.bx = baseX - hp.x; HH.idleTrk.bz = baseZ - hp.y; }
+        const env = smooth(0, 0.18, trkU) * smooth(1, 0.82, trkU);
+        dtx = lerp(baseX, hp.x + HH.idleTrk.bx, env * 0.7);
+        dtz = lerp(baseZ, hp.y + HH.idleTrk.bz, env * 0.7);
+        dty = baseY + 0.38 * env + Math.sin(t * 10) * 0.025 * env;
+        if (Math.random() < 0.24 * env) puff(dtx, dtz, 0, 0, 0.2, 0.2, hp.team, 0xffffff);
+      } else if (trkAct === 'flip') {
+        // Fast pure-gravity coin flip (always moving up or down, NEVER hovers!) — 2 clean flips right back into palm!
+        const arc = 4 * trkU * (1 - trkU);
+        dtx = baseX + fx * arc * 0.12;
+        dtz = baseZ + fz * arc * 0.12;
+        dty = baseY + arc * 1.18;
+      } else if (trkAct === 'boomerang') {
+        // Lock launch anchor & face on frame 1 so arm motion never tugs the mid-air disc!
+        if (HH.idleTrk.bx == null) { HH.idleTrk.bx = baseX - hp.x; HH.idleTrk.bz = baseZ - hp.y; HH.idleTrk.by = baseY; HH.idleTrk.fx = fx; HH.idleTrk.fz = fz; HH.idleTrk.rx = rx; HH.idleTrk.rz = rz; }
+        const out = Math.sin(trkU * Math.PI);
+        const curve = Math.sin(trkU * Math.PI * 2) * 0.30 * sideS * out;
+        const ax = hp.x + HH.idleTrk.bx, az = hp.y + HH.idleTrk.bz, ay = HH.idleTrk.by;
+        const fx0 = HH.idleTrk.fx, fz0 = HH.idleTrk.fz, rx0 = HH.idleTrk.rx, rz0 = HH.idleTrk.rz;
+        dtx = lerp(baseX, ax + fx0 * (out * 2.55) + rx0 * curve, out);
+        dtz = lerp(baseZ, az + fz0 * (out * 2.55) + rz0 * curve, out);
+        dty = lerp(baseY, ay + out * 0.22, out);
+        if (out > 0.25 && Math.random() < 0.35) puff(dtx, dtz, 0, 0, 0.24, 0.22, hp.team);
+      } else if (trkAct === 'waistOrbit') {
+        // Capture exact start angle ONCE on frame 1 so swinging arms never yank the orbit mid-loop!
+        if (HH.idleTrk.startAng == null) {
+          const hdx = baseX - hp.x, hdz = baseZ - hp.y;
+          HH.idleTrk.startAng = Math.atan2(hdz, hdx);
+          HH.idleTrk.startRad = Math.max(0.55, Math.hypot(hdx, hdz));
+          HH.idleTrk.startY = baseY;
+        }
+        const env = smooth(0, 0.14, trkU) * smooth(1, 0.86, trkU);
+        const ang = HH.idleTrk.startAng + trkU * Math.PI * 2 * sideS;
+        const rad = lerp(HH.idleTrk.startRad, 0.86, env);
+        dtx = hp.x + Math.cos(ang) * rad;
+        dtz = hp.y + Math.sin(ang) * rad;
+        dty = lerp(HH.idleTrk.startY, 1.04 + Math.sin(trkU * Math.PI * 2) * 0.16, env);
+        if (Math.random() < 0.25) puff(dtx, dtz, 0, 0, 0.22, 0.2, hp.team);
+      } else if (trkAct === 'bootStall') {
+        // Kicked cleanly OUT IN FRONT & lifted clear above the toes (ZERO body or toe clipping!)
+        let footX = hp.x + fx * 0.84 + rx * (0.20 * sideS), footZ = hp.y + fz * 0.84 + rz * (0.20 * sideS), footY = 0.54;
+        const domFoot = hLefty ? HH.R.bones?.footL : HH.R.bones?.footR;
+        if (domFoot) {
+          domFoot.getWorldPosition(vDir);
+          const fProj = (vDir.x - hp.x) * fx + (vDir.z - hp.y) * fz;
+          const push = Math.max(0.24, 0.84 - fProj);
+          footX = vDir.x + fx * push; footZ = vDir.z + fz * push; footY = Math.max(0.42, vDir.y + 0.26);
+        }
+        if (trkU < 0.22) {
+          const k = trkU / 0.22, e = k * k;
+          dtx = lerp(baseX, footX, e); dtz = lerp(baseZ, footZ, e); dty = lerp(baseY, footY, e);
+        } else if (trkU < 0.58) {
+          dtx = footX; dtz = footZ; dty = footY + Math.sin(t * 14) * 0.02;
+          if (Math.random() < 0.28) puff(dtx, dtz, 0, 0, 0.2, 0.18, hp.team, 0xffffff);
+        } else {
+          const k = (trkU - 0.58) / 0.42;
+          const arc = 4 * k * (1 - k) * 0.92;
+          dtx = lerp(footX, baseX, k); dtz = lerp(footZ, baseZ, k); dty = lerp(footY, baseY, k) + arc;
+          if (k < 0.14) FX.burst('sparkle', footX, footZ, 2, 0.8);
+        }
+      } else if (trkAct === 'summon') {
+        if (trkU >= 0.44 && !HH.idleTrk.popped) {
+          HH.idleTrk.popped = true;
+          FX.burst('sparkle', dtx, dtz, 7, 1.3);
+          puffBurst(dtx, dtz, 0, 0, 5, 1.8, hp.team);
+        }
+      }
     }
     handBlend = lerp(handBlend, hand ? 1 : 0, 1 - Math.exp(-dt * (hand ? 30 : 9)));
     discG.position.set(lerp(disc.x, dtx, handBlend), lerp(discG.position.y || dty, dty, 1 - Math.exp(-dt * (hand ? 40 : 14))), lerp(disc.y, dtz, handBlend));
+    if (trkAct === 'summon') {
+      const k = clamp((trkU - 0.44) / 0.34, 0, 1);
+      const popSc = k <= 0 ? 0.001 : k < 0.65 ? (k / 0.65) * 1.16 : 1.16 - ((k - 0.65) / 0.35) * 0.16;
+      discG.scale.setScalar(popSc);
+    } else if (!disc.frozen) {
+      discG.scale.setScalar(1);
+    }
     if (disc.frozen) { // a scored disc tumbles in place in every direction, faster and faster during the charge, then settles flat and slow
       { const x = G.discPop > 0 ? -G.discPop / 0.5 : 0; discG.scale.setScalar(G.discPop > 0 ? Math.max(0.02, 1 + 2.70158 * x * x * x + 1.70158 * x * x) : 1); }
       const w = pOn ? (3 + 40 * pCharge * pCharge) * (0.1 + 0.9 * pOut) : 1.2, wild = pOn ? smooth(0.1, 0.6, pOut) * smooth(0.15, 0.9, pAge) : 0, wv = Math.min(w, 20); // once the show starts the disc tumbles fast around all three axes at once, then settles flat
       pSpin += dt * w; pSpinX += dt * wv * 0.78 * wild; pSpinZ += dt * wv * 0.53 * wild;
       qFlat.setFromAxisAngle(vDir.set(0, 1, 0), pSpin); qWild.setFromEuler(pEul.set(pSpinX, pSpin, pSpinZ, 'XYZ')); discTilt.quaternion.copy(qFlat).slerp(qWild, wild); discG.rotation.y = 0;
+    } else if (trkAct) {
+      discG.rotation.y = HH ? HH.face : 0;
+      if (trkAct === 'spinAir') { discTilt.rotation.set(0.14, (spinY += dt * 28), 0.08); }
+      else if (trkAct === 'flip') { discTilt.rotation.set(trkU * Math.PI * 4, 0, 0.18); } // exactly 2 clean flips!
+      else if (trkAct === 'boomerang') { discTilt.rotation.set(0.12, (spinY -= dt * 30), 0.10); }
+      else if (trkAct === 'bootStall') { discTilt.rotation.set(trkU > 0.58 ? ((trkU - 0.58) / 0.42) * Math.PI * 4 : 0.04, (spinY += dt * 24), 0.05); }
+      else { discTilt.rotation.set(0.24, (spinY += dt * 18), 0.20); }
     } else {
       const spCurv = held ? 0 : (disc.spin || 0), fSpd = Math.hypot(disc.vx, disc.vy);
       if (!held && Math.abs(spCurv) > 0.04 && fSpd > 6) {
@@ -1301,22 +1470,32 @@ export function start(sim, host) {
         discTilt.rotation.y = 0;
       }
     }
-    const lt = disc.lastTeam, isOvHold = held && (disc.holder.overT || 0) > 0, isOvFly = !held && (disc.overcharge || 0) > 0;
+    const lt = disc.lastTeam, isOvHold = held && ((disc.holder.overT || 0) > 0 || !!disc.holder.freeSolar), isOvFly = !held && (disc.overcharge || 0) > 0;
+    const isGoalFire = pOn && (partyFire || (disc.frozen && (disc.overcharge || 0) > 0));
     const fSpdNow = Math.hypot(disc.vx, disc.vy);
     const ovStage = isOvFly ? (disc.overcharge >= 2 ? 1.0 : 0.78) : 0;
-    const ovHeat = isOvHold ? 1 : isOvFly ? clamp((fSpdNow - 30) / 26, 0.25, 1) * ovStage : 0;
+    const ovHeat = (isOvHold || isGoalFire) ? 1 : isOvFly ? clamp((fSpdNow - 30) / 26, 0.25, 1) * ovStage : 0;
     const baseHex = lt === 'A' ? CA : lt === 'B' ? CB : 0xb9c4da;
     if (ovHeat > 0.02) {
       // Smoothly cool from fiery solar gold-orange back into crisp team color as it slows/bounces (no bloated size or wobble!)
       const fireCol = tmpC.setHex(0xff6b1a).lerp(hazeC.setHex(0xffe888), 0.35);
-      discRingMat.color.setHex(baseHex).lerp(fireCol, ovHeat).multiplyScalar((1.6 + ovHeat * 1.1) + 3 * pCharge * pOut);
+      discRingMat.color.setHex(baseHex).lerp(fireCol, ovHeat).multiplyScalar((1.6 + ovHeat * 1.35) + 3 * pCharge * pOut);
       discHalo.material.color.setHex(lt === 'A' ? CA : lt === 'B' ? CB : 0xdfe6f5).lerp(fireCol, ovHeat);
+      if ((held && disc.holder?.freeSolar) || isGoalFire) {
+        // Keep fiery discs visibly burning with live ember & solar sparks (both in Goalie hands and spinning inside the goal!)
+        const rate = isGoalFire ? 0.92 : 0.72;
+        if (Math.random() < rate) FX.burst('ember', discG.position.x, discG.position.z, isGoalFire ? 2 : 1, isGoalFire ? 1.05 : 0.75);
+        if (Math.random() < (isGoalFire ? 0.75 : 0.45)) FX.burst('solar', discG.position.x, discG.position.z, isGoalFire ? 2 : 1, isGoalFire ? 0.95 : 0.55);
+      }
     } else {
       discRingMat.color.setHex(baseHex).multiplyScalar(1.6 + 3 * pCharge * pOut);
       discHalo.material.color.setHex(lt === 'A' ? CA : lt === 'B' ? CB : 0xdfe6f5);
     }
-    { // the score show: the disc stops dead and floats up, spins faster and faster with no light at all, then a few beams switch on, then a few more, then the full fan; the beams bounce around the arena on the beat and ease out into calm
-      const other = lt === 'A' ? CB : CA, team = lt === 'A' ? CA : lt === 'B' ? CB : 0xffffff, pal = [team, 0xff2bd6, 0x00f5ff, 0x8bff1f, 0xfff200, 0xb44cff, 0xff8a1f, other];
+    { // the score show: the disc stops dead and floats up, spins faster and faster with no light at all, then a few beams switch on, then a few more, then the full fan; if scored while fiery, ALL beams blaze in yellows, oranges and reds!
+      const other = lt === 'A' ? CB : CA, team = lt === 'A' ? CA : lt === 'B' ? CB : 0xffffff;
+      const pal = isGoalFire
+        ? [0xfff078, 0xffc82e, 0xff8a1f, 0xff5114, 0xff2200, 0xffaa22, 0xffe45e, 0xff3b0f]
+        : [team, 0xff2bd6, 0x00f5ff, 0x8bff1f, 0xfff200, 0xb44cff, 0xff8a1f, other];
       const env = pOn && pAge >= DROP ? pOut : 0, beat = Math.max(0, pAge - DROP) * 2.13, bi = Math.floor(beat), kick = pOn && pAge > DROP ? Math.pow(1 - (beat - bi), 2) * Math.min(1, (beat - bi) * 12 + 0.35) : 0, ci = bi; // kick: a flash at the start of every beat
       if (pOn && !DBG_CHEER) partyT = Math.max(0, partyT - dt); // &cheer holds the show for screenshots
       if (dropPend && pOn && pAge >= DROP) { dropPend = false; flashT = 1.6; cheerT = 4; waveT = 0; crowd.burst(flashSide); } // the drop: second shockwave, the floor ripples, the crowd erupts
@@ -1418,7 +1597,7 @@ export function start(sim, host) {
     }
 
     // goal flash
-    const sum = G.score.A + G.score.B; if (sum !== scoreSum) { if (sum > scoreSum && G.mode === 'goal') { flashT = 1.6; partyTot = (sim.MENU ? 5.4 : partyDur) + (G.rep ? REPORT_LEN : 0); partyT = partyTot; partyFresh = true; dropPend = true; boomT = -BOOM_AT; flashSide = G.msg.startsWith('CYAN') ? 0 : 1; } scoreSum = sum; }
+    const sum = G.score.A + G.score.B; if (sum !== scoreSum) { if (sum > scoreSum && G.mode === 'goal') { flashT = 1.6; partyTot = (sim.MENU ? 5.4 : partyDur) + (G.rep ? REPORT_LEN : 0); partyT = partyTot; partyFresh = true; partyFire = Boolean(disc.overcharge || render._wasOV); dropPend = true; boomT = -BOOM_AT; flashSide = G.msg.startsWith('CYAN') ? 0 : 1; } scoreSum = sum; }
     beams.forEach((b, i) => { const on = false; b.visible = on; if (on) { b.material.opacity = Math.min(0.8, flashT * 0.7); b.scale.set(1 + (1.6 - flashT) * 0.3, 1, 1 + (1.6 - flashT) * 0.3); } });
     flashT = Math.max(0, flashT - dt); cheerT = Math.max(0, cheerT - dt); if (DBG_CHEER) { cheerT = 4; flashSide = 0; }
     membranes.forEach((m, i) => { m.material.uniforms.uFlash.value = i === flashSide ? 0.5 * Math.max(0, flashT) / 1.6 : 0; });
@@ -1456,24 +1635,102 @@ export function start(sim, host) {
   }
   const pv = new THREE.Vector3(); const project = (x, y, z) => { pv.set(x, y, z).project(camera); return [(pv.x + 1) / 2, (1 - pv.y) / 2]; }; // world point to 0..1 screen position
   async function prewarm(onStep = () => {}) {
+    const yieldTick = () => new Promise((r) => setTimeout(r, 16));
+    onStep(0.28, 'Preparing arena lighting…');
+    await yieldTick();
+    getHeroEnv();
+    warmStuns();
+    await yieldTick();
     syncHeroes();
     const list = heroes.slice(), total = Math.max(1, list.length);
     let done = 0;
-    onStep(0.32, `Loading team heroes (0/${total})…`);
+    onStep(0.34, `Loading team heroes (0/${total})…`);
     await Promise.all(list.map((H) => new Promise((res) => {
       let settled = false;
-      const fin = () => { if (settled) return; settled = true; done++; onStep(0.32 + (done / total) * 0.44, `Loading team heroes (${done}/${total})…`); res(); };
+      const fin = () => { if (settled) return; settled = true; done++; onStep(0.34 + (done / total) * 0.40, `Loading team heroes (${done}/${total})…`); res(); };
       H.R.whenReady(fin);
       setTimeout(fin, 4500);
     })));
-    onStep(0.82, 'Compiling shaders & baking arena shadows…');
-    await new Promise((r) => requestAnimationFrame(r));
-    try { renderer.compile(scene, camera); } catch { /* ignore */ }
-    render(performance.now() / 1000, true); // triggers full hidden-object shader warm-up + 2048 static shadow bake!
-    onStep(0.96, 'Warming reflections & effects…');
-    await new Promise((r) => requestAnimationFrame(r));
+    // Unhide all latent FX/stuns/ghosts and warm up shaders in small per-frame batches so the main thread stays responsive for disc drags & UI
+    onStep(0.74, 'Compiling 3D shaders…');
+    await yieldTick();
+    const hid = [], ghosted = [];
+    if (!warmed) {
+      scene.traverse((o) => { if (!o.visible && o !== mirror) { hid.push(o); o.visible = true; } });
+      for (const F of pilFades) for (const [m] of F.mats) { ghosted.push([m, m.opacity]); m.opacity = 0.5; }
+      for (const F of fadeSets) for (const m of F.mats) { ghosted.push([m, m.opacity]); m.opacity = 0.5; }
+    }
+    const warmRT = gfxCfg.directComp ? null : composer.readBuffer;
+    const prevMirror = mirror.visible;
+    mirror.visible = false;
+    try {
+      renderer.setRenderTarget(warmRT);
+      if (typeof renderer.compileAsync === 'function') await renderer.compileAsync(scene, camera);
+      else renderer.compile(scene, camera);
+      // Warm D3D11/ANGLE draw-time pipelines in small batches (10 unique material/mesh variants per tick) with shadow map off
+      const leaves = [];
+      scene.traverse((o) => { if ((o.isMesh || o.isPoints || o.isLine || o.isSprite) && o !== mirror) leaves.push(o); });
+      const seenKey = new Set(), reps = [];
+      const defaultCompile = THREE.Material.prototype.onBeforeCompile;
+      for (const o of leaves) {
+        const ms = Array.isArray(o.material) ? o.material : [o.material];
+        const mk = ms.map((m) => {
+          if (!m) return '0';
+          if (m.isShaderMaterial || (m.onBeforeCompile && m.onBeforeCompile !== defaultCompile)) return `${m.type}:${m.id}`;
+          return `${m.type}|${m.map ? 1 : 0}${m.emissiveMap ? 1 : 0}${m.envMap ? 1 : 0}${m.transparent ? 1 : 0}${m.vertexColors ? 1 : 0}${m.fog ? 1 : 0}${m.blending}${m.side}${m.toneMapped ? 1 : 0}${m.alphaTest > 0 ? 1 : 0}`;
+        }).join(',');
+        const key = `${mk}|${o.isSkinnedMesh ? 1 : 0}|${o.isInstancedMesh ? 1 : 0}`;
+        if (!seenKey.has(key)) { seenKey.add(key); reps.push(o); }
+      }
+      const prevShadowEn = renderer.shadowMap.enabled;
+      const prevShadowUpd = renderer.shadowMap.needsUpdate;
+      renderer.shadowMap.enabled = false;
+      for (const o of leaves) o.visible = false;
+      const BATCH = 6;
+      for (let i = 0; i < reps.length; i += BATCH) {
+        const slice = reps.slice(i, i + BATCH);
+        for (const o of slice) o.visible = true;
+        try { renderer.render(scene, camera); } catch { /* ignore */ }
+        for (const o of slice) o.visible = false;
+        const frac = Math.min(1, (i + slice.length) / Math.max(1, reps.length));
+        onStep(0.74 + frac * 0.14, `Compiling 3D shaders (${Math.round(frac * 100)}%)…`);
+        await yieldTick();
+      }
+      for (const o of leaves) o.visible = true;
+      renderer.shadowMap.enabled = prevShadowEn;
+      renderer.shadowMap.needsUpdate = prevShadowUpd;
+      renderer.setRenderTarget(null);
+    } catch {
+      renderer.setRenderTarget(null);
+    }
+    onStep(0.90, 'Warming post-processing & effects…');
+    await yieldTick();
+    if (!warmed) {
+      warmed = true;
+      wakePass.enabled = shockPass.enabled = true;
+      try { composer.render(0.016); } catch (e) { console.warn('warm-up', e); }
+      wakePass.enabled = shockPass.enabled = false;
+      mirror.visible = prevMirror;
+      hid.forEach((o) => { o.visible = false; });
+      ghosted.forEach(([m, o]) => { m.opacity = o; });
+      renderer.shadowMap.needsUpdate = true;
+    } else {
+      mirror.visible = prevMirror;
+    }
+    onStep(0.96, 'Baking arena shadows & reflections…');
+    await yieldTick();
     render(performance.now() / 1000, true);
     onStep(1, 'Ready!');
   }
-  return { render, resize, pick, project, prewarm, stats, fields, crowd, setQuality, getQuality, setHudMode, getHudMode, setAimStyle, getAimStyle, cheer: (side) => { cheerT = 4; flashSide = side; crowd.burst(side); }, get view() { return view; }, set view(v) { view = v; }, renderer, scene, camera, get heroes() { return heroes; } };
+  const playTrick = (kind) => {
+    const H = heroes.find((h) => h.p === sim.disc.holder) || heroes.find((h) => isMe(h.p));
+    if (!H) return;
+    const durs = { spinAir: 1.75, flip: 1.05, boomerang: 1.35, waistOrbit: 1.45, bootStall: 1.75, summon: 0.54 };
+    const k = durs[kind] ? kind : 'spinAir';
+    H.idleHoldT = 0;
+    H.idleTrk = { kind: k, t: 0, dur: durs[k], popped: false };
+    H.lastTrk = k;
+  };
+  const getGpuStats = () => ({ geometries: renderer.info.memory.geometries, textures: renderer.info.memory.textures, programs: renderer.info.programs?.length || 0, calls: renderer.info.render.calls, triangles: renderer.info.render.triangles });
+  return { render, resize, pick, project, prewarm, playTrick, stats, getGpuStats, fields, crowd, setQuality, getQuality, setHudMode, getHudMode, setAimStyle, getAimStyle, cheer: (side) => { cheerT = 4; flashSide = side; crowd.burst(side); }, get view() { return view; }, set view(v) { view = v; }, renderer, scene, camera, get heroes() { return heroes; } };
 }
