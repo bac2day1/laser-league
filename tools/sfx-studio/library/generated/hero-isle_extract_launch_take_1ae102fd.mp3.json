@@ -1,0 +1,24 @@
+{
+  "id": "1ae102fd",
+  "label": "Custom extract_launch (30% inf)",
+  "file": "generated/hero-isle_extract_launch_take_1ae102fd.mp3",
+  "url": "/library/generated/hero-isle_extract_launch_take_1ae102fd.mp3",
+  "source": "elevenlabs",
+  "prompt": "Sharp magical wand ignition launching a high-pressure energy beam ascending rapidly into the sky, erupting at the zenith in a massive crystalline thunder rupture, followed by a huge shimmering ethereal veil cascading downward and anchoring into the ground with a deep sub-bass thoom and fading low resonant dome hum, isolated game sound effect, no music, 4.0s",
+  "durationSeconds": 4,
+  "promptInfluence": 0.3,
+  "loop": false,
+  "modelId": "eleven_text_to_sound_v2",
+  "estimatedCredits": 160,
+  "billedCredits": 40,
+  "projectId": "hero-isle",
+  "slotId": "extract_launch",
+  "presetId": null,
+  "tags": [
+    "hero-isle",
+    "extract_launch",
+    "elevenlabs",
+    "oneshot"
+  ],
+  "createdAt": "2026-12-10T02:32:20.944Z"
+}

@@ -1,0 +1,25 @@
+{
+  "id": "6d035f27",
+  "label": "B · Plasma Deflect Snap",
+  "file": "generated/laser-league_parry_plasma-ricochet_6d035f27.mp3",
+  "url": "/library/generated/laser-league_parry_plasma-ricochet_6d035f27.mp3",
+  "source": "elevenlabs",
+  "prompt": "Sharp futuristic plasma shield deflection parry, punchy energetic rebound snap with shimmering harmonic bell ring, crisp modern arcade audio, dry, no music",
+  "durationSeconds": 0.7,
+  "promptInfluence": 0.55,
+  "loop": false,
+  "modelId": "eleven_text_to_sound_v2",
+  "estimatedCredits": 28,
+  "billedCredits": 7,
+  "projectId": "laser-league",
+  "slotId": "parry",
+  "presetId": "plasma-ricochet",
+  "tags": [
+    "laser-league",
+    "parry",
+    "plasma-ricochet",
+    "elevenlabs",
+    "oneshot"
+  ],
+  "createdAt": "2026-12-09T08:16:23.930Z"
+}

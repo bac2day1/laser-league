@@ -1,0 +1,24 @@
+{
+  "id": "5526fc94",
+  "label": "Hero Isle · Skeleton Bone Shatter",
+  "file": "generated/hero-isle_enemy_pop_take_5526fc94.mp3",
+  "url": "/library/generated/hero-isle_enemy_pop_take_5526fc94.mp3",
+  "source": "elevenlabs",
+  "prompt": "Crisp dry skeleton bones shattering and clattering cleanly on stone ground, tight satisfying enemy defeat pop, medieval fantasy game SFX, dry, no music",
+  "durationSeconds": 0.6,
+  "promptInfluence": 0.6,
+  "loop": false,
+  "modelId": "eleven_text_to_sound_v2",
+  "estimatedCredits": 24,
+  "billedCredits": 6,
+  "projectId": "hero-isle",
+  "slotId": "enemy_pop",
+  "presetId": null,
+  "tags": [
+    "hero-isle",
+    "enemy_pop",
+    "elevenlabs",
+    "oneshot"
+  ],
+  "createdAt": "2026-12-09T08:54:49.284Z"
+}

@@ -1,0 +1,25 @@
+{
+  "id": "87837ce7",
+  "label": "Clean: A low, warm magical buzz of glowing ru",
+  "file": "generated/laser-league_disc_flight_hum_clean-0rem3u_87837ce7.mp3",
+  "url": "/library/generated/laser-league_disc_flight_hum_clean-0rem3u_87837ce7.mp3",
+  "source": "elevenlabs",
+  "prompt": "A low, warm magical buzz of glowing runes while a buried orb is slowly excavated, seamless loop. A deep, soft, resonant hum of arcane energy, a gentle low drone with a slow pulsing throb, like old runes thrumming with power underground, mellow and smooth with",
+  "durationSeconds": 3.5,
+  "promptInfluence": 0.55,
+  "loop": true,
+  "modelId": "eleven_text_to_sound_v2",
+  "estimatedCredits": 140,
+  "billedCredits": 35,
+  "projectId": "laser-league",
+  "slotId": "disc_flight_hum",
+  "presetId": "clean-0reM3u",
+  "tags": [
+    "laser-league",
+    "disc_flight_hum",
+    "clean-0reM3u",
+    "elevenlabs",
+    "loop"
+  ],
+  "createdAt": "2026-12-09T08:07:45.979Z"
+}

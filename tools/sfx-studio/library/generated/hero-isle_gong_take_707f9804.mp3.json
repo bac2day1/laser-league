@@ -1,0 +1,24 @@
+{
+  "id": "707f9804",
+  "label": "Hero Isle · Fallen Hero & Death March Bronze Bell",
+  "file": "generated/hero-isle_gong_take_707f9804.mp3",
+  "url": "/library/generated/hero-isle_gong_take_707f9804.mp3",
+  "source": "elevenlabs",
+  "prompt": "Solemn low medieval bronze temple bell toll alerting of a fallen hero or Death March alarm, clean dramatic resonance, dry, no music",
+  "durationSeconds": 1.2,
+  "promptInfluence": 0.6,
+  "loop": false,
+  "modelId": "eleven_text_to_sound_v2",
+  "estimatedCredits": 48,
+  "billedCredits": 12,
+  "projectId": "hero-isle",
+  "slotId": "gong",
+  "presetId": null,
+  "tags": [
+    "hero-isle",
+    "gong",
+    "elevenlabs",
+    "oneshot"
+  ],
+  "createdAt": "2026-12-09T08:55:31.887Z"
+}

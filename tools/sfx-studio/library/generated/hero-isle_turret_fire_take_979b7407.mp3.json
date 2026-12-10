@@ -1,0 +1,24 @@
+{
+  "id": "979b7407",
+  "label": "Hero Isle · Recurve Bow Release (Take 3)",
+  "file": "generated/hero-isle_turret_fire_take_979b7407.mp3",
+  "url": "/library/generated/hero-isle_turret_fire_take_979b7407.mp3",
+  "source": "elevenlabs",
+  "prompt": "Snappy wooden longbow string twang and swift feathered arrow flight, bright crisp archer foley, no music",
+  "durationSeconds": 0.5,
+  "promptInfluence": 0.65,
+  "loop": false,
+  "modelId": "eleven_text_to_sound_v2",
+  "estimatedCredits": 20,
+  "billedCredits": 5,
+  "projectId": "hero-isle",
+  "slotId": "turret_fire",
+  "presetId": null,
+  "tags": [
+    "hero-isle",
+    "turret_fire",
+    "elevenlabs",
+    "oneshot"
+  ],
+  "createdAt": "2026-12-10T00:32:07.390Z"
+}

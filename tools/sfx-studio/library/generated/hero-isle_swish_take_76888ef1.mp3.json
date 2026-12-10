@@ -1,0 +1,24 @@
+{
+  "id": "76888ef1",
+  "label": "Hero Isle · Steel Sword Cleave",
+  "file": "generated/hero-isle_swish_take_76888ef1.mp3",
+  "url": "/library/generated/hero-isle_swish_take_76888ef1.mp3",
+  "source": "elevenlabs",
+  "prompt": "Weighty medieval steel sword cleave whoosh, crisp physical blade cutting air with subtle steel shimmer, AAA fantasy RPG combat SFX, dry, no music",
+  "durationSeconds": 0.5,
+  "promptInfluence": 0.6,
+  "loop": false,
+  "modelId": "eleven_text_to_sound_v2",
+  "estimatedCredits": 20,
+  "billedCredits": 5,
+  "projectId": "hero-isle",
+  "slotId": "swish",
+  "presetId": null,
+  "tags": [
+    "hero-isle",
+    "swish",
+    "elevenlabs",
+    "oneshot"
+  ],
+  "createdAt": "2026-12-09T08:54:35.584Z"
+}

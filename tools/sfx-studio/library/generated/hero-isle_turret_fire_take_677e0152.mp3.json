@@ -1,0 +1,24 @@
+{
+  "id": "677e0152",
+  "label": "Hero Isle · Arcane Crystal Bolt Zap v2",
+  "file": "generated/hero-isle_turret_fire_take_677e0152.mp3",
+  "url": "/library/generated/hero-isle_turret_fire_take_677e0152.mp3",
+  "source": "elevenlabs",
+  "prompt": "Bright magical crystal spark charge snapping into a crisp arcane lightning bolt zap, clean fantasy spell SFX, no music",
+  "durationSeconds": 0.6,
+  "promptInfluence": 0.7,
+  "loop": false,
+  "modelId": "eleven_text_to_sound_v2",
+  "estimatedCredits": 24,
+  "billedCredits": 6,
+  "projectId": "hero-isle",
+  "slotId": "turret_fire",
+  "presetId": null,
+  "tags": [
+    "hero-isle",
+    "turret_fire",
+    "elevenlabs",
+    "oneshot"
+  ],
+  "createdAt": "2026-12-10T00:42:12.658Z"
+}

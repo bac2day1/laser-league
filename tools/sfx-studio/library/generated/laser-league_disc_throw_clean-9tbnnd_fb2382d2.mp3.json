@@ -1,0 +1,25 @@
+{
+  "id": "fb2382d2",
+  "label": "Clean: An exceptionally soft, refined cinemat",
+  "file": "generated/laser-league_disc_throw_clean-9tbnnd_fb2382d2.mp3",
+  "url": "/library/generated/laser-league_disc_throw_clean-9tbnnd_fb2382d2.mp3",
+  "source": "elevenlabs",
+  "prompt": "An exceptionally soft, refined cinematic air whoosh for transitioning between immersive panoramic environments inside a luxury private jet. Gentle movement of air, warm texture, smooth onset and a delicate fade. Minimal and unobtrusive. No sharp frequencies, n",
+  "durationSeconds": 0.6,
+  "promptInfluence": 0.55,
+  "loop": false,
+  "modelId": "eleven_text_to_sound_v2",
+  "estimatedCredits": 24,
+  "billedCredits": 6,
+  "projectId": "laser-league",
+  "slotId": "disc_throw",
+  "presetId": "clean-9tbnnD",
+  "tags": [
+    "laser-league",
+    "disc_throw",
+    "clean-9tbnnD",
+    "elevenlabs",
+    "oneshot"
+  ],
+  "createdAt": "2026-12-09T07:48:51.908Z"
+}

@@ -1,0 +1,25 @@
+{
+  "id": "6f4589e4",
+  "label": "Clean: continuous spinning futuristic energy ",
+  "file": "generated/laser-league_disc_flight_hum_clean-zebxbh_6f4589e4.mp3",
+  "url": "/library/generated/laser-league_disc_flight_hum_clean-zebxbh_6f4589e4.mp3",
+  "source": "elevenlabs",
+  "prompt": "continuous spinning futuristic energy turbine loop for a low-poly arcade game, steady sci-fi whir of a fast rotating glowing drum, smooth humming electric drone with soft energy pulse, constant speed and pitch, purely spinning hum, no zaps, no pews, no pops, n",
+  "durationSeconds": 3.5,
+  "promptInfluence": 0.55,
+  "loop": true,
+  "modelId": "eleven_text_to_sound_v2",
+  "estimatedCredits": 140,
+  "billedCredits": 35,
+  "projectId": "laser-league",
+  "slotId": "disc_flight_hum",
+  "presetId": "clean-ZEbXBh",
+  "tags": [
+    "laser-league",
+    "disc_flight_hum",
+    "clean-ZEbXBh",
+    "elevenlabs",
+    "loop"
+  ],
+  "createdAt": "2026-12-09T08:07:39.621Z"
+}

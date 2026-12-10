@@ -1,0 +1,25 @@
+{
+  "id": "336c0e77",
+  "label": "Clean: Special ready chime for a dark fantasy",
+  "file": "generated/laser-league_overcharge_ready_clean-zq1wd2_336c0e77.mp3",
+  "url": "/library/generated/laser-league_overcharge_ready_clean-zq1wd2_336c0e77.mp3",
+  "source": "elevenlabs",
+  "prompt": "Special ready chime for a dark fantasy game: an ultimate ability is fully charged, a bright rising magical power-up shimmer ending in a satisfying resonant bell ping with a glowing sparkle, no music",
+  "durationSeconds": 0.5,
+  "promptInfluence": 0.55,
+  "loop": false,
+  "modelId": "eleven_text_to_sound_v2",
+  "estimatedCredits": 20,
+  "billedCredits": 5,
+  "projectId": "laser-league",
+  "slotId": "overcharge_ready",
+  "presetId": "clean-ZQ1WD2",
+  "tags": [
+    "laser-league",
+    "overcharge_ready",
+    "clean-ZQ1WD2",
+    "elevenlabs",
+    "oneshot"
+  ],
+  "createdAt": "2026-12-09T08:12:58.364Z"
+}

@@ -1,0 +1,24 @@
+{
+  "id": "5b74cda6",
+  "label": "Hero Isle · Castle Wall Crack & Rubble Collapse v2",
+  "file": "generated/hero-isle_tower_place_take_5b74cda6.mp3",
+  "url": "/library/generated/hero-isle_tower_place_take_5b74cda6.mp3",
+  "source": "elevenlabs",
+  "prompt": "Heavy medieval stone masonry wall cracking sharply then crashing down into cascading tumbling stone rubble and splintering timber debris, weighty two-stage destruction SFX, no music",
+  "durationSeconds": 1.8,
+  "promptInfluence": 0.7,
+  "loop": false,
+  "modelId": "eleven_text_to_sound_v2",
+  "estimatedCredits": 72,
+  "billedCredits": 18,
+  "projectId": "hero-isle",
+  "slotId": "tower_place",
+  "presetId": null,
+  "tags": [
+    "hero-isle",
+    "tower_place",
+    "elevenlabs",
+    "oneshot"
+  ],
+  "createdAt": "2026-12-10T00:42:29.958Z"
+}

@@ -5,7 +5,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 const ROOT = path.resolve(import.meta.dirname, '..');
-const COLLECTION_ROOT = path.join(ROOT, 'assets_src', 'kaykit', 'The Complete KayKit Collection v8');
+// The collection lives in the standalone KayKit Library project (override with KAYKIT_COLLECTION).
+const COLLECTION_ROOT = process.env.KAYKIT_COLLECTION || path.resolve(ROOT, '..', 'kaykit-library', 'data', 'collection');
 const SCENE_DIR = path.join(ROOT, 'tools', 'kaykit', 'scenes');
 const OUTPUT_DIR = path.join(ROOT, 'assets', 'kk', 'w');
 const SQRT3 = Math.sqrt(3);
@@ -22,9 +23,12 @@ function cloneNode(document, source) {
   return clone;
 }
 
+// `--scene=<id>` rebuilds just that scene (used by the map builder's Save)
+const ONLY_SCENES = process.argv.filter((arg) => arg.startsWith('--scene=')).map((arg) => arg.slice(8));
+
 function sceneFiles() {
   return fs.readdirSync(SCENE_DIR)
-    .filter((file) => file.endsWith('.json'))
+    .filter((file) => file.endsWith('.json') && (!ONLY_SCENES.length || ONLY_SCENES.includes(file.slice(0, -5))))
     .sort()
     .map((file) => path.join(SCENE_DIR, file));
 }
@@ -38,7 +42,7 @@ function textureFile(packRoot, override) {
 }
 
 function textureStem(file) {
-  return path.basename(file, path.extname(file)).replace(/_alt(?:_[a-z0-9]+)?$/i, '').toLowerCase();
+  return path.basename(file, path.extname(file)).replace(/_(?:alt(?:_[a-z0-9]+)?|[b-z]|desert|snow|summer|fall|winter|spring|autumn)$/i, '').toLowerCase();
 }
 
 async function buildScene(manifestFile) {
@@ -79,19 +83,32 @@ async function buildScene(manifestFile) {
     return [2 * q + r, SQRT3 * r];
   }
 
-  function assetPath(relative) {
-    const file = path.join(packRoot, ...relative.split(/[\\/]/));
-    if (!fs.existsSync(file)) throw new Error(`Missing ${manifest.sourcePack} asset: ${relative}`);
+  // A placement may name its own `pack`, so one scene can mix assets from several KayKit packs.
+  function packRootFor(pack) {
+    if (!pack || pack === manifest.sourcePack) return packRoot;
+    const root = path.join(COLLECTION_ROOT, pack);
+    if (!fs.existsSync(root)) throw new Error(`Missing KayKit source pack: ${pack}`);
+    return root;
+  }
+
+  function assetPath(relative, root = packRoot) {
+    const file = path.join(root, ...relative.split(/[\\/]/));
+    if (!fs.existsSync(file)) throw new Error(`Missing ${path.basename(root)} asset: ${relative}`);
     return file;
   }
 
-  async function sourceFor(relative, textureOverride = '') {
-    const replacementFile = textureFile(packRoot, textureOverride);
-    const key = `${relative}|${replacementFile || 'original'}`;
+  async function sourceFor(relative, textureOverride = '', pack = '') {
+    const root = packRootFor(pack);
+    const replacementFile = textureFile(root, textureOverride);
+    const key = `${root}|${relative}|${replacementFile || 'original'}`;
     if (sourceCache.has(key)) return sourceCache.get(key);
 
-    const file = assetPath(relative);
+    const file = assetPath(relative, root);
     const sourceDocument = await io.read(file);
+    // Same fix as client/kaykit-fixes.js: the decorated locker ships with its door shut over the decor.
+    for (const node of sourceDocument.getRoot().listNodes()) {
+      if (node.getName() === 'Locker_Door_Decorated') node.setRotation([0, Math.sin((-100 * Math.PI) / 360), 0, Math.cos((-100 * Math.PI) / 360)]);
+    }
     if (replacementFile) {
       if (!fs.existsSync(replacementFile)) throw new Error(`Missing texture variant: ${replacementFile}`);
       const image = fs.readFileSync(replacementFile);
@@ -122,12 +139,22 @@ async function buildScene(manifestFile) {
     return source;
   }
 
-  function addInstance(source, name, x, y, z, yaw = 0, scale = 1) {
+  function addInstance(source, name, x, y, z, yaw = 0, scale = 1, pitch = 0, roll = 0) {
     const wrapper = document.createNode(name);
     for (const root of source.roots) wrapper.addChild(cloneNode(document, root));
-    const radians = yaw * Math.PI / 360;
+    // Same order as the builder (turn about the vertical last): q = qYaw * qPitch * qRoll.
+    const half = (degrees) => (degrees * Math.PI) / 360;
+    const mul = (a, b) => [
+      a[3] * b[0] + a[0] * b[3] + a[1] * b[2] - a[2] * b[1],
+      a[3] * b[1] - a[0] * b[2] + a[1] * b[3] + a[2] * b[0],
+      a[3] * b[2] + a[0] * b[1] - a[1] * b[0] + a[2] * b[3],
+      a[3] * b[3] - a[0] * b[0] - a[1] * b[1] - a[2] * b[2],
+    ];
+    const qYaw = [0, Math.sin(half(yaw)), 0, Math.cos(half(yaw))];
+    const qPitch = [Math.sin(half(pitch)), 0, 0, Math.cos(half(pitch))];
+    const qRoll = [0, 0, Math.sin(half(roll)), Math.cos(half(roll))];
     wrapper.setTranslation([x, y, z]);
-    wrapper.setRotation([0, Math.sin(radians), 0, Math.cos(radians)]);
+    wrapper.setRotation(mul(mul(qYaw, qPitch), qRoll));
     wrapper.setScale([scale, scale, scale]);
     scene.addChild(wrapper);
   }
@@ -190,7 +217,7 @@ async function buildScene(manifestFile) {
         ]);
     }
 
-    const source = await sourceFor(placement.asset, placement.texture || textureOverride);
+    const source = await sourceFor(placement.asset, placement.texture || textureOverride, placement.pack);
     for (const [x = 0, y = 0, z = 0, yaw = 0, scale = 1] of localPositions) {
       addInstance(
         source,
@@ -200,6 +227,8 @@ async function buildScene(manifestFile) {
         z + offset[2],
         yaw,
         scale,
+        placement.pitch || 0,
+        placement.roll || 0,
       );
       propCount++;
     }

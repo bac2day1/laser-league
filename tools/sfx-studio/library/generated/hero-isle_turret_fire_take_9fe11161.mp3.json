@@ -1,0 +1,24 @@
+{
+  "id": "9fe11161",
+  "label": "Hero Isle · Ballista Arrow Tower Shot (Take 3)",
+  "file": "generated/hero-isle_turret_fire_take_9fe11161.mp3",
+  "url": "/library/generated/hero-isle_turret_fire_take_9fe11161.mp3",
+  "source": "elevenlabs",
+  "prompt": "Fast medieval crossbow turret mechanical bolt release with bright wooden thwack, tight crisp game SFX variation, no music",
+  "durationSeconds": 0.5,
+  "promptInfluence": 0.65,
+  "loop": false,
+  "modelId": "eleven_text_to_sound_v2",
+  "estimatedCredits": 20,
+  "billedCredits": 5,
+  "projectId": "hero-isle",
+  "slotId": "turret_fire",
+  "presetId": null,
+  "tags": [
+    "hero-isle",
+    "turret_fire",
+    "elevenlabs",
+    "oneshot"
+  ],
+  "createdAt": "2026-12-10T00:32:06.934Z"
+}

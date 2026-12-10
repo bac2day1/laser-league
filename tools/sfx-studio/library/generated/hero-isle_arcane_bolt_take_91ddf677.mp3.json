@@ -1,0 +1,24 @@
+{
+  "id": "91ddf677",
+  "label": "Custom arcane_bolt (30% inf)",
+  "file": "generated/hero-isle_arcane_bolt_take_91ddf677.mp3",
+  "url": "/library/generated/hero-isle_arcane_bolt_take_91ddf677.mp3",
+  "source": "elevenlabs",
+  "prompt": "A small arcane magic bolt launching with a tight, punchy pop and a short, deep bass thump that bends downward in pitch, followed by a glassy crystalline zing., 0.6s",
+  "durationSeconds": 0.6,
+  "promptInfluence": 0.3,
+  "loop": false,
+  "modelId": "eleven_text_to_sound_v2",
+  "estimatedCredits": 24,
+  "billedCredits": 6,
+  "projectId": "hero-isle",
+  "slotId": "arcane_bolt",
+  "presetId": null,
+  "tags": [
+    "hero-isle",
+    "arcane_bolt",
+    "elevenlabs",
+    "oneshot"
+  ],
+  "createdAt": "2026-12-10T02:32:03.630Z"
+}

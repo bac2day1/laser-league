@@ -1,0 +1,24 @@
+{
+  "id": "22f4af7c",
+  "label": "Hero Isle · Boss Golem Seismic Roar",
+  "file": "generated/hero-isle_rumble_take_22f4af7c.mp3",
+  "url": "/library/generated/hero-isle_rumble_take_22f4af7c.mp3",
+  "source": "elevenlabs",
+  "prompt": "Colossal ancient stone golem roaring with grinding granite seismic rumble and molten hiss, epic boss phase shift cue, clean studio game SFX, dry, no music",
+  "durationSeconds": 1.4,
+  "promptInfluence": 0.6,
+  "loop": false,
+  "modelId": "eleven_text_to_sound_v2",
+  "estimatedCredits": 56,
+  "billedCredits": 14,
+  "projectId": "hero-isle",
+  "slotId": "rumble",
+  "presetId": null,
+  "tags": [
+    "hero-isle",
+    "rumble",
+    "elevenlabs",
+    "oneshot"
+  ],
+  "createdAt": "2026-12-09T08:55:14.771Z"
+}

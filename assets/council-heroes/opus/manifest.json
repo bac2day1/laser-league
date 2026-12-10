@@ -1,0 +1,71 @@
+{
+  "seat": "opus",
+  "approach": "Hybrid KayKit kitbash + bespoke procedural sculpting on the untouched KayKit Rig_Medium. Real KayKit Rig_Medium character parts (heads, torsos, arms, legs from Protagonist A/B, Barbarian, Hiker, Space Ranger, Rogue Hooded, Helper, Action Figure, Combat Mech) are imported with their original skin weights. Each part's faces are auto-segmented by flood-filling the KayKit gradient-swatch texture, so colour regions can be remapped per hero or deleted. Everything is then rebaked into a per-hero KayKit-style gradient atlas that keeps the original per-corner shading. Bespoke low-poly geometry is added on top: Catmull-Rom spiky hair locks, a wrap-around visor fitted to each face by raycasting the head, headphones, hood locks, a Phantom faceplate with a V-slit, twin neon discs on hip holsters, and neon circuit trims raycast onto the body. Bespoke pieces either get rigid weights (head or hips) or inherit nearest-surface skin weights. Each hero ships as one skinned mesh with three materials (atlas, emissive neon, translucent visor) on the exact 23-bone Rig_Medium imported from protagonist-a.glb.",
+  "highlights": [
+    "Skeleton is byte-identical to assets/kk/anims.glb: validate.mjs checks all 23 bone names, parents, rest TRS, a single skin and identity mesh nodes for every hero (7/7 PASS)",
+    "Uses real KayKit faces and body parts (eyes, brows, smiles, chunky sneakers), so the heroes look like native KayKit characters instead of primitive mannequins",
+    "Visors are fitted to each face by raycasting the head silhouette, so every visor wraps its own face without clipping",
+    "Neon trims are raycast onto the body and inherit the underlying skin weights, so they stay attached through all 49 clips",
+    "Weights are limited to 4 per vertex and normalised; hair, visors, headphones, cap and faceplate are 100% head-weighted and hip discs are 100% hips-weighted",
+    "Each hero has three self-contained PBR materials: an embedded gradient atlas, an emissive neon accent and an alpha-blended glowing visor (Phantom has an opaque faceplate)",
+    "preview.png shows a T-pose row plus a row posed with real Rig_Medium clips (Cheering, Running_A, Ranged_Magic_Raise, Throw, Jump_Full_Short, Crouching, Ranged_Magic_Shoot)"
+  ],
+  "heroes": [
+    {
+      "id": "titan",
+      "name": "Titan",
+      "role": "Anchor / Tank",
+      "accent": "#ffb000",
+      "glb": "assets/council-heroes/opus/titan.glb",
+      "notes": "Dark-skinned bearded Hiker head with a sculpted gold-banded top-knot of spiky dread puffs and a framed amber neon visor. Charcoal and white jersey with gold stripes, bulked muscle mesh (skeleton untouched), gold-cuffed wrist wraps, and grey/gold chunky sneakers with glowing soles."
+    },
+    {
+      "id": "pulse",
+      "name": "Pulse",
+      "role": "Speedster / Playmaker",
+      "accent": "#ff2aa8",
+      "glb": "assets/council-heroes/opus/pulse.glb",
+      "notes": "Tan-skinned Protagonist B face with hot-pink spiky hair and a sculpted high tuft, chunky white headphones with glowing pink rings, and a framed translucent pink visor. Dark crop top with neon V-chevron, fingerless wraps with pink cuffs, and dark pants with pink side stripes."
+    },
+    {
+      "id": "shade",
+      "name": "Shade",
+      "role": "Stealth / Interceptor",
+      "accent": "#1fd6ff",
+      "glb": "assets/council-heroes/opus/shade.glb",
+      "notes": "Rogue Hooded base recoloured into a white hoodie with the hood up and a glowing cyan inner rim. Fair face framed by navy bob locks with cyan highlights, a framed cyan visor, dark navy bodysuit with cyan circuit lines, and cyan-soled boots."
+    },
+    {
+      "id": "striker",
+      "name": "Striker",
+      "role": "Captain / All-rounder",
+      "accent": "#14e6ff",
+      "glb": "assets/council-heroes/opus/striker.glb",
+      "notes": "Space Ranger face with full sculpted chestnut-brown swept spiky hair and bangs framing a sleek cyan-rimmed visor, sealed neck & dark inner collar, white/silver vest with cyan neon trim, armoured shoulder pads, dark shorts with cyan circuit stripes, and glowing cyan-soled sneakers."
+    },
+    {
+      "id": "blaze",
+      "name": "Blaze",
+      "role": "Striker / Power Thrower",
+      "accent": "#ff6a00",
+      "glb": "assets/council-heroes/opus/blaze.glb",
+      "notes": "Protagonist B face with fiery orange hair, a huge 11-spike side ponytail held by a glowing band, spiky bangs, and a framed orange neon visor. Charcoal crop top with a neon X emblem, dark shorts, high white socks, and orange-soled sneakers."
+    },
+    {
+      "id": "volt",
+      "name": "Volt",
+      "role": "Scout / Skater",
+      "accent": "#6dff1a",
+      "glb": "assets/council-heroes/opus/volt.glb",
+      "notes": "Charcoal and white KayKit cap with a neon-lime chevron and badge, clean silver spiky tufts emerging strictly below the cap brim, framed lime neon visor, dark and white vest with lime neon, fingerless gloves, and cargo pants with glowing lime soles."
+    },
+    {
+      "id": "phantom",
+      "name": "Phantom",
+      "role": "Enigma / Disruptor",
+      "accent": "#8a4dff",
+      "glb": "assets/council-heroes/opus/phantom.glb",
+      "notes": "Combat Mech armour recoloured violet and white, with a sculpted dark-violet ellipsoid faceplate, glowing neon-purple V-slit and chin vents (no human face), white armoured jacket over dark undersuit, violet shin stripes, and chunky violet boots."
+    }
+  ]
+}

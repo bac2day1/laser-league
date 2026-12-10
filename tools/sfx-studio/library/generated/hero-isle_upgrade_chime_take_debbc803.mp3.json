@@ -1,0 +1,24 @@
+{
+  "id": "debbc803",
+  "label": "Hero Isle · Ethereal Atmospheric Aura Rally Swell",
+  "file": "generated/hero-isle_upgrade_chime_take_debbc803.mp3",
+  "url": "/library/generated/hero-isle_upgrade_chime_take_debbc803.mp3",
+  "source": "elevenlabs",
+  "prompt": "Ethereal glowing breeze and soft distant airy angelic shimmer aura swelling warmly in a stone sanctuary, organic atmospheric fantasy healing presence, absolutely no harsh synth or beep, no music",
+  "durationSeconds": 1.6,
+  "promptInfluence": 0.8,
+  "loop": false,
+  "modelId": "eleven_text_to_sound_v2",
+  "estimatedCredits": 64,
+  "billedCredits": 16,
+  "projectId": "hero-isle",
+  "slotId": "upgrade_chime",
+  "presetId": null,
+  "tags": [
+    "hero-isle",
+    "upgrade_chime",
+    "elevenlabs",
+    "oneshot"
+  ],
+  "createdAt": "2026-12-10T01:33:14.316Z"
+}

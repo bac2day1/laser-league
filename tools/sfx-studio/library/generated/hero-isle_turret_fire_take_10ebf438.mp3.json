@@ -1,0 +1,24 @@
+{
+  "id": "10ebf438",
+  "label": "Hero Isle · Pure Sword Air Swoosh (No Clang)",
+  "file": "generated/hero-isle_turret_fire_take_10ebf438.mp3",
+  "url": "/library/generated/hero-isle_turret_fire_take_10ebf438.mp3",
+  "source": "elevenlabs",
+  "prompt": "Pure heavy sword blade slicing rapidly through open air, clean low-mid wind swoosh whoosh, absolutely no metallic clang and no impact, dry studio foley, no music",
+  "durationSeconds": 0.5,
+  "promptInfluence": 0.75,
+  "loop": false,
+  "modelId": "eleven_text_to_sound_v2",
+  "estimatedCredits": 20,
+  "billedCredits": 5,
+  "projectId": "hero-isle",
+  "slotId": "turret_fire",
+  "presetId": null,
+  "tags": [
+    "hero-isle",
+    "turret_fire",
+    "elevenlabs",
+    "oneshot"
+  ],
+  "createdAt": "2026-12-10T01:32:08.376Z"
+}

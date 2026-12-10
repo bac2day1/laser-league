@@ -1,0 +1,24 @@
+{
+  "id": "aa26b3ec",
+  "label": "Babbling River Seamless Loop (30% inf)",
+  "file": "generated/hero-isle_amb_river_take_aa26b3ec.mp3",
+  "url": "/library/generated/hero-isle_amb_river_take_aa26b3ec.mp3",
+  "source": "elevenlabs",
+  "prompt": "Clear babbling mountain river flowing smoothly over smooth stones, gentle rippling stream water, calm outdoor nature ambience, seamless loop",
+  "durationSeconds": 8,
+  "promptInfluence": 0.3,
+  "loop": true,
+  "modelId": "eleven_text_to_sound_v2",
+  "estimatedCredits": 320,
+  "billedCredits": 80,
+  "projectId": "hero-isle",
+  "slotId": "amb_river",
+  "presetId": null,
+  "tags": [
+    "hero-isle",
+    "amb_river",
+    "elevenlabs",
+    "loop"
+  ],
+  "createdAt": "2026-12-10T02:56:37.104Z"
+}

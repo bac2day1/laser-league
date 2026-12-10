@@ -1,0 +1,24 @@
+{
+  "id": "5a717401",
+  "label": "Custom dagger_fan (30% inf)",
+  "file": "generated/hero-isle_dagger_fan_take_5a717401.mp3",
+  "url": "/library/generated/hero-isle_dagger_fan_take_5a717401.mp3",
+  "source": "elevenlabs",
+  "prompt": "Rogue multi-dagger throw AoE spell SFX, quick spinning throwing knives cutting the air in a wide arc with sharp whistling steel trails, clean studio combat foley, no music, no dialogue, 0.5s",
+  "durationSeconds": 0.5,
+  "promptInfluence": 0.3,
+  "loop": false,
+  "modelId": "eleven_text_to_sound_v2",
+  "estimatedCredits": 20,
+  "billedCredits": 5,
+  "projectId": "hero-isle",
+  "slotId": "dagger_fan",
+  "presetId": null,
+  "tags": [
+    "hero-isle",
+    "dagger_fan",
+    "elevenlabs",
+    "oneshot"
+  ],
+  "createdAt": "2026-12-10T02:32:20.380Z"
+}

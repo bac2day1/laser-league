@@ -1,0 +1,24 @@
+{
+  "id": "9abca005",
+  "label": "Hero Isle · Ballista Arrow Tower Shot",
+  "file": "generated/hero-isle_turret_fire_take_9abca005.mp3",
+  "url": "/library/generated/hero-isle_turret_fire_take_9abca005.mp3",
+  "source": "elevenlabs",
+  "prompt": "Compact medieval wooden ballista tower firing a sharp bolt, punchy mechanical timber snap and clean tight launch, non-fatiguing tower defense SFX, dry, no music",
+  "durationSeconds": 0.5,
+  "promptInfluence": 0.6,
+  "loop": false,
+  "modelId": "eleven_text_to_sound_v2",
+  "estimatedCredits": 20,
+  "billedCredits": 5,
+  "projectId": "hero-isle",
+  "slotId": "turret_fire",
+  "presetId": null,
+  "tags": [
+    "hero-isle",
+    "turret_fire",
+    "elevenlabs",
+    "oneshot"
+  ],
+  "createdAt": "2026-12-09T08:54:35.870Z"
+}

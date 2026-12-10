@@ -1,0 +1,24 @@
+{
+  "id": "b898f1c9",
+  "label": "Hero Isle · Iron Shield Bash & Stun Ring v2",
+  "file": "generated/hero-isle_enemy_hit_take_b898f1c9.mp3",
+  "url": "/library/generated/hero-isle_enemy_hit_take_b898f1c9.mp3",
+  "source": "elevenlabs",
+  "prompt": "Heavy iron knight shield slamming hard into armored enemy with resonant metallic clang and heavy stun punch follow-through, fantasy melee SFX, no music",
+  "durationSeconds": 0.9,
+  "promptInfluence": 0.7,
+  "loop": false,
+  "modelId": "eleven_text_to_sound_v2",
+  "estimatedCredits": 36,
+  "billedCredits": 9,
+  "projectId": "hero-isle",
+  "slotId": "enemy_hit",
+  "presetId": null,
+  "tags": [
+    "hero-isle",
+    "enemy_hit",
+    "elevenlabs",
+    "oneshot"
+  ],
+  "createdAt": "2026-12-10T00:42:12.059Z"
+}

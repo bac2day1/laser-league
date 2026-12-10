@@ -1,0 +1,25 @@
+{
+  "id": "1e3bfbcb",
+  "label": "A · Rocket-League Neon Horn (Top Pick)",
+  "file": "generated/laser-league_goal_horn_rocket-horn_1e3bfbcb.mp3",
+  "url": "/library/generated/laser-league_goal_horn_rocket-horn_1e3bfbcb.mp3",
+  "source": "elevenlabs",
+  "prompt": "Futuristic neon arena sports goal celebration horn with a punchy sub bass impact explosion right at 0.0 seconds, powerful cinematic brassy stadium horn blast, crisp modern game audio, no crowd, no music",
+  "durationSeconds": 2.2,
+  "promptInfluence": 0.6,
+  "loop": false,
+  "modelId": "eleven_text_to_sound_v2",
+  "estimatedCredits": 88,
+  "billedCredits": 22,
+  "projectId": "laser-league",
+  "slotId": "goal_horn",
+  "presetId": "rocket-horn",
+  "tags": [
+    "laser-league",
+    "goal_horn",
+    "rocket-horn",
+    "elevenlabs",
+    "oneshot"
+  ],
+  "createdAt": "2026-12-09T07:46:10.267Z"
+}

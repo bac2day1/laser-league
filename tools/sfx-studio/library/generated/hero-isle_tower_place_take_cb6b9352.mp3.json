@@ -1,0 +1,24 @@
+{
+  "id": "cb6b9352",
+  "label": "Hero Isle · Pickaxe Striking Hard Granite Rock",
+  "file": "generated/hero-isle_tower_place_take_cb6b9352.mp3",
+  "url": "/library/generated/hero-isle_tower_place_take_cb6b9352.mp3",
+  "source": "elevenlabs",
+  "prompt": "Heavy steel pickaxe striking solid hard granite boulder face with dry sharp rock chip crack and stone crumble, authentic quarry rock mining foley, minimal metal ring, no music",
+  "durationSeconds": 0.6,
+  "promptInfluence": 0.75,
+  "loop": false,
+  "modelId": "eleven_text_to_sound_v2",
+  "estimatedCredits": 24,
+  "billedCredits": 6,
+  "projectId": "hero-isle",
+  "slotId": "tower_place",
+  "presetId": null,
+  "tags": [
+    "hero-isle",
+    "tower_place",
+    "elevenlabs",
+    "oneshot"
+  ],
+  "createdAt": "2026-12-10T01:32:30.867Z"
+}

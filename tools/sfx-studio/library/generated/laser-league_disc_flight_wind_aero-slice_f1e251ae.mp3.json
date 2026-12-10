@@ -1,0 +1,25 @@
+{
+  "id": "f1e251ae",
+  "label": "A ? Aerodynamic Spinning Air-Slice (Top Pick)",
+  "file": "generated/laser-league_disc_flight_wind_aero-slice_f1e251ae.mp3",
+  "url": "/library/generated/laser-league_disc_flight_wind_aero-slice_f1e251ae.mp3",
+  "source": "elevenlabs",
+  "prompt": "Continuous steady aerodynamic sound of a fast spinning hard disc slicing cleanly through air, crisp subtle rhythmic wind flutter and smooth air rush, constant even loudness for seamless looping, natural physical foley, no laser tones, no music",
+  "durationSeconds": 3.5,
+  "promptInfluence": 0.65,
+  "loop": true,
+  "modelId": "eleven_text_to_sound_v2",
+  "estimatedCredits": 140,
+  "billedCredits": 35,
+  "projectId": "laser-league",
+  "slotId": "disc_flight_wind",
+  "presetId": "aero-slice",
+  "tags": [
+    "laser-league",
+    "disc_flight_wind",
+    "aero-slice",
+    "elevenlabs",
+    "loop"
+  ],
+  "createdAt": "2026-12-09T08:08:46.509Z"
+}

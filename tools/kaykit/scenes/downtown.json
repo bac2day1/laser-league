@@ -1,0 +1,733 @@
+{
+ "id": "downtown",
+ "name": "Downtown",
+ "sourcePack": "KayKit City Builder Bits 1.0",
+ "editor": true,
+ "themes": [],
+ "materials": [],
+ "tags": [
+  "builder",
+  "city builder bits"
+ ],
+ "groups": [
+  {
+   "placements": [
+    {
+     "pack": "KayKit City Builder Bits 1.0",
+     "asset": "Assets/gltf/road_straight.gltf",
+     "position": [
+      -9,
+      0,
+      -1
+     ],
+     "yaw": 90,
+     "scale": 1
+    },
+    {
+     "pack": "KayKit City Builder Bits 1.0",
+     "asset": "Assets/gltf/road_straight_crossing.gltf",
+     "position": [
+      -7,
+      0,
+      -1
+     ],
+     "yaw": 90,
+     "scale": 1
+    },
+    {
+     "pack": "KayKit City Builder Bits 1.0",
+     "asset": "Assets/gltf/road_straight.gltf",
+     "position": [
+      -5,
+      0,
+      -1
+     ],
+     "yaw": 90,
+     "scale": 1
+    },
+    {
+     "pack": "KayKit City Builder Bits 1.0",
+     "asset": "Assets/gltf/road_tsplit.gltf",
+     "position": [
+      -3,
+      0,
+      -1
+     ],
+     "yaw": 180,
+     "scale": 1
+    },
+    {
+     "pack": "KayKit City Builder Bits 1.0",
+     "asset": "Assets/gltf/road_corner.gltf",
+     "position": [
+      -3,
+      0,
+      -3
+     ],
+     "yaw": 0,
+     "scale": 1
+    },
+    {
+     "pack": "KayKit City Builder Bits 1.0",
+     "asset": "Assets/gltf/park_wall_outerCorner.gltf",
+     "position": [
+      -5,
+      0,
+      -3
+     ],
+     "yaw": 0,
+     "scale": 1
+    },
+    {
+     "pack": "KayKit City Builder Bits 1.0",
+     "asset": "Assets/gltf/park_wall_outerCorner.gltf",
+     "position": [
+      -3,
+      0,
+      -5
+     ],
+     "yaw": 0,
+     "scale": 1
+    },
+    {
+     "pack": "KayKit City Builder Bits 1.0",
+     "asset": "Assets/gltf/park_wall_innerCorner.gltf",
+     "position": [
+      -5,
+      0,
+      -5
+     ],
+     "yaw": 0,
+     "scale": 1
+    },
+    {
+     "pack": "KayKit City Builder Bits 1.0",
+     "asset": "Assets/gltf/park_wall_entry_decorated.gltf",
+     "position": [
+      -7,
+      0,
+      -3
+     ],
+     "yaw": 0,
+     "scale": 1
+    },
+    {
+     "pack": "KayKit City Builder Bits 1.0",
+     "asset": "Assets/gltf/park_wall_outerCorner.gltf",
+     "position": [
+      -9,
+      0,
+      -3
+     ],
+     "yaw": 270,
+     "scale": 1
+    },
+    {
+     "pack": "KayKit City Builder Bits 1.0",
+     "asset": "Assets/gltf/building_A.gltf",
+     "position": [
+      -11,
+      0,
+      -3
+     ],
+     "yaw": 90,
+     "scale": 1
+    },
+    {
+     "pack": "KayKit City Builder Bits 1.0",
+     "asset": "Assets/gltf/building_H.gltf",
+     "position": [
+      -11,
+      0,
+      -5
+     ],
+     "yaw": 90,
+     "scale": 1
+    },
+    {
+     "pack": "KayKit City Builder Bits 1.0",
+     "asset": "Assets/gltf/building_C.gltf",
+     "position": [
+      -11,
+      0,
+      -7
+     ],
+     "yaw": 90,
+     "scale": 1
+    },
+    {
+     "pack": "KayKit City Builder Bits 1.0",
+     "asset": "Assets/gltf/building_B.gltf",
+     "position": [
+      -11,
+      0,
+      -9
+     ],
+     "yaw": 90,
+     "scale": 1
+    },
+    {
+     "pack": "KayKit City Builder Bits 1.0",
+     "asset": "Assets/gltf/building_D.gltf",
+     "position": [
+      -11.01,
+      0,
+      -11
+     ],
+     "yaw": 90,
+     "scale": 1
+    },
+    {
+     "pack": "KayKit City Builder Bits 1.0",
+     "asset": "Assets/gltf/building_F.gltf",
+     "position": [
+      -11,
+      0,
+      -13
+     ],
+     "yaw": 90,
+     "scale": 1
+    },
+    {
+     "pack": "KayKit City Builder Bits 1.0",
+     "asset": "Assets/gltf/road_straight.gltf",
+     "position": [
+      -11,
+      0,
+      -1
+     ],
+     "yaw": 90,
+     "scale": 1
+    },
+    {
+     "pack": "KayKit City Builder Bits 1.0",
+     "asset": "Assets/gltf/park_wall_straight.gltf",
+     "position": [
+      -3,
+      0,
+      -7
+     ],
+     "yaw": 0,
+     "scale": 1
+    },
+    {
+     "pack": "KayKit City Builder Bits 1.0",
+     "asset": "Assets/gltf/park_wall_straight.gltf",
+     "position": [
+      -3,
+      0,
+      -9
+     ],
+     "yaw": 0,
+     "scale": 1
+    },
+    {
+     "pack": "KayKit City Builder Bits 1.0",
+     "asset": "Assets/gltf/park_wall_entry_decorated.gltf",
+     "position": [
+      -3,
+      0,
+      -11
+     ],
+     "yaw": 90,
+     "scale": 1
+    },
+    {
+     "pack": "KayKit City Builder Bits 1.0",
+     "asset": "Assets/gltf/park_wall_straight.gltf",
+     "position": [
+      -3,
+      0,
+      -13
+     ],
+     "yaw": 0,
+     "scale": 1
+    },
+    {
+     "pack": "KayKit City Builder Bits 1.0",
+     "asset": "Assets/gltf/park_wall_straight.gltf",
+     "position": [
+      -9,
+      0,
+      -5
+     ],
+     "yaw": 180,
+     "scale": 1
+    },
+    {
+     "pack": "KayKit City Builder Bits 1.0",
+     "asset": "Assets/gltf/park_wall_straight.gltf",
+     "position": [
+      -9,
+      0,
+      -9
+     ],
+     "yaw": 180,
+     "scale": 1
+    },
+    {
+     "pack": "KayKit City Builder Bits 1.0",
+     "asset": "Assets/gltf/park_wall_straight.gltf",
+     "position": [
+      -9,
+      0,
+      -11
+     ],
+     "yaw": 180,
+     "scale": 1
+    },
+    {
+     "pack": "KayKit City Builder Bits 1.0",
+     "asset": "Assets/gltf/park_wall_outerCorner.gltf",
+     "position": [
+      -9,
+      0,
+      -13
+     ],
+     "yaw": 180,
+     "scale": 1
+    },
+    {
+     "pack": "KayKit City Builder Bits 1.0",
+     "asset": "Assets/gltf/park_wall_entry_decorated.gltf",
+     "position": [
+      -9,
+      0,
+      -7
+     ],
+     "yaw": 270,
+     "scale": 1
+    },
+    {
+     "pack": "KayKit City Builder Bits 1.0",
+     "asset": "Assets/gltf/park_road_straight.gltf",
+     "position": [
+      -7,
+      0,
+      -5
+     ],
+     "yaw": 0,
+     "scale": 1
+    },
+    {
+     "pack": "KayKit City Builder Bits 1.0",
+     "asset": "Assets/gltf/park_road_junction_decorated_C.gltf",
+     "position": [
+      -7,
+      0,
+      -7
+     ],
+     "yaw": 0,
+     "scale": 1
+    },
+    {
+     "pack": "KayKit City Builder Bits 1.0",
+     "asset": "Assets/gltf/park_road_straight_decorated_B.gltf",
+     "position": [
+      -5,
+      0,
+      -13
+     ],
+     "yaw": 0,
+     "scale": 1
+    },
+    {
+     "pack": "KayKit City Builder Bits 1.0",
+     "asset": "Assets/gltf/park_road_junction_decorated_B.gltf",
+     "position": [
+      -5,
+      0,
+      -11
+     ],
+     "yaw": 0,
+     "scale": 1
+    },
+    {
+     "pack": "KayKit City Builder Bits 1.0",
+     "asset": "Assets/gltf/park_road_corner.gltf",
+     "position": [
+      -7,
+      0,
+      -11
+     ],
+     "yaw": 0,
+     "scale": 1
+    },
+    {
+     "pack": "KayKit City Builder Bits 1.0",
+     "asset": "Assets/gltf/park_base.gltf",
+     "position": [
+      -7,
+      0,
+      -13
+     ],
+     "yaw": 0,
+     "scale": 1
+    },
+    {
+     "pack": "KayKit City Builder Bits 1.0",
+     "asset": "Assets/gltf/park_road_corner.gltf",
+     "position": [
+      -5,
+      0,
+      -7
+     ],
+     "yaw": 180,
+     "scale": 1
+    },
+    {
+     "pack": "KayKit City Builder Bits 1.0",
+     "asset": "Assets/gltf/park_road_straight.gltf",
+     "position": [
+      -7,
+      0,
+      -9
+     ],
+     "yaw": 0,
+     "scale": 1
+    },
+    {
+     "pack": "KayKit City Builder Bits 1.0",
+     "asset": "Assets/gltf/park_road_straight.gltf",
+     "position": [
+      -5,
+      0,
+      -9
+     ],
+     "yaw": 0,
+     "scale": 1
+    },
+    {
+     "pack": "KayKit City Builder Bits 1.0",
+     "asset": "Assets/gltf/streetlight_old_double.gltf",
+     "position": [
+      -7.25,
+      0.1,
+      -4.25
+     ],
+     "yaw": 90,
+     "scale": 1
+    },
+    {
+     "pack": "KayKit City Builder Bits 1.0",
+     "asset": "Assets/gltf/streetlight_old_double.gltf",
+     "position": [
+      -8.25,
+      0.1,
+      -7.25
+     ],
+     "yaw": 180,
+     "scale": 1
+    },
+    {
+     "pack": "KayKit City Builder Bits 1.0",
+     "asset": "Assets/gltf/tree_B.gltf",
+     "position": [
+      -9.038,
+      0.1,
+      -3.11
+     ],
+     "yaw": 75,
+     "scale": 1
+    },
+    {
+     "pack": "KayKit City Builder Bits 1.0",
+     "asset": "Assets/gltf/tree_C.gltf",
+     "position": [
+      -7.543,
+      0.1,
+      -5.703
+     ],
+     "yaw": 240,
+     "scale": 1
+    },
+    {
+     "pack": "KayKit City Builder Bits 1.0",
+     "asset": "Assets/gltf/tree_C.gltf",
+     "position": [
+      -8.797,
+      0.1,
+      -5.217
+     ],
+     "yaw": 330,
+     "scale": 1
+    },
+    {
+     "pack": "KayKit City Builder Bits 1.0",
+     "asset": "Assets/gltf/park_base_decorated_trees.gltf",
+     "position": [
+      -3.5,
+      0,
+      -5.5
+     ],
+     "yaw": 0,
+     "scale": 1
+    },
+    {
+     "pack": "KayKit City Builder Bits 1.0",
+     "asset": "Assets/gltf/park_base_decorated_bushes.gltf",
+     "position": [
+      -5.5,
+      0,
+      -3.75
+     ],
+     "yaw": 0,
+     "scale": 1
+    },
+    {
+     "pack": "KayKit City Builder Bits 1.0",
+     "asset": "Assets/gltf/tree_D.gltf",
+     "position": [
+      -6.048,
+      0.1,
+      -4.7
+     ],
+     "yaw": 0,
+     "scale": 1
+    },
+    {
+     "pack": "KayKit City Builder Bits 1.0",
+     "asset": "Assets/gltf/tree_D.gltf",
+     "position": [
+      -5.564,
+      0.1,
+      -5.842
+     ],
+     "yaw": 105,
+     "scale": 1
+    },
+    {
+     "pack": "KayKit City Builder Bits 1.0",
+     "asset": "Assets/gltf/tree_D.gltf",
+     "position": [
+      -6.314,
+      0.1,
+      -8.342
+     ],
+     "yaw": 105,
+     "scale": 1
+    },
+    {
+     "pack": "KayKit City Builder Bits 1.0",
+     "asset": "Assets/gltf/tree_D.gltf",
+     "position": [
+      -8.734,
+      0.1,
+      -9.067
+     ],
+     "yaw": 210,
+     "scale": 1
+    },
+    {
+     "pack": "KayKit City Builder Bits 1.0",
+     "asset": "Assets/gltf/tree_D.gltf",
+     "position": [
+      -7.436,
+      0.1,
+      -9.908
+     ],
+     "yaw": 285,
+     "scale": 1
+    },
+    {
+     "pack": "KayKit City Builder Bits 1.0",
+     "asset": "Assets/gltf/tree_D.gltf",
+     "position": [
+      -5.839,
+      0.1,
+      -9.816
+     ],
+     "yaw": 75,
+     "scale": 1
+    },
+    {
+     "pack": "KayKit City Builder Bits 1.0",
+     "asset": "Assets/gltf/tree_D.gltf",
+     "position": [
+      -7.339,
+      0.1,
+      -11.566
+     ],
+     "yaw": 75,
+     "scale": 1
+    },
+    {
+     "pack": "KayKit City Builder Bits 1.0",
+     "asset": "Assets/gltf/tree_D.gltf",
+     "position": [
+      -6.589,
+      0.1,
+      -13.316
+     ],
+     "yaw": 75,
+     "scale": 1
+    },
+    {
+     "pack": "KayKit City Builder Bits 1.0",
+     "asset": "Assets/gltf/tree_D.gltf",
+     "position": [
+      -3.339,
+      0.1,
+      -7.316
+     ],
+     "yaw": 75,
+     "scale": 1
+    },
+    {
+     "pack": "KayKit City Builder Bits 1.0",
+     "asset": "Assets/gltf/park_base_decorated_trees.gltf",
+     "position": [
+      -3.5,
+      0,
+      -9
+     ],
+     "yaw": 90,
+     "scale": 1
+    },
+    {
+     "pack": "KayKit City Builder Bits 1.0",
+     "asset": "Assets/gltf/bush_B.gltf",
+     "position": [
+      -5.615,
+      0.1,
+      -9.119
+     ],
+     "yaw": 0,
+     "scale": 1
+    },
+    {
+     "pack": "KayKit City Builder Bits 1.0",
+     "asset": "Assets/gltf/bush_B.gltf",
+     "position": [
+      -7.615,
+      0.1,
+      -9.119
+     ],
+     "yaw": 0,
+     "scale": 1
+    },
+    {
+     "pack": "KayKit City Builder Bits 1.0",
+     "asset": "Assets/gltf/bush_C.gltf",
+     "position": [
+      -8.248,
+      0.1,
+      -12.992
+     ],
+     "yaw": 0,
+     "scale": 1
+    },
+    {
+     "pack": "KayKit City Builder Bits 1.0",
+     "asset": "Assets/gltf/tree_D.gltf",
+     "position": [
+      -8.839,
+      0.1,
+      -12.316
+     ],
+     "yaw": 75,
+     "scale": 1
+    },
+    {
+     "pack": "KayKit City Builder Bits 1.0",
+     "asset": "Assets/gltf/park_base_decorated_trees.gltf",
+     "position": [
+      -3.5,
+      0,
+      -13
+     ],
+     "yaw": 90,
+     "scale": 1
+    },
+    {
+     "pack": "KayKit City Builder Bits 1.0",
+     "asset": "Assets/gltf/bench.gltf",
+     "position": [
+      -7,
+      0.1,
+      -11
+     ],
+     "yaw": 45,
+     "scale": 1
+    },
+    {
+     "pack": "KayKit City Builder Bits 1.0",
+     "asset": "Assets/gltf/bench.gltf",
+     "position": [
+      -6.625,
+      0.1,
+      -9
+     ],
+     "yaw": 90,
+     "scale": 1
+    },
+    {
+     "pack": "KayKit City Builder Bits 1.0",
+     "asset": "Assets/gltf/bench.gltf",
+     "position": [
+      -6.625,
+      0.1,
+      -5
+     ],
+     "yaw": 90,
+     "scale": 1
+    },
+    {
+     "pack": "KayKit City Builder Bits 1.0",
+     "asset": "Assets/gltf/car_police.gltf",
+     "position": [
+      -3.127,
+      0.12,
+      -2.747
+     ],
+     "yaw": 330,
+     "scale": 1
+    },
+    {
+     "pack": "KayKit City Builder Bits 1.0",
+     "asset": "Assets/gltf/car_taxi.gltf",
+     "position": [
+      -5.503,
+      0.15,
+      -1.75
+     ],
+     "yaw": 270,
+     "scale": 1
+    },
+    {
+     "pack": "KayKit City Builder Bits 1.0",
+     "asset": "Assets/gltf/car_taxi.gltf",
+     "position": [
+      -10.253,
+      0.13,
+      -1.75
+     ],
+     "yaw": 270,
+     "scale": 1
+    },
+    {
+     "pack": "KayKit City Builder Bits 1.0",
+     "asset": "Assets/gltf/car_sedan.gltf",
+     "position": [
+      -4.247,
+      0.13,
+      -0.75
+     ],
+     "yaw": 90,
+     "scale": 1
+    },
+    {
+     "pack": "KayKit City Builder Bits 1.0",
+     "asset": "Assets/gltf/car_stationwagon.gltf",
+     "position": [
+      -6.997,
+      0.13,
+      -0.75
+     ],
+     "yaw": 90,
+     "scale": 1
+    }
+   ]
+  }
+ ]
+}

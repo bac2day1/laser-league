@@ -8,4 +8,6 @@ game/minigame-scores.json
 assets/hero-foundry/
 tools/sfx-studio/data/
 tools/sfx-studio/.env
+__pycache__/
+*.pyc
 data/

@@ -1,0 +1,24 @@
+{
+  "id": "8a5ab588",
+  "label": "Hero Isle · Sword/Axe Slash into Flesh & Bone",
+  "file": "generated/hero-isle_enemy_hit_take_8a5ab588.mp3",
+  "url": "/library/generated/hero-isle_enemy_hit_take_8a5ab588.mp3",
+  "source": "elevenlabs",
+  "prompt": "Heavy steel blade slashing solidly into skeletal bone and leather with deep weighty crunch and bone crack, organic medieval melee impact foley, no stapler click, no music",
+  "durationSeconds": 0.5,
+  "promptInfluence": 0.75,
+  "loop": false,
+  "modelId": "eleven_text_to_sound_v2",
+  "estimatedCredits": 20,
+  "billedCredits": 5,
+  "projectId": "hero-isle",
+  "slotId": "enemy_hit",
+  "presetId": null,
+  "tags": [
+    "hero-isle",
+    "enemy_hit",
+    "elevenlabs",
+    "oneshot"
+  ],
+  "createdAt": "2026-12-10T01:32:08.673Z"
+}

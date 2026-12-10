@@ -1,0 +1,25 @@
+{
+  "id": "937c0b55",
+  "label": "Clean: A massive crowd of excited spectators ",
+  "file": "generated/laser-league_crowd_hype_clean-u2opnw_937c0b55.mp3",
+  "url": "/library/generated/laser-league_crowd_hype_clean-u2opnw_937c0b55.mp3",
+  "source": "elevenlabs",
+  "prompt": "A massive crowd of excited spectators in a futuristic competitive combat arena erupting into loud, explosive cheers as the match begins. Hundreds of overlapping human voices, powerful collective roars, enthusiastic shouting, whistles and energetic applause. St",
+  "durationSeconds": 4.5,
+  "promptInfluence": 0.55,
+  "loop": true,
+  "modelId": "eleven_text_to_sound_v2",
+  "estimatedCredits": 180,
+  "billedCredits": 45,
+  "projectId": "laser-league",
+  "slotId": "crowd_hype",
+  "presetId": "clean-U2opNW",
+  "tags": [
+    "laser-league",
+    "crowd_hype",
+    "clean-U2opNW",
+    "elevenlabs",
+    "loop"
+  ],
+  "createdAt": "2026-12-09T07:47:11.102Z"
+}

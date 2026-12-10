@@ -1,0 +1,24 @@
+{
+  "id": "eaa54317",
+  "label": "Hero Isle · Armor & Bone Hit Impact",
+  "file": "generated/hero-isle_enemy_hit_take_eaa54317.mp3",
+  "url": "/library/generated/hero-isle_enemy_hit_take_eaa54317.mp3",
+  "source": "elevenlabs",
+  "prompt": "Punchy tactile physical melee hit striking skeletal armor, crisp solid thwack with subtle metallic bite, AAA fantasy game impact SFX, dry, no music",
+  "durationSeconds": 0.5,
+  "promptInfluence": 0.6,
+  "loop": false,
+  "modelId": "eleven_text_to_sound_v2",
+  "estimatedCredits": 20,
+  "billedCredits": 5,
+  "projectId": "hero-isle",
+  "slotId": "enemy_hit",
+  "presetId": null,
+  "tags": [
+    "hero-isle",
+    "enemy_hit",
+    "elevenlabs",
+    "oneshot"
+  ],
+  "createdAt": "2026-12-09T08:54:35.707Z"
+}

@@ -1,0 +1,24 @@
+{
+  "id": "d5d4bd0a",
+  "label": "Hero Isle · Crystal XP Gem Pickup",
+  "file": "generated/hero-isle_coin_collect_take_d5d4bd0a.mp3",
+  "url": "/library/generated/hero-isle_coin_collect_take_d5d4bd0a.mp3",
+  "source": "elevenlabs",
+  "prompt": "Delicate sparkling crystal gem pickup chime, bright clean glassy plink with warm harmonic sparkle, short decay game loot SFX, dry, no music",
+  "durationSeconds": 0.5,
+  "promptInfluence": 0.6,
+  "loop": false,
+  "modelId": "eleven_text_to_sound_v2",
+  "estimatedCredits": 20,
+  "billedCredits": 5,
+  "projectId": "hero-isle",
+  "slotId": "coin_collect",
+  "presetId": null,
+  "tags": [
+    "hero-isle",
+    "coin_collect",
+    "elevenlabs",
+    "oneshot"
+  ],
+  "createdAt": "2026-12-09T08:55:15.127Z"
+}

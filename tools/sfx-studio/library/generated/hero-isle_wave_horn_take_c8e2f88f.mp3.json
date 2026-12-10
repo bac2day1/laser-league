@@ -1,0 +1,24 @@
+{
+  "id": "c8e2f88f",
+  "label": "Hero Isle · Void Portal Implosion & Triumph Seal v2",
+  "file": "generated/hero-isle_wave_horn_take_c8e2f88f.mp3",
+  "url": "/library/generated/hero-isle_wave_horn_take_c8e2f88f.mp3",
+  "source": "elevenlabs",
+  "prompt": "Dark swirling arcane rift pulling inward with deep bass vacuum implosion then snapping shut with a bright triumphant crystalline seal chord ringing out cleanly, two-stage milestone SFX, no music",
+  "durationSeconds": 2.4,
+  "promptInfluence": 0.7,
+  "loop": false,
+  "modelId": "eleven_text_to_sound_v2",
+  "estimatedCredits": 96,
+  "billedCredits": 24,
+  "projectId": "hero-isle",
+  "slotId": "wave_horn",
+  "presetId": null,
+  "tags": [
+    "hero-isle",
+    "wave_horn",
+    "elevenlabs",
+    "oneshot"
+  ],
+  "createdAt": "2026-12-10T00:42:30.570Z"
+}

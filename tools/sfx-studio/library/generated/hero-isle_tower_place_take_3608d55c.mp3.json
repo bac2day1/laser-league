@@ -1,0 +1,24 @@
+{
+  "id": "3608d55c",
+  "label": "Hero Isle · Castle Wall Crumble & Timber Smash",
+  "file": "generated/hero-isle_tower_place_take_3608d55c.mp3",
+  "url": "/library/generated/hero-isle_tower_place_take_3608d55c.mp3",
+  "source": "elevenlabs",
+  "prompt": "Heavy medieval stone masonry wall cracking and timber structure crumbling to rubble, weighty tactile game sound effect, no music",
+  "durationSeconds": 1.2,
+  "promptInfluence": 0.6,
+  "loop": false,
+  "modelId": "eleven_text_to_sound_v2",
+  "estimatedCredits": 48,
+  "billedCredits": 12,
+  "projectId": "hero-isle",
+  "slotId": "tower_place",
+  "presetId": null,
+  "tags": [
+    "hero-isle",
+    "tower_place",
+    "elevenlabs",
+    "oneshot"
+  ],
+  "createdAt": "2026-12-09T09:45:41.364Z"
+}

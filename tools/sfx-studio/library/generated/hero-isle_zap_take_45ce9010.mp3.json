@@ -1,0 +1,24 @@
+{
+  "id": "45ce9010",
+  "label": "Hero Isle · Arcane Lightning Bolt Zap",
+  "file": "generated/hero-isle_zap_take_45ce9010.mp3",
+  "url": "/library/generated/hero-isle_zap_take_45ce9010.mp3",
+  "source": "elevenlabs",
+  "prompt": "Crisp arcane fantasy lightning spell bolt cast, bright crystalline electric snap with clean magical shimmer, AAA RPG magic SFX, dry, no music",
+  "durationSeconds": 0.5,
+  "promptInfluence": 0.6,
+  "loop": false,
+  "modelId": "eleven_text_to_sound_v2",
+  "estimatedCredits": 20,
+  "billedCredits": 5,
+  "projectId": "hero-isle",
+  "slotId": "zap",
+  "presetId": null,
+  "tags": [
+    "hero-isle",
+    "zap",
+    "elevenlabs",
+    "oneshot"
+  ],
+  "createdAt": "2026-12-09T08:55:02.697Z"
+}

@@ -1,0 +1,25 @@
+{
+  "id": "697c6c9b",
+  "label": "A ? Sleek Tron Gyro-Hum (Top Pick)",
+  "file": "generated/laser-league_disc_flight_hum_tron-gyro_697c6c9b.mp3",
+  "url": "/library/generated/laser-league_disc_flight_hum_tron-gyro_697c6c9b.mp3",
+  "source": "elevenlabs",
+  "prompt": "Smooth continuous futuristic glowing energy disc spinning rapidly in midair, sleek warm gyroscopic plasma hum with subtle rhythmic spin pulse, steady even loudness for seamless looping, clean studio sound design, no whoosh spikes, no music",
+  "durationSeconds": 3.5,
+  "promptInfluence": 0.65,
+  "loop": true,
+  "modelId": "eleven_text_to_sound_v2",
+  "estimatedCredits": 140,
+  "billedCredits": 35,
+  "projectId": "laser-league",
+  "slotId": "disc_flight_hum",
+  "presetId": "tron-gyro",
+  "tags": [
+    "laser-league",
+    "disc_flight_hum",
+    "tron-gyro",
+    "elevenlabs",
+    "loop"
+  ],
+  "createdAt": "2026-12-09T08:07:19.320Z"
+}

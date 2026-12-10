@@ -1,0 +1,24 @@
+{
+  "id": "116a1873",
+  "label": "Custom tower_upgrade (30% inf)",
+  "file": "generated/hero-isle_tower_upgrade_take_116a1873.mp3",
+  "url": "/library/generated/hero-isle_tower_upgrade_take_116a1873.mp3",
+  "source": "elevenlabs",
+  "prompt": "Tower upgrade, magical rising chime with stone rumble, 1.5s",
+  "durationSeconds": 1.5,
+  "promptInfluence": 0.3,
+  "loop": false,
+  "modelId": "eleven_text_to_sound_v2",
+  "estimatedCredits": 60,
+  "billedCredits": 15,
+  "projectId": "hero-isle",
+  "slotId": "tower_upgrade",
+  "presetId": null,
+  "tags": [
+    "hero-isle",
+    "tower_upgrade",
+    "elevenlabs",
+    "oneshot"
+  ],
+  "createdAt": "2026-12-10T02:32:03.656Z"
+}

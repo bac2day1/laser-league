@@ -1,0 +1,24 @@
+{
+  "id": "bd7605eb",
+  "label": "Custom frost_nova (30% inf)",
+  "file": "generated/hero-isle_frost_nova_take_bd7605eb.mp3",
+  "url": "/library/generated/hero-isle_frost_nova_take_bd7605eb.mp3",
+  "source": "elevenlabs",
+  "prompt": "A powerful magical frost nova erupts outward in a rapidly expanding circular wave. A sudden deep icy energy pulse, followed by a bright, sharp crystalline frost explosion. Rapid layers of brittle ice crackling, crisp freezing snaps and shimmering ice crystals spreading in all directions. Intense, cold and powerful, with a beautiful high-pitched icy resonance fading away. Pure sound effects, no voices, no water splashes, no glass shattering, 1.0s",
+  "durationSeconds": 1,
+  "promptInfluence": 0.3,
+  "loop": false,
+  "modelId": "eleven_text_to_sound_v2",
+  "estimatedCredits": 40,
+  "billedCredits": 10,
+  "projectId": "hero-isle",
+  "slotId": "frost_nova",
+  "presetId": null,
+  "tags": [
+    "hero-isle",
+    "frost_nova",
+    "elevenlabs",
+    "oneshot"
+  ],
+  "createdAt": "2026-12-10T02:32:04.099Z"
+}

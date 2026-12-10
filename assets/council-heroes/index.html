@@ -1,0 +1,981 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:,">
+<title>Laser League Heroes · KayKit Character Sheet</title>
+<script type="importmap">
+{
+  "imports": {
+    "three": "/node_modules/three/build/three.module.js",
+    "three/examples/jsm/": "/node_modules/three/examples/jsm/"
+  }
+}
+</script>
+<style>
+@font-face { font-family: 'Rajdhani'; src: url('/assets/fonts/rajdhani-600.woff2') format('woff2'); font-weight: 600; }
+@font-face { font-family: 'Rajdhani'; src: url('/assets/fonts/rajdhani-700.woff2') format('woff2'); font-weight: 700; }
+
+:root {
+  --bg: #eef3fb;
+  --panel: rgba(255, 255, 255, 0.90);
+  --panel-solid: #ffffff;
+  --chip: #e4ecf8;
+  --chip-hover: #d3e1f5;
+  --line: #c7d6ec;
+  --ink: #111c30;
+  --mut: #566885;
+  --acc: #0284c7;
+  --acc-ink: #ffffff;
+  --shadow: 0 10px 28px rgba(17, 28, 48, 0.12);
+  --ok: #0d9488;
+  --warn: #d97706;
+  --star: #f59e0b;
+}
+
+html[data-theme="dark"] {
+  --bg: #070c17;
+  --panel: rgba(15, 23, 39, 0.88);
+  --panel-solid: #0f1727;
+  --chip: #1a2438;
+  --chip-hover: #253452;
+  --line: #283652;
+  --ink: #eaf2ff;
+  --mut: #8fa2c2;
+  --acc: #19e3ff;
+  --acc-ink: #05111b;
+  --shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+  --ok: #2dd4bf;
+  --warn: #fbbf24;
+  --star: #ffd23f;
+}
+
+* { box-sizing: border-box; }
+html, body {
+  margin: 0; height: 100%;
+  background: var(--bg); color: var(--ink);
+  font-family: Rajdhani, system-ui, -apple-system, sans-serif;
+  overflow: hidden;
+  user-select: none;
+}
+
+canvas#c {
+  position: fixed; inset: 0;
+  width: 100%; height: 100%;
+  display: block; touch-action: none;
+}
+
+/* Top floating pill bars (props.html style, auto-stacked so rows never collide) */
+.hud-top {
+  position: fixed; top: 10px; left: 10px; right: 10px;
+  display: flex; flex-direction: column; gap: 7px; align-items: flex-start;
+  z-index: 10; pointer-events: none;
+}
+.bar, .anim-bar {
+  display: flex; flex-wrap: wrap; gap: 7px; align-items: center;
+  width: 100%; pointer-events: none;
+}
+.bar > *, .anim-bar > * { pointer-events: auto; }
+
+.title {
+  font-weight: 700; font-size: 18px; letter-spacing: .04em;
+  padding: 6px 15px;
+  background: var(--panel); border: 2px solid var(--line);
+  border-radius: 999px; backdrop-filter: blur(8px);
+  box-shadow: var(--shadow);
+  display: flex; align-items: center; gap: 8px;
+}
+.title small { font-size: 13px; color: var(--mut); font-weight: 600; }
+
+.grp {
+  display: flex; flex-wrap: wrap; gap: 5px; align-items: center;
+  padding: 4px;
+  background: var(--panel); border: 2px solid var(--line);
+  border-radius: 999px; backdrop-filter: blur(8px);
+  box-shadow: var(--shadow);
+}
+
+button, select {
+  font: 700 13.5px Rajdhani, system-ui, sans-serif;
+  letter-spacing: .04em;
+  color: var(--ink);
+  background: var(--chip);
+  border: 2px solid transparent;
+  border-radius: 999px;
+  padding: 5px 12px;
+  cursor: pointer;
+  transition: background .15s, border-color .15s, transform .1s;
+}
+button:hover, select:hover { background: var(--chip-hover); }
+button:active { transform: scale(.97); }
+button.on { background: var(--acc); color: var(--acc-ink); border-color: rgba(255,255,255,0.28); }
+button.seat-opus.on { background: #d97706; color: #fff; }
+button.seat-astra.on { background: #0284c7; color: #fff; }
+button.seat-neon.on { background: #7c3aed; color: #fff; }
+button.seat-compare.on { background: #0d9488; color: #fff; }
+
+select { padding-right: 24px; outline: none; }
+
+.anim-bar .grp { border-radius: 18px; padding: 4px 7px; }
+.anim-bar button { padding: 4px 10px; font-size: 13px; }
+.anim-bar .lbl { font-size: 12px; font-weight: 700; color: var(--mut); letter-spacing: .08em; padding: 0 6px; }
+
+/* Numbered 3D fly-in badges */
+#labels { position: fixed; inset: 0; pointer-events: none; z-index: 4; overflow: hidden; }
+.lab {
+  position: absolute; transform: translate(-50%, -100%);
+  pointer-events: auto; cursor: pointer;
+  display: flex; align-items: center; gap: 6px;
+  padding: 3px 12px 3px 4px;
+  background: var(--panel); border: 2px solid var(--line);
+  border-radius: 999px; backdrop-filter: blur(6px);
+  box-shadow: var(--shadow);
+  font-weight: 700; font-size: 14px; letter-spacing: .04em;
+  white-space: nowrap;
+  transition: opacity .2s, border-color .15s, transform .15s;
+}
+.lab:hover, .lab.sel { border-color: var(--acc); transform: translate(-50%, -108%); }
+.lab b {
+  display: grid; place-items: center;
+  width: 24px; height: 24px; border-radius: 50%;
+  background: var(--dot, var(--acc)); color: #fff;
+  font-size: 13px; text-shadow: 0 1px 2px rgba(0,0,0,0.4);
+}
+.lab .tag { font-size: 11px; color: var(--mut); margin-left: 2px; }
+.lab.fav::after { content: '\2605'; color: var(--star); margin-left: 2px; font-size: 15px; }
+.lab.dim { opacity: 0; pointer-events: none; }
+
+/* Reference artwork floating card */
+#refBox {
+  position: fixed; right: 12px; top: 118px;
+  width: min(360px, 34vw);
+  background: var(--panel); border: 2px solid var(--line);
+  border-radius: 18px; padding: 8px;
+  backdrop-filter: blur(8px); box-shadow: var(--shadow);
+  z-index: 8; display: none;
+}
+#refBox.open { display: block; }
+#refBox .rh {
+  display: flex; justify-content: space-between; align-items: center;
+  margin-bottom: 6px; padding: 0 4px; font-weight: 700; font-size: 13px; color: var(--mut);
+}
+#refBox img { width: 100%; border-radius: 12px; display: block; }
+
+/* Council seat summary pill (compact by default so all 7 heroes stay unobstructed) */
+#seatCard {
+  position: fixed; left: 12px; bottom: 12px;
+  max-width: min(440px, 90vw);
+  background: var(--panel); border: 2px solid var(--line);
+  border-radius: 18px; padding: 8px 14px;
+  backdrop-filter: blur(8px); box-shadow: var(--shadow);
+  z-index: 6;
+}
+#seatCard .sc-head { display: flex; align-items: center; gap: 8px; }
+#seatCard h3 { margin: 0; font-size: 15px; display: flex; align-items: center; gap: 8px; }
+#seatCard .pill { font-size: 12px; padding: 2px 9px; border-radius: 999px; background: var(--chip); color: var(--ok); }
+#seatCard .sc-body { display: none; margin-top: 8px; max-height: 220px; overflow-y: auto; }
+#seatCard.expanded .sc-body { display: block; }
+#seatCard p { margin: 0 0 6px; font-size: 13.5px; color: var(--mut); line-height: 1.3; }
+#seatCard ul { margin: 0; padding-left: 18px; font-size: 13.5px; line-height: 1.3; }
+
+/* Hero detail fly-in card (props.html style) */
+#info {
+  position: fixed; left: 12px; right: 12px; bottom: 12px;
+  z-index: 11; display: none; justify-content: center; pointer-events: none;
+}
+#info .card {
+  pointer-events: auto;
+  width: min(820px, 100%);
+  background: var(--panel); border: 2px solid var(--line);
+  border-radius: 22px; padding: 14px 18px;
+  backdrop-filter: blur(10px); box-shadow: var(--shadow);
+  display: grid; grid-template-columns: 1fr auto; gap: 8px 14px; align-items: start;
+}
+#info h2 { margin: 0; font-size: 24px; letter-spacing: .03em; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+#info h2 .swatch { width: 14px; height: 14px; border-radius: 50%; display: inline-block; }
+#info h2 small { color: var(--mut); font-size: 14px; font-weight: 600; }
+#info .stats { grid-column: 1 / 3; display: flex; flex-wrap: wrap; gap: 6px; }
+#info .stat { font-size: 13px; font-weight: 700; padding: 3px 10px; border-radius: 999px; background: var(--chip); }
+#info .stat.ok { color: var(--ok); }
+#info .stat.warn { color: var(--warn); }
+#info ul { margin: 2px 0 0; padding-left: 18px; font-size: 15px; line-height: 1.35; grid-column: 1 / 3; }
+#info .btns { display: flex; flex-wrap: wrap; gap: 6px; }
+
+/* Playback bar when animating */
+#playback {
+  position: fixed; right: 12px; bottom: 12px; z-index: 7;
+  display: flex; align-items: center; gap: 8px;
+  padding: 6px 12px;
+  background: var(--panel); border: 2px solid var(--line);
+  border-radius: 999px; backdrop-filter: blur(8px); box-shadow: var(--shadow);
+  font-size: 13px; font-weight: 700;
+}
+#playback input[type="range"] { width: 110px; accent-color: var(--acc); }
+
+#favs {
+  position: fixed; right: 12px; bottom: 62px; z-index: 6;
+  padding: 6px 14px; background: var(--panel); border: 2px solid var(--line);
+  border-radius: 999px; font-weight: 700; font-size: 14px; color: var(--star);
+  box-shadow: var(--shadow); display: none;
+}
+
+#hint {
+  position: fixed; left: 50%; bottom: 14px; transform: translateX(-50%);
+  z-index: 3; color: var(--mut); font-weight: 600; font-size: 13px;
+  letter-spacing: .03em; pointer-events: none; text-align: center;
+  background: var(--panel); padding: 4px 12px; border-radius: 999px; border: 1px solid var(--line);
+}
+@media (max-width: 1180px) { #hint { display: none; } }
+
+#loading {
+  position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%);
+  z-index: 20; padding: 14px 24px; border-radius: 18px;
+  background: var(--panel-solid); border: 2px solid var(--line);
+  box-shadow: var(--shadow); font-weight: 700; font-size: 17px;
+  display: none;
+}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="labels"></div>
+
+<div class="hud-top">
+<div class="bar">
+  <div class="title">LASER LEAGUE HEROES <small>OPUS · 7 HEROES · 23 BONES · 49 CLIPS</small></div>
+  <div class="grp">
+    <button id="btnBones">BONES (23)</button>
+    <button id="btnKkRef">+ KAYKIT REF</button>
+    <button id="btnRef">REF ART</button>
+    <button id="btnSpin">AUTO-TURN</button>
+    <button id="btnTheme">DARK MODE</button>
+    <button id="btnHome">OVERVIEW</button>
+  </div>
+</div>
+
+<div class="anim-bar">
+  <div class="grp" id="quickClips">
+    <span class="lbl">POSE / ANIM</span>
+    <button data-clip="T-POSE" class="on">T-POSE</button>
+    <button data-clip="Idle_A">IDLE</button>
+    <button data-clip="Running_A">RUN</button>
+    <button data-clip="Throw">THROW</button>
+    <button data-clip="Dodge_Forward">DODGE</button>
+    <button data-clip="Jump_Full_Short">JUMP</button>
+    <button data-clip="Crouching">CROUCH</button>
+    <button data-clip="Cheering">CHEER</button>
+    <button data-clip="Waving">WAVE</button>
+    <button data-clip="Melee_Unarmed_Attack_Kick">KICK</button>
+    <button data-clip="Melee_2H_Attack_Spin">SPIN</button>
+    <button data-clip="Ranged_Magic_Raise">CAST</button>
+    <select id="allClips" title="All 49 KayKit universal animations"></select>
+  </div>
+</div>
+</div>
+
+<div id="refBox">
+  <div class="rh"><span>ORIGINAL CONCEPT ART</span><button id="closeRef" style="padding:2px 9px;font-size:12px;">&times;</button></div>
+  <img src="/assets/council-heroes/reference.png" alt="Reference concept art">
+</div>
+
+<div id="info">
+  <div class="card">
+    <h2 id="iname"></h2>
+    <div class="btns">
+      <button id="ifav">&#9733; FAVOURITE</button>
+      <button id="iclose">OVERVIEW</button>
+    </div>
+    <div class="stats" id="istats"></div>
+    <ul id="ibul"></ul>
+  </div>
+</div>
+
+<div id="favs"></div>
+
+<div id="playback">
+  <button id="btnPlay" style="padding:3px 10px;">&#9208;</button>
+  <input id="scrub" type="range" min="0" max="1" step="0.005" value="0">
+  <button id="btnSpeed" style="padding:3px 9px;">1.0&times;</button>
+  <span id="clipLbl" style="color:var(--mut);min-width:66px;text-align:right;">T-POSE</span>
+</div>
+
+<div id="hint">Drag to orbit · scroll to zoom · click any numbered badge to inspect &amp; test animations</div>
+<div id="loading">Loading KayKit characters...</div>
+<script>
+if (location.protocol === 'file:') {
+  const b = document.createElement('div');
+  b.style.cssText = 'position:fixed;inset:0;z-index:999;display:grid;place-items:center;background:rgba(15,23,42,.82);backdrop-filter:blur(6px);padding:20px;';
+  b.innerHTML = '<div style="max-width:520px;background:#fff;color:#0f172a;border-radius:20px;padding:24px 28px;font-family:system-ui,sans-serif;box-shadow:0 20px 50px rgba(0,0,0,.35);text-align:center;"><h2 style="margin:0 0 8px;">Open via Local Server to Load 3D Models</h2><p style="margin:0 0 16px;color:#475569;line-height:1.45;">Browsers block 3D GLB files when an HTML page is opened directly from disk (<code>file://</code>). Use the live Laser League server instead:</p><a href="http://localhost:5177/assets/council-heroes/index.html" style="display:inline-block;padding:10px 22px;border-radius:999px;background:#0284c7;color:#fff;font-weight:700;text-decoration:none;">Open Live 3D Character Sheet &rarr;</a></div>';
+  document.body.appendChild(b);
+}
+</script>
+
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
+import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
+import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
+import { clone as skClone } from 'three/examples/jsm/utils/SkeletonUtils.js';
+
+const $ = (s) => document.querySelector(s);
+const HERO_META = [
+  { id: 'titan',   num: 1, name: 'Titan',   role: 'Amber Heavy',       accent: '#f59e0b' },
+  { id: 'pulse',   num: 2, name: 'Pulse',   role: 'Hot Pink Striker',  accent: '#ec4899' },
+  { id: 'shade',   num: 3, name: 'Shade',   role: 'Hooded Tactician',  accent: '#06b6d4' },
+  { id: 'striker', num: 4, name: 'Striker', role: 'Center Ace',        accent: '#0ea5e9' },
+  { id: 'blaze',   num: 5, name: 'Blaze',   role: 'Fiery Sprinter',    accent: '#f97316' },
+  { id: 'volt',    num: 6, name: 'Volt',    role: 'Neon Lime Scout',   accent: '#84cc16' },
+  { id: 'phantom', num: 7, name: 'Phantom', role: 'Violet Cyber',      accent: '#8b5cf6' },
+];
+const SEAT_LIST = ['opus', 'astra', 'neon'];
+const SEAT_COLORS = { opus: '#d97706', astra: '#0284c7', neon: '#7c3aed' };
+const SEAT_LABELS = { opus: 'OPUS', astra: 'ASTRA', neon: 'NEON' };
+
+const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
+const glbCache = new Map();
+const manifests = {};
+let audit = null;
+
+// ---------------- Three.js scene
+const canvas = $('#c');
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2));
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.05;
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+
+const scene = new THREE.Scene();
+const pmrem = new THREE.PMREMGenerator(renderer);
+scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+scene.environmentIntensity = 0.48;
+
+const camera = new THREE.PerspectiveCamera(34, 1, 0.1, 160);
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true;
+controls.dampingFactor = 0.08;
+controls.maxPolarAngle = Math.PI * 0.495;
+controls.minDistance = 1.6;
+controls.maxDistance = 38;
+controls.autoRotateSpeed = 1.4;
+
+// Lights
+const hemi = new THREE.HemisphereLight(0xdbeafe, 0x94a3b8, 0.95);
+scene.add(hemi);
+const keyLight = new THREE.DirectionalLight(0xfff6ea, 2.2);
+keyLight.position.set(6, 12, 9);
+keyLight.castShadow = true;
+keyLight.shadow.mapSize.set(2048, 2048);
+keyLight.shadow.camera.near = 1;
+keyLight.shadow.camera.far = 36;
+keyLight.shadow.camera.left = -14;
+keyLight.shadow.camera.right = 14;
+keyLight.shadow.camera.top = 10;
+keyLight.shadow.camera.bottom = -10;
+keyLight.shadow.bias = -0.0005;
+scene.add(keyLight);
+const fillLight = new THREE.DirectionalLight(0x93c5fd, 0.75);
+fillLight.position.set(-8, 5, 6);
+scene.add(fillLight);
+const rimA = new THREE.DirectionalLight(0x38bdf8, 1.3);
+rimA.position.set(-7, 5, -7);
+scene.add(rimA);
+const rimB = new THREE.DirectionalLight(0xfb923c, 1.1);
+rimB.position.set(7, 4, -7);
+scene.add(rimB);
+
+// Studio floor + grid
+const floorMat = new THREE.MeshStandardMaterial({ color: 0xe2e8f2, roughness: 0.88, metalness: 0.05 });
+const floor = new THREE.Mesh(new THREE.PlaneGeometry(80, 80), floorMat);
+floor.rotation.x = -Math.PI / 2;
+floor.receiveShadow = true;
+scene.add(floor);
+
+let grid = new THREE.GridHelper(32, 32, 0x94a3b8, 0xcbd5e1);
+grid.position.y = 0.003;
+scene.add(grid);
+
+function applyTheme(dark) {
+  document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+  $('#btnTheme').textContent = dark ? 'LIGHT MODE' : 'DARK MODE';
+  scene.background = new THREE.Color(dark ? 0x070c17 : 0xeef3fb);
+  scene.fog = new THREE.Fog(dark ? 0x070c17 : 0xeef3fb, 26, 58);
+  floorMat.color.set(dark ? 0x0c1424 : 0xe2e8f2);
+  floorMat.roughness = dark ? 0.55 : 0.88;
+  hemi.color.set(dark ? 0x93c5fd : 0xdbeafe);
+  hemi.groundColor.set(dark ? 0x090f1d : 0x94a3b8);
+  hemi.intensity = dark ? 0.55 : 0.95;
+  keyLight.intensity = dark ? 2.4 : 2.2;
+  rimA.intensity = dark ? 2.8 : 1.25;
+  rimB.intensity = dark ? 2.1 : 1.05;
+  scene.remove(grid);
+  grid = new THREE.GridHelper(32, 32, dark ? 0x263a5e : 0x94a3b8, dark ? 0x132038 : 0xcbd5e1);
+  grid.position.y = 0.003;
+  scene.add(grid);
+}
+applyTheme(false);
+
+// ---------------- Stage & character management
+const stage = new THREE.Group();
+scene.add(stage);
+
+let clipsMap = new Map();
+let activeSeat = 'opus';
+let compareHeroId = 'striker';
+let activeClip = 'T-POSE';
+let showBones = false;
+let showKkRef = false;
+let playing = true;
+let speed = 1.0;
+let selectedSlot = null;
+let slots = []; // { key, heroId, seat, label, sub, accent, group, model, mixer, action, boneGroup, anchor, isRef }
+const favs = new Set(JSON.parse(localStorage.getItem('ll-council-favs') || '[]'));
+
+// Smooth camera tween
+let camGoal = null;
+function flyTo(pos, tgt) {
+  camGoal = { pos: pos.clone(), tgt: tgt.clone(), t: 0 };
+}
+function overviewCamera() {
+  const count = slots.length || 7;
+  const spacing = activeSeat === 'compare' ? 2.6 : 2.18;
+  const halfWidth = ((count - 1) * spacing) * 0.5 + 1.15;
+  const vFov = THREE.MathUtils.degToRad(camera.fov);
+  const tanHalfV = Math.tan(vFov * 0.5);
+  const tanHalfH = tanHalfV * Math.max(0.5, camera.aspect);
+  const distH = halfWidth / (tanHalfH * 0.90);
+  const distV = 2.6 / (tanHalfV * 0.65);
+  const dist = Math.max(7.8, distH, distV);
+  flyTo(new THREE.Vector3(0, 2.15 + dist * 0.04, dist), new THREE.Vector3(0, 1.18, 0));
+}
+
+async function loadAnims() {
+  const g = await loader.loadAsync('/assets/kk/anims.glb');
+  const names = [];
+  for (const c of g.animations) {
+    c.tracks = c.tracks.filter((t) => !/^root\.position/.test(t.name));
+    clipsMap.set(c.name, c);
+    names.push(c.name);
+  }
+  names.sort();
+  const sel = $('#allClips');
+  sel.innerHTML = `<option value="T-POSE">All 49 Clips (T-Pose)...</option></option>` +
+    names.map((n) => `<option value="${n}">${n}</option>`).join('');
+}
+
+async function loadMeta() {
+  try { audit = await (await fetch('/assets/council-heroes/audit.json', { cache: 'no-store' })).json(); } catch {}
+  await Promise.all(SEAT_LIST.map(async (s) => {
+    try { manifests[s] = await (await fetch(`/assets/council-heroes/${s}/manifest.json`, { cache: 'no-store' })).json(); } catch {}
+  }));
+}
+
+const CACHE_VER = Date.now();
+async function loadGlbCached(url) {
+  if (!glbCache.has(url)) {
+    glbCache.set(url, loader.loadAsync(`${url}?v=${CACHE_VER}`).catch(() => null));
+  }
+  return glbCache.get(url);
+}
+
+// Builds an X-ray 3D KayKit bone overlay (exact local-space bone sticks + joint nodes) that tracks live animations!
+function buildBoneOverlay(rootObj) {
+  const bones = [];
+  rootObj.traverse((o) => { if (o.isBone) bones.push(o); });
+  if (!bones.length) return null;
+
+  const overlay = new THREE.Group();
+  const pairs = bones.filter((b) => b.parent && b.parent.isBone);
+  const posArr = new Float32Array(pairs.length * 6);
+  const lineGeo = new THREE.BufferGeometry();
+  lineGeo.setAttribute('position', new THREE.BufferAttribute(posArr, 3));
+  const lineMat = new THREE.LineBasicMaterial({
+    color: 0x00e5ff, depthTest: false, depthWrite: false, transparent: true, opacity: 0.96,
+  });
+  const lines = new THREE.LineSegments(lineGeo, lineMat);
+  lines.frustumCulled = false;
+  lines.renderOrder = 998;
+  overlay.add(lines);
+
+  const jointGeo = new THREE.SphereGeometry(0.032, 10, 10);
+  const jointMat = new THREE.MeshBasicMaterial({
+    color: 0xffd23f, depthTest: false, depthWrite: false, transparent: true, opacity: 0.98,
+  });
+  const markers = bones.map((b) => {
+    const dot = new THREE.Mesh(jointGeo, jointMat);
+    dot.renderOrder = 999;
+    overlay.add(dot);
+    return { bone: b, dot };
+  });
+
+  const pA = new THREE.Vector3(), pB = new THREE.Vector3();
+  overlay.userData.update = () => {
+    overlay.updateMatrixWorld(true);
+    let idx = 0;
+    for (const b of pairs) {
+      b.parent.getWorldPosition(pA);
+      b.getWorldPosition(pB);
+      overlay.worldToLocal(pA);
+      overlay.worldToLocal(pB);
+      posArr[idx++] = pA.x; posArr[idx++] = pA.y; posArr[idx++] = pA.z;
+      posArr[idx++] = pB.x; posArr[idx++] = pB.y; posArr[idx++] = pB.z;
+    }
+    lineGeo.attributes.position.needsUpdate = true;
+    for (const m of markers) {
+      m.bone.getWorldPosition(pA);
+      overlay.worldToLocal(pA);
+      m.dot.position.copy(pA);
+    }
+  };
+  overlay.visible = showBones;
+  return overlay;
+}
+
+function captureRestPose(rootObj) {
+  const rest = [];
+  rootObj.traverse((o) => {
+    if (o.isBone) rest.push({ bone: o, pos: o.position.clone(), quat: o.quaternion.clone(), scale: o.scale.clone() });
+  });
+  return rest;
+}
+
+function restoreRestPose(rest) {
+  if (!rest) return;
+  for (const r of rest) {
+    r.bone.position.copy(r.pos);
+    r.bone.quaternion.copy(r.quat);
+    r.bone.scale.copy(r.scale);
+  }
+}
+
+function makePedestal(accent, radius = 0.86) {
+  const g = new THREE.Group();
+  const base = new THREE.Mesh(
+    new THREE.CylinderGeometry(radius, radius * 1.06, 0.08, 40),
+    new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.55, metalness: 0.25 })
+  );
+  base.position.y = 0.04;
+  base.receiveShadow = true;
+  g.add(base);
+  const ring = new THREE.Mesh(
+    new THREE.TorusGeometry(radius * 0.96, 0.022, 10, 48),
+    new THREE.MeshBasicMaterial({ color: accent })
+  );
+  ring.rotation.x = Math.PI / 2;
+  ring.position.y = 0.085;
+  g.add(ring);
+  return g;
+}
+
+function makePlaceholder(accent) {
+  const g = new THREE.Group();
+  const m = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.28, 0.34, 1.8, 16),
+    new THREE.MeshStandardMaterial({ color: accent, wireframe: true, transparent: true, opacity: 0.5 })
+  );
+  m.position.y = 0.9;
+  g.add(m);
+  return g;
+}
+
+const BASE_HIPS = 0.406;
+function fitClipForRig(clip, rig) {
+  const hips = rig.getObjectByName('hips');
+  const r = hips && hips.position.y > 0.05 ? hips.position.y / BASE_HIPS : 1;
+  if (Math.abs(r - 1) < 0.03) return clip;
+  return new THREE.AnimationClip(clip.name, clip.duration, clip.tracks.map((t) => {
+    if (!/\.position$/.test(t.name)) return t;
+    const k = t.clone();
+    for (let i = 0; i < k.values.length; i++) k.values[i] *= r;
+    return k;
+  }));
+}
+
+function applyClipToSlot(slot, clipName) {
+  if (!slot.mixer || !slot.model) return;
+  slot.mixer.stopAllAction();
+  slot.action = null;
+  restoreRestPose(slot.restPose);
+  slot.model.updateMatrixWorld(true);
+  if (clipName === 'T-POSE') return;
+  const raw = clipsMap.get(clipName);
+  if (!raw) return;
+  const clip = fitClipForRig(raw, slot.model);
+  const act = slot.mixer.clipAction(clip);
+  act.reset();
+  act.setLoop(THREE.LoopRepeat, Infinity);
+  act.play();
+  slot.action = act;
+}
+
+async function loadKkRefModel() {
+  const g = await loadGlbCached('/assets/kk/c/protagonist-a.glb');
+  if (!g) return null;
+  const clone = skClone(g.scene);
+  const tex = await new Promise((res) => {
+    const im = new Image();
+    im.onload = () => {
+      const t = new THREE.Texture(im);
+      t.flipY = false; t.colorSpace = THREE.SRGBColorSpace; t.needsUpdate = true;
+      res(t);
+    };
+    im.onerror = () => res(null);
+    im.src = '/assets/kk/p/protagonist-a.png';
+  });
+  clone.traverse((o) => {
+    if (o.isMesh) {
+      o.castShadow = true; o.receiveShadow = true;
+      if (tex && o.material && !o.material.map) {
+        o.material = o.material.clone();
+        o.material.map = tex;
+        o.material.needsUpdate = true;
+      }
+    }
+  });
+  return clone;
+}
+
+function clearStage() {
+  for (const s of slots) {
+    if (s.mixer) s.mixer.stopAllAction();
+    if (s.badge) s.badge.remove();
+  }
+  slots = [];
+  selectedSlot = null;
+  while (stage.children.length) stage.remove(stage.children[0]);
+  $('#info').style.display = 'none';
+}
+
+function updateSeatCard() {}
+
+function updateFavBadge() {
+  const el = $('#favs');
+  if (!favs.size) { el.style.display = 'none'; return; }
+  el.style.display = 'block';
+  el.textContent = `& ${favs.size} FAVOURITE${favs.size === 1 ? '' : 'S'}`;
+}
+
+function renderBadges() {
+  const wrap = $('#labels');
+  wrap.innerHTML = '';
+  for (const slot of slots) {
+    const b = document.createElement('div');
+    b.className = 'lab' + (favs.has(slot.key) ? ' fav' : '');
+    b.style.setProperty('--dot', slot.accent);
+    b.innerHTML = `<b>${slot.num}</b><span>${slot.label}</span>${slot.sub ? `<span class="tag">${slot.sub}</span>` : ''}`;
+    b.onclick = () => selectSlot(slot);
+    wrap.appendChild(b);
+    slot.badge = b;
+  }
+}
+
+function selectSlot(slot) {
+  selectedSlot = slot;
+  for (const s of slots) {
+    s.badge?.classList.toggle('sel', s === slot);
+    s.badge?.classList.toggle('dim', s !== slot);
+  }
+  const wp = new THREE.Vector3();
+  slot.group.getWorldPosition(wp);
+  flyTo(new THREE.Vector3(wp.x + 0.55, 1.48, wp.z + 5.3), new THREE.Vector3(wp.x, 1.24, wp.z));
+
+  const hm = HERO_META.find((h) => h.id === slot.heroId);
+  const mHero = manifests[slot.seat]?.heroes?.find((h) => h.id === slot.heroId);
+  const aud = audit?.seats?.[slot.seat]?.heroes?.[slot.heroId];
+
+  $('#iname').innerHTML = `<span class="swatch" style="background:${slot.accent}"></span>${slot.label} <small>${slot.isRef ? 'Official KayKit Baseline' : `${SEAT_LABELS[slot.seat]} · ${mHero?.role || hm?.role || ''}`}</small>`;
+  const stats = [];
+  if (slot.isRef) {
+    stats.push('<span class="stat ok">Official KayKit Rig_Medium</span>', '<span class="stat ok">23/23 Bones</span>', '<span class="stat ok">49/49 Clips</span>');
+  } else if (aud?.exists) {
+    stats.push(`<span class="stat ${aud.joints === 23 ? 'ok' : 'warn'}">${aud.joints}/23 Rig_Medium Bones</span>`);
+    stats.push(`<span class="stat ${aud.compatClips === aud.totalClips ? 'ok' : 'warn'}">${aud.compatClips}/${aud.totalClips} KayKit Clips</span>`);
+    stats.push(`<span class="stat">${aud.tris.toLocaleString()} tris · ${aud.kb} KB</span>`);
+    stats.push(`<span class="stat">Height ${aud.height}m · Hips Y=${aud.hipsY}</span>`);
+  } else {
+    stats.push('<span class="stat warn">Model not generated</span>');
+  }
+  $('#istats').innerHTML = stats.join('');
+
+  const bullets = [];
+  if (slot.isRef) {
+    bullets.push('Official KayKit Protagonist A standing beside the council lineup to prove exact 1:1 height, T-pose, and animation compatibility.');
+  } else {
+    if (mHero?.notes) bullets.push(mHero.notes);
+    if (aud?.issues?.length) bullets.push('Audit note: ' + aud.issues.join(' · '));
+    else bullets.push('Passed all KayKit Rig_Medium skeleton, height, foot-grounding, and 49-clip compatibility checks.');
+  }
+  $('#ibul').innerHTML = bullets.map((x) => `<li>${x}</li>`).join('');
+
+  $('#ifav').style.display = slot.isRef ? 'none' : '';
+  $('#ifav').classList.toggle('on', favs.has(slot.key));
+  $('#ifav').textContent = favs.has(slot.key) ? '& FAVOURITED' : '& FAVOURITE';
+  $('#info').style.display = 'flex';
+}
+
+function exitFocus() {
+  selectedSlot = null;
+  for (const s of slots) s.badge?.classList.remove('sel', 'dim');
+  $('#info').style.display = 'none';
+  overviewCamera();
+}
+
+async function rebuildStage() {
+  $('#loading').style.display = 'block';
+  clearStage();
+
+  const items = [];
+  if (activeSeat === 'compare') {
+    const hm = HERO_META.find((h) => h.id === compareHeroId);
+    SEAT_LIST.forEach((seat, i) => {
+      items.push({
+        key: `${seat}:${hm.id}`, heroId: hm.id, seat,
+        num: i + 1, label: `${SEAT_LABELS[seat]} · ${hm.name}`, sub: '',
+        accent: SEAT_COLORS[seat], url: `/assets/council-heroes/${seat}/${hm.id}.glb`,
+      });
+    });
+  } else {
+    HERO_META.forEach((hm) => {
+      items.push({
+        key: `${activeSeat}:${hm.id}`, heroId: hm.id, seat: activeSeat,
+        num: hm.num, label: hm.name, sub: hm.role.split(' ')[0],
+        accent: hm.accent, url: `/assets/council-heroes/${activeSeat}/${hm.id}.glb`,
+      });
+    });
+  }
+  if (showKkRef) {
+    items.push({
+      key: 'ref:protagonist-a', heroId: 'protagonist-a', seat: 'ref',
+      num: 'K', label: 'KayKit Ref', sub: 'Baseline',
+      accent: '#64748b', isRef: true,
+    });
+  }
+
+  const spacing = activeSeat === 'compare' ? 2.6 : 2.18;
+  const x0 = -((items.length - 1) * spacing) / 2;
+
+  await Promise.all(items.map(async (it, idx) => {
+    const group = new THREE.Group();
+    group.position.set(x0 + idx * spacing, 0, 0);
+    group.add(makePedestal(it.accent, activeSeat === 'compare' ? 0.95 : 0.84));
+    stage.add(group);
+
+    let model = null;
+    if (it.isRef) {
+      model = await loadKkRefModel();
+    } else {
+      const gltf = await loadGlbCached(it.url);
+      if (gltf) {
+        model = skClone(gltf.scene);
+        model.traverse((o) => {
+          if (o.isMesh) {
+            o.castShadow = true; o.receiveShadow = true;
+            if (o.material) {
+              o.material = o.material.clone();
+              if (o.material.transparent) {
+                o.material.depthWrite = false;
+                o.material.side = THREE.FrontSide;
+                o.castShadow = false;
+              }
+            }
+          }
+        });
+      }
+    }
+
+    let mixer = null, boneGroup = null, restPose = null;
+    if (model) {
+      model.position.y = 0.08;
+      group.add(model);
+      restPose = captureRestPose(model);
+      mixer = new THREE.AnimationMixer(model);
+      boneGroup = buildBoneOverlay(model);
+      if (boneGroup) group.add(boneGroup);
+    } else {
+      const ph = makePlaceholder(it.accent);
+      ph.position.y = 0.08;
+      group.add(ph);
+    }
+
+    const slot = { ...it, group, model, mixer, action: null, boneGroup, restPose };
+    applyClipToSlot(slot, activeClip);
+    slots[idx] = slot;
+  }));
+
+  renderBadges();
+  updateSeatCard();
+  overviewCamera();
+  $('#loading').style.display = 'none';
+}
+
+function setClip(name) {
+  activeClip = name;
+  $('#clipLbl').textContent = name.replace(/_/g, ' ');
+  document.querySelectorAll('#quickClips button').forEach((b) => b.classList.toggle('on', b.dataset.clip === name));
+  $('#allClips').value = clipsMap.has(name) ? name : 'T-POSE';
+  for (const s of slots) applyClipToSlot(s, name);
+}
+
+// ---------------- UI wiring (Opus-only showcase)
+$('#quickClips').addEventListener('click', (e) => {
+  const btn = e.target.closest('button[data-clip]');
+  if (btn) setClip(btn.dataset.clip);
+});
+$('#allClips').addEventListener('change', (e) => setClip(e.target.value));
+
+$('#btnBones').onclick = () => {
+  showBones = !showBones;
+  $('#btnBones').classList.toggle('on', showBones);
+  for (const s of slots) if (s.boneGroup) s.boneGroup.visible = showBones;
+};
+$('#btnKkRef').onclick = () => {
+  showKkRef = !showKkRef;
+  $('#btnKkRef').classList.toggle('on', showKkRef);
+  rebuildStage();
+};
+$('#btnRef').onclick = () => {
+  const open = $('#refBox').classList.toggle('open');
+  $('#btnRef').classList.toggle('on', open);
+};
+$('#closeRef').onclick = () => {
+  $('#refBox').classList.remove('open');
+  $('#btnRef').classList.remove('on');
+};
+$('#btnSpin').onclick = () => {
+  controls.autoRotate = !controls.autoRotate;
+  $('#btnSpin').classList.toggle('on', controls.autoRotate);
+};
+let isDark = false;
+$('#btnTheme').onclick = () => { isDark = !isDark; applyTheme(isDark); };
+$('#btnHome').onclick = exitFocus;
+$('#iclose').onclick = exitFocus;
+
+$('#ifav').onclick = () => {
+  if (!selectedSlot) return;
+  if (favs.has(selectedSlot.key)) favs.delete(selectedSlot.key);
+  else favs.add(selectedSlot.key);
+  localStorage.setItem('ll-council-favs', JSON.stringify([...favs]));
+  selectedSlot.badge?.classList.toggle('fav', favs.has(selectedSlot.key));
+  $('#ifav').classList.toggle('on', favs.has(selectedSlot.key));
+  $('#ifav').textContent = favs.has(selectedSlot.key) ? '& FAVOURITED' : '& FAVOURITE';
+  updateFavBadge();
+};
+
+
+$('#btnPlay').onclick = () => { playing = !playing; $('#btnPlay').textContent = playing ? '\u23F8' : '\u25B6'; };
+const SPEEDS = [0.25, 0.5, 1.0, 1.5];
+let spdIdx = 2;
+$('#btnSpeed').onclick = () => {
+  spdIdx = (spdIdx + 1) % SPEEDS.length;
+  speed = SPEEDS[spdIdx];
+  $('#btnSpeed').textContent = speed.toFixed(speed === 0.25 ? 2 : 1) + '\u00D7';
+};
+$('#scrub').addEventListener('input', (e) => {
+  const frac = Number(e.target.value);
+  playing = false;
+  $('#btnPlay').textContent = '\u25B6';
+  for (const s of slots) {
+    if (s.action && s.mixer) {
+      s.action.time = frac * s.action.getClip().duration;
+      s.mixer.update(0);
+    }
+  }
+});
+
+// Raycast click on 3D hero
+const ray = new THREE.Raycaster(), ptr = new THREE.Vector2();
+let downXY = null;
+canvas.addEventListener('pointerdown', (e) => { downXY = [e.clientX, e.clientY]; camGoal = null; });
+canvas.addEventListener('pointerup', (e) => {
+  if (!downXY) return;
+  if (Math.hypot(e.clientX - downXY[0], e.clientY - downXY[1]) > 6) return;
+  const r = canvas.getBoundingClientRect();
+  ptr.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
+  ray.setFromCamera(ptr, camera);
+  const hits = ray.intersectObjects(stage.children, true);
+  for (const h of hits) {
+    const slot = slots.find((s) => { let o = h.object; while (o) { if (o === s.group) return true; o = o.parent; } return false; });
+    if (slot) { selectSlot(slot); break; }
+  }
+});
+
+// Resize
+function resize() {
+  const w = window.innerWidth, h = window.innerHeight;
+  renderer.setSize(w, h, false);
+  camera.aspect = w / h;
+  camera.updateProjectionMatrix();
+}
+window.addEventListener('resize', () => { resize(); if (!selectedSlot) overviewCamera(); });
+resize();
+
+// Main render loop
+const proj = new THREE.Vector3();
+let last = performance.now();
+function tick(now) {
+  requestAnimationFrame(tick);
+  const dt = Math.min(0.05, (now - last) / 1000);
+  last = now;
+
+  if (camGoal) {
+    camGoal.t = Math.min(1, camGoal.t + dt * 3.4);
+    const k = 1 - Math.pow(1 - camGoal.t, 3);
+    camera.position.lerp(camGoal.pos, k);
+    controls.target.lerp(camGoal.tgt, k);
+    if (camGoal.t >= 1) camGoal = null;
+  }
+  controls.update();
+
+  let refFrac = null;
+  for (const s of slots) {
+    if (!s) continue;
+    if (s.mixer && activeClip !== 'T-POSE' && playing) {
+      s.mixer.update(dt * speed);
+    }
+    if (s.action && refFrac === null) {
+      const dur = s.action.getClip().duration || 1;
+      refFrac = (s.action.time % dur) / dur;
+    }
+    if (s.boneGroup && showBones) s.boneGroup.userData.update?.();
+    if (s.badge) {
+      proj.set(0, 2.52, 0).applyMatrix4(s.group.matrixWorld).project(camera);
+      const visible = proj.z < 1 && proj.x > -1.05 && proj.x < 1.05 && proj.y > -1.05 && proj.y < 1.05;
+      s.badge.style.display = visible ? 'flex' : 'none';
+      if (visible) {
+        s.badge.style.left = ((proj.x * 0.5 + 0.5) * window.innerWidth) + 'px';
+        s.badge.style.top = ((-proj.y * 0.5 + 0.5) * window.innerHeight) + 'px';
+      }
+    }
+  }
+  if (refFrac !== null && playing) $('#scrub').value = refFrac.toFixed(3);
+
+  renderer.render(scene, camera);
+}
+
+// Expose helper for automated visual checks
+window.__council = {
+  setSeat: (s) => {
+    activeSeat = s;
+    document.querySelectorAll('#seats button').forEach((b) => b.classList.toggle('on', b.dataset.seat === s));
+    $('#heroPicker').style.display = s === 'compare' ? 'flex' : 'none';
+    return rebuildStage();
+  },
+  setClip,
+  setBones: (on) => { showBones = on; $('#btnBones').classList.toggle('on', on); for (const s of slots) if (s.boneGroup) s.boneGroup.visible = on; },
+  setKkRef: (on) => { showKkRef = on; $('#btnKkRef').classList.toggle('on', on); return rebuildStage(); },
+  setCompareHero: (id) => { compareHeroId = id; return rebuildStage(); },
+  setDark: (d) => { isDark = d; applyTheme(d); },
+  selectHero: (id) => { const sl = slots.find((s) => s.heroId === id); if (sl) selectSlot(sl); },
+  slots: () => slots.length,
+};
+
+updateFavBadge();
+await Promise.all([loadAnims(), loadMeta()]);
+await rebuildStage();
+requestAnimationFrame(tick);
+</script>
+</body>
+</html>

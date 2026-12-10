@@ -1,0 +1,25 @@
+{
+  "id": "fd5e0cec",
+  "label": "Clean: Sci-fi energy barrier shield activatio",
+  "file": "generated/laser-league_shield_block_clean-qc4vgi_fd5e0cec.mp3",
+  "url": "/library/generated/laser-league_shield_block_clean-qc4vgi_fd5e0cec.mp3",
+  "source": "elevenlabs",
+  "prompt": "Sci-fi energy barrier shield activation sound, deep futuristic power-up hum rising into a crisp crystalline forcefield lock chime, clean space game SFX, punchy and protective, no harsh static, 1.5 seconds.",
+  "durationSeconds": 0.6,
+  "promptInfluence": 0.55,
+  "loop": false,
+  "modelId": "eleven_text_to_sound_v2",
+  "estimatedCredits": 24,
+  "billedCredits": 6,
+  "projectId": "laser-league",
+  "slotId": "shield_block",
+  "presetId": "clean-Qc4VgI",
+  "tags": [
+    "laser-league",
+    "shield_block",
+    "clean-Qc4VgI",
+    "elevenlabs",
+    "oneshot"
+  ],
+  "createdAt": "2026-12-09T08:24:51.044Z"
+}

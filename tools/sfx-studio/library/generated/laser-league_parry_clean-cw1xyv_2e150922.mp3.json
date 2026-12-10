@@ -1,0 +1,25 @@
+{
+  "id": "2e150922",
+  "label": "Clean: Crisp heroic metallic shield block cla",
+  "file": "generated/laser-league_parry_clean-cw1xyv_2e150922.mp3",
+  "url": "/library/generated/laser-league_parry_clean-cw1xyv_2e150922.mp3",
+  "source": "elevenlabs",
+  "prompt": "Crisp heroic metallic shield block clang with glowing arcane energy barrier deflection ring, anime fighting game parry SFX, 0.6 seconds, clean",
+  "durationSeconds": 0.8,
+  "promptInfluence": 0.55,
+  "loop": false,
+  "modelId": "eleven_text_to_sound_v2",
+  "estimatedCredits": 32,
+  "billedCredits": 8,
+  "projectId": "laser-league",
+  "slotId": "parry",
+  "presetId": "clean-Cw1XyV",
+  "tags": [
+    "laser-league",
+    "parry",
+    "clean-Cw1XyV",
+    "elevenlabs",
+    "oneshot"
+  ],
+  "createdAt": "2026-12-09T08:17:06.346Z"
+}

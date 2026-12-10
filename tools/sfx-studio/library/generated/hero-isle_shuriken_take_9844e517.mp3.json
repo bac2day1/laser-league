@@ -1,0 +1,24 @@
+{
+  "id": "9844e517",
+  "label": "Custom shuriken (30% inf)",
+  "file": "generated/hero-isle_shuriken_take_9844e517.mp3",
+  "url": "/library/generated/hero-isle_shuriken_take_9844e517.mp3",
+  "source": "elevenlabs",
+  "prompt": "Anime shuriken spinning in the air: a steel ninja throwing star spinning fast with a whistling metallic SHIIIN whir that cuts the air, short and crisp, exactly like ninja anime sound effects, clean studio quality, no impact, no music, no voices., 0.5s",
+  "durationSeconds": 0.5,
+  "promptInfluence": 0.3,
+  "loop": false,
+  "modelId": "eleven_text_to_sound_v2",
+  "estimatedCredits": 20,
+  "billedCredits": 5,
+  "projectId": "hero-isle",
+  "slotId": "shuriken",
+  "presetId": null,
+  "tags": [
+    "hero-isle",
+    "shuriken",
+    "elevenlabs",
+    "oneshot"
+  ],
+  "createdAt": "2026-12-10T02:32:20.353Z"
+}

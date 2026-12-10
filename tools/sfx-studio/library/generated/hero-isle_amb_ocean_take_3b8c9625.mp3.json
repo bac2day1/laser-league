@@ -1,0 +1,24 @@
+{
+  "id": "3b8c9625",
+  "label": "Ocean Waves Seamless Loop (30% inf)",
+  "file": "generated/hero-isle_amb_ocean_take_3b8c9625.mp3",
+  "url": "/library/generated/hero-isle_amb_ocean_take_3b8c9625.mp3",
+  "source": "elevenlabs",
+  "prompt": "Gentle coastal ocean waves rolling softly onto a rocky island shore, soothing rhythmic sea surf, peaceful outdoor nature ambience, seamless loop",
+  "durationSeconds": 8,
+  "promptInfluence": 0.3,
+  "loop": true,
+  "modelId": "eleven_text_to_sound_v2",
+  "estimatedCredits": 320,
+  "billedCredits": 80,
+  "projectId": "hero-isle",
+  "slotId": "amb_ocean",
+  "presetId": null,
+  "tags": [
+    "hero-isle",
+    "amb_ocean",
+    "elevenlabs",
+    "loop"
+  ],
+  "createdAt": "2026-12-10T02:56:36.289Z"
+}

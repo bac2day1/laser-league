@@ -1,0 +1,24 @@
+{
+  "id": "471afd3b",
+  "label": "Hero Isle · Portal Sealed Triumph Burst v2",
+  "file": "generated/hero-isle_wave_horn_take_471afd3b.mp3",
+  "url": "/library/generated/hero-isle_wave_horn_take_471afd3b.mp3",
+  "source": "elevenlabs",
+  "prompt": "Dark magical rift collapsing inward with a crisp arcane implosion and triumphant crystalline chime, tactile fantasy game SFX, no music",
+  "durationSeconds": 1.8,
+  "promptInfluence": 0.65,
+  "loop": false,
+  "modelId": "eleven_text_to_sound_v2",
+  "estimatedCredits": 72,
+  "billedCredits": 18,
+  "projectId": "hero-isle",
+  "slotId": "wave_horn",
+  "presetId": null,
+  "tags": [
+    "hero-isle",
+    "wave_horn",
+    "elevenlabs",
+    "oneshot"
+  ],
+  "createdAt": "2026-12-10T00:27:43.130Z"
+}

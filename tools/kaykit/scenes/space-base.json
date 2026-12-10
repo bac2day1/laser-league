@@ -1,0 +1,1588 @@
+{
+ "id": "space-base",
+ "name": "Space Base",
+ "sourcePack": "KayKit Space Base Bits 1.0",
+ "editor": true,
+ "themes": [],
+ "materials": [],
+ "tags": [
+  "builder",
+  "space base bits"
+ ],
+ "groups": [
+  {
+   "placements": [
+    {
+     "pack": "KayKit Space Base Bits 1.0",
+     "asset": "Assets/gltf/dome.gltf",
+     "position": [
+      -3,
+      3,
+      -3
+     ],
+     "yaw": 0,
+     "scale": 1
+    },
+    {
+     "pack": "KayKit Space Base Bits 1.0",
+     "asset": "Assets/gltf/terrain_low.gltf",
+     "position": [
+      11,
+      1,
+      3
+     ],
+     "yaw": 0,
+     "scale": 1,
+     "texture": "textures/spacebits_texture_alt.png"
+    },
+    {
+     "pack": "KayKit Space Base Bits 1.0",
+     "asset": "Assets/gltf/terrain_low.gltf",
+     "position": [
+      9,
+      1,
+      -5
+     ],
+     "yaw": 0,
+     "scale": 1,
+     "texture": "textures/spacebits_texture_alt.png"
+    },
+    {
+     "pack": "KayKit Space Base Bits 1.0",
+     "asset": "Assets/gltf/terrain_low.gltf",
+     "position": [
+      -3,
+      1,
+      -1
+     ],
+     "yaw": 0,
+     "scale": 1,
+     "texture": "textures/spacebits_texture_alt.png"
+    },
+    {
+     "pack": "KayKit Space Base Bits 1.0",
+     "asset": "Assets/gltf/terrain_low.gltf",
+     "position": [
+      -1,
+      1,
+      1
+     ],
+     "yaw": 0,
+     "scale": 1,
+     "texture": "textures/spacebits_texture_alt.png"
+    },
+    {
+     "pack": "KayKit Space Base Bits 1.0",
+     "asset": "Assets/gltf/terrain_low.gltf",
+     "position": [
+      1,
+      1,
+      1
+     ],
+     "yaw": 0,
+     "scale": 1,
+     "texture": "textures/spacebits_texture_alt.png"
+    },
+    {
+     "pack": "KayKit Space Base Bits 1.0",
+     "asset": "Assets/gltf/terrain_low.gltf",
+     "position": [
+      3,
+      1,
+      1
+     ],
+     "yaw": 0,
+     "scale": 1,
+     "texture": "textures/spacebits_texture_alt.png"
+    },
+    {
+     "pack": "KayKit Space Base Bits 1.0",
+     "asset": "Assets/gltf/terrain_low.gltf",
+     "position": [
+      5,
+      1,
+      1
+     ],
+     "yaw": 0,
+     "scale": 1,
+     "texture": "textures/spacebits_texture_alt.png"
+    },
+    {
+     "pack": "KayKit Space Base Bits 1.0",
+     "asset": "Assets/gltf/terrain_low.gltf",
+     "position": [
+      7,
+      1,
+      1
+     ],
+     "yaw": 0,
+     "scale": 1,
+     "texture": "textures/spacebits_texture_alt.png"
+    },
+    {
+     "pack": "KayKit Space Base Bits 1.0",
+     "asset": "Assets/gltf/terrain_low.gltf",
+     "position": [
+      9,
+      1,
+      1
+     ],
+     "yaw": 0,
+     "scale": 1,
+     "texture": "textures/spacebits_texture_alt.png"
+    },
+    {
+     "pack": "KayKit Space Base Bits 1.0",
+     "asset": "Assets/gltf/terrain_low.gltf",
+     "position": [
+      -1,
+      1,
+      3
+     ],
+     "yaw": 0,
+     "scale": 1,
+     "texture": "textures/spacebits_texture_alt.png"
+    },
+    {
+     "pack": "KayKit Space Base Bits 1.0",
+     "asset": "Assets/gltf/terrain_low.gltf",
+     "position": [
+      1,
+      1,
+      3
+     ],
+     "yaw": 0,
+     "scale": 1,
+     "texture": "textures/spacebits_texture_alt.png"
+    },
+    {
+     "pack": "KayKit Space Base Bits 1.0",
+     "asset": "Assets/gltf/terrain_low.gltf",
+     "position": [
+      3,
+      1,
+      3
+     ],
+     "yaw": 0,
+     "scale": 1,
+     "texture": "textures/spacebits_texture_alt.png"
+    },
+    {
+     "pack": "KayKit Space Base Bits 1.0",
+     "asset": "Assets/gltf/terrain_low.gltf",
+     "position": [
+      5,
+      1,
+      3
+     ],
+     "yaw": 0,
+     "scale": 1,
+     "texture": "textures/spacebits_texture_alt.png"
+    },
+    {
+     "pack": "KayKit Space Base Bits 1.0",
+     "asset": "Assets/gltf/terrain_low.gltf",
+     "position": [
+      7,
+      1,
+      3
+     ],
+     "yaw": 0,
+     "scale": 1,
+     "texture": "textures/spacebits_texture_alt.png"
+    },
+    {
+     "pack": "KayKit Space Base Bits 1.0",
+     "asset": "Assets/gltf/terrain_low.gltf",
+     "position": [
+      9,
+      1,
+      3
+     ],
+     "yaw": 0,
+     "scale": 1,
+     "texture": "textures/spacebits_texture_alt.png"
+    },
+    {
+     "pack": "KayKit Space Base Bits 1.0",
+     "asset": "Assets/gltf/terrain_low.gltf",
+     "position": [
+      -1,
+      1,
+      -1
+     ],
+     "yaw": 0,
+     "scale": 1,
+     "texture": "textures/spacebits_texture_alt.png"
+    },
+    {
+     "pack": "KayKit Space Base Bits 1.0",
+     "asset": "Assets/gltf/terrain_low.gltf",
+     "position": [
+      1,
+      1,
+      -1
+     ],
+     "yaw": 0,
+     "scale": 1,
+     "texture": "textures/spacebits_texture_alt.png"
+    },
+    {
+     "pack": "KayKit Space Base Bits 1.0",
+     "asset": "Assets/gltf/terrain_low.gltf",
+     "position": [
+      3,
+      1,
+      -1
+     ],
+     "yaw": 0,
+     "scale": 1,
+     "texture": "textures/spacebits_texture_alt.png"
+    },
+    {
+     "pack": "KayKit Space Base Bits 1.0",
+     "asset": "Assets/gltf/terrain_low.gltf",
+     "position": [
+      5,
+      1,
+      -1
+     ],
+     "yaw": 0,
+     "scale": 1,
+     "texture": "textures/spacebits_texture_alt.png"
+    },
+    {
+     "pack": "KayKit Space Base Bits 1.0",
+     "asset": "Assets/gltf/terrain_low.gltf",
+     "position": [
+      7,
+      1,
+      -1
+     ],
+     "yaw": 0,
+     "scale": 1,
+     "texture": "textures/spacebits_texture_alt.png"
+    },
+    {
+     "pack": "KayKit Space Base Bits 1.0",
+     "asset": "Assets/gltf/terrain_low.gltf",
+     "position": [
+      9,
+      1,
+      -1
+     ],
+     "yaw": 0,
+     "scale": 1,
+     "texture": "textures/spacebits_texture_alt.png"
+    },
+    {
+     "pack": "KayKit Space Base Bits 1.0",
+     "asset": "Assets/gltf/terrain_low.gltf",
+     "position": [
+      -1,
+      1,
+      -3
+     ],
+     "yaw": 0,
+     "scale": 1,
+     "texture": "textures/spacebits_texture_alt.png"
+    },
+    {
+     "pack": "KayKit Space Base Bits 1.0",
+     "asset": "Assets/gltf/terrain_low.gltf",
+     "position": [
+      1,
+      1,
+      -3
+     ],
+     "yaw": 0,
+     "scale": 1,
+     "texture": "textures/spacebits_texture_alt.png"
+    },
+    {
+     "pack": "KayKit Space Base Bits 1.0",
+     "asset": "Assets/gltf/terrain_low.gltf",
+     "position": [
+      3,
+      1,
+      -3
+     ],
+     "yaw": 0,
+     "scale": 1,
+     "texture": "textures/spacebits_texture_alt.png"
+    },
+    {
+     "pack": "KayKit Space Base Bits 1.0",
+     "asset": "Assets/gltf/terrain_low.gltf",
+     "position": [
+      5,
+      1,
+      -3
+     ],
+     "yaw": 0,
+     "scale": 1,
+     "texture": "textures/spacebits_texture_alt.png"
+    },
+    {
+     "pack": "KayKit Space Base Bits 1.0",
+     "asset": "Assets/gltf/terrain_low.gltf",
+     "position": [
+      7,
+      1,
+      -3
+     ],
+     "yaw": 0,
+     "scale": 1,
+     "texture": "textures/spacebits_texture_alt.png"
+    },
+    {
+     "pack": "KayKit Space Base Bits 1.0",
+     "asset": "Assets/gltf/terrain_low.gltf",
+     "position": [
+      9,
+      1,
+      -3
+     ],
+     "yaw": 0,
+     "scale": 1,
+     "texture": "textures/spacebits_texture_alt.png"
+    },
+    {
+     "pack": "KayKit Space Base Bits 1.0",
+     "asset": "Assets/gltf/terrain_low.gltf",
+     "position": [
+      9,
+      2,
+      -5
+     ],
+     "yaw": 0,
+     "scale": 1,
+     "texture": "textures/spacebits_texture_alt.png"
+    },
+    {
+     "pack": "KayKit Space Base Bits 1.0",
+     "asset": "Assets/gltf/terrain_low.gltf",
+     "position": [
+      -3,
+      2,
+      -1
+     ],
+     "yaw": 0,
+     "scale": 1,
+     "texture": "textures/spacebits_texture_alt.png"
+    },
+    {
+     "pack": "KayKit Space Base Bits 1.0",
+     "asset": "Assets/gltf/terrain_low.gltf",
+     "position": [
+      -1,
+      2,
+      3
+     ],
+     "yaw": 0,
+     "scale": 1,
+     "texture": "textures/spacebits_texture_alt.png"
+    },
+    {
+     "pack": "KayKit Space Base Bits 1.0",
+     "asset": "Assets/gltf/terrain_low.gltf",
+     "position": [
+      1,
+      2,
+      3
+     ],
+     "yaw": 0,
+     "scale": 1,
+     "texture": "textures/spacebits_texture_alt.png"
+    },
+    {
+     "pack": "KayKit Space Base Bits 1.0",
+     "asset": "Assets/gltf/terrain_low.gltf",
+     "position": [
+      3,
+      2,
+      3
+     ],
+     "yaw": 0,
+     "scale": 1,
+     "texture": "textures/spacebits_texture_alt.png"
+    },
+    {
+     "pack": "KayKit Space Base Bits 1.0",
+     "asset": "Assets/gltf/terrain_low.gltf",
+     "position": [
+      5,
+      2,
+      3
+     ],
+     "yaw": 0,
+     "scale": 1,
+     "texture": "textures/spacebits_texture_alt.png"
+    },
+    {
+     "pack": "KayKit Space Base Bits 1.0",
+     "asset": "Assets/gltf/terrain_low.gltf",
+     "position": [
+      7,
+      2,
+      3
+     ],
+     "yaw": 0,
+     "scale": 1,
+     "texture": "textures/spacebits_texture_alt.png"
+    },
+    {
+     "pack": "KayKit Space Base Bits 1.0",
+     "asset": "Assets/gltf/terrain_low.gltf",
+     "position": [
+      9,
+      2,
+      3
+     ],
+     "yaw": 0,
+     "scale": 1,
+     "texture": "textures/spacebits_texture_alt.png"
+    },
+    {
+     "pack": "KayKit Space Base Bits 1.0",
+     "asset": "Assets/gltf/terrain_low.gltf",
+     "position": [
+      -1,
+      2,
+      1
+     ],
+     "yaw": 0,
+     "scale": 1,
+     "texture": "textures/spacebits_texture_alt.png"
+    },
+    {
+     "pack": "KayKit Space Base Bits 1.0",
+     "asset": "Assets/gltf/terrain_low.gltf",
+     "position": [
+      1,
+      2,
+      1
+     ],
+     "yaw": 0,
+     "scale": 1,
+     "texture": "textures/spacebits_texture_alt.png"
+    },
+    {
+     "pack": "KayKit Space Base Bits 1.0",
+     "asset": "Assets/gltf/terrain_low.gltf",
+     "position": [
+      3,
+      2,
+      1
+     ],
+     "yaw": 0,
+     "scale": 1,
+     "texture": "textures/spacebits_texture_alt.png"
+    },
+    {
+     "pack": "KayKit Space Base Bits 1.0",
+     "asset": "Assets/gltf/terrain_low.gltf",
+     "position": [
+      5,
+      2,
+      1
+     ],
+     "yaw": 0,
+     "scale": 1,
+     "texture": "textures/spacebits_texture_alt.png"
+    },
+    {
+     "pack": "KayKit Space Base Bits 1.0",
+     "asset": "Assets/gltf/terrain_low.gltf",
+     "position": [
+      7,
+      2,
+      1
+     ],
+     "yaw": 0,
+     "scale": 1,
+     "texture": "textures/spacebits_texture_alt.png"
+    },
+    {
+     "pack": "KayKit Space Base Bits 1.0",
+     "asset": "Assets/gltf/terrain_low.gltf",
+     "position": [
+      9,
+      2,
+      1
+     ],
+     "yaw": 0,
+     "scale": 1,
+     "texture": "textures/spacebits_texture_alt.png"
+    },
+    {
+     "pack": "KayKit Space Base Bits 1.0",
+     "asset": "Assets/gltf/terrain_low.gltf",
+     "position": [
+      -1,
+      2,
+      -1
+     ],
+     "yaw": 0,
+     "scale": 1,
+     "texture": "textures/spacebits_texture_alt.png"
+    },
+    {
+     "pack": "KayKit Space Base Bits 1.0",
+     "asset": "Assets/gltf/terrain_low.gltf",
+     "position": [
+      1,
+      2,
+      -1
+     ],
+     "yaw": 0,
+     "scale": 1,
+     "texture": "textures/spacebits_texture_alt.png"
+    },
+    {
+     "pack": "KayKit Space Base Bits 1.0",
+     "asset": "Assets/gltf/terrain_low.gltf",
+     "position": [
+      3,
+      2,
+      -1
+     ],
+     "yaw": 0,
+     "scale": 1,
+     "texture": "textures/spacebits_texture_alt.png"
+    },
+    {
+     "pack": "KayKit Space Base Bits 1.0",
+     "asset": "Assets/gltf/terrain_low.gltf",
+     "position": [
+      5,
+      2,
+      -1
+     ],
+     "yaw": 0,
+     "scale": 1,
+     "texture": "textures/spacebits_texture_alt.png"
+    },
+    {
+     "pack": "KayKit Space Base Bits 1.0",
+     "asset": "Assets/gltf/terrain_low.gltf",
+     "position": [
+      7,
+      2,
+      -1
+     ],
+     "yaw": 0,
+     "scale": 1,
+     "texture": "textures/spacebits_texture_alt.png"
+    },
+    {
+     "pack": "KayKit Space Base Bits 1.0",
+     "asset": "Assets/gltf/terrain_low.gltf",
+     "position": [
+      9,
+      2,
+      -1
+     ],
+     "yaw": 0,
+     "scale": 1,
+     "texture": "textures/spacebits_texture_alt.png"
+    },
+    {
+     "pack": "KayKit Space Base Bits 1.0",
+     "asset": "Assets/gltf/terrain_low.gltf",
+     "position": [
+      -1,
+      2,
+      -3
+     ],
+     "yaw": 0,
+     "scale": 1,
+     "texture": "textures/spacebits_texture_alt.png"
+    },
+    {
+     "pack": "KayKit Space Base Bits 1.0",
+     "asset": "Assets/gltf/terrain_low.gltf",
+     "position": [
+      1,
+      2,
+      -3
+     ],
+     "yaw": 0,
+     "scale": 1,
+     "texture": "textures/spacebits_texture_alt.png"
+    },
+    {
+     "pack": "KayKit Space Base Bits 1.0",
+     "asset": "Assets/gltf/terrain_low.gltf",
+     "position": [
+      3,
+      2,
+      -3
+     ],
+     "yaw": 0,
+     "scale": 1,
+     "texture": "textures/spacebits_texture_alt.png"
+    },
+    {
+     "pack": "KayKit Space Base Bits 1.0",
+     "asset": "Assets/gltf/terrain_low.gltf",
+     "position": [
+      5,
+      2,
+      -3
+     ],
+     "yaw": 0,
+     "scale": 1,
+     "texture": "textures/spacebits_texture_alt.png"
+    },
+    {
+     "pack": "KayKit Space Base Bits 1.0",
+     "asset": "Assets/gltf/terrain_low.gltf",
+     "position": [
+      7,
+      2,
+      -3
+     ],
+     "yaw": 0,
+     "scale": 1,
+     "texture": "textures/spacebits_texture_alt.png"
+    },
+    {
+     "pack": "KayKit Space Base Bits 1.0",
+     "asset": "Assets/gltf/terrain_low.gltf",
+     "position": [
+      9,
+      2,
+      -3
+     ],
+     "yaw": 0,
+     "scale": 1,
+     "texture": "textures/spacebits_texture_alt.png"
+    },
+    {
+     "pack": "KayKit Space Base Bits 1.0",
+     "asset": "Assets/gltf/terrain_low.gltf",
+     "position": [
+      1,
+      3,
+      -3
+     ],
+     "yaw": 0,
+     "scale": 1,
+     "texture": "textures/spacebits_texture_alt.png"
+    },
+    {
+     "pack": "KayKit Space Base Bits 1.0",
+     "asset": "Assets/gltf/terrain_low.gltf",
+     "position": [
+      -1,
+      3,
+      -3
+     ],
+     "yaw": 0,
+     "scale": 1,
+     "texture": "textures/spacebits_texture_alt.png"
+    },
+    {
+     "pack": "KayKit Space Base Bits 1.0",
+     "asset": "Assets/gltf/terrain_low.gltf",
+     "position": [
+      -3,
+      3,
+      -3
+     ],
+     "yaw": 0,
+     "scale": 1,
+     "texture": "textures/spacebits_texture_alt.png"
+    },
+    {
+     "pack": "KayKit Space Base Bits 1.0",
+     "asset": "Assets/gltf/rock_A.gltf",
+     "position": [
+      -2.8,
+      2,
+      5.75
+     ],
+     "yaw": 0,
+     "scale": 1,
+     "texture": "textures/spacebits_texture_alt.png"
+    },
+    {
+     "pack": "KayKit Space Base Bits 1.0",
+     "asset": "Assets/gltf/rock_A.gltf",
+     "position": [
+      2.2,
+      3,
+      -2.25
+     ],
+     "yaw": 0,
+     "scale": 1,
+     "texture": "textures/spacebits_texture_alt.png"
+    },
+    {
+     "pack": "KayKit Space Base Bits 1.0",
+     "asset": "Assets/gltf/landingpad_small.gltf",
+     "position": [
+      8.5,
+      2,
+      1
+     ],
+     "yaw": 0,
+     "scale": 1,
+     "texture": "textures/spacebits_texture_alt.png"
+    },
+    {
+     "pack": "KayKit Space Base Bits 1.0",
+     "asset": "Assets/gltf/space_farm_large_sprinkler.gltf",
+     "position": [
+      -1,
+      3,
+      -3
+     ],
+     "yaw": 0,
+     "scale": 1,
+     "texture": "textures/spacebits_texture_alt.png"
+    },
+    {
+     "pack": "KayKit Space Base Bits 1.0",
+     "asset": "Assets/gltf/basemodule_D.gltf",
+     "position": [
+      5,
+      4,
+      -4.875
+     ],
+     "yaw": 0,
+     "scale": 1,
+     "texture": "textures/spacebits_texture_alt.png"
+    },
+    {
+     "pack": "KayKit Space Base Bits 1.0",
+     "asset": "Assets/gltf/basemodule_D.gltf",
+     "position": [
+      5,
+      4,
+      -1
+     ],
+     "yaw": 0,
+     "scale": 1,
+     "texture": "textures/spacebits_texture_alt.png"
+    },
+    {
+     "pack": "KayKit Space Base Bits 1.0",
+     "asset": "Assets/gltf/rocks_A.gltf",
+     "position": [
+      8.875,
+      2,
+      4.758
+     ],
+     "yaw": 270,
+     "scale": 1,
+     "texture": "textures/spacebits_texture_alt.png"
+    },
+    {
+     "pack": "KayKit Space Base Bits 1.0",
+     "asset": "Assets/gltf/terrain_slope.gltf",
+     "position": [
+      -3,
+      2,
+      -1
+     ],
+     "yaw": 90,
+     "scale": 1,
+     "texture": "textures/spacebits_texture_alt.png"
+    },
+    {
+     "pack": "KayKit Space Base Bits 1.0",
+     "asset": "Assets/gltf/terrain_slope.gltf",
+     "position": [
+      11,
+      1,
+      3
+     ],
+     "yaw": 180,
+     "scale": 1,
+     "texture": "textures/spacebits_texture_alt.png"
+    },
+    {
+     "pack": "KayKit Space Base Bits 1.0",
+     "asset": "Assets/gltf/terrain_slope.gltf",
+     "position": [
+      -1,
+      2,
+      -1
+     ],
+     "yaw": 90,
+     "scale": 1,
+     "texture": "textures/spacebits_texture_alt.png"
+    },
+    {
+     "pack": "KayKit Space Base Bits 1.0",
+     "asset": "Assets/gltf/terrain_slope.gltf",
+     "position": [
+      1,
+      2,
+      -1
+     ],
+     "yaw": 90,
+     "scale": 1,
+     "texture": "textures/spacebits_texture_alt.png"
+    },
+    {
+     "pack": "KayKit Space Base Bits 1.0",
+     "asset": "Assets/gltf/terrain_slope.gltf",
+     "position": [
+      5,
+      2,
+      -3
+     ],
+     "yaw": 90,
+     "scale": 1,
+     "texture": "textures/spacebits_texture_alt.png"
+    },
+    {
+     "pack": "KayKit Space Base Bits 1.0",
+     "asset": "Assets/gltf/terrain_slope.gltf",
+     "position": [
+      7,
+      2,
+      -3
+     ],
+     "yaw": 90,
+     "scale": 1,
+     "texture": "textures/spacebits_texture_alt.png"
+    },
+    {
+     "pack": "KayKit Space Base Bits 1.0",
+     "asset": "Assets/gltf/terrain_slope.gltf",
+     "position": [
+      9,
+      2,
+      -5
+     ],
+     "yaw": 180,
+     "scale": 1,
+     "texture": "textures/spacebits_texture_alt.png"
+    },
+    {
+     "pack": "KayKit Space Base Bits 1.0",
+     "asset": "Assets/gltf/basemodule_B.gltf",
+     "position": [
+      1,
+      4,
+      -4.922
+     ],
+     "yaw": 0,
+     "scale": 1,
+     "texture": "textures/spacebits_texture_alt.png"
+    },
+    {
+     "pack": "KayKit Space Base Bits 1.0",
+     "asset": "Assets/gltf/dropship.gltf",
+     "position": [
+      8.427,
+      2.5,
+      1.316
+     ],
+     "yaw": 315,
+     "scale": 0.6,
+     "texture": "textures/spacebits_texture_alt.png"
+    },
+    {
+     "pack": "KayKit Space Base Bits 1.0",
+     "asset": "Assets/gltf/tunnel_straight_A.gltf",
+     "position": [
+      2.996,
+      4,
+      -4.93
+     ],
+     "yaw": 0,
+     "scale": 1,
+     "texture": "textures/spacebits_texture_alt.png"
+    },
+    {
+     "pack": "KayKit Space Base Bits 1.0",
+     "asset": "Assets/gltf/tunnel_straight_A.gltf",
+     "position": [
+      5,
+      4,
+      -3
+     ],
+     "yaw": 90,
+     "scale": 1,
+     "texture": "textures/spacebits_texture_alt.png"
+    },
+    {
+     "pack": "KayKit Space Base Bits 1.0",
+     "asset": "Assets/gltf/rocks_B.gltf",
+     "position": [
+      10.882,
+      2,
+      -4.759
+     ],
+     "yaw": 90,
+     "scale": 1,
+     "texture": "textures/spacebits_texture_alt.png"
+    },
+    {
+     "pack": "KayKit Space Base Bits 1.0",
+     "asset": "Assets/gltf/rocks_B.gltf",
+     "position": [
+      7.009,
+      2,
+      -1.118
+     ],
+     "yaw": 0,
+     "scale": 1,
+     "texture": "textures/spacebits_texture_alt.png"
+    },
+    {
+     "pack": "KayKit Space Base Bits 1.0",
+     "asset": "Assets/gltf/roofmodule_solarpanels.gltf",
+     "position": [
+      5.01,
+      4.95,
+      -4.88
+     ],
+     "yaw": 45,
+     "scale": 1
+    },
+    {
+     "pack": "KayKit Space Base Bits 1.0",
+     "asset": "Assets/gltf/terrain_slope_inner_corner.gltf",
+     "position": [
+      3,
+      2,
+      -3
+     ],
+     "yaw": 90,
+     "scale": 1,
+     "texture": "textures/spacebits_texture_alt.png"
+    },
+    {
+     "pack": "KayKit Space Base Bits 1.0",
+     "asset": "Assets/gltf/rock_B.gltf",
+     "position": [
+      1.375,
+      2,
+      5.375
+     ],
+     "yaw": 0,
+     "scale": 1,
+     "texture": "textures/spacebits_texture_alt.png"
+    },
+    {
+     "pack": "KayKit Space Base Bits 1.0",
+     "asset": "Assets/gltf/rock_B.gltf",
+     "position": [
+      0.125,
+      3,
+      -1.625
+     ],
+     "yaw": 0,
+     "scale": 1,
+     "texture": "textures/spacebits_texture_alt.png"
+    },
+    {
+     "pack": "KayKit Space Base Bits 1.0",
+     "asset": "Assets/gltf/terrain_slope_outer_corner.gltf",
+     "position": [
+      3,
+      2,
+      -1
+     ],
+     "yaw": 90,
+     "scale": 1,
+     "texture": "textures/spacebits_texture_alt.png"
+    },
+    {
+     "pack": "KayKit Space Base Bits 1.0",
+     "asset": "Assets/gltf/terrain_slope_outer_corner.gltf",
+     "position": [
+      9,
+      2,
+      -3
+     ],
+     "yaw": 90,
+     "scale": 1,
+     "texture": "textures/spacebits_texture_alt.png"
+    },
+    {
+     "pack": "KayKit Space Base Bits 1.0",
+     "asset": "Assets/gltf/space_farm_large.gltf",
+     "position": [
+      1,
+      3,
+      -3
+     ],
+     "yaw": 0,
+     "scale": 1,
+     "texture": "textures/spacebits_texture_alt.png"
+    },
+    {
+     "pack": "KayKit Space Base Bits 1.0",
+     "asset": "Assets/gltf/space_farm_large.gltf",
+     "position": [
+      -3,
+      3,
+      -5
+     ],
+     "yaw": 0,
+     "scale": 1,
+     "texture": "textures/spacebits_texture_alt.png"
+    },
+    {
+     "pack": "KayKit Space Base Bits 1.0",
+     "asset": "Assets/gltf/space_farm_large.gltf",
+     "position": [
+      -3,
+      3,
+      -3
+     ],
+     "yaw": 0,
+     "scale": 1,
+     "texture": "textures/spacebits_texture_alt.png"
+    },
+    {
+     "pack": "KayKit Space Base Bits 1.0",
+     "asset": "Assets/gltf/space_farm_large.gltf",
+     "position": [
+      -1,
+      3,
+      -5
+     ],
+     "yaw": 0,
+     "scale": 1,
+     "texture": "textures/spacebits_texture_alt.png"
+    },
+    {
+     "pack": "KayKit Space Base Bits 1.0",
+     "asset": "Assets/gltf/basemodule_A.gltf",
+     "position": [
+      1,
+      3,
+      -4.927
+     ],
+     "yaw": 90,
+     "scale": 1,
+     "texture": "textures/spacebits_texture_alt.png"
+    },
+    {
+     "pack": "KayKit Space Base Bits 1.0",
+     "asset": "Assets/gltf/water_storage.gltf",
+     "position": [
+      5,
+      3,
+      -5.025
+     ],
+     "yaw": 0,
+     "scale": 1,
+     "texture": "textures/spacebits_texture_alt.png"
+    },
+    {
+     "pack": "KayKit Space Base Bits 1.0",
+     "asset": "Assets/gltf/eco_module.gltf",
+     "position": [
+      5,
+      2,
+      -1
+     ],
+     "yaw": 0,
+     "scale": 1,
+     "texture": "textures/spacebits_texture_alt.png"
+    },
+    {
+     "pack": "KayKit Space Base Bits 1.0",
+     "asset": "Assets/gltf/cargo_A_packed.gltf",
+     "position": [
+      9.125,
+      2,
+      2.375
+     ],
+     "yaw": 15,
+     "scale": 1,
+     "texture": "textures/spacebits_texture_alt.png"
+    },
+    {
+     "pack": "KayKit Space Base Bits 1.0",
+     "asset": "Assets/gltf/cargo_A.gltf",
+     "position": [
+      9.625,
+      2,
+      1.875
+     ],
+     "yaw": 30,
+     "scale": 1,
+     "texture": "textures/spacebits_texture_alt.png"
+    },
+    {
+     "pack": "KayKit Space Base Bits 1.0",
+     "asset": "Assets/gltf/dropship_packed.gltf",
+     "position": [
+      -0.565,
+      2.5,
+      3.447
+     ],
+     "yaw": 95,
+     "scale": 1,
+     "texture": "textures/spacebits_texture_alt.png"
+    },
+    {
+     "pack": "KayKit Space Base Bits 1.0",
+     "asset": "Assets/gltf/mobile_base_command.gltf",
+     "position": [
+      6.038,
+      2.5,
+      3.399
+     ],
+     "yaw": 80,
+     "scale": 1,
+     "texture": "textures/spacebits_texture_alt.png"
+    },
+    {
+     "pack": "KayKit Space Base Bits 1.0",
+     "asset": "Assets/gltf/mobile_base_carriage.gltf",
+     "position": [
+      -2.802,
+      2.5,
+      3.673
+     ],
+     "yaw": 100,
+     "scale": 1,
+     "texture": "textures/spacebits_texture_alt.png"
+    },
+    {
+     "pack": "KayKit Space Base Bits 1.0",
+     "asset": "Assets/gltf/mobile_base_frame.gltf",
+     "position": [
+      5.991,
+      2,
+      3.409
+     ],
+     "yaw": 80,
+     "scale": 1,
+     "texture": "textures/spacebits_texture_alt.png"
+    },
+    {
+     "pack": "KayKit Space Base Bits 1.0",
+     "asset": "Assets/gltf/mobile_base_frame.gltf",
+     "position": [
+      3.685,
+      2,
+      3.267
+     ],
+     "yaw": 90,
+     "scale": 1,
+     "texture": "textures/spacebits_texture_alt.png"
+    },
+    {
+     "pack": "KayKit Space Base Bits 1.0",
+     "asset": "Assets/gltf/mobile_base_carriage.gltf",
+     "position": [
+      3.688,
+      2.5,
+      3.287
+     ],
+     "yaw": 90,
+     "scale": 1,
+     "texture": "textures/spacebits_texture_alt.png"
+    },
+    {
+     "pack": "KayKit Space Base Bits 1.0",
+     "asset": "Assets/gltf/mobile_base_frame.gltf",
+     "position": [
+      1.575,
+      2,
+      3.278
+     ],
+     "yaw": 90,
+     "scale": 1,
+     "texture": "textures/spacebits_texture_alt.png"
+    },
+    {
+     "pack": "KayKit Space Base Bits 1.0",
+     "asset": "Assets/gltf/mobile_base_frame.gltf",
+     "position": [
+      -0.604,
+      2,
+      3.417
+     ],
+     "yaw": 95,
+     "scale": 1,
+     "texture": "textures/spacebits_texture_alt.png"
+    },
+    {
+     "pack": "KayKit Space Base Bits 1.0",
+     "asset": "Assets/gltf/mobile_base_frame.gltf",
+     "position": [
+      -2.762,
+      2,
+      3.646
+     ],
+     "yaw": 100,
+     "scale": 1,
+     "texture": "textures/spacebits_texture_alt.png"
+    },
+    {
+     "pack": "KayKit Space Base Bits 1.0",
+     "asset": "Assets/gltf/mobile_base_cargo.gltf",
+     "position": [
+      1.565,
+      2.5,
+      3.255
+     ],
+     "yaw": 0,
+     "scale": 1,
+     "texture": "textures/spacebits_texture_alt.png"
+    },
+    {
+     "pack": "KayKit Space Base Bits 1.0",
+     "asset": "Assets/gltf/terrain_tall.gltf",
+     "position": [
+      -1,
+      1,
+      5
+     ],
+     "yaw": 0,
+     "scale": 1,
+     "texture": "textures/spacebits_texture_alt.png"
+    },
+    {
+     "pack": "KayKit Space Base Bits 1.0",
+     "asset": "Assets/gltf/terrain_tall.gltf",
+     "position": [
+      -3,
+      1,
+      1
+     ],
+     "yaw": 0,
+     "scale": 1,
+     "texture": "textures/spacebits_texture_alt.png"
+    },
+    {
+     "pack": "KayKit Space Base Bits 1.0",
+     "asset": "Assets/gltf/terrain_tall.gltf",
+     "position": [
+      7,
+      1,
+      5
+     ],
+     "yaw": 0,
+     "scale": 1,
+     "texture": "textures/spacebits_texture_alt.png"
+    },
+    {
+     "pack": "KayKit Space Base Bits 1.0",
+     "asset": "Assets/gltf/terrain_tall_curved.gltf",
+     "position": [
+      -3,
+      1,
+      5
+     ],
+     "yaw": 0,
+     "scale": 1,
+     "texture": "textures/spacebits_texture_alt.png"
+    },
+    {
+     "pack": "KayKit Space Base Bits 1.0",
+     "asset": "Assets/gltf/terrain_tall_curved.gltf",
+     "position": [
+      11,
+      1,
+      5
+     ],
+     "yaw": 90,
+     "scale": 1,
+     "texture": "textures/spacebits_texture_alt.png"
+    },
+    {
+     "pack": "KayKit Space Base Bits 1.0",
+     "asset": "Assets/gltf/terrain_tall.gltf",
+     "position": [
+      9,
+      1,
+      5
+     ],
+     "yaw": 0,
+     "scale": 1,
+     "texture": "textures/spacebits_texture_alt.png"
+    },
+    {
+     "pack": "KayKit Space Base Bits 1.0",
+     "asset": "Assets/gltf/terrain_tall.gltf",
+     "position": [
+      11,
+      1,
+      1
+     ],
+     "yaw": 0,
+     "scale": 1,
+     "texture": "textures/spacebits_texture_alt.png"
+    },
+    {
+     "pack": "KayKit Space Base Bits 1.0",
+     "asset": "Assets/gltf/terrain_tall.gltf",
+     "position": [
+      11,
+      1,
+      -1
+     ],
+     "yaw": 0,
+     "scale": 1,
+     "texture": "textures/spacebits_texture_alt.png"
+    },
+    {
+     "pack": "KayKit Space Base Bits 1.0",
+     "asset": "Assets/gltf/terrain_tall.gltf",
+     "position": [
+      11,
+      1,
+      -3
+     ],
+     "yaw": 0,
+     "scale": 1,
+     "texture": "textures/spacebits_texture_alt.png"
+    },
+    {
+     "pack": "KayKit Space Base Bits 1.0",
+     "asset": "Assets/gltf/terrain_tall_curved.gltf",
+     "position": [
+      11,
+      0.99,
+      -5
+     ],
+     "yaw": 180,
+     "scale": 1,
+     "texture": "textures/spacebits_texture_alt.png"
+    },
+    {
+     "pack": "KayKit Space Base Bits 1.0",
+     "asset": "Assets/gltf/terrain_slope.gltf",
+     "position": [
+      3,
+      1,
+      5
+     ],
+     "yaw": 90,
+     "scale": 1,
+     "texture": "textures/spacebits_texture_alt.png"
+    },
+    {
+     "pack": "KayKit Space Base Bits 1.0",
+     "asset": "Assets/gltf/terrain_slope.gltf",
+     "position": [
+      5,
+      1,
+      5
+     ],
+     "yaw": 90,
+     "scale": 1,
+     "texture": "textures/spacebits_texture_alt.png"
+    },
+    {
+     "pack": "KayKit Space Base Bits 1.0",
+     "asset": "Assets/gltf/terrain_tall.gltf",
+     "position": [
+      1,
+      1,
+      5
+     ],
+     "yaw": 0,
+     "scale": 1,
+     "texture": "textures/spacebits_texture_alt.png"
+    },
+    {
+     "pack": "KayKit Space Base Bits 1.0",
+     "asset": "Assets/gltf/terrain_tall.gltf",
+     "position": [
+      -3,
+      1,
+      3
+     ],
+     "yaw": 0,
+     "scale": 1,
+     "texture": "textures/spacebits_texture_alt.png"
+    },
+    {
+     "pack": "KayKit Space Base Bits 1.0",
+     "asset": "Assets/gltf/terrain_tall.gltf",
+     "position": [
+      7,
+      1,
+      -5
+     ],
+     "yaw": 0,
+     "scale": 1,
+     "texture": "textures/spacebits_texture_alt.png"
+    },
+    {
+     "pack": "KayKit Space Base Bits 1.0",
+     "asset": "Assets/gltf/terrain_tall.gltf",
+     "position": [
+      5,
+      1,
+      -5
+     ],
+     "yaw": 0,
+     "scale": 1,
+     "texture": "textures/spacebits_texture_alt.png"
+    },
+    {
+     "pack": "KayKit Space Base Bits 1.0",
+     "asset": "Assets/gltf/terrain_tall.gltf",
+     "position": [
+      3,
+      1,
+      -5
+     ],
+     "yaw": 0,
+     "scale": 1,
+     "texture": "textures/spacebits_texture_alt.png"
+    },
+    {
+     "pack": "KayKit Space Base Bits 1.0",
+     "asset": "Assets/gltf/terrain_tall.gltf",
+     "position": [
+      1,
+      1,
+      -5
+     ],
+     "yaw": 0,
+     "scale": 1,
+     "texture": "textures/spacebits_texture_alt.png"
+    },
+    {
+     "pack": "KayKit Space Base Bits 1.0",
+     "asset": "Assets/gltf/terrain_tall.gltf",
+     "position": [
+      -1,
+      1,
+      -5
+     ],
+     "yaw": 0,
+     "scale": 1,
+     "texture": "textures/spacebits_texture_alt.png"
+    },
+    {
+     "pack": "KayKit Space Base Bits 1.0",
+     "asset": "Assets/gltf/terrain_tall.gltf",
+     "position": [
+      -3,
+      1,
+      -3
+     ],
+     "yaw": 0,
+     "scale": 1,
+     "texture": "textures/spacebits_texture_alt.png"
+    },
+    {
+     "pack": "KayKit Space Base Bits 1.0",
+     "asset": "Assets/gltf/terrain_tall_curved.gltf",
+     "position": [
+      -3,
+      1,
+      -5
+     ],
+     "yaw": 270,
+     "scale": 1,
+     "texture": "textures/spacebits_texture_alt.png"
+    },
+    {
+     "pack": "KayKit Space Base Bits 1.0",
+     "asset": "Assets/gltf/terrain_low.gltf",
+     "position": [
+      7,
+      3,
+      -5
+     ],
+     "yaw": 0,
+     "scale": 1,
+     "texture": "textures/spacebits_texture_alt.png"
+    },
+    {
+     "pack": "KayKit Space Base Bits 1.0",
+     "asset": "Assets/gltf/terrain_low.gltf",
+     "position": [
+      5,
+      3,
+      -5
+     ],
+     "yaw": 0,
+     "scale": 1,
+     "texture": "textures/spacebits_texture_alt.png"
+    },
+    {
+     "pack": "KayKit Space Base Bits 1.0",
+     "asset": "Assets/gltf/terrain_low.gltf",
+     "position": [
+      3,
+      3,
+      -5
+     ],
+     "yaw": 0,
+     "scale": 1,
+     "texture": "textures/spacebits_texture_alt.png"
+    },
+    {
+     "pack": "KayKit Space Base Bits 1.0",
+     "asset": "Assets/gltf/terrain_low.gltf",
+     "position": [
+      1,
+      3,
+      -5
+     ],
+     "yaw": 0,
+     "scale": 1,
+     "texture": "textures/spacebits_texture_alt.png"
+    },
+    {
+     "pack": "KayKit Space Base Bits 1.0",
+     "asset": "Assets/gltf/terrain_low.gltf",
+     "position": [
+      -1,
+      3,
+      -5
+     ],
+     "yaw": 0,
+     "scale": 1,
+     "texture": "textures/spacebits_texture_alt.png"
+    },
+    {
+     "pack": "KayKit Space Base Bits 1.0",
+     "asset": "Assets/gltf/terrain_low_curved.gltf",
+     "position": [
+      -3,
+      3,
+      -5
+     ],
+     "yaw": 270,
+     "scale": 1,
+     "texture": "textures/spacebits_texture_alt.png"
+    },
+    {
+     "pack": "KayKit Space Base Bits 1.0",
+     "asset": "Assets/gltf/space_farm_small.gltf",
+     "position": [
+      5,
+      4.95,
+      -1
+     ],
+     "yaw": 0,
+     "scale": 1,
+     "texture": "textures/spacebits_texture_alt.png"
+    },
+    {
+     "pack": "KayKit Space Base Bits 1.0",
+     "asset": "Assets/gltf/space_farm_small.gltf",
+     "position": [
+      1,
+      4.95,
+      -4.913
+     ],
+     "yaw": 0,
+     "scale": 1,
+     "texture": "textures/spacebits_texture_alt.png"
+    }
+   ]
+  }
+ ]
+}

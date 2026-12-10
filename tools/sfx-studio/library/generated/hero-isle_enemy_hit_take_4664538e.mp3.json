@@ -1,0 +1,24 @@
+{
+  "id": "4664538e",
+  "label": "Hero Isle · Arrow Impact into Bone & Leather",
+  "file": "generated/hero-isle_enemy_hit_take_4664538e.mp3",
+  "url": "/library/generated/hero-isle_enemy_hit_take_4664538e.mp3",
+  "source": "elevenlabs",
+  "prompt": "Sharp wooden arrow thudding solidly into bone and leather armor with brief wooden shaft vibration, crisp tactile archery hit impact foley, no music",
+  "durationSeconds": 0.5,
+  "promptInfluence": 0.75,
+  "loop": false,
+  "modelId": "eleven_text_to_sound_v2",
+  "estimatedCredits": 20,
+  "billedCredits": 5,
+  "projectId": "hero-isle",
+  "slotId": "enemy_hit",
+  "presetId": null,
+  "tags": [
+    "hero-isle",
+    "enemy_hit",
+    "elevenlabs",
+    "oneshot"
+  ],
+  "createdAt": "2026-12-10T01:32:10.485Z"
+}

@@ -1,0 +1,24 @@
+{
+  "id": "01829f18",
+  "label": "Hero Isle · Treasure Chest Unlock & Loot v2",
+  "file": "generated/hero-isle_coin_collect_take_01829f18.mp3",
+  "url": "/library/generated/hero-isle_coin_collect_take_01829f18.mp3",
+  "source": "elevenlabs",
+  "prompt": "Medieval wooden treasure chest heavy iron latch opening with bright sparkling coin and gem chime, tactile game SFX, no music",
+  "durationSeconds": 1.2,
+  "promptInfluence": 0.65,
+  "loop": false,
+  "modelId": "eleven_text_to_sound_v2",
+  "estimatedCredits": 48,
+  "billedCredits": 12,
+  "projectId": "hero-isle",
+  "slotId": "coin_collect",
+  "presetId": null,
+  "tags": [
+    "hero-isle",
+    "coin_collect",
+    "elevenlabs",
+    "oneshot"
+  ],
+  "createdAt": "2026-12-10T00:27:42.652Z"
+}

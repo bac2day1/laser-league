@@ -1,0 +1,25 @@
+{
+  "id": "45d5d7e2",
+  "label": "B · Micro Phase-Blink",
+  "file": "generated/laser-league_juke_hop_phase-step_45d5d7e2.mp3",
+  "url": "/library/generated/laser-league_juke_hop_phase-step_45d5d7e2.mp3",
+  "source": "elevenlabs",
+  "prompt": "Short sleek futuristic micro-blink sidestep dodge, tight crisp phase shift air pop, clean AAA game audio, dry, no music",
+  "durationSeconds": 0.5,
+  "promptInfluence": 0.55,
+  "loop": false,
+  "modelId": "eleven_text_to_sound_v2",
+  "estimatedCredits": 20,
+  "billedCredits": 5,
+  "projectId": "laser-league",
+  "slotId": "juke_hop",
+  "presetId": "phase-step",
+  "tags": [
+    "laser-league",
+    "juke_hop",
+    "phase-step",
+    "elevenlabs",
+    "oneshot"
+  ],
+  "createdAt": "2026-12-09T08:22:53.554Z"
+}

@@ -1,0 +1,24 @@
+{
+  "id": "ab260f75",
+  "label": "Hero Isle · Weighty Sword Cleave v2",
+  "file": "generated/hero-isle_turret_fire_take_ab260f75.mp3",
+  "url": "/library/generated/hero-isle_turret_fire_take_ab260f75.mp3",
+  "source": "elevenlabs",
+  "prompt": "Weighty medieval forged steel broadsword cleave whoosh with crisp sharp metallic air cut and clean follow-through, upfront combat foley, no music",
+  "durationSeconds": 0.6,
+  "promptInfluence": 0.7,
+  "loop": false,
+  "modelId": "eleven_text_to_sound_v2",
+  "estimatedCredits": 24,
+  "billedCredits": 6,
+  "projectId": "hero-isle",
+  "slotId": "turret_fire",
+  "presetId": null,
+  "tags": [
+    "hero-isle",
+    "turret_fire",
+    "elevenlabs",
+    "oneshot"
+  ],
+  "createdAt": "2026-12-10T00:41:54.862Z"
+}

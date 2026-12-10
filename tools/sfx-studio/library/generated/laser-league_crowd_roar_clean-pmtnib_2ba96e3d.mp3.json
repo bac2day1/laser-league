@@ -1,0 +1,25 @@
+{
+  "id": "2ba96e3d",
+  "label": "Clean: Stadium crowd roaring GOAL, short burs",
+  "file": "generated/laser-league_crowd_roar_clean-pmtnib_2ba96e3d.mp3",
+  "url": "/library/generated/laser-league_crowd_roar_clean-pmtnib_2ba96e3d.mp3",
+  "source": "elevenlabs",
+  "prompt": "Stadium crowd roaring GOAL, short burst of cheering",
+  "durationSeconds": 3,
+  "promptInfluence": 0.55,
+  "loop": false,
+  "modelId": "eleven_text_to_sound_v2",
+  "estimatedCredits": 120,
+  "billedCredits": 30,
+  "projectId": "laser-league",
+  "slotId": "crowd_roar",
+  "presetId": "clean-pmtNIb",
+  "tags": [
+    "laser-league",
+    "crowd_roar",
+    "clean-pmtNIb",
+    "elevenlabs",
+    "oneshot"
+  ],
+  "createdAt": "2026-12-09T07:45:36.402Z"
+}

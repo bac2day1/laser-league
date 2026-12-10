@@ -1,0 +1,24 @@
+{
+  "id": "0f7f6c1a",
+  "label": "Hero Isle · Holy Beacon & Rally Heal Swell",
+  "file": "generated/hero-isle_charm_take_0f7f6c1a.mp3",
+  "url": "/library/generated/hero-isle_charm_take_0f7f6c1a.mp3",
+  "source": "elevenlabs",
+  "prompt": "Warm golden fantasy healing aura swell with soft uplifting harmonic shimmer, paladin rally cry and druid bloom spell SFX, dry, no music",
+  "durationSeconds": 1,
+  "promptInfluence": 0.6,
+  "loop": false,
+  "modelId": "eleven_text_to_sound_v2",
+  "estimatedCredits": 40,
+  "billedCredits": 10,
+  "projectId": "hero-isle",
+  "slotId": "charm",
+  "presetId": null,
+  "tags": [
+    "hero-isle",
+    "charm",
+    "elevenlabs",
+    "oneshot"
+  ],
+  "createdAt": "2026-12-09T08:55:31.232Z"
+}

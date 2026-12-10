@@ -1,0 +1,24 @@
+{
+  "id": "d4f10935",
+  "label": "Custom chest_open (30% inf)",
+  "file": "generated/hero-isle_chest_open_take_d4f10935.mp3",
+  "url": "/library/generated/hero-isle_chest_open_take_d4f10935.mp3",
+  "source": "elevenlabs",
+  "prompt": "A close-up fantasy game sound effect of an old wooden treasure chest being opened. A small rusty metal latch clicking open, followed by the rich natural creaking of a heavy wooden lid slowly swinging upward on aged iron hinges. A subtle wooden settling sound as the lid reaches its open position, followed by a very faint delicate magical shimmer suggesting valuable treasure inside. Authentic wood and metal textures, satisfying, 0.8s",
+  "durationSeconds": 0.8,
+  "promptInfluence": 0.3,
+  "loop": false,
+  "modelId": "eleven_text_to_sound_v2",
+  "estimatedCredits": 32,
+  "billedCredits": 8,
+  "projectId": "hero-isle",
+  "slotId": "chest_open",
+  "presetId": null,
+  "tags": [
+    "hero-isle",
+    "chest_open",
+    "elevenlabs",
+    "oneshot"
+  ],
+  "createdAt": "2026-12-10T02:32:20.934Z"
+}

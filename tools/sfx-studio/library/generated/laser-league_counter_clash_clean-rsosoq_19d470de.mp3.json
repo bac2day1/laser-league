@@ -1,0 +1,25 @@
+{
+  "id": "19d470de",
+  "label": "Clean: Massive anime clash impact sound effec",
+  "file": "generated/laser-league_counter_clash_clean-rsosoq_19d470de.mp3",
+  "url": "/library/generated/laser-league_counter_clash_clean-rsosoq_19d470de.mp3",
+  "source": "elevenlabs",
+  "prompt": "Massive anime clash impact sound effect, two god-like powers colliding mid-air, gigantic explosive pressure wave, cinematic bass boom, metallic energy crash, distorted shockwave, deep sub bass rumble, thunder crack, intense anime impact, ultra epic cinematic t",
+  "durationSeconds": 0.9,
+  "promptInfluence": 0.55,
+  "loop": false,
+  "modelId": "eleven_text_to_sound_v2",
+  "estimatedCredits": 36,
+  "billedCredits": 9,
+  "projectId": "laser-league",
+  "slotId": "counter_clash",
+  "presetId": "clean-RSOsoq",
+  "tags": [
+    "laser-league",
+    "counter_clash",
+    "clean-RSOsoq",
+    "elevenlabs",
+    "oneshot"
+  ],
+  "createdAt": "2026-12-09T08:26:35.962Z"
+}

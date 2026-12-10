@@ -1,0 +1,25 @@
+{
+  "id": "90b5df5d",
+  "label": "B · Carbon-Metal Ricochet",
+  "file": "generated/laser-league_disc_wall_carbon-ricochet_90b5df5d.mp3",
+  "url": "/library/generated/laser-league_disc_wall_carbon-ricochet_90b5df5d.mp3",
+  "source": "elevenlabs",
+  "prompt": "Solid carbon fiber and aluminum disc ricocheting cleanly off a sleek metal arena wall, crisp tight punchy bounce, dry game SFX, no music",
+  "durationSeconds": 0.5,
+  "promptInfluence": 0.55,
+  "loop": false,
+  "modelId": "eleven_text_to_sound_v2",
+  "estimatedCredits": 20,
+  "billedCredits": 5,
+  "projectId": "laser-league",
+  "slotId": "disc_wall",
+  "presetId": "carbon-ricochet",
+  "tags": [
+    "laser-league",
+    "disc_wall",
+    "carbon-ricochet",
+    "elevenlabs",
+    "oneshot"
+  ],
+  "createdAt": "2026-12-09T08:11:32.739Z"
+}

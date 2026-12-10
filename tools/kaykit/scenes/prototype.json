@@ -1,0 +1,3355 @@
+{
+ "id": "prototype",
+ "name": "Prototype",
+ "sourcePack": "KayKit Prototype Bits 1.1",
+ "editor": true,
+ "themes": [],
+ "materials": [],
+ "tags": [
+  "builder",
+  "prototype bits"
+ ],
+ "groups": [
+  {
+   "placements": [
+    {
+     "pack": "KayKit Prototype Bits 1.1",
+     "asset": "Assets/gltf/Pallet_Small_Decorated_B.gltf",
+     "position": [
+      -26.522,
+      0.25,
+      -20
+     ],
+     "yaw": 105,
+     "scale": 1
+    },
+    {
+     "pack": "KayKit Prototype Bits 1.1",
+     "asset": "Assets/gltf/Weaponrack_Decorated.gltf",
+     "position": [
+      -30.932,
+      0.25,
+      -4
+     ],
+     "yaw": 90,
+     "scale": 1
+    },
+    {
+     "pack": "KayKit Prototype Bits 1.1",
+     "asset": "Assets/gltf/Primitive_Stairs.gltf",
+     "position": [
+      -25.772,
+      0.25,
+      -16.75
+     ],
+     "yaw": 0,
+     "scale": 1
+    },
+    {
+     "pack": "KayKit Prototype Bits 1.1",
+     "asset": "Assets/gltf/Wall_Decorated.gltf",
+     "position": [
+      -31.479,
+      0.25,
+      -8.75
+     ],
+     "yaw": 90,
+     "scale": 1
+    },
+    {
+     "pack": "KayKit Prototype Bits 1.1",
+     "asset": "Assets/gltf/Wall_Decorated.gltf",
+     "position": [
+      -31.479,
+      4.75,
+      -24.75
+     ],
+     "yaw": 90,
+     "scale": 1
+    },
+    {
+     "pack": "KayKit Prototype Bits 1.1",
+     "asset": "Assets/gltf/Pallet_Large.gltf",
+     "position": [
+      -21.772,
+      -0.25,
+      -16.75
+     ],
+     "yaw": 90,
+     "scale": 1
+    },
+    {
+     "pack": "KayKit Prototype Bits 1.1",
+     "asset": "Assets/gltf/Pallet_Large.gltf",
+     "position": [
+      -29.772,
+      4.25,
+      -16.75
+     ],
+     "yaw": 90,
+     "scale": 1
+    },
+    {
+     "pack": "KayKit Prototype Bits 1.1",
+     "asset": "Assets/gltf/Pallet_Large.gltf",
+     "position": [
+      -29.772,
+      4.25,
+      -20.75
+     ],
+     "yaw": 90,
+     "scale": 1
+    },
+    {
+     "pack": "KayKit Prototype Bits 1.1",
+     "asset": "Assets/gltf/Workbench_Decorated.gltf",
+     "position": [
+      -25.772,
+      0.25,
+      -12.75
+     ],
+     "yaw": 45,
+     "scale": 1
+    },
+    {
+     "pack": "KayKit Prototype Bits 1.1",
+     "asset": "Assets/gltf/Wall_Target.gltf",
+     "position": [
+      -31.518,
+      0.25,
+      -12.75
+     ],
+     "yaw": 90,
+     "scale": 1
+    },
+    {
+     "pack": "KayKit Prototype Bits 1.1",
+     "asset": "Assets/gltf/Wall_Target.gltf",
+     "position": [
+      -21.772,
+      0.25,
+      -30.996
+     ],
+     "yaw": 0,
+     "scale": 1
+    },
+    {
+     "pack": "KayKit Prototype Bits 1.1",
+     "asset": "Assets/gltf/Wall_Window_Closed.gltf",
+     "position": [
+      -31.537,
+      0.25,
+      -4.75
+     ],
+     "yaw": 90,
+     "scale": 1
+    },
+    {
+     "pack": "KayKit Prototype Bits 1.1",
+     "asset": "Assets/gltf/Wall_Window_Closed.gltf",
+     "position": [
+      -31.537,
+      4.75,
+      -28.75
+     ],
+     "yaw": 90,
+     "scale": 1
+    },
+    {
+     "pack": "KayKit Prototype Bits 1.1",
+     "asset": "Assets/gltf/Wall_Window_Closed.gltf",
+     "position": [
+      -21.772,
+      4.75,
+      -31
+     ],
+     "yaw": 180,
+     "scale": 1
+    },
+    {
+     "pack": "KayKit Prototype Bits 1.1",
+     "asset": "Assets/gltf/Wall_Window_Closed.gltf",
+     "position": [
+      -28.022,
+      0.25,
+      -20.75
+     ],
+     "yaw": 90,
+     "scale": 1
+    },
+    {
+     "pack": "KayKit Prototype Bits 1.1",
+     "asset": "Assets/gltf/Wall_Window_Closed.gltf",
+     "position": [
+      -25.772,
+      0.25,
+      -30.985
+     ],
+     "yaw": 180,
+     "scale": 1
+    },
+    {
+     "pack": "KayKit Prototype Bits 1.1",
+     "asset": "Assets/gltf/Barrel_A.gltf",
+     "position": [
+      -30.772,
+      0.75,
+      -10.25
+     ],
+     "yaw": 0,
+     "scale": 1
+    },
+    {
+     "pack": "KayKit Prototype Bits 1.1",
+     "asset": "Assets/gltf/Barrel_A.gltf",
+     "position": [
+      -30.272,
+      0.75,
+      -9.25
+     ],
+     "yaw": 270,
+     "scale": 1
+    },
+    {
+     "pack": "KayKit Prototype Bits 1.1",
+     "asset": "Assets/gltf/Barrel_A.gltf",
+     "position": [
+      -26.522,
+      1.28,
+      -29.25
+     ],
+     "yaw": 0,
+     "scale": 1
+    },
+    {
+     "pack": "KayKit Prototype Bits 1.1",
+     "asset": "Assets/gltf/Floor_Prototype.gltf",
+     "position": [
+      -29.772,
+      -0.25,
+      -4.75
+     ],
+     "yaw": 0,
+     "scale": 1
+    },
+    {
+     "pack": "KayKit Prototype Bits 1.1",
+     "asset": "Assets/gltf/Floor_Prototype.gltf",
+     "position": [
+      -29.772,
+      -0.25,
+      -8.75
+     ],
+     "yaw": 0,
+     "scale": 1
+    },
+    {
+     "pack": "KayKit Prototype Bits 1.1",
+     "asset": "Assets/gltf/Floor_Prototype.gltf",
+     "position": [
+      -29.772,
+      -0.25,
+      -12.75
+     ],
+     "yaw": 0,
+     "scale": 1
+    },
+    {
+     "pack": "KayKit Prototype Bits 1.1",
+     "asset": "Assets/gltf/Floor_Prototype.gltf",
+     "position": [
+      -25.772,
+      -0.25,
+      -12.75
+     ],
+     "yaw": 0,
+     "scale": 1
+    },
+    {
+     "pack": "KayKit Prototype Bits 1.1",
+     "asset": "Assets/gltf/Floor_Prototype.gltf",
+     "position": [
+      -25.772,
+      -0.25,
+      -4.75
+     ],
+     "yaw": 0,
+     "scale": 1
+    },
+    {
+     "pack": "KayKit Prototype Bits 1.1",
+     "asset": "Assets/gltf/Floor_Prototype.gltf",
+     "position": [
+      -25.772,
+      -0.25,
+      -8.75
+     ],
+     "yaw": 0,
+     "scale": 1
+    },
+    {
+     "pack": "KayKit Prototype Bits 1.1",
+     "asset": "Assets/gltf/Floor_Prototype.gltf",
+     "position": [
+      -21.772,
+      -0.25,
+      -12.75
+     ],
+     "yaw": 0,
+     "scale": 1
+    },
+    {
+     "pack": "KayKit Prototype Bits 1.1",
+     "asset": "Assets/gltf/Floor_Prototype.gltf",
+     "position": [
+      -29.772,
+      -0.25,
+      -16.75
+     ],
+     "yaw": 0,
+     "scale": 1
+    },
+    {
+     "pack": "KayKit Prototype Bits 1.1",
+     "asset": "Assets/gltf/Floor_Prototype.gltf",
+     "position": [
+      -25.772,
+      -0.25,
+      -16.75
+     ],
+     "yaw": 0,
+     "scale": 1
+    },
+    {
+     "pack": "KayKit Prototype Bits 1.1",
+     "asset": "Assets/gltf/Floor_Prototype.gltf",
+     "position": [
+      -25.772,
+      -0.25,
+      -20.75
+     ],
+     "yaw": 0,
+     "scale": 1
+    },
+    {
+     "pack": "KayKit Prototype Bits 1.1",
+     "asset": "Assets/gltf/Floor_Prototype.gltf",
+     "position": [
+      -21.772,
+      -0.25,
+      -28.75
+     ],
+     "yaw": 0,
+     "scale": 1
+    },
+    {
+     "pack": "KayKit Prototype Bits 1.1",
+     "asset": "Assets/gltf/Floor_Prototype.gltf",
+     "position": [
+      -21.772,
+      -0.25,
+      -32.75
+     ],
+     "yaw": 0,
+     "scale": 1
+    },
+    {
+     "pack": "KayKit Prototype Bits 1.1",
+     "asset": "Assets/gltf/Floor_Prototype.gltf",
+     "position": [
+      -29.772,
+      -0.25,
+      -20.75
+     ],
+     "yaw": 0,
+     "scale": 1
+    },
+    {
+     "pack": "KayKit Prototype Bits 1.1",
+     "asset": "Assets/gltf/Door_A.gltf",
+     "position": [
+      -31.622,
+      4.75,
+      -19.807
+     ],
+     "yaw": 120,
+     "scale": 1
+    },
+    {
+     "pack": "KayKit Prototype Bits 1.1",
+     "asset": "Assets/gltf/Floor.gltf",
+     "position": [
+      -29.772,
+      4.25,
+      -24.75
+     ],
+     "yaw": 0,
+     "scale": 1
+    },
+    {
+     "pack": "KayKit Prototype Bits 1.1",
+     "asset": "Assets/gltf/Floor.gltf",
+     "position": [
+      -29.772,
+      4.25,
+      -28.75
+     ],
+     "yaw": 0,
+     "scale": 1
+    },
+    {
+     "pack": "KayKit Prototype Bits 1.1",
+     "asset": "Assets/gltf/Floor.gltf",
+     "position": [
+      -21.772,
+      -0.25,
+      -20.75
+     ],
+     "yaw": 0,
+     "scale": 1
+    },
+    {
+     "pack": "KayKit Prototype Bits 1.1",
+     "asset": "Assets/gltf/table_medium_Decorated.gltf",
+     "position": [
+      -21.022,
+      0.25,
+      -15
+     ],
+     "yaw": 45,
+     "scale": 1
+    },
+    {
+     "pack": "KayKit Prototype Bits 1.1",
+     "asset": "Assets/gltf/Pallet_Small.gltf",
+     "position": [
+      -26.772,
+      4.25,
+      -29.75
+     ],
+     "yaw": 0,
+     "scale": 1
+    },
+    {
+     "pack": "KayKit Prototype Bits 1.1",
+     "asset": "Assets/gltf/Pallet_Small.gltf",
+     "position": [
+      -24.772,
+      4.25,
+      -29.75
+     ],
+     "yaw": 0,
+     "scale": 1
+    },
+    {
+     "pack": "KayKit Prototype Bits 1.1",
+     "asset": "Assets/gltf/Pallet_Small.gltf",
+     "position": [
+      -22.772,
+      4.25,
+      -29.75
+     ],
+     "yaw": 0,
+     "scale": 1
+    },
+    {
+     "pack": "KayKit Prototype Bits 1.1",
+     "asset": "Assets/gltf/Pallet_Small.gltf",
+     "position": [
+      -20.772,
+      4.25,
+      -29.75
+     ],
+     "yaw": 0,
+     "scale": 1
+    },
+    {
+     "pack": "KayKit Prototype Bits 1.1",
+     "asset": "Assets/gltf/Pallet_Small.gltf",
+     "position": [
+      -26.022,
+      0.28,
+      -29
+     ],
+     "yaw": 15,
+     "scale": 1
+    },
+    {
+     "pack": "KayKit Prototype Bits 1.1",
+     "asset": "Assets/gltf/target_stand_A_Decorated.gltf",
+     "position": [
+      -30.172,
+      4.75,
+      -17.751
+     ],
+     "yaw": 90,
+     "scale": 1
+    },
+    {
+     "pack": "KayKit Prototype Bits 1.1",
+     "asset": "Assets/gltf/target_stand_A_Decorated.gltf",
+     "position": [
+      -29.346,
+      0.25,
+      -13.198
+     ],
+     "yaw": 30,
+     "scale": 1
+    },
+    {
+     "pack": "KayKit Prototype Bits 1.1",
+     "asset": "Assets/gltf/Coin_A.gltf",
+     "position": [
+      -22.272,
+      1.25,
+      -21
+     ],
+     "yaw": 15,
+     "scale": 1
+    },
+    {
+     "pack": "KayKit Prototype Bits 1.1",
+     "asset": "Assets/gltf/Coin_A.gltf",
+     "position": [
+      -22.272,
+      1.25,
+      -23
+     ],
+     "yaw": 15,
+     "scale": 1
+    },
+    {
+     "pack": "KayKit Prototype Bits 1.1",
+     "asset": "Assets/gltf/Coin_A.gltf",
+     "position": [
+      -22.272,
+      1.25,
+      -25
+     ],
+     "yaw": 15,
+     "scale": 1
+    },
+    {
+     "pack": "KayKit Prototype Bits 1.1",
+     "asset": "Assets/gltf/Floor_Dirt.gltf",
+     "position": [
+      -25.772,
+      -0.25,
+      -24.75
+     ],
+     "yaw": 0,
+     "scale": 1
+    },
+    {
+     "pack": "KayKit Prototype Bits 1.1",
+     "asset": "Assets/gltf/Floor_Dirt.gltf",
+     "position": [
+      -25.772,
+      -0.25,
+      -28.75
+     ],
+     "yaw": 0,
+     "scale": 1
+    },
+    {
+     "pack": "KayKit Prototype Bits 1.1",
+     "asset": "Assets/gltf/Floor_Dirt.gltf",
+     "position": [
+      -21.772,
+      -0.25,
+      -24.75
+     ],
+     "yaw": 0,
+     "scale": 1
+    },
+    {
+     "pack": "KayKit Prototype Bits 1.1",
+     "asset": "Assets/gltf/Floor_Dirt.gltf",
+     "position": [
+      -25.772,
+      -0.25,
+      -32.75
+     ],
+     "yaw": 0,
+     "scale": 1
+    },
+    {
+     "pack": "KayKit Prototype Bits 1.1",
+     "asset": "Assets/gltf/Floor_Dirt.gltf",
+     "position": [
+      -29.772,
+      -0.25,
+      -32.75
+     ],
+     "yaw": 0,
+     "scale": 1
+    },
+    {
+     "pack": "KayKit Prototype Bits 1.1",
+     "asset": "Assets/gltf/Floor_Dirt.gltf",
+     "position": [
+      -29.772,
+      -0.25,
+      -28.75
+     ],
+     "yaw": 0,
+     "scale": 1
+    },
+    {
+     "pack": "KayKit Prototype Bits 1.1",
+     "asset": "Assets/gltf/Floor_Dirt.gltf",
+     "position": [
+      -29.772,
+      -0.25,
+      -24.75
+     ],
+     "yaw": 0,
+     "scale": 1
+    },
+    {
+     "pack": "KayKit Prototype Bits 1.1",
+     "asset": "Assets/gltf/Box_C.gltf",
+     "position": [
+      -25.522,
+      0.78,
+      -29.25
+     ],
+     "yaw": 105,
+     "scale": 1
+    },
+    {
+     "pack": "KayKit Prototype Bits 1.1",
+     "asset": "Assets/gltf/Primitive_Wall.gltf",
+     "position": [
+      -29.772,
+      0.25,
+      -15.25
+     ],
+     "yaw": 0,
+     "scale": 1
+    },
+    {
+     "pack": "KayKit Prototype Bits 1.1",
+     "asset": "Assets/gltf/Wall.gltf",
+     "position": [
+      -29.772,
+      4.75,
+      -31
+     ],
+     "yaw": 0,
+     "scale": 1
+    },
+    {
+     "pack": "KayKit Prototype Bits 1.1",
+     "asset": "Assets/gltf/Wall.gltf",
+     "position": [
+      -25.772,
+      4.75,
+      -31
+     ],
+     "yaw": 0,
+     "scale": 1
+    },
+    {
+     "pack": "KayKit Prototype Bits 1.1",
+     "asset": "Assets/gltf/Wall.gltf",
+     "position": [
+      -28.022,
+      0.25,
+      -28.75
+     ],
+     "yaw": 90,
+     "scale": 1
+    },
+    {
+     "pack": "KayKit Prototype Bits 1.1",
+     "asset": "Assets/gltf/Can_A.gltf",
+     "position": [
+      -26.022,
+      0.78,
+      -28.5
+     ],
+     "yaw": 0,
+     "scale": 1
+    },
+    {
+     "pack": "KayKit Prototype Bits 1.1",
+     "asset": "Assets/gltf/target_stand_B.gltf",
+     "position": [
+      -24.772,
+      4.75,
+      -29.75
+     ],
+     "yaw": 90,
+     "scale": 1
+    },
+    {
+     "pack": "KayKit Prototype Bits 1.1",
+     "asset": "Assets/gltf/Wall_Doorway.gltf",
+     "position": [
+      -31.537,
+      4.75,
+      -20.75
+     ],
+     "yaw": 90,
+     "scale": 1
+    },
+    {
+     "pack": "KayKit Prototype Bits 1.1",
+     "asset": "Assets/gltf/Wall_Doorway.gltf",
+     "position": [
+      -28.022,
+      0.25,
+      -24.75
+     ],
+     "yaw": 90,
+     "scale": 1
+    },
+    {
+     "pack": "KayKit Prototype Bits 1.1",
+     "asset": "Assets/gltf/Dummy_Base.gltf",
+     "position": [
+      -22.272,
+      0.25,
+      -28.797
+     ],
+     "yaw": 0,
+     "scale": 1
+    },
+    {
+     "pack": "KayKit Prototype Bits 1.1",
+     "asset": "Assets/gltf/target.gltf",
+     "position": [
+      -25.522,
+      4.5,
+      -28.75
+     ],
+     "yaw": 0,
+     "scale": 1
+    },
+    {
+     "pack": "KayKit Prototype Bits 1.1",
+     "asset": "Assets/gltf/target.gltf",
+     "position": [
+      -21.772,
+      4.5,
+      -28.75
+     ],
+     "yaw": 0,
+     "scale": 1
+    },
+    {
+     "pack": "KayKit Prototype Bits 1.1",
+     "asset": "Assets/gltf/Door_B.gltf",
+     "position": [
+      -28.115,
+      0.25,
+      -24.004
+     ],
+     "yaw": 60,
+     "scale": 1
+    },
+    {
+     "pack": "KayKit Prototype Bits 1.1",
+     "asset": "Assets/gltf/Locker.gltf",
+     "position": [
+      -33.143,
+      -0.25,
+      -0.183
+     ],
+     "yaw": 45,
+     "scale": 1
+    },
+    {
+     "pack": "KayKit Prototype Bits 1.1",
+     "asset": "Assets/gltf/Locker.gltf",
+     "position": [
+      -32.436,
+      -0.25,
+      -0.888
+     ],
+     "yaw": 45,
+     "scale": 1
+    },
+    {
+     "pack": "KayKit Prototype Bits 1.1",
+     "asset": "Assets/gltf/Locker.gltf",
+     "position": [
+      -31.731,
+      -0.25,
+      -1.595
+     ],
+     "yaw": 45,
+     "scale": 1
+    },
+    {
+     "pack": "KayKit Prototype Bits 1.1",
+     "asset": "Assets/gltf/Locker_Decorated.gltf",
+     "position": [
+      -33.847,
+      -0.25,
+      0.524
+     ],
+     "yaw": 45,
+     "scale": 1
+    },
+    {
+     "pack": "KayKit Prototype Bits 1.1",
+     "asset": "Assets/gltf/Pallet_Small_Decorated_B.gltf",
+     "position": [
+      0.985,
+      0.25,
+      -16.25
+     ],
+     "yaw": 105,
+     "scale": 1,
+     "texture": "textures/prototypebits_texture_alt_A.png"
+    },
+    {
+     "pack": "KayKit Prototype Bits 1.1",
+     "asset": "Assets/gltf/Weaponrack_Decorated.gltf",
+     "position": [
+      -3.425,
+      0.25,
+      -0.25
+     ],
+     "yaw": 90,
+     "scale": 1,
+     "texture": "textures/prototypebits_texture_alt_A.png"
+    },
+    {
+     "pack": "KayKit Prototype Bits 1.1",
+     "asset": "Assets/gltf/Primitive_Stairs.gltf",
+     "position": [
+      1.735,
+      0.25,
+      -13
+     ],
+     "yaw": 0,
+     "scale": 1,
+     "texture": "textures/prototypebits_texture_alt_A.png"
+    },
+    {
+     "pack": "KayKit Prototype Bits 1.1",
+     "asset": "Assets/gltf/Wall_Decorated.gltf",
+     "position": [
+      -3.972,
+      0.25,
+      -5
+     ],
+     "yaw": 90,
+     "scale": 1,
+     "texture": "textures/prototypebits_texture_alt_A.png"
+    },
+    {
+     "pack": "KayKit Prototype Bits 1.1",
+     "asset": "Assets/gltf/Wall_Decorated.gltf",
+     "position": [
+      -3.972,
+      4.75,
+      -21
+     ],
+     "yaw": 90,
+     "scale": 1,
+     "texture": "textures/prototypebits_texture_alt_A.png"
+    },
+    {
+     "pack": "KayKit Prototype Bits 1.1",
+     "asset": "Assets/gltf/Pallet_Large.gltf",
+     "position": [
+      5.735,
+      -0.25,
+      -13
+     ],
+     "yaw": 90,
+     "scale": 1,
+     "texture": "textures/prototypebits_texture_alt_A.png"
+    },
+    {
+     "pack": "KayKit Prototype Bits 1.1",
+     "asset": "Assets/gltf/Pallet_Large.gltf",
+     "position": [
+      -2.265,
+      4.25,
+      -13
+     ],
+     "yaw": 90,
+     "scale": 1,
+     "texture": "textures/prototypebits_texture_alt_A.png"
+    },
+    {
+     "pack": "KayKit Prototype Bits 1.1",
+     "asset": "Assets/gltf/Pallet_Large.gltf",
+     "position": [
+      -2.265,
+      4.25,
+      -17
+     ],
+     "yaw": 90,
+     "scale": 1,
+     "texture": "textures/prototypebits_texture_alt_A.png"
+    },
+    {
+     "pack": "KayKit Prototype Bits 1.1",
+     "asset": "Assets/gltf/Workbench_Decorated.gltf",
+     "position": [
+      1.735,
+      0.25,
+      -9
+     ],
+     "yaw": 45,
+     "scale": 1,
+     "texture": "textures/prototypebits_texture_alt_A.png"
+    },
+    {
+     "pack": "KayKit Prototype Bits 1.1",
+     "asset": "Assets/gltf/Wall_Target.gltf",
+     "position": [
+      -4.011,
+      0.25,
+      -9
+     ],
+     "yaw": 90,
+     "scale": 1,
+     "texture": "textures/prototypebits_texture_alt_A.png"
+    },
+    {
+     "pack": "KayKit Prototype Bits 1.1",
+     "asset": "Assets/gltf/Wall_Target.gltf",
+     "position": [
+      5.735,
+      0.25,
+      -27.246
+     ],
+     "yaw": 0,
+     "scale": 1,
+     "texture": "textures/prototypebits_texture_alt_A.png"
+    },
+    {
+     "pack": "KayKit Prototype Bits 1.1",
+     "asset": "Assets/gltf/Wall_Window_Closed.gltf",
+     "position": [
+      -4.03,
+      0.25,
+      -1
+     ],
+     "yaw": 90,
+     "scale": 1,
+     "texture": "textures/prototypebits_texture_alt_A.png"
+    },
+    {
+     "pack": "KayKit Prototype Bits 1.1",
+     "asset": "Assets/gltf/Wall_Window_Closed.gltf",
+     "position": [
+      -4.03,
+      4.75,
+      -25
+     ],
+     "yaw": 90,
+     "scale": 1,
+     "texture": "textures/prototypebits_texture_alt_A.png"
+    },
+    {
+     "pack": "KayKit Prototype Bits 1.1",
+     "asset": "Assets/gltf/Wall_Window_Closed.gltf",
+     "position": [
+      5.735,
+      4.75,
+      -27.25
+     ],
+     "yaw": 180,
+     "scale": 1,
+     "texture": "textures/prototypebits_texture_alt_A.png"
+    },
+    {
+     "pack": "KayKit Prototype Bits 1.1",
+     "asset": "Assets/gltf/Wall_Window_Closed.gltf",
+     "position": [
+      -0.515,
+      0.25,
+      -17
+     ],
+     "yaw": 90,
+     "scale": 1,
+     "texture": "textures/prototypebits_texture_alt_A.png"
+    },
+    {
+     "pack": "KayKit Prototype Bits 1.1",
+     "asset": "Assets/gltf/Wall_Window_Closed.gltf",
+     "position": [
+      1.735,
+      0.25,
+      -27.235
+     ],
+     "yaw": 180,
+     "scale": 1,
+     "texture": "textures/prototypebits_texture_alt_A.png"
+    },
+    {
+     "pack": "KayKit Prototype Bits 1.1",
+     "asset": "Assets/gltf/Barrel_A.gltf",
+     "position": [
+      -3.265,
+      0.75,
+      -6.5
+     ],
+     "yaw": 0,
+     "scale": 1,
+     "texture": "textures/prototypebits_texture_alt_A.png"
+    },
+    {
+     "pack": "KayKit Prototype Bits 1.1",
+     "asset": "Assets/gltf/Barrel_A.gltf",
+     "position": [
+      -2.765,
+      0.75,
+      -5.5
+     ],
+     "yaw": 270,
+     "scale": 1,
+     "texture": "textures/prototypebits_texture_alt_A.png"
+    },
+    {
+     "pack": "KayKit Prototype Bits 1.1",
+     "asset": "Assets/gltf/Barrel_A.gltf",
+     "position": [
+      0.985,
+      1.28,
+      -25.5
+     ],
+     "yaw": 0,
+     "scale": 1,
+     "texture": "textures/prototypebits_texture_alt_A.png"
+    },
+    {
+     "pack": "KayKit Prototype Bits 1.1",
+     "asset": "Assets/gltf/Floor_Prototype.gltf",
+     "position": [
+      -2.265,
+      -0.25,
+      -1
+     ],
+     "yaw": 0,
+     "scale": 1,
+     "texture": "textures/prototypebits_texture_alt_A.png"
+    },
+    {
+     "pack": "KayKit Prototype Bits 1.1",
+     "asset": "Assets/gltf/Floor_Prototype.gltf",
+     "position": [
+      -2.265,
+      -0.25,
+      -5
+     ],
+     "yaw": 0,
+     "scale": 1,
+     "texture": "textures/prototypebits_texture_alt_A.png"
+    },
+    {
+     "pack": "KayKit Prototype Bits 1.1",
+     "asset": "Assets/gltf/Floor_Prototype.gltf",
+     "position": [
+      -2.265,
+      -0.25,
+      -9
+     ],
+     "yaw": 0,
+     "scale": 1,
+     "texture": "textures/prototypebits_texture_alt_A.png"
+    },
+    {
+     "pack": "KayKit Prototype Bits 1.1",
+     "asset": "Assets/gltf/Floor_Prototype.gltf",
+     "position": [
+      1.735,
+      -0.25,
+      -9
+     ],
+     "yaw": 0,
+     "scale": 1,
+     "texture": "textures/prototypebits_texture_alt_A.png"
+    },
+    {
+     "pack": "KayKit Prototype Bits 1.1",
+     "asset": "Assets/gltf/Floor_Prototype.gltf",
+     "position": [
+      1.735,
+      -0.25,
+      -1
+     ],
+     "yaw": 0,
+     "scale": 1,
+     "texture": "textures/prototypebits_texture_alt_A.png"
+    },
+    {
+     "pack": "KayKit Prototype Bits 1.1",
+     "asset": "Assets/gltf/Floor_Prototype.gltf",
+     "position": [
+      1.735,
+      -0.25,
+      -5
+     ],
+     "yaw": 0,
+     "scale": 1,
+     "texture": "textures/prototypebits_texture_alt_A.png"
+    },
+    {
+     "pack": "KayKit Prototype Bits 1.1",
+     "asset": "Assets/gltf/Floor_Prototype.gltf",
+     "position": [
+      5.735,
+      -0.25,
+      -9
+     ],
+     "yaw": 0,
+     "scale": 1,
+     "texture": "textures/prototypebits_texture_alt_A.png"
+    },
+    {
+     "pack": "KayKit Prototype Bits 1.1",
+     "asset": "Assets/gltf/Floor_Prototype.gltf",
+     "position": [
+      -2.265,
+      -0.25,
+      -13
+     ],
+     "yaw": 0,
+     "scale": 1,
+     "texture": "textures/prototypebits_texture_alt_A.png"
+    },
+    {
+     "pack": "KayKit Prototype Bits 1.1",
+     "asset": "Assets/gltf/Floor_Prototype.gltf",
+     "position": [
+      1.735,
+      -0.25,
+      -13
+     ],
+     "yaw": 0,
+     "scale": 1,
+     "texture": "textures/prototypebits_texture_alt_A.png"
+    },
+    {
+     "pack": "KayKit Prototype Bits 1.1",
+     "asset": "Assets/gltf/Floor_Prototype.gltf",
+     "position": [
+      1.735,
+      -0.25,
+      -17
+     ],
+     "yaw": 0,
+     "scale": 1,
+     "texture": "textures/prototypebits_texture_alt_A.png"
+    },
+    {
+     "pack": "KayKit Prototype Bits 1.1",
+     "asset": "Assets/gltf/Floor_Prototype.gltf",
+     "position": [
+      5.735,
+      -0.25,
+      -25
+     ],
+     "yaw": 0,
+     "scale": 1,
+     "texture": "textures/prototypebits_texture_alt_A.png"
+    },
+    {
+     "pack": "KayKit Prototype Bits 1.1",
+     "asset": "Assets/gltf/Floor_Prototype.gltf",
+     "position": [
+      5.735,
+      -0.25,
+      -29
+     ],
+     "yaw": 0,
+     "scale": 1,
+     "texture": "textures/prototypebits_texture_alt_A.png"
+    },
+    {
+     "pack": "KayKit Prototype Bits 1.1",
+     "asset": "Assets/gltf/Floor_Prototype.gltf",
+     "position": [
+      -2.265,
+      -0.25,
+      -17
+     ],
+     "yaw": 0,
+     "scale": 1,
+     "texture": "textures/prototypebits_texture_alt_A.png"
+    },
+    {
+     "pack": "KayKit Prototype Bits 1.1",
+     "asset": "Assets/gltf/Door_A.gltf",
+     "position": [
+      -4.115,
+      4.75,
+      -16.057
+     ],
+     "yaw": 120,
+     "scale": 1,
+     "texture": "textures/prototypebits_texture_alt_A.png"
+    },
+    {
+     "pack": "KayKit Prototype Bits 1.1",
+     "asset": "Assets/gltf/Floor.gltf",
+     "position": [
+      -2.265,
+      4.25,
+      -21
+     ],
+     "yaw": 0,
+     "scale": 1,
+     "texture": "textures/prototypebits_texture_alt_A.png"
+    },
+    {
+     "pack": "KayKit Prototype Bits 1.1",
+     "asset": "Assets/gltf/Floor.gltf",
+     "position": [
+      -2.265,
+      4.25,
+      -25
+     ],
+     "yaw": 0,
+     "scale": 1,
+     "texture": "textures/prototypebits_texture_alt_A.png"
+    },
+    {
+     "pack": "KayKit Prototype Bits 1.1",
+     "asset": "Assets/gltf/Floor.gltf",
+     "position": [
+      5.735,
+      -0.25,
+      -17
+     ],
+     "yaw": 0,
+     "scale": 1,
+     "texture": "textures/prototypebits_texture_alt_A.png"
+    },
+    {
+     "pack": "KayKit Prototype Bits 1.1",
+     "asset": "Assets/gltf/table_medium_Decorated.gltf",
+     "position": [
+      6.485,
+      0.25,
+      -11.25
+     ],
+     "yaw": 45,
+     "scale": 1,
+     "texture": "textures/prototypebits_texture_alt_A.png"
+    },
+    {
+     "pack": "KayKit Prototype Bits 1.1",
+     "asset": "Assets/gltf/Pallet_Small.gltf",
+     "position": [
+      0.735,
+      4.25,
+      -26
+     ],
+     "yaw": 0,
+     "scale": 1,
+     "texture": "textures/prototypebits_texture_alt_A.png"
+    },
+    {
+     "pack": "KayKit Prototype Bits 1.1",
+     "asset": "Assets/gltf/Pallet_Small.gltf",
+     "position": [
+      2.735,
+      4.25,
+      -26
+     ],
+     "yaw": 0,
+     "scale": 1,
+     "texture": "textures/prototypebits_texture_alt_A.png"
+    },
+    {
+     "pack": "KayKit Prototype Bits 1.1",
+     "asset": "Assets/gltf/Pallet_Small.gltf",
+     "position": [
+      4.735,
+      4.25,
+      -26
+     ],
+     "yaw": 0,
+     "scale": 1,
+     "texture": "textures/prototypebits_texture_alt_A.png"
+    },
+    {
+     "pack": "KayKit Prototype Bits 1.1",
+     "asset": "Assets/gltf/Pallet_Small.gltf",
+     "position": [
+      6.735,
+      4.25,
+      -26
+     ],
+     "yaw": 0,
+     "scale": 1,
+     "texture": "textures/prototypebits_texture_alt_A.png"
+    },
+    {
+     "pack": "KayKit Prototype Bits 1.1",
+     "asset": "Assets/gltf/Pallet_Small.gltf",
+     "position": [
+      1.485,
+      0.28,
+      -25.25
+     ],
+     "yaw": 15,
+     "scale": 1,
+     "texture": "textures/prototypebits_texture_alt_A.png"
+    },
+    {
+     "pack": "KayKit Prototype Bits 1.1",
+     "asset": "Assets/gltf/target_stand_A_Decorated.gltf",
+     "position": [
+      -2.665,
+      4.75,
+      -14.001
+     ],
+     "yaw": 90,
+     "scale": 1,
+     "texture": "textures/prototypebits_texture_alt_A.png"
+    },
+    {
+     "pack": "KayKit Prototype Bits 1.1",
+     "asset": "Assets/gltf/target_stand_A_Decorated.gltf",
+     "position": [
+      -1.839,
+      0.25,
+      -9.448
+     ],
+     "yaw": 30,
+     "scale": 1,
+     "texture": "textures/prototypebits_texture_alt_A.png"
+    },
+    {
+     "pack": "KayKit Prototype Bits 1.1",
+     "asset": "Assets/gltf/Coin_A.gltf",
+     "position": [
+      5.235,
+      1.25,
+      -17.25
+     ],
+     "yaw": 15,
+     "scale": 1,
+     "texture": "textures/prototypebits_texture_alt_A.png"
+    },
+    {
+     "pack": "KayKit Prototype Bits 1.1",
+     "asset": "Assets/gltf/Coin_A.gltf",
+     "position": [
+      5.235,
+      1.25,
+      -19.25
+     ],
+     "yaw": 15,
+     "scale": 1,
+     "texture": "textures/prototypebits_texture_alt_A.png"
+    },
+    {
+     "pack": "KayKit Prototype Bits 1.1",
+     "asset": "Assets/gltf/Coin_A.gltf",
+     "position": [
+      5.235,
+      1.25,
+      -21.25
+     ],
+     "yaw": 15,
+     "scale": 1,
+     "texture": "textures/prototypebits_texture_alt_A.png"
+    },
+    {
+     "pack": "KayKit Prototype Bits 1.1",
+     "asset": "Assets/gltf/Floor_Dirt.gltf",
+     "position": [
+      1.735,
+      -0.25,
+      -21
+     ],
+     "yaw": 0,
+     "scale": 1,
+     "texture": "textures/prototypebits_texture_alt_A.png"
+    },
+    {
+     "pack": "KayKit Prototype Bits 1.1",
+     "asset": "Assets/gltf/Floor_Dirt.gltf",
+     "position": [
+      1.735,
+      -0.25,
+      -25
+     ],
+     "yaw": 0,
+     "scale": 1,
+     "texture": "textures/prototypebits_texture_alt_A.png"
+    },
+    {
+     "pack": "KayKit Prototype Bits 1.1",
+     "asset": "Assets/gltf/Floor_Dirt.gltf",
+     "position": [
+      5.735,
+      -0.25,
+      -21
+     ],
+     "yaw": 0,
+     "scale": 1,
+     "texture": "textures/prototypebits_texture_alt_A.png"
+    },
+    {
+     "pack": "KayKit Prototype Bits 1.1",
+     "asset": "Assets/gltf/Floor_Dirt.gltf",
+     "position": [
+      1.735,
+      -0.25,
+      -29
+     ],
+     "yaw": 0,
+     "scale": 1,
+     "texture": "textures/prototypebits_texture_alt_A.png"
+    },
+    {
+     "pack": "KayKit Prototype Bits 1.1",
+     "asset": "Assets/gltf/Floor_Dirt.gltf",
+     "position": [
+      -2.265,
+      -0.25,
+      -29
+     ],
+     "yaw": 0,
+     "scale": 1,
+     "texture": "textures/prototypebits_texture_alt_A.png"
+    },
+    {
+     "pack": "KayKit Prototype Bits 1.1",
+     "asset": "Assets/gltf/Floor_Dirt.gltf",
+     "position": [
+      -2.265,
+      -0.25,
+      -25
+     ],
+     "yaw": 0,
+     "scale": 1,
+     "texture": "textures/prototypebits_texture_alt_A.png"
+    },
+    {
+     "pack": "KayKit Prototype Bits 1.1",
+     "asset": "Assets/gltf/Floor_Dirt.gltf",
+     "position": [
+      -2.265,
+      -0.25,
+      -21
+     ],
+     "yaw": 0,
+     "scale": 1,
+     "texture": "textures/prototypebits_texture_alt_A.png"
+    },
+    {
+     "pack": "KayKit Prototype Bits 1.1",
+     "asset": "Assets/gltf/Box_C.gltf",
+     "position": [
+      1.985,
+      0.78,
+      -25.5
+     ],
+     "yaw": 105,
+     "scale": 1,
+     "texture": "textures/prototypebits_texture_alt_A.png"
+    },
+    {
+     "pack": "KayKit Prototype Bits 1.1",
+     "asset": "Assets/gltf/Primitive_Wall.gltf",
+     "position": [
+      -2.265,
+      0.25,
+      -11.5
+     ],
+     "yaw": 0,
+     "scale": 1,
+     "texture": "textures/prototypebits_texture_alt_A.png"
+    },
+    {
+     "pack": "KayKit Prototype Bits 1.1",
+     "asset": "Assets/gltf/Wall.gltf",
+     "position": [
+      -2.265,
+      4.75,
+      -27.25
+     ],
+     "yaw": 0,
+     "scale": 1,
+     "texture": "textures/prototypebits_texture_alt_A.png"
+    },
+    {
+     "pack": "KayKit Prototype Bits 1.1",
+     "asset": "Assets/gltf/Wall.gltf",
+     "position": [
+      1.735,
+      4.75,
+      -27.25
+     ],
+     "yaw": 0,
+     "scale": 1,
+     "texture": "textures/prototypebits_texture_alt_A.png"
+    },
+    {
+     "pack": "KayKit Prototype Bits 1.1",
+     "asset": "Assets/gltf/Wall.gltf",
+     "position": [
+      -0.515,
+      0.25,
+      -25
+     ],
+     "yaw": 90,
+     "scale": 1,
+     "texture": "textures/prototypebits_texture_alt_A.png"
+    },
+    {
+     "pack": "KayKit Prototype Bits 1.1",
+     "asset": "Assets/gltf/Can_A.gltf",
+     "position": [
+      1.485,
+      0.78,
+      -24.75
+     ],
+     "yaw": 0,
+     "scale": 1,
+     "texture": "textures/prototypebits_texture_alt_A.png"
+    },
+    {
+     "pack": "KayKit Prototype Bits 1.1",
+     "asset": "Assets/gltf/target_stand_B.gltf",
+     "position": [
+      2.735,
+      4.75,
+      -26
+     ],
+     "yaw": 90,
+     "scale": 1,
+     "texture": "textures/prototypebits_texture_alt_A.png"
+    },
+    {
+     "pack": "KayKit Prototype Bits 1.1",
+     "asset": "Assets/gltf/Wall_Doorway.gltf",
+     "position": [
+      -4.03,
+      4.75,
+      -17
+     ],
+     "yaw": 90,
+     "scale": 1,
+     "texture": "textures/prototypebits_texture_alt_A.png"
+    },
+    {
+     "pack": "KayKit Prototype Bits 1.1",
+     "asset": "Assets/gltf/Wall_Doorway.gltf",
+     "position": [
+      -0.515,
+      0.25,
+      -21
+     ],
+     "yaw": 90,
+     "scale": 1,
+     "texture": "textures/prototypebits_texture_alt_A.png"
+    },
+    {
+     "pack": "KayKit Prototype Bits 1.1",
+     "asset": "Assets/gltf/Dummy_Base.gltf",
+     "position": [
+      5.235,
+      0.25,
+      -25.047
+     ],
+     "yaw": 0,
+     "scale": 1,
+     "texture": "textures/prototypebits_texture_alt_A.png"
+    },
+    {
+     "pack": "KayKit Prototype Bits 1.1",
+     "asset": "Assets/gltf/target.gltf",
+     "position": [
+      1.985,
+      4.5,
+      -25
+     ],
+     "yaw": 0,
+     "scale": 1,
+     "texture": "textures/prototypebits_texture_alt_A.png"
+    },
+    {
+     "pack": "KayKit Prototype Bits 1.1",
+     "asset": "Assets/gltf/target.gltf",
+     "position": [
+      5.735,
+      4.5,
+      -25
+     ],
+     "yaw": 0,
+     "scale": 1,
+     "texture": "textures/prototypebits_texture_alt_A.png"
+    },
+    {
+     "pack": "KayKit Prototype Bits 1.1",
+     "asset": "Assets/gltf/Door_B.gltf",
+     "position": [
+      -0.608,
+      0.25,
+      -20.254
+     ],
+     "yaw": 60,
+     "scale": 1,
+     "texture": "textures/prototypebits_texture_alt_A.png"
+    },
+    {
+     "pack": "KayKit Prototype Bits 1.1",
+     "asset": "Assets/gltf/Locker.gltf",
+     "position": [
+      -5.636,
+      -0.25,
+      3.567
+     ],
+     "yaw": 45,
+     "scale": 1,
+     "texture": "textures/prototypebits_texture_alt_A.png"
+    },
+    {
+     "pack": "KayKit Prototype Bits 1.1",
+     "asset": "Assets/gltf/Locker.gltf",
+     "position": [
+      -4.929,
+      -0.25,
+      2.862
+     ],
+     "yaw": 45,
+     "scale": 1,
+     "texture": "textures/prototypebits_texture_alt_A.png"
+    },
+    {
+     "pack": "KayKit Prototype Bits 1.1",
+     "asset": "Assets/gltf/Locker.gltf",
+     "position": [
+      -4.224,
+      -0.25,
+      2.155
+     ],
+     "yaw": 45,
+     "scale": 1,
+     "texture": "textures/prototypebits_texture_alt_A.png"
+    },
+    {
+     "pack": "KayKit Prototype Bits 1.1",
+     "asset": "Assets/gltf/Locker_Decorated.gltf",
+     "position": [
+      -6.34,
+      -0.25,
+      4.274
+     ],
+     "yaw": 45,
+     "scale": 1,
+     "texture": "textures/prototypebits_texture_alt_A.png"
+    },
+    {
+     "pack": "KayKit Prototype Bits 1.1",
+     "asset": "Assets/gltf/Pallet_Small_Decorated_B.gltf",
+     "position": [
+      -25.75,
+      0.25,
+      19.75
+     ],
+     "yaw": 105,
+     "scale": 1,
+     "texture": "textures/prototypebits_texture_alt_B.png"
+    },
+    {
+     "pack": "KayKit Prototype Bits 1.1",
+     "asset": "Assets/gltf/Weaponrack_Decorated.gltf",
+     "position": [
+      -30.16,
+      0.25,
+      35.75
+     ],
+     "yaw": 90,
+     "scale": 1,
+     "texture": "textures/prototypebits_texture_alt_B.png"
+    },
+    {
+     "pack": "KayKit Prototype Bits 1.1",
+     "asset": "Assets/gltf/Primitive_Stairs.gltf",
+     "position": [
+      -25,
+      0.25,
+      23
+     ],
+     "yaw": 0,
+     "scale": 1,
+     "texture": "textures/prototypebits_texture_alt_B.png"
+    },
+    {
+     "pack": "KayKit Prototype Bits 1.1",
+     "asset": "Assets/gltf/Wall_Decorated.gltf",
+     "position": [
+      -30.707,
+      0.25,
+      31
+     ],
+     "yaw": 90,
+     "scale": 1,
+     "texture": "textures/prototypebits_texture_alt_B.png"
+    },
+    {
+     "pack": "KayKit Prototype Bits 1.1",
+     "asset": "Assets/gltf/Wall_Decorated.gltf",
+     "position": [
+      -30.707,
+      4.75,
+      15
+     ],
+     "yaw": 90,
+     "scale": 1,
+     "texture": "textures/prototypebits_texture_alt_B.png"
+    },
+    {
+     "pack": "KayKit Prototype Bits 1.1",
+     "asset": "Assets/gltf/Pallet_Large.gltf",
+     "position": [
+      -21,
+      -0.25,
+      23
+     ],
+     "yaw": 90,
+     "scale": 1,
+     "texture": "textures/prototypebits_texture_alt_B.png"
+    },
+    {
+     "pack": "KayKit Prototype Bits 1.1",
+     "asset": "Assets/gltf/Pallet_Large.gltf",
+     "position": [
+      -29,
+      4.25,
+      23
+     ],
+     "yaw": 90,
+     "scale": 1,
+     "texture": "textures/prototypebits_texture_alt_B.png"
+    },
+    {
+     "pack": "KayKit Prototype Bits 1.1",
+     "asset": "Assets/gltf/Pallet_Large.gltf",
+     "position": [
+      -29,
+      4.25,
+      19
+     ],
+     "yaw": 90,
+     "scale": 1,
+     "texture": "textures/prototypebits_texture_alt_B.png"
+    },
+    {
+     "pack": "KayKit Prototype Bits 1.1",
+     "asset": "Assets/gltf/Workbench_Decorated.gltf",
+     "position": [
+      -25,
+      0.25,
+      27
+     ],
+     "yaw": 45,
+     "scale": 1,
+     "texture": "textures/prototypebits_texture_alt_B.png"
+    },
+    {
+     "pack": "KayKit Prototype Bits 1.1",
+     "asset": "Assets/gltf/Wall_Target.gltf",
+     "position": [
+      -30.746,
+      0.25,
+      27
+     ],
+     "yaw": 90,
+     "scale": 1,
+     "texture": "textures/prototypebits_texture_alt_B.png"
+    },
+    {
+     "pack": "KayKit Prototype Bits 1.1",
+     "asset": "Assets/gltf/Wall_Target.gltf",
+     "position": [
+      -21,
+      0.25,
+      8.754
+     ],
+     "yaw": 0,
+     "scale": 1,
+     "texture": "textures/prototypebits_texture_alt_B.png"
+    },
+    {
+     "pack": "KayKit Prototype Bits 1.1",
+     "asset": "Assets/gltf/Wall_Window_Closed.gltf",
+     "position": [
+      -30.765,
+      0.25,
+      35
+     ],
+     "yaw": 90,
+     "scale": 1,
+     "texture": "textures/prototypebits_texture_alt_B.png"
+    },
+    {
+     "pack": "KayKit Prototype Bits 1.1",
+     "asset": "Assets/gltf/Wall_Window_Closed.gltf",
+     "position": [
+      -30.765,
+      4.75,
+      11
+     ],
+     "yaw": 90,
+     "scale": 1,
+     "texture": "textures/prototypebits_texture_alt_B.png"
+    },
+    {
+     "pack": "KayKit Prototype Bits 1.1",
+     "asset": "Assets/gltf/Wall_Window_Closed.gltf",
+     "position": [
+      -21,
+      4.75,
+      8.75
+     ],
+     "yaw": 180,
+     "scale": 1,
+     "texture": "textures/prototypebits_texture_alt_B.png"
+    },
+    {
+     "pack": "KayKit Prototype Bits 1.1",
+     "asset": "Assets/gltf/Wall_Window_Closed.gltf",
+     "position": [
+      -27.25,
+      0.25,
+      19
+     ],
+     "yaw": 90,
+     "scale": 1,
+     "texture": "textures/prototypebits_texture_alt_B.png"
+    },
+    {
+     "pack": "KayKit Prototype Bits 1.1",
+     "asset": "Assets/gltf/Wall_Window_Closed.gltf",
+     "position": [
+      -25,
+      0.25,
+      8.765
+     ],
+     "yaw": 180,
+     "scale": 1,
+     "texture": "textures/prototypebits_texture_alt_B.png"
+    },
+    {
+     "pack": "KayKit Prototype Bits 1.1",
+     "asset": "Assets/gltf/Barrel_A.gltf",
+     "position": [
+      -30,
+      0.75,
+      29.5
+     ],
+     "yaw": 0,
+     "scale": 1,
+     "texture": "textures/prototypebits_texture_alt_B.png"
+    },
+    {
+     "pack": "KayKit Prototype Bits 1.1",
+     "asset": "Assets/gltf/Barrel_A.gltf",
+     "position": [
+      -29.5,
+      0.75,
+      30.5
+     ],
+     "yaw": 270,
+     "scale": 1,
+     "texture": "textures/prototypebits_texture_alt_B.png"
+    },
+    {
+     "pack": "KayKit Prototype Bits 1.1",
+     "asset": "Assets/gltf/Barrel_A.gltf",
+     "position": [
+      -25.75,
+      1.28,
+      10.5
+     ],
+     "yaw": 0,
+     "scale": 1,
+     "texture": "textures/prototypebits_texture_alt_B.png"
+    },
+    {
+     "pack": "KayKit Prototype Bits 1.1",
+     "asset": "Assets/gltf/Floor_Prototype.gltf",
+     "position": [
+      -29,
+      -0.25,
+      35
+     ],
+     "yaw": 0,
+     "scale": 1,
+     "texture": "textures/prototypebits_texture_alt_B.png"
+    },
+    {
+     "pack": "KayKit Prototype Bits 1.1",
+     "asset": "Assets/gltf/Floor_Prototype.gltf",
+     "position": [
+      -29,
+      -0.25,
+      31
+     ],
+     "yaw": 0,
+     "scale": 1,
+     "texture": "textures/prototypebits_texture_alt_B.png"
+    },
+    {
+     "pack": "KayKit Prototype Bits 1.1",
+     "asset": "Assets/gltf/Floor_Prototype.gltf",
+     "position": [
+      -29,
+      -0.25,
+      27
+     ],
+     "yaw": 0,
+     "scale": 1,
+     "texture": "textures/prototypebits_texture_alt_B.png"
+    },
+    {
+     "pack": "KayKit Prototype Bits 1.1",
+     "asset": "Assets/gltf/Floor_Prototype.gltf",
+     "position": [
+      -25,
+      -0.25,
+      27
+     ],
+     "yaw": 0,
+     "scale": 1,
+     "texture": "textures/prototypebits_texture_alt_B.png"
+    },
+    {
+     "pack": "KayKit Prototype Bits 1.1",
+     "asset": "Assets/gltf/Floor_Prototype.gltf",
+     "position": [
+      -25,
+      -0.25,
+      35
+     ],
+     "yaw": 0,
+     "scale": 1,
+     "texture": "textures/prototypebits_texture_alt_B.png"
+    },
+    {
+     "pack": "KayKit Prototype Bits 1.1",
+     "asset": "Assets/gltf/Floor_Prototype.gltf",
+     "position": [
+      -25,
+      -0.25,
+      31
+     ],
+     "yaw": 0,
+     "scale": 1,
+     "texture": "textures/prototypebits_texture_alt_B.png"
+    },
+    {
+     "pack": "KayKit Prototype Bits 1.1",
+     "asset": "Assets/gltf/Floor_Prototype.gltf",
+     "position": [
+      -21,
+      -0.25,
+      27
+     ],
+     "yaw": 0,
+     "scale": 1,
+     "texture": "textures/prototypebits_texture_alt_B.png"
+    },
+    {
+     "pack": "KayKit Prototype Bits 1.1",
+     "asset": "Assets/gltf/Floor_Prototype.gltf",
+     "position": [
+      -29,
+      -0.25,
+      23
+     ],
+     "yaw": 0,
+     "scale": 1,
+     "texture": "textures/prototypebits_texture_alt_B.png"
+    },
+    {
+     "pack": "KayKit Prototype Bits 1.1",
+     "asset": "Assets/gltf/Floor_Prototype.gltf",
+     "position": [
+      -25,
+      -0.25,
+      23
+     ],
+     "yaw": 0,
+     "scale": 1,
+     "texture": "textures/prototypebits_texture_alt_B.png"
+    },
+    {
+     "pack": "KayKit Prototype Bits 1.1",
+     "asset": "Assets/gltf/Floor_Prototype.gltf",
+     "position": [
+      -25,
+      -0.25,
+      19
+     ],
+     "yaw": 0,
+     "scale": 1,
+     "texture": "textures/prototypebits_texture_alt_B.png"
+    },
+    {
+     "pack": "KayKit Prototype Bits 1.1",
+     "asset": "Assets/gltf/Floor_Prototype.gltf",
+     "position": [
+      -21,
+      -0.25,
+      11
+     ],
+     "yaw": 0,
+     "scale": 1,
+     "texture": "textures/prototypebits_texture_alt_B.png"
+    },
+    {
+     "pack": "KayKit Prototype Bits 1.1",
+     "asset": "Assets/gltf/Floor_Prototype.gltf",
+     "position": [
+      -21,
+      -0.25,
+      7
+     ],
+     "yaw": 0,
+     "scale": 1,
+     "texture": "textures/prototypebits_texture_alt_B.png"
+    },
+    {
+     "pack": "KayKit Prototype Bits 1.1",
+     "asset": "Assets/gltf/Floor_Prototype.gltf",
+     "position": [
+      -29,
+      -0.25,
+      19
+     ],
+     "yaw": 0,
+     "scale": 1,
+     "texture": "textures/prototypebits_texture_alt_B.png"
+    },
+    {
+     "pack": "KayKit Prototype Bits 1.1",
+     "asset": "Assets/gltf/Door_A.gltf",
+     "position": [
+      -30.85,
+      4.75,
+      19.943
+     ],
+     "yaw": 120,
+     "scale": 1,
+     "texture": "textures/prototypebits_texture_alt_B.png"
+    },
+    {
+     "pack": "KayKit Prototype Bits 1.1",
+     "asset": "Assets/gltf/Floor.gltf",
+     "position": [
+      -29,
+      4.25,
+      15
+     ],
+     "yaw": 0,
+     "scale": 1,
+     "texture": "textures/prototypebits_texture_alt_B.png"
+    },
+    {
+     "pack": "KayKit Prototype Bits 1.1",
+     "asset": "Assets/gltf/Floor.gltf",
+     "position": [
+      -29,
+      4.25,
+      11
+     ],
+     "yaw": 0,
+     "scale": 1,
+     "texture": "textures/prototypebits_texture_alt_B.png"
+    },
+    {
+     "pack": "KayKit Prototype Bits 1.1",
+     "asset": "Assets/gltf/Floor.gltf",
+     "position": [
+      -21,
+      -0.25,
+      19
+     ],
+     "yaw": 0,
+     "scale": 1,
+     "texture": "textures/prototypebits_texture_alt_B.png"
+    },
+    {
+     "pack": "KayKit Prototype Bits 1.1",
+     "asset": "Assets/gltf/table_medium_Decorated.gltf",
+     "position": [
+      -20.25,
+      0.25,
+      24.75
+     ],
+     "yaw": 45,
+     "scale": 1,
+     "texture": "textures/prototypebits_texture_alt_B.png"
+    },
+    {
+     "pack": "KayKit Prototype Bits 1.1",
+     "asset": "Assets/gltf/Pallet_Small.gltf",
+     "position": [
+      -26,
+      4.25,
+      10
+     ],
+     "yaw": 0,
+     "scale": 1,
+     "texture": "textures/prototypebits_texture_alt_B.png"
+    },
+    {
+     "pack": "KayKit Prototype Bits 1.1",
+     "asset": "Assets/gltf/Pallet_Small.gltf",
+     "position": [
+      -24,
+      4.25,
+      10
+     ],
+     "yaw": 0,
+     "scale": 1,
+     "texture": "textures/prototypebits_texture_alt_B.png"
+    },
+    {
+     "pack": "KayKit Prototype Bits 1.1",
+     "asset": "Assets/gltf/Pallet_Small.gltf",
+     "position": [
+      -22,
+      4.25,
+      10
+     ],
+     "yaw": 0,
+     "scale": 1,
+     "texture": "textures/prototypebits_texture_alt_B.png"
+    },
+    {
+     "pack": "KayKit Prototype Bits 1.1",
+     "asset": "Assets/gltf/Pallet_Small.gltf",
+     "position": [
+      -20,
+      4.25,
+      10
+     ],
+     "yaw": 0,
+     "scale": 1,
+     "texture": "textures/prototypebits_texture_alt_B.png"
+    },
+    {
+     "pack": "KayKit Prototype Bits 1.1",
+     "asset": "Assets/gltf/Pallet_Small.gltf",
+     "position": [
+      -25.25,
+      0.28,
+      10.75
+     ],
+     "yaw": 15,
+     "scale": 1,
+     "texture": "textures/prototypebits_texture_alt_B.png"
+    },
+    {
+     "pack": "KayKit Prototype Bits 1.1",
+     "asset": "Assets/gltf/target_stand_A_Decorated.gltf",
+     "position": [
+      -29.4,
+      4.75,
+      21.999
+     ],
+     "yaw": 90,
+     "scale": 1,
+     "texture": "textures/prototypebits_texture_alt_B.png"
+    },
+    {
+     "pack": "KayKit Prototype Bits 1.1",
+     "asset": "Assets/gltf/target_stand_A_Decorated.gltf",
+     "position": [
+      -28.574,
+      0.25,
+      26.552
+     ],
+     "yaw": 30,
+     "scale": 1,
+     "texture": "textures/prototypebits_texture_alt_B.png"
+    },
+    {
+     "pack": "KayKit Prototype Bits 1.1",
+     "asset": "Assets/gltf/Coin_A.gltf",
+     "position": [
+      -21.5,
+      1.25,
+      18.75
+     ],
+     "yaw": 15,
+     "scale": 1,
+     "texture": "textures/prototypebits_texture_alt_B.png"
+    },
+    {
+     "pack": "KayKit Prototype Bits 1.1",
+     "asset": "Assets/gltf/Coin_A.gltf",
+     "position": [
+      -21.5,
+      1.25,
+      16.75
+     ],
+     "yaw": 15,
+     "scale": 1,
+     "texture": "textures/prototypebits_texture_alt_B.png"
+    },
+    {
+     "pack": "KayKit Prototype Bits 1.1",
+     "asset": "Assets/gltf/Coin_A.gltf",
+     "position": [
+      -21.5,
+      1.25,
+      14.75
+     ],
+     "yaw": 15,
+     "scale": 1,
+     "texture": "textures/prototypebits_texture_alt_B.png"
+    },
+    {
+     "pack": "KayKit Prototype Bits 1.1",
+     "asset": "Assets/gltf/Floor_Dirt.gltf",
+     "position": [
+      -25,
+      -0.25,
+      15
+     ],
+     "yaw": 0,
+     "scale": 1,
+     "texture": "textures/prototypebits_texture_alt_B.png"
+    },
+    {
+     "pack": "KayKit Prototype Bits 1.1",
+     "asset": "Assets/gltf/Floor_Dirt.gltf",
+     "position": [
+      -25,
+      -0.25,
+      11
+     ],
+     "yaw": 0,
+     "scale": 1,
+     "texture": "textures/prototypebits_texture_alt_B.png"
+    },
+    {
+     "pack": "KayKit Prototype Bits 1.1",
+     "asset": "Assets/gltf/Floor_Dirt.gltf",
+     "position": [
+      -21,
+      -0.25,
+      15
+     ],
+     "yaw": 0,
+     "scale": 1,
+     "texture": "textures/prototypebits_texture_alt_B.png"
+    },
+    {
+     "pack": "KayKit Prototype Bits 1.1",
+     "asset": "Assets/gltf/Floor_Dirt.gltf",
+     "position": [
+      -25,
+      -0.25,
+      7
+     ],
+     "yaw": 0,
+     "scale": 1,
+     "texture": "textures/prototypebits_texture_alt_B.png"
+    },
+    {
+     "pack": "KayKit Prototype Bits 1.1",
+     "asset": "Assets/gltf/Floor_Dirt.gltf",
+     "position": [
+      -29,
+      -0.25,
+      7
+     ],
+     "yaw": 0,
+     "scale": 1,
+     "texture": "textures/prototypebits_texture_alt_B.png"
+    },
+    {
+     "pack": "KayKit Prototype Bits 1.1",
+     "asset": "Assets/gltf/Floor_Dirt.gltf",
+     "position": [
+      -29,
+      -0.25,
+      11
+     ],
+     "yaw": 0,
+     "scale": 1,
+     "texture": "textures/prototypebits_texture_alt_B.png"
+    },
+    {
+     "pack": "KayKit Prototype Bits 1.1",
+     "asset": "Assets/gltf/Floor_Dirt.gltf",
+     "position": [
+      -29,
+      -0.25,
+      15
+     ],
+     "yaw": 0,
+     "scale": 1,
+     "texture": "textures/prototypebits_texture_alt_B.png"
+    },
+    {
+     "pack": "KayKit Prototype Bits 1.1",
+     "asset": "Assets/gltf/Box_C.gltf",
+     "position": [
+      -24.75,
+      0.78,
+      10.5
+     ],
+     "yaw": 105,
+     "scale": 1,
+     "texture": "textures/prototypebits_texture_alt_B.png"
+    },
+    {
+     "pack": "KayKit Prototype Bits 1.1",
+     "asset": "Assets/gltf/Primitive_Wall.gltf",
+     "position": [
+      -29,
+      0.25,
+      24.5
+     ],
+     "yaw": 0,
+     "scale": 1,
+     "texture": "textures/prototypebits_texture_alt_B.png"
+    },
+    {
+     "pack": "KayKit Prototype Bits 1.1",
+     "asset": "Assets/gltf/Wall.gltf",
+     "position": [
+      -29,
+      4.75,
+      8.75
+     ],
+     "yaw": 0,
+     "scale": 1,
+     "texture": "textures/prototypebits_texture_alt_B.png"
+    },
+    {
+     "pack": "KayKit Prototype Bits 1.1",
+     "asset": "Assets/gltf/Wall.gltf",
+     "position": [
+      -25,
+      4.75,
+      8.75
+     ],
+     "yaw": 0,
+     "scale": 1,
+     "texture": "textures/prototypebits_texture_alt_B.png"
+    },
+    {
+     "pack": "KayKit Prototype Bits 1.1",
+     "asset": "Assets/gltf/Wall.gltf",
+     "position": [
+      -27.25,
+      0.25,
+      11
+     ],
+     "yaw": 90,
+     "scale": 1,
+     "texture": "textures/prototypebits_texture_alt_B.png"
+    },
+    {
+     "pack": "KayKit Prototype Bits 1.1",
+     "asset": "Assets/gltf/Can_A.gltf",
+     "position": [
+      -25.25,
+      0.78,
+      11.25
+     ],
+     "yaw": 0,
+     "scale": 1,
+     "texture": "textures/prototypebits_texture_alt_B.png"
+    },
+    {
+     "pack": "KayKit Prototype Bits 1.1",
+     "asset": "Assets/gltf/target_stand_B.gltf",
+     "position": [
+      -24,
+      4.75,
+      10
+     ],
+     "yaw": 90,
+     "scale": 1,
+     "texture": "textures/prototypebits_texture_alt_B.png"
+    },
+    {
+     "pack": "KayKit Prototype Bits 1.1",
+     "asset": "Assets/gltf/Wall_Doorway.gltf",
+     "position": [
+      -30.765,
+      4.75,
+      19
+     ],
+     "yaw": 90,
+     "scale": 1,
+     "texture": "textures/prototypebits_texture_alt_B.png"
+    },
+    {
+     "pack": "KayKit Prototype Bits 1.1",
+     "asset": "Assets/gltf/Wall_Doorway.gltf",
+     "position": [
+      -27.25,
+      0.25,
+      15
+     ],
+     "yaw": 90,
+     "scale": 1,
+     "texture": "textures/prototypebits_texture_alt_B.png"
+    },
+    {
+     "pack": "KayKit Prototype Bits 1.1",
+     "asset": "Assets/gltf/Dummy_Base.gltf",
+     "position": [
+      -21.5,
+      0.25,
+      10.953
+     ],
+     "yaw": 0,
+     "scale": 1,
+     "texture": "textures/prototypebits_texture_alt_B.png"
+    },
+    {
+     "pack": "KayKit Prototype Bits 1.1",
+     "asset": "Assets/gltf/target.gltf",
+     "position": [
+      -24.75,
+      4.5,
+      11
+     ],
+     "yaw": 0,
+     "scale": 1,
+     "texture": "textures/prototypebits_texture_alt_B.png"
+    },
+    {
+     "pack": "KayKit Prototype Bits 1.1",
+     "asset": "Assets/gltf/target.gltf",
+     "position": [
+      -21,
+      4.5,
+      11
+     ],
+     "yaw": 0,
+     "scale": 1,
+     "texture": "textures/prototypebits_texture_alt_B.png"
+    },
+    {
+     "pack": "KayKit Prototype Bits 1.1",
+     "asset": "Assets/gltf/Door_B.gltf",
+     "position": [
+      -27.343,
+      0.25,
+      15.746
+     ],
+     "yaw": 60,
+     "scale": 1,
+     "texture": "textures/prototypebits_texture_alt_B.png"
+    },
+    {
+     "pack": "KayKit Prototype Bits 1.1",
+     "asset": "Assets/gltf/Locker.gltf",
+     "position": [
+      -32.371,
+      -0.25,
+      39.567
+     ],
+     "yaw": 45,
+     "scale": 1,
+     "texture": "textures/prototypebits_texture_alt_B.png"
+    },
+    {
+     "pack": "KayKit Prototype Bits 1.1",
+     "asset": "Assets/gltf/Locker.gltf",
+     "position": [
+      -31.664,
+      -0.25,
+      38.862
+     ],
+     "yaw": 45,
+     "scale": 1,
+     "texture": "textures/prototypebits_texture_alt_B.png"
+    },
+    {
+     "pack": "KayKit Prototype Bits 1.1",
+     "asset": "Assets/gltf/Locker.gltf",
+     "position": [
+      -30.959,
+      -0.25,
+      38.155
+     ],
+     "yaw": 45,
+     "scale": 1,
+     "texture": "textures/prototypebits_texture_alt_B.png"
+    },
+    {
+     "pack": "KayKit Prototype Bits 1.1",
+     "asset": "Assets/gltf/Locker_Decorated.gltf",
+     "position": [
+      -33.075,
+      -0.25,
+      40.274
+     ],
+     "yaw": 45,
+     "scale": 1,
+     "texture": "textures/prototypebits_texture_alt_B.png"
+    },
+    {
+     "pack": "KayKit Prototype Bits 1.1",
+     "asset": "Assets/gltf/Pallet_Small_Decorated_B.gltf",
+     "position": [
+      0.985,
+      0.25,
+      22.75
+     ],
+     "yaw": 105,
+     "scale": 1,
+     "texture": "textures/prototypebits_texture_alt_C.png"
+    },
+    {
+     "pack": "KayKit Prototype Bits 1.1",
+     "asset": "Assets/gltf/Weaponrack_Decorated.gltf",
+     "position": [
+      -3.425,
+      0.25,
+      38.75
+     ],
+     "yaw": 90,
+     "scale": 1,
+     "texture": "textures/prototypebits_texture_alt_C.png"
+    },
+    {
+     "pack": "KayKit Prototype Bits 1.1",
+     "asset": "Assets/gltf/Primitive_Stairs.gltf",
+     "position": [
+      1.735,
+      0.25,
+      26
+     ],
+     "yaw": 0,
+     "scale": 1,
+     "texture": "textures/prototypebits_texture_alt_C.png"
+    },
+    {
+     "pack": "KayKit Prototype Bits 1.1",
+     "asset": "Assets/gltf/Wall_Decorated.gltf",
+     "position": [
+      -3.972,
+      0.25,
+      34
+     ],
+     "yaw": 90,
+     "scale": 1,
+     "texture": "textures/prototypebits_texture_alt_C.png"
+    },
+    {
+     "pack": "KayKit Prototype Bits 1.1",
+     "asset": "Assets/gltf/Wall_Decorated.gltf",
+     "position": [
+      -3.972,
+      4.75,
+      18
+     ],
+     "yaw": 90,
+     "scale": 1,
+     "texture": "textures/prototypebits_texture_alt_C.png"
+    },
+    {
+     "pack": "KayKit Prototype Bits 1.1",
+     "asset": "Assets/gltf/Pallet_Large.gltf",
+     "position": [
+      5.735,
+      -0.25,
+      26
+     ],
+     "yaw": 90,
+     "scale": 1,
+     "texture": "textures/prototypebits_texture_alt_C.png"
+    },
+    {
+     "pack": "KayKit Prototype Bits 1.1",
+     "asset": "Assets/gltf/Pallet_Large.gltf",
+     "position": [
+      -2.265,
+      4.25,
+      26
+     ],
+     "yaw": 90,
+     "scale": 1,
+     "texture": "textures/prototypebits_texture_alt_C.png"
+    },
+    {
+     "pack": "KayKit Prototype Bits 1.1",
+     "asset": "Assets/gltf/Pallet_Large.gltf",
+     "position": [
+      -2.265,
+      4.25,
+      22
+     ],
+     "yaw": 90,
+     "scale": 1,
+     "texture": "textures/prototypebits_texture_alt_C.png"
+    },
+    {
+     "pack": "KayKit Prototype Bits 1.1",
+     "asset": "Assets/gltf/Workbench_Decorated.gltf",
+     "position": [
+      1.735,
+      0.25,
+      30
+     ],
+     "yaw": 45,
+     "scale": 1,
+     "texture": "textures/prototypebits_texture_alt_C.png"
+    },
+    {
+     "pack": "KayKit Prototype Bits 1.1",
+     "asset": "Assets/gltf/Wall_Target.gltf",
+     "position": [
+      -4.011,
+      0.25,
+      30
+     ],
+     "yaw": 90,
+     "scale": 1,
+     "texture": "textures/prototypebits_texture_alt_C.png"
+    },
+    {
+     "pack": "KayKit Prototype Bits 1.1",
+     "asset": "Assets/gltf/Wall_Target.gltf",
+     "position": [
+      5.735,
+      0.25,
+      11.754
+     ],
+     "yaw": 0,
+     "scale": 1,
+     "texture": "textures/prototypebits_texture_alt_C.png"
+    },
+    {
+     "pack": "KayKit Prototype Bits 1.1",
+     "asset": "Assets/gltf/Wall_Window_Closed.gltf",
+     "position": [
+      -4.03,
+      0.25,
+      38
+     ],
+     "yaw": 90,
+     "scale": 1,
+     "texture": "textures/prototypebits_texture_alt_C.png"
+    },
+    {
+     "pack": "KayKit Prototype Bits 1.1",
+     "asset": "Assets/gltf/Wall_Window_Closed.gltf",
+     "position": [
+      -4.03,
+      4.75,
+      14
+     ],
+     "yaw": 90,
+     "scale": 1,
+     "texture": "textures/prototypebits_texture_alt_C.png"
+    },
+    {
+     "pack": "KayKit Prototype Bits 1.1",
+     "asset": "Assets/gltf/Wall_Window_Closed.gltf",
+     "position": [
+      5.735,
+      4.75,
+      11.75
+     ],
+     "yaw": 180,
+     "scale": 1,
+     "texture": "textures/prototypebits_texture_alt_C.png"
+    },
+    {
+     "pack": "KayKit Prototype Bits 1.1",
+     "asset": "Assets/gltf/Wall_Window_Closed.gltf",
+     "position": [
+      -0.515,
+      0.25,
+      22
+     ],
+     "yaw": 90,
+     "scale": 1,
+     "texture": "textures/prototypebits_texture_alt_C.png"
+    },
+    {
+     "pack": "KayKit Prototype Bits 1.1",
+     "asset": "Assets/gltf/Wall_Window_Closed.gltf",
+     "position": [
+      1.735,
+      0.25,
+      11.765
+     ],
+     "yaw": 180,
+     "scale": 1,
+     "texture": "textures/prototypebits_texture_alt_C.png"
+    },
+    {
+     "pack": "KayKit Prototype Bits 1.1",
+     "asset": "Assets/gltf/Barrel_A.gltf",
+     "position": [
+      -3.265,
+      0.75,
+      32.5
+     ],
+     "yaw": 0,
+     "scale": 1,
+     "texture": "textures/prototypebits_texture_alt_C.png"
+    },
+    {
+     "pack": "KayKit Prototype Bits 1.1",
+     "asset": "Assets/gltf/Barrel_A.gltf",
+     "position": [
+      -2.765,
+      0.75,
+      33.5
+     ],
+     "yaw": 270,
+     "scale": 1,
+     "texture": "textures/prototypebits_texture_alt_C.png"
+    },
+    {
+     "pack": "KayKit Prototype Bits 1.1",
+     "asset": "Assets/gltf/Barrel_A.gltf",
+     "position": [
+      0.985,
+      1.28,
+      13.5
+     ],
+     "yaw": 0,
+     "scale": 1,
+     "texture": "textures/prototypebits_texture_alt_C.png"
+    },
+    {
+     "pack": "KayKit Prototype Bits 1.1",
+     "asset": "Assets/gltf/Floor_Prototype.gltf",
+     "position": [
+      -2.265,
+      -0.25,
+      38
+     ],
+     "yaw": 0,
+     "scale": 1,
+     "texture": "textures/prototypebits_texture_alt_C.png"
+    },
+    {
+     "pack": "KayKit Prototype Bits 1.1",
+     "asset": "Assets/gltf/Floor_Prototype.gltf",
+     "position": [
+      -2.265,
+      -0.25,
+      34
+     ],
+     "yaw": 0,
+     "scale": 1,
+     "texture": "textures/prototypebits_texture_alt_C.png"
+    },
+    {
+     "pack": "KayKit Prototype Bits 1.1",
+     "asset": "Assets/gltf/Floor_Prototype.gltf",
+     "position": [
+      -2.265,
+      -0.25,
+      30
+     ],
+     "yaw": 0,
+     "scale": 1,
+     "texture": "textures/prototypebits_texture_alt_C.png"
+    },
+    {
+     "pack": "KayKit Prototype Bits 1.1",
+     "asset": "Assets/gltf/Floor_Prototype.gltf",
+     "position": [
+      1.735,
+      -0.25,
+      30
+     ],
+     "yaw": 0,
+     "scale": 1,
+     "texture": "textures/prototypebits_texture_alt_C.png"
+    },
+    {
+     "pack": "KayKit Prototype Bits 1.1",
+     "asset": "Assets/gltf/Floor_Prototype.gltf",
+     "position": [
+      1.735,
+      -0.25,
+      38
+     ],
+     "yaw": 0,
+     "scale": 1,
+     "texture": "textures/prototypebits_texture_alt_C.png"
+    },
+    {
+     "pack": "KayKit Prototype Bits 1.1",
+     "asset": "Assets/gltf/Floor_Prototype.gltf",
+     "position": [
+      1.735,
+      -0.25,
+      34
+     ],
+     "yaw": 0,
+     "scale": 1,
+     "texture": "textures/prototypebits_texture_alt_C.png"
+    },
+    {
+     "pack": "KayKit Prototype Bits 1.1",
+     "asset": "Assets/gltf/Floor_Prototype.gltf",
+     "position": [
+      5.735,
+      -0.25,
+      30
+     ],
+     "yaw": 0,
+     "scale": 1,
+     "texture": "textures/prototypebits_texture_alt_C.png"
+    },
+    {
+     "pack": "KayKit Prototype Bits 1.1",
+     "asset": "Assets/gltf/Floor_Prototype.gltf",
+     "position": [
+      -2.265,
+      -0.25,
+      26
+     ],
+     "yaw": 0,
+     "scale": 1,
+     "texture": "textures/prototypebits_texture_alt_C.png"
+    },
+    {
+     "pack": "KayKit Prototype Bits 1.1",
+     "asset": "Assets/gltf/Floor_Prototype.gltf",
+     "position": [
+      1.735,
+      -0.25,
+      26
+     ],
+     "yaw": 0,
+     "scale": 1,
+     "texture": "textures/prototypebits_texture_alt_C.png"
+    },
+    {
+     "pack": "KayKit Prototype Bits 1.1",
+     "asset": "Assets/gltf/Floor_Prototype.gltf",
+     "position": [
+      1.735,
+      -0.25,
+      22
+     ],
+     "yaw": 0,
+     "scale": 1,
+     "texture": "textures/prototypebits_texture_alt_C.png"
+    },
+    {
+     "pack": "KayKit Prototype Bits 1.1",
+     "asset": "Assets/gltf/Floor_Prototype.gltf",
+     "position": [
+      5.735,
+      -0.25,
+      14
+     ],
+     "yaw": 0,
+     "scale": 1,
+     "texture": "textures/prototypebits_texture_alt_C.png"
+    },
+    {
+     "pack": "KayKit Prototype Bits 1.1",
+     "asset": "Assets/gltf/Floor_Prototype.gltf",
+     "position": [
+      5.735,
+      -0.25,
+      10
+     ],
+     "yaw": 0,
+     "scale": 1,
+     "texture": "textures/prototypebits_texture_alt_C.png"
+    },
+    {
+     "pack": "KayKit Prototype Bits 1.1",
+     "asset": "Assets/gltf/Floor_Prototype.gltf",
+     "position": [
+      -2.265,
+      -0.25,
+      22
+     ],
+     "yaw": 0,
+     "scale": 1,
+     "texture": "textures/prototypebits_texture_alt_C.png"
+    },
+    {
+     "pack": "KayKit Prototype Bits 1.1",
+     "asset": "Assets/gltf/Door_A.gltf",
+     "position": [
+      -4.115,
+      4.75,
+      22.943
+     ],
+     "yaw": 120,
+     "scale": 1,
+     "texture": "textures/prototypebits_texture_alt_C.png"
+    },
+    {
+     "pack": "KayKit Prototype Bits 1.1",
+     "asset": "Assets/gltf/Floor.gltf",
+     "position": [
+      -2.265,
+      4.25,
+      18
+     ],
+     "yaw": 0,
+     "scale": 1,
+     "texture": "textures/prototypebits_texture_alt_C.png"
+    },
+    {
+     "pack": "KayKit Prototype Bits 1.1",
+     "asset": "Assets/gltf/Floor.gltf",
+     "position": [
+      -2.265,
+      4.25,
+      14
+     ],
+     "yaw": 0,
+     "scale": 1,
+     "texture": "textures/prototypebits_texture_alt_C.png"
+    },
+    {
+     "pack": "KayKit Prototype Bits 1.1",
+     "asset": "Assets/gltf/Floor.gltf",
+     "position": [
+      5.735,
+      -0.25,
+      22
+     ],
+     "yaw": 0,
+     "scale": 1,
+     "texture": "textures/prototypebits_texture_alt_C.png"
+    },
+    {
+     "pack": "KayKit Prototype Bits 1.1",
+     "asset": "Assets/gltf/table_medium_Decorated.gltf",
+     "position": [
+      6.485,
+      0.25,
+      27.75
+     ],
+     "yaw": 45,
+     "scale": 1,
+     "texture": "textures/prototypebits_texture_alt_C.png"
+    },
+    {
+     "pack": "KayKit Prototype Bits 1.1",
+     "asset": "Assets/gltf/Pallet_Small.gltf",
+     "position": [
+      0.735,
+      4.25,
+      13
+     ],
+     "yaw": 0,
+     "scale": 1,
+     "texture": "textures/prototypebits_texture_alt_C.png"
+    },
+    {
+     "pack": "KayKit Prototype Bits 1.1",
+     "asset": "Assets/gltf/Pallet_Small.gltf",
+     "position": [
+      2.735,
+      4.25,
+      13
+     ],
+     "yaw": 0,
+     "scale": 1,
+     "texture": "textures/prototypebits_texture_alt_C.png"
+    },
+    {
+     "pack": "KayKit Prototype Bits 1.1",
+     "asset": "Assets/gltf/Pallet_Small.gltf",
+     "position": [
+      4.735,
+      4.25,
+      13
+     ],
+     "yaw": 0,
+     "scale": 1,
+     "texture": "textures/prototypebits_texture_alt_C.png"
+    },
+    {
+     "pack": "KayKit Prototype Bits 1.1",
+     "asset": "Assets/gltf/Pallet_Small.gltf",
+     "position": [
+      6.735,
+      4.25,
+      13
+     ],
+     "yaw": 0,
+     "scale": 1,
+     "texture": "textures/prototypebits_texture_alt_C.png"
+    },
+    {
+     "pack": "KayKit Prototype Bits 1.1",
+     "asset": "Assets/gltf/Pallet_Small.gltf",
+     "position": [
+      1.485,
+      0.28,
+      13.75
+     ],
+     "yaw": 15,
+     "scale": 1,
+     "texture": "textures/prototypebits_texture_alt_C.png"
+    },
+    {
+     "pack": "KayKit Prototype Bits 1.1",
+     "asset": "Assets/gltf/target_stand_A_Decorated.gltf",
+     "position": [
+      -2.665,
+      4.75,
+      24.999
+     ],
+     "yaw": 90,
+     "scale": 1,
+     "texture": "textures/prototypebits_texture_alt_C.png"
+    },
+    {
+     "pack": "KayKit Prototype Bits 1.1",
+     "asset": "Assets/gltf/target_stand_A_Decorated.gltf",
+     "position": [
+      -1.839,
+      0.25,
+      29.552
+     ],
+     "yaw": 30,
+     "scale": 1,
+     "texture": "textures/prototypebits_texture_alt_C.png"
+    },
+    {
+     "pack": "KayKit Prototype Bits 1.1",
+     "asset": "Assets/gltf/Coin_A.gltf",
+     "position": [
+      5.235,
+      1.25,
+      21.75
+     ],
+     "yaw": 15,
+     "scale": 1,
+     "texture": "textures/prototypebits_texture_alt_C.png"
+    },
+    {
+     "pack": "KayKit Prototype Bits 1.1",
+     "asset": "Assets/gltf/Coin_A.gltf",
+     "position": [
+      5.235,
+      1.25,
+      19.75
+     ],
+     "yaw": 15,
+     "scale": 1,
+     "texture": "textures/prototypebits_texture_alt_C.png"
+    },
+    {
+     "pack": "KayKit Prototype Bits 1.1",
+     "asset": "Assets/gltf/Coin_A.gltf",
+     "position": [
+      5.235,
+      1.25,
+      17.75
+     ],
+     "yaw": 15,
+     "scale": 1,
+     "texture": "textures/prototypebits_texture_alt_C.png"
+    },
+    {
+     "pack": "KayKit Prototype Bits 1.1",
+     "asset": "Assets/gltf/Floor_Dirt.gltf",
+     "position": [
+      1.735,
+      -0.25,
+      18
+     ],
+     "yaw": 0,
+     "scale": 1,
+     "texture": "textures/prototypebits_texture_alt_C.png"
+    },
+    {
+     "pack": "KayKit Prototype Bits 1.1",
+     "asset": "Assets/gltf/Floor_Dirt.gltf",
+     "position": [
+      1.735,
+      -0.25,
+      14
+     ],
+     "yaw": 0,
+     "scale": 1,
+     "texture": "textures/prototypebits_texture_alt_C.png"
+    },
+    {
+     "pack": "KayKit Prototype Bits 1.1",
+     "asset": "Assets/gltf/Floor_Dirt.gltf",
+     "position": [
+      5.735,
+      -0.25,
+      18
+     ],
+     "yaw": 0,
+     "scale": 1,
+     "texture": "textures/prototypebits_texture_alt_C.png"
+    },
+    {
+     "pack": "KayKit Prototype Bits 1.1",
+     "asset": "Assets/gltf/Floor_Dirt.gltf",
+     "position": [
+      1.735,
+      -0.25,
+      10
+     ],
+     "yaw": 0,
+     "scale": 1,
+     "texture": "textures/prototypebits_texture_alt_C.png"
+    },
+    {
+     "pack": "KayKit Prototype Bits 1.1",
+     "asset": "Assets/gltf/Floor_Dirt.gltf",
+     "position": [
+      -2.265,
+      -0.25,
+      10
+     ],
+     "yaw": 0,
+     "scale": 1,
+     "texture": "textures/prototypebits_texture_alt_C.png"
+    },
+    {
+     "pack": "KayKit Prototype Bits 1.1",
+     "asset": "Assets/gltf/Floor_Dirt.gltf",
+     "position": [
+      -2.265,
+      -0.25,
+      14
+     ],
+     "yaw": 0,
+     "scale": 1,
+     "texture": "textures/prototypebits_texture_alt_C.png"
+    },
+    {
+     "pack": "KayKit Prototype Bits 1.1",
+     "asset": "Assets/gltf/Floor_Dirt.gltf",
+     "position": [
+      -2.265,
+      -0.25,
+      18
+     ],
+     "yaw": 0,
+     "scale": 1,
+     "texture": "textures/prototypebits_texture_alt_C.png"
+    },
+    {
+     "pack": "KayKit Prototype Bits 1.1",
+     "asset": "Assets/gltf/Box_C.gltf",
+     "position": [
+      1.985,
+      0.78,
+      13.5
+     ],
+     "yaw": 105,
+     "scale": 1,
+     "texture": "textures/prototypebits_texture_alt_C.png"
+    },
+    {
+     "pack": "KayKit Prototype Bits 1.1",
+     "asset": "Assets/gltf/Primitive_Wall.gltf",
+     "position": [
+      -2.265,
+      0.25,
+      27.5
+     ],
+     "yaw": 0,
+     "scale": 1,
+     "texture": "textures/prototypebits_texture_alt_C.png"
+    },
+    {
+     "pack": "KayKit Prototype Bits 1.1",
+     "asset": "Assets/gltf/Wall.gltf",
+     "position": [
+      -2.265,
+      4.75,
+      11.75
+     ],
+     "yaw": 0,
+     "scale": 1,
+     "texture": "textures/prototypebits_texture_alt_C.png"
+    },
+    {
+     "pack": "KayKit Prototype Bits 1.1",
+     "asset": "Assets/gltf/Wall.gltf",
+     "position": [
+      1.735,
+      4.75,
+      11.75
+     ],
+     "yaw": 0,
+     "scale": 1,
+     "texture": "textures/prototypebits_texture_alt_C.png"
+    },
+    {
+     "pack": "KayKit Prototype Bits 1.1",
+     "asset": "Assets/gltf/Wall.gltf",
+     "position": [
+      -0.515,
+      0.25,
+      14
+     ],
+     "yaw": 90,
+     "scale": 1,
+     "texture": "textures/prototypebits_texture_alt_C.png"
+    },
+    {
+     "pack": "KayKit Prototype Bits 1.1",
+     "asset": "Assets/gltf/Can_A.gltf",
+     "position": [
+      1.485,
+      0.78,
+      14.25
+     ],
+     "yaw": 0,
+     "scale": 1,
+     "texture": "textures/prototypebits_texture_alt_C.png"
+    },
+    {
+     "pack": "KayKit Prototype Bits 1.1",
+     "asset": "Assets/gltf/target_stand_B.gltf",
+     "position": [
+      2.735,
+      4.75,
+      13
+     ],
+     "yaw": 90,
+     "scale": 1,
+     "texture": "textures/prototypebits_texture_alt_C.png"
+    },
+    {
+     "pack": "KayKit Prototype Bits 1.1",
+     "asset": "Assets/gltf/Wall_Doorway.gltf",
+     "position": [
+      -4.03,
+      4.75,
+      22
+     ],
+     "yaw": 90,
+     "scale": 1,
+     "texture": "textures/prototypebits_texture_alt_C.png"
+    },
+    {
+     "pack": "KayKit Prototype Bits 1.1",
+     "asset": "Assets/gltf/Wall_Doorway.gltf",
+     "position": [
+      -0.515,
+      0.25,
+      18
+     ],
+     "yaw": 90,
+     "scale": 1,
+     "texture": "textures/prototypebits_texture_alt_C.png"
+    },
+    {
+     "pack": "KayKit Prototype Bits 1.1",
+     "asset": "Assets/gltf/Dummy_Base.gltf",
+     "position": [
+      5.235,
+      0.25,
+      13.953
+     ],
+     "yaw": 0,
+     "scale": 1,
+     "texture": "textures/prototypebits_texture_alt_C.png"
+    },
+    {
+     "pack": "KayKit Prototype Bits 1.1",
+     "asset": "Assets/gltf/target.gltf",
+     "position": [
+      1.985,
+      4.5,
+      14
+     ],
+     "yaw": 0,
+     "scale": 1,
+     "texture": "textures/prototypebits_texture_alt_C.png"
+    },
+    {
+     "pack": "KayKit Prototype Bits 1.1",
+     "asset": "Assets/gltf/target.gltf",
+     "position": [
+      5.735,
+      4.5,
+      14
+     ],
+     "yaw": 0,
+     "scale": 1,
+     "texture": "textures/prototypebits_texture_alt_C.png"
+    },
+    {
+     "pack": "KayKit Prototype Bits 1.1",
+     "asset": "Assets/gltf/Door_B.gltf",
+     "position": [
+      -0.608,
+      0.25,
+      18.746
+     ],
+     "yaw": 60,
+     "scale": 1,
+     "texture": "textures/prototypebits_texture_alt_C.png"
+    },
+    {
+     "pack": "KayKit Prototype Bits 1.1",
+     "asset": "Assets/gltf/Locker.gltf",
+     "position": [
+      -5.636,
+      -0.25,
+      42.567
+     ],
+     "yaw": 45,
+     "scale": 1,
+     "texture": "textures/prototypebits_texture_alt_C.png"
+    },
+    {
+     "pack": "KayKit Prototype Bits 1.1",
+     "asset": "Assets/gltf/Locker.gltf",
+     "position": [
+      -4.929,
+      -0.25,
+      41.862
+     ],
+     "yaw": 45,
+     "scale": 1,
+     "texture": "textures/prototypebits_texture_alt_C.png"
+    },
+    {
+     "pack": "KayKit Prototype Bits 1.1",
+     "asset": "Assets/gltf/Locker.gltf",
+     "position": [
+      -4.224,
+      -0.25,
+      41.155
+     ],
+     "yaw": 45,
+     "scale": 1,
+     "texture": "textures/prototypebits_texture_alt_C.png"
+    },
+    {
+     "pack": "KayKit Prototype Bits 1.1",
+     "asset": "Assets/gltf/Locker_Decorated.gltf",
+     "position": [
+      -6.34,
+      -0.25,
+      43.274
+     ],
+     "yaw": 45,
+     "scale": 1,
+     "texture": "textures/prototypebits_texture_alt_C.png"
+    }
+   ]
+  }
+ ]
+}

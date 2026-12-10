@@ -1,0 +1,24 @@
+{
+  "id": "0c388cb8",
+  "label": "Hero Isle · Recurve Bow Release (Take 2)",
+  "file": "generated/hero-isle_turret_fire_take_0c388cb8.mp3",
+  "url": "/library/generated/hero-isle_turret_fire_take_0c388cb8.mp3",
+  "source": "elevenlabs",
+  "prompt": "Sharp wooden recurve bow string release and arrow zip through air, warm crisp archer foley variation, no music",
+  "durationSeconds": 0.5,
+  "promptInfluence": 0.65,
+  "loop": false,
+  "modelId": "eleven_text_to_sound_v2",
+  "estimatedCredits": 20,
+  "billedCredits": 5,
+  "projectId": "hero-isle",
+  "slotId": "turret_fire",
+  "presetId": null,
+  "tags": [
+    "hero-isle",
+    "turret_fire",
+    "elevenlabs",
+    "oneshot"
+  ],
+  "createdAt": "2026-12-10T00:31:47.655Z"
+}

@@ -1,0 +1,24 @@
+{
+  "id": "44d84984",
+  "label": "Hero Isle · Pickaxe Ore & Shield Clang",
+  "file": "generated/hero-isle_clank_take_44d84984.mp3",
+  "url": "/library/generated/hero-isle_clank_take_44d84984.mp3",
+  "source": "elevenlabs",
+  "prompt": "Steel pickaxe striking hard granite and metallic ore vein with crisp ringing mineral clink, clean medieval mining and armor foley, dry, no music",
+  "durationSeconds": 0.5,
+  "promptInfluence": 0.6,
+  "loop": false,
+  "modelId": "eleven_text_to_sound_v2",
+  "estimatedCredits": 20,
+  "billedCredits": 5,
+  "projectId": "hero-isle",
+  "slotId": "clank",
+  "presetId": null,
+  "tags": [
+    "hero-isle",
+    "clank",
+    "elevenlabs",
+    "oneshot"
+  ],
+  "createdAt": "2026-12-09T08:55:03.208Z"
+}

@@ -1,0 +1,24 @@
+{
+  "id": "2302d34e",
+  "label": "Hero Isle · Rogue & Ninja Knife Fan Throw",
+  "file": "generated/hero-isle_turret_fire_take_2302d34e.mp3",
+  "url": "/library/generated/hero-isle_turret_fire_take_2302d34e.mp3",
+  "source": "elevenlabs",
+  "prompt": "Crisp throwing knives slicing rapidly through air with metallic flick, clean tight foley game SFX, no music",
+  "durationSeconds": 0.5,
+  "promptInfluence": 0.65,
+  "loop": false,
+  "modelId": "eleven_text_to_sound_v2",
+  "estimatedCredits": 20,
+  "billedCredits": 5,
+  "projectId": "hero-isle",
+  "slotId": "turret_fire",
+  "presetId": null,
+  "tags": [
+    "hero-isle",
+    "turret_fire",
+    "elevenlabs",
+    "oneshot"
+  ],
+  "createdAt": "2026-12-10T00:27:43.218Z"
+}

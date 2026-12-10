@@ -1,0 +1,24 @@
+{
+  "id": "e7b22adc",
+  "label": "Hero Isle · Extraction Beam Ascendant Sky Launch",
+  "file": "generated/hero-isle_wave_horn_take_e7b22adc.mp3",
+  "url": "/library/generated/hero-isle_wave_horn_take_e7b22adc.mp3",
+  "source": "elevenlabs",
+  "prompt": "Radiant celestial light beam surging rapidly upward into the heavens with soaring ascending harmonic shimmer and swift airy sky lift-off whoosh, triumphant sci-fantasy extraction launch, no music",
+  "durationSeconds": 2.2,
+  "promptInfluence": 0.75,
+  "loop": false,
+  "modelId": "eleven_text_to_sound_v2",
+  "estimatedCredits": 88,
+  "billedCredits": 22,
+  "projectId": "hero-isle",
+  "slotId": "wave_horn",
+  "presetId": null,
+  "tags": [
+    "hero-isle",
+    "wave_horn",
+    "elevenlabs",
+    "oneshot"
+  ],
+  "createdAt": "2026-12-10T01:33:32.745Z"
+}

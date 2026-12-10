@@ -1,0 +1,24 @@
+{
+  "id": "99d4e07a",
+  "label": "Hero Isle · Oak Wood Chop",
+  "file": "generated/hero-isle_crack_take_99d4e07a.mp3",
+  "url": "/library/generated/hero-isle_crack_take_99d4e07a.mp3",
+  "source": "elevenlabs",
+  "prompt": "Clean sharp woodcutter hatchet chopping solidly into oak tree timber, crisp physical outdoor foley knock, medieval game SFX, dry, no music",
+  "durationSeconds": 0.5,
+  "promptInfluence": 0.6,
+  "loop": false,
+  "modelId": "eleven_text_to_sound_v2",
+  "estimatedCredits": 20,
+  "billedCredits": 5,
+  "projectId": "hero-isle",
+  "slotId": "crack",
+  "presetId": null,
+  "tags": [
+    "hero-isle",
+    "crack",
+    "elevenlabs",
+    "oneshot"
+  ],
+  "createdAt": "2026-12-09T08:54:49.445Z"
+}

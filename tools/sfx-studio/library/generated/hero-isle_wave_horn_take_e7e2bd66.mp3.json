@@ -1,0 +1,24 @@
+{
+  "id": "e7e2bd66",
+  "label": "Hero Isle · Meteor Whistle & Magma Impact v2",
+  "file": "generated/hero-isle_wave_horn_take_e7e2bd66.mp3",
+  "url": "/library/generated/hero-isle_wave_horn_take_e7e2bd66.mp3",
+  "source": "elevenlabs",
+  "prompt": "Blazing fantasy meteor whistling loudly downward through air for half a second then erupting into a massive fiery volcanic magma explosion with rumbling embers tail, dramatic two-part spell SFX, no music",
+  "durationSeconds": 2.2,
+  "promptInfluence": 0.7,
+  "loop": false,
+  "modelId": "eleven_text_to_sound_v2",
+  "estimatedCredits": 88,
+  "billedCredits": 22,
+  "projectId": "hero-isle",
+  "slotId": "wave_horn",
+  "presetId": null,
+  "tags": [
+    "hero-isle",
+    "wave_horn",
+    "elevenlabs",
+    "oneshot"
+  ],
+  "createdAt": "2026-12-10T00:42:30.420Z"
+}

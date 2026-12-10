@@ -1,0 +1,24 @@
+{
+  "id": "fe6157a2",
+  "label": "Hero Isle · Crisp Recurve Bow Release v2",
+  "file": "generated/hero-isle_turret_fire_take_fe6157a2.mp3",
+  "url": "/library/generated/hero-isle_turret_fire_take_fe6157a2.mp3",
+  "source": "elevenlabs",
+  "prompt": "Taut wooden recurve bow string snapping loudly followed by swift feathered arrow zip slicing through air, crisp dry medieval archer foley, no music",
+  "durationSeconds": 0.6,
+  "promptInfluence": 0.7,
+  "loop": false,
+  "modelId": "eleven_text_to_sound_v2",
+  "estimatedCredits": 24,
+  "billedCredits": 6,
+  "projectId": "hero-isle",
+  "slotId": "turret_fire",
+  "presetId": null,
+  "tags": [
+    "hero-isle",
+    "turret_fire",
+    "elevenlabs",
+    "oneshot"
+  ],
+  "createdAt": "2026-12-10T00:41:54.709Z"
+}

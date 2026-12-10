@@ -1,0 +1,25 @@
+{
+  "id": "1bb0b48a",
+  "label": "B · Warm Plasma Guard Swell",
+  "file": "generated/laser-league_shield_block_plasma-guard_1bb0b48a.mp3",
+  "url": "/library/generated/laser-league_shield_block_plasma-guard_1bb0b48a.mp3",
+  "source": "elevenlabs",
+  "prompt": "Sleek electromagnetic barrier deploying cleanly in front of a player, tight warm resonant energy swell, studio sci-fi game audio, dry, no music",
+  "durationSeconds": 0.6,
+  "promptInfluence": 0.55,
+  "loop": false,
+  "modelId": "eleven_text_to_sound_v2",
+  "estimatedCredits": 24,
+  "billedCredits": 6,
+  "projectId": "laser-league",
+  "slotId": "shield_block",
+  "presetId": "plasma-guard",
+  "tags": [
+    "laser-league",
+    "shield_block",
+    "plasma-guard",
+    "elevenlabs",
+    "oneshot"
+  ],
+  "createdAt": "2026-12-09T08:24:24.565Z"
+}

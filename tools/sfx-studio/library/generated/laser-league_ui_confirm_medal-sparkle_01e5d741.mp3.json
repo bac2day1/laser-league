@@ -1,0 +1,25 @@
+{
+  "id": "01e5d741",
+  "label": "C · Gold Medal Sparkle",
+  "file": "generated/laser-league_ui_confirm_medal-sparkle_01e5d741.mp3",
+  "url": "/library/generated/laser-league_ui_confirm_medal-sparkle_01e5d741.mp3",
+  "source": "elevenlabs",
+  "prompt": "Crisp shimmering futuristic gold medal unlock chime, clean sparkling upward harmonic arpeggio, polished modern game reward sound, dry, no music",
+  "durationSeconds": 1.1,
+  "promptInfluence": 0.55,
+  "loop": false,
+  "modelId": "eleven_text_to_sound_v2",
+  "estimatedCredits": 44,
+  "billedCredits": 11,
+  "projectId": "laser-league",
+  "slotId": "ui_confirm",
+  "presetId": "medal-sparkle",
+  "tags": [
+    "laser-league",
+    "ui_confirm",
+    "medal-sparkle",
+    "elevenlabs",
+    "oneshot"
+  ],
+  "createdAt": "2026-12-09T08:28:18.309Z"
+}

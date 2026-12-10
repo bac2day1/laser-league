@@ -1,0 +1,25 @@
+{
+  "id": "8e873929",
+  "label": "A · Heroic Crystal-Energy Clang (Top Pick)",
+  "file": "generated/laser-league_parry_crystal-clang_8e873929.mp3",
+  "url": "/library/generated/laser-league_parry_crystal-clang_8e873929.mp3",
+  "source": "elevenlabs",
+  "prompt": "Heroic futuristic energy shield perfect parry deflecting a fast disc, bright crystalline metallic ring with crisp high-tech forcefield rebound chime, AAA game SFX, dry, no music",
+  "durationSeconds": 0.8,
+  "promptInfluence": 0.55,
+  "loop": false,
+  "modelId": "eleven_text_to_sound_v2",
+  "estimatedCredits": 32,
+  "billedCredits": 8,
+  "projectId": "laser-league",
+  "slotId": "parry",
+  "presetId": "crystal-clang",
+  "tags": [
+    "laser-league",
+    "parry",
+    "crystal-clang",
+    "elevenlabs",
+    "oneshot"
+  ],
+  "createdAt": "2026-12-09T08:19:27.374Z"
+}

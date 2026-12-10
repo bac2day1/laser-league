@@ -1,0 +1,24 @@
+{
+  "id": "350ea7c6",
+  "label": "Hero Isle · Frost Nova Freeze & Shatter v2",
+  "file": "generated/hero-isle_wave_horn_take_350ea7c6.mp3",
+  "url": "/library/generated/hero-isle_wave_horn_take_350ea7c6.mp3",
+  "source": "elevenlabs",
+  "prompt": "Rapid crystalline ice wave freezing outward followed by sparkling frosted glass shards shattering cleanly in cold air, two-part fantasy frost magic SFX, no music",
+  "durationSeconds": 1.2,
+  "promptInfluence": 0.7,
+  "loop": false,
+  "modelId": "eleven_text_to_sound_v2",
+  "estimatedCredits": 48,
+  "billedCredits": 12,
+  "projectId": "hero-isle",
+  "slotId": "wave_horn",
+  "presetId": null,
+  "tags": [
+    "hero-isle",
+    "wave_horn",
+    "elevenlabs",
+    "oneshot"
+  ],
+  "createdAt": "2026-12-10T00:42:11.654Z"
+}

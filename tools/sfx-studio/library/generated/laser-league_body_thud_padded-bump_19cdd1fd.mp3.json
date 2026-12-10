@@ -1,0 +1,25 @@
+{
+  "id": "19cdd1fd",
+  "label": "A · Padded Armor Wall Bump (Top Pick)",
+  "file": "generated/laser-league_body_thud_padded-bump_19cdd1fd.mp3",
+  "url": "/library/generated/laser-league_body_thud_padded-bump_19cdd1fd.mp3",
+  "source": "elevenlabs",
+  "prompt": "Athletic player in light padded sports gear bumping solidly into a reinforced arena wall, clean dull low thud, subtle physical foley, dry, no music",
+  "durationSeconds": 0.5,
+  "promptInfluence": 0.55,
+  "loop": false,
+  "modelId": "eleven_text_to_sound_v2",
+  "estimatedCredits": 20,
+  "billedCredits": 5,
+  "projectId": "laser-league",
+  "slotId": "body_thud",
+  "presetId": "padded-bump",
+  "tags": [
+    "laser-league",
+    "body_thud",
+    "padded-bump",
+    "elevenlabs",
+    "oneshot"
+  ],
+  "createdAt": "2026-12-09T08:25:35.623Z"
+}

@@ -1,0 +1,24 @@
+{
+  "id": "74b9381e",
+  "label": "Hero Isle · Wall & Tower Crumble v2",
+  "file": "generated/hero-isle_tower_place_take_74b9381e.mp3",
+  "url": "/library/generated/hero-isle_tower_place_take_74b9381e.mp3",
+  "source": "elevenlabs",
+  "prompt": "Stone medieval tower cracking loudly and collapsing into tumbling masonry rubble, weighty debris, crisp tactile fantasy game SFX, no music",
+  "durationSeconds": 1.2,
+  "promptInfluence": 0.65,
+  "loop": false,
+  "modelId": "eleven_text_to_sound_v2",
+  "estimatedCredits": 48,
+  "billedCredits": 12,
+  "projectId": "hero-isle",
+  "slotId": "tower_place",
+  "presetId": null,
+  "tags": [
+    "hero-isle",
+    "tower_place",
+    "elevenlabs",
+    "oneshot"
+  ],
+  "createdAt": "2026-12-10T00:27:42.779Z"
+}

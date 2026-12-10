@@ -1,0 +1,24 @@
+{
+  "id": "7fec524e",
+  "label": "Hero Isle · Skeleton Bone Shatter (Take 2)",
+  "file": "generated/hero-isle_enemy_pop_take_7fec524e.mp3",
+  "url": "/library/generated/hero-isle_enemy_pop_take_7fec524e.mp3",
+  "source": "elevenlabs",
+  "prompt": "Dry brittle skeleton bones clattering and snapping apart on stone ground, crisp tactile fantasy death variation, no music",
+  "durationSeconds": 0.6,
+  "promptInfluence": 0.65,
+  "loop": false,
+  "modelId": "eleven_text_to_sound_v2",
+  "estimatedCredits": 24,
+  "billedCredits": 6,
+  "projectId": "hero-isle",
+  "slotId": "enemy_pop",
+  "presetId": null,
+  "tags": [
+    "hero-isle",
+    "enemy_pop",
+    "elevenlabs",
+    "oneshot"
+  ],
+  "createdAt": "2026-12-10T00:31:47.013Z"
+}

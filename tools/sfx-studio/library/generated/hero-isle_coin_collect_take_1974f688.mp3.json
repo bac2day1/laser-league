@@ -1,0 +1,24 @@
+{
+  "id": "1974f688",
+  "label": "Hero Isle · Antique Chest Iron Latch & Wooden Lid Creak",
+  "file": "generated/hero-isle_coin_collect_take_1974f688.mp3",
+  "url": "/library/generated/hero-isle_coin_collect_take_1974f688.mp3",
+  "source": "elevenlabs",
+  "prompt": "Heavy antique oak treasure chest iron latch clicking unlocked followed by slow creaking wooden lid swinging open, dry tactile wood and iron foley only, no coins or chimes, no music",
+  "durationSeconds": 0.9,
+  "promptInfluence": 0.8,
+  "loop": false,
+  "modelId": "eleven_text_to_sound_v2",
+  "estimatedCredits": 36,
+  "billedCredits": 9,
+  "projectId": "hero-isle",
+  "slotId": "coin_collect",
+  "presetId": null,
+  "tags": [
+    "hero-isle",
+    "coin_collect",
+    "elevenlabs",
+    "oneshot"
+  ],
+  "createdAt": "2026-12-10T01:33:32.609Z"
+}

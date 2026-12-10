@@ -1,0 +1,24 @@
+{
+  "id": "450b22ed",
+  "label": "Hero Isle · Recurve Bow Release",
+  "file": "generated/hero-isle_twang_take_450b22ed.mp3",
+  "url": "/library/generated/hero-isle_twang_take_450b22ed.mp3",
+  "source": "elevenlabs",
+  "prompt": "Crisp wooden recurve bow string twang with sharp arrow feather zip release, medieval fantasy ranger SFX, clean studio foley, dry, no music",
+  "durationSeconds": 0.5,
+  "promptInfluence": 0.6,
+  "loop": false,
+  "modelId": "eleven_text_to_sound_v2",
+  "estimatedCredits": 20,
+  "billedCredits": 5,
+  "projectId": "hero-isle",
+  "slotId": "twang",
+  "presetId": null,
+  "tags": [
+    "hero-isle",
+    "twang",
+    "elevenlabs",
+    "oneshot"
+  ],
+  "createdAt": "2026-12-09T08:54:35.621Z"
+}

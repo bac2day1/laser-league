@@ -1,0 +1,25 @@
+{
+  "id": "5dd41849",
+  "label": "Clean: sci-fi mech thruster boost whoosh, sha",
+  "file": "generated/laser-league_boost_dive_clean-er7ptr_5dd41849.mp3",
+  "url": "/library/generated/laser-league_boost_dive_clean-er7ptr_5dd41849.mp3",
+  "source": "elevenlabs",
+  "prompt": "sci-fi mech thruster boost whoosh, sharp metallic burst attack, sudden air pressure release, jet propulsion swoosh with rising then falling pitch, robotic exosuit dash sound effect, short sustained roar tail with slight reverb decay, no vocals, instrumental, s",
+  "durationSeconds": 0.6,
+  "promptInfluence": 0.55,
+  "loop": false,
+  "modelId": "eleven_text_to_sound_v2",
+  "estimatedCredits": 24,
+  "billedCredits": 6,
+  "projectId": "laser-league",
+  "slotId": "boost_dive",
+  "presetId": "clean-Er7ptR",
+  "tags": [
+    "laser-league",
+    "boost_dive",
+    "clean-Er7ptR",
+    "elevenlabs",
+    "oneshot"
+  ],
+  "createdAt": "2026-12-09T08:21:29.102Z"
+}

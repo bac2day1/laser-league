@@ -1,0 +1,24 @@
+{
+  "id": "ee0f2295",
+  "label": "Arcane Portal & Crater Hum Loop (30% inf)",
+  "file": "generated/hero-isle_amb_portal_take_ee0f2295.mp3",
+  "url": "/library/generated/hero-isle_amb_portal_take_ee0f2295.mp3",
+  "source": "elevenlabs",
+  "prompt": "Subtle eerie dark arcane portal hum with low ethereal void resonance and soft crystalline whisper, ominous fantasy rift ambience, seamless loop",
+  "durationSeconds": 8,
+  "promptInfluence": 0.3,
+  "loop": true,
+  "modelId": "eleven_text_to_sound_v2",
+  "estimatedCredits": 320,
+  "billedCredits": 80,
+  "projectId": "hero-isle",
+  "slotId": "amb_portal",
+  "presetId": null,
+  "tags": [
+    "hero-isle",
+    "amb_portal",
+    "elevenlabs",
+    "loop"
+  ],
+  "createdAt": "2026-12-10T02:56:50.688Z"
+}

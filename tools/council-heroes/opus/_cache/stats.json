@@ -1,0 +1,37 @@
+{
+ "titan": {
+  "verts": 6642,
+  "faces": 7375,
+  "tris": 9370
+ },
+ "pulse": {
+  "verts": 7374,
+  "faces": 7757,
+  "tris": 9742
+ },
+ "shade": {
+  "verts": 6365,
+  "faces": 7539,
+  "tris": 8265
+ },
+ "striker": {
+  "verts": 5529,
+  "faces": 6186,
+  "tris": 6826
+ },
+ "blaze": {
+  "verts": 6718,
+  "faces": 7126,
+  "tris": 8515
+ },
+ "volt": {
+  "verts": 5681,
+  "faces": 6191,
+  "tris": 7278
+ },
+ "phantom": {
+  "verts": 8759,
+  "faces": 6724,
+  "tris": 7500
+ }
+}

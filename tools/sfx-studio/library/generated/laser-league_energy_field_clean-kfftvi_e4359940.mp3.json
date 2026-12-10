@@ -1,0 +1,25 @@
+{
+  "id": "e4359940",
+  "label": "Clean: Close-up sci-fi energy shield deflecti",
+  "file": "generated/laser-league_energy_field_clean-kfftvi_e4359940.mp3",
+  "url": "/library/generated/laser-league_energy_field_clean-kfftvi_e4359940.mp3",
+  "source": "elevenlabs",
+  "prompt": "Close-up sci-fi energy shield deflection, laser bolt striking a glowing force field with a high electric zap and a fading shimmer, no music, 1.5 seconds.",
+  "durationSeconds": 0.6,
+  "promptInfluence": 0.55,
+  "loop": false,
+  "modelId": "eleven_text_to_sound_v2",
+  "estimatedCredits": 24,
+  "billedCredits": 6,
+  "projectId": "laser-league",
+  "slotId": "energy_field",
+  "presetId": "clean-KFftvi",
+  "tags": [
+    "laser-league",
+    "energy_field",
+    "clean-KFftvi",
+    "elevenlabs",
+    "oneshot"
+  ],
+  "createdAt": "2026-12-09T08:13:26.510Z"
+}

@@ -1,0 +1,25 @@
+{
+  "id": "751bc2a9",
+  "label": "B ? Clean Magnetic Rotor Whir",
+  "file": "generated/laser-league_disc_flight_hum_magnetic-rotor_751bc2a9.mp3",
+  "url": "/library/generated/laser-league_disc_flight_hum_magnetic-rotor_751bc2a9.mp3",
+  "source": "elevenlabs",
+  "prompt": "Steady continuous high-RPM magnetic rotor disc spinning cleanly in air, smooth refined electric motor hum with subtle glassy resonance, even steady volume for seamless game looping, dry studio SFX, no music",
+  "durationSeconds": 3.5,
+  "promptInfluence": 0.65,
+  "loop": true,
+  "modelId": "eleven_text_to_sound_v2",
+  "estimatedCredits": 140,
+  "billedCredits": 35,
+  "projectId": "laser-league",
+  "slotId": "disc_flight_hum",
+  "presetId": "magnetic-rotor",
+  "tags": [
+    "laser-league",
+    "disc_flight_hum",
+    "magnetic-rotor",
+    "elevenlabs",
+    "loop"
+  ],
+  "createdAt": "2026-12-09T08:07:28.699Z"
+}

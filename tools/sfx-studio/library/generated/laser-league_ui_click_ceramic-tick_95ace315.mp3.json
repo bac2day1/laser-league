@@ -1,0 +1,25 @@
+{
+  "id": "95ace315",
+  "label": "A · Tactile Glass-Ceramic Click (Top Pick)",
+  "file": "generated/laser-league_ui_click_ceramic-tick_95ace315.mp3",
+  "url": "/library/generated/laser-league_ui_click_ceramic-tick_95ace315.mp3",
+  "source": "elevenlabs",
+  "prompt": "Ultra-clean premium modern video game menu click, subtle tactile glass and smooth ceramic tap, crisp refined luxury UI sound effect, dry, no music",
+  "durationSeconds": 0.5,
+  "promptInfluence": 0.6,
+  "loop": false,
+  "modelId": "eleven_text_to_sound_v2",
+  "estimatedCredits": 20,
+  "billedCredits": 5,
+  "projectId": "laser-league",
+  "slotId": "ui_click",
+  "presetId": "ceramic-tick",
+  "tags": [
+    "laser-league",
+    "ui_click",
+    "ceramic-tick",
+    "elevenlabs",
+    "oneshot"
+  ],
+  "createdAt": "2026-12-09T08:29:56.390Z"
+}

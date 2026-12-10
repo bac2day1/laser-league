@@ -1,0 +1,24 @@
+{
+  "id": "1a97b4ac",
+  "label": "Hero Isle · Half-Dozen Logs & Stones Dropped in Supply Bin",
+  "file": "generated/hero-isle_coin_collect_take_1a97b4ac.mp3",
+  "url": "/library/generated/hero-isle_coin_collect_take_1a97b4ac.mp3",
+  "source": "elevenlabs",
+  "prompt": "Half a dozen heavy oak firewood logs and rough stones tumbling and clattering rapidly one after another into a sturdy wooden supply bin, authentic multi-object drop foley, no music",
+  "durationSeconds": 1,
+  "promptInfluence": 0.8,
+  "loop": false,
+  "modelId": "eleven_text_to_sound_v2",
+  "estimatedCredits": 40,
+  "billedCredits": 10,
+  "projectId": "hero-isle",
+  "slotId": "coin_collect",
+  "presetId": null,
+  "tags": [
+    "hero-isle",
+    "coin_collect",
+    "elevenlabs",
+    "oneshot"
+  ],
+  "createdAt": "2026-12-10T01:33:32.540Z"
+}

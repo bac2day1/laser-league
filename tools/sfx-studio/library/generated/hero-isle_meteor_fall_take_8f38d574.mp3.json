@@ -1,0 +1,24 @@
+{
+  "id": "8f38d574",
+  "label": "Custom meteor_fall (30% inf)",
+  "file": "generated/hero-isle_meteor_fall_take_8f38d574.mp3",
+  "url": "/library/generated/hero-isle_meteor_fall_take_8f38d574.mp3",
+  "source": "elevenlabs",
+  "prompt": "Fantasy ARPG meteor falling from the sky: a flaming rock rushing down. Descending whistle getting louder and closer, roaring fire, heavy air whoosh, rising tension. Ends abruptly just before landing. No impact, no explosion, no voice, no music.",
+  "durationSeconds": 2.5,
+  "promptInfluence": 0.3,
+  "loop": false,
+  "modelId": "eleven_text_to_sound_v2",
+  "estimatedCredits": 100,
+  "billedCredits": 25,
+  "projectId": "hero-isle",
+  "slotId": "meteor_fall",
+  "presetId": null,
+  "tags": [
+    "hero-isle",
+    "meteor_fall",
+    "elevenlabs",
+    "oneshot"
+  ],
+  "createdAt": "2026-12-10T02:32:04.525Z"
+}

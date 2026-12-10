@@ -1,0 +1,24 @@
+{
+  "id": "e375d0e2",
+  "label": "Hero Isle · Portal Stone Crumble & Air Suction Seal",
+  "file": "generated/hero-isle_wave_horn_take_e375d0e2.mp3",
+  "url": "/library/generated/hero-isle_wave_horn_take_e375d0e2.mp3",
+  "source": "elevenlabs",
+  "prompt": "Heavy ancient stone archway crumbling loudly while roaring wind sucks violently inward through a closing air vacuum vortex until snapping shut with a deep solid sealed thump, two-stage portal seal foley, no music",
+  "durationSeconds": 2.6,
+  "promptInfluence": 0.8,
+  "loop": false,
+  "modelId": "eleven_text_to_sound_v2",
+  "estimatedCredits": 104,
+  "billedCredits": 26,
+  "projectId": "hero-isle",
+  "slotId": "wave_horn",
+  "presetId": null,
+  "tags": [
+    "hero-isle",
+    "wave_horn",
+    "elevenlabs",
+    "oneshot"
+  ],
+  "createdAt": "2026-12-10T01:33:14.825Z"
+}

@@ -1,0 +1,24 @@
+{
+  "id": "c6628836",
+  "label": "Hero Isle · Arcane Extraction Beam Rise",
+  "file": "generated/hero-isle_wave_horn_take_c6628836.mp3",
+  "url": "/library/generated/hero-isle_wave_horn_take_c6628836.mp3",
+  "source": "elevenlabs",
+  "prompt": "Medieval fantasy arcane crystal beam rising energy hum with shimmering harmonic charge and resonant stone rumble, clean game sound effect, no music",
+  "durationSeconds": 2,
+  "promptInfluence": 0.6,
+  "loop": false,
+  "modelId": "eleven_text_to_sound_v2",
+  "estimatedCredits": 80,
+  "billedCredits": 20,
+  "projectId": "hero-isle",
+  "slotId": "wave_horn",
+  "presetId": null,
+  "tags": [
+    "hero-isle",
+    "wave_horn",
+    "elevenlabs",
+    "oneshot"
+  ],
+  "createdAt": "2026-12-09T09:45:41.157Z"
+}

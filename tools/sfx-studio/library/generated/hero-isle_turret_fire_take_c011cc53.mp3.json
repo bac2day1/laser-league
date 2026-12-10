@@ -1,0 +1,24 @@
+{
+  "id": "c011cc53",
+  "label": "Hero Isle · Pure Electric Lightning Spell Arc",
+  "file": "generated/hero-isle_turret_fire_take_c011cc53.mp3",
+  "url": "/library/generated/hero-isle_turret_fire_take_c011cc53.mp3",
+  "source": "elevenlabs",
+  "prompt": "Crackling high-voltage electric lightning spell arc snapping rapidly through air with crisp static electricity plasma discharge, pure elemental lightning magic, absolutely no metal clanging, no music",
+  "durationSeconds": 0.6,
+  "promptInfluence": 0.8,
+  "loop": false,
+  "modelId": "eleven_text_to_sound_v2",
+  "estimatedCredits": 24,
+  "billedCredits": 6,
+  "projectId": "hero-isle",
+  "slotId": "turret_fire",
+  "presetId": null,
+  "tags": [
+    "hero-isle",
+    "turret_fire",
+    "elevenlabs",
+    "oneshot"
+  ],
+  "createdAt": "2026-12-10T01:32:50.770Z"
+}

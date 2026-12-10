@@ -1,0 +1,24 @@
+{
+  "id": "cc293ede",
+  "label": "Hero Isle · Heavy Castle Boulders Crashing on Boulders",
+  "file": "generated/hero-isle_tower_place_take_cc293ede.mp3",
+  "url": "/library/generated/hero-isle_tower_place_take_cc293ede.mp3",
+  "source": "elevenlabs",
+  "prompt": "Massive heavy granite castle wall boulders collapsing and smashing heavily onto solid stone boulders below with deep weighty crunching rock thunder, NO tiny pebbles or plastic tarp sound, no music",
+  "durationSeconds": 2,
+  "promptInfluence": 0.8,
+  "loop": false,
+  "modelId": "eleven_text_to_sound_v2",
+  "estimatedCredits": 80,
+  "billedCredits": 20,
+  "projectId": "hero-isle",
+  "slotId": "tower_place",
+  "presetId": null,
+  "tags": [
+    "hero-isle",
+    "tower_place",
+    "elevenlabs",
+    "oneshot"
+  ],
+  "createdAt": "2026-12-10T01:33:51.905Z"
+}

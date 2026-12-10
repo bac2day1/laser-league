@@ -1,0 +1,25 @@
+{
+  "id": "2e064553",
+  "label": "B · Rocket-League Nitro Burst",
+  "file": "generated/laser-league_boost_dive_nitro-surge_2e064553.mp3",
+  "url": "/library/generated/laser-league_boost_dive_nitro-surge_2e064553.mp3",
+  "source": "elevenlabs",
+  "prompt": "Punchy short nitro boost surge, quick ignition pop into aerodynamic whoosh, energetic arcade sports sound effect, dry, no music",
+  "durationSeconds": 0.6,
+  "promptInfluence": 0.55,
+  "loop": false,
+  "modelId": "eleven_text_to_sound_v2",
+  "estimatedCredits": 24,
+  "billedCredits": 6,
+  "projectId": "laser-league",
+  "slotId": "boost_dive",
+  "presetId": "nitro-surge",
+  "tags": [
+    "laser-league",
+    "boost_dive",
+    "nitro-surge",
+    "elevenlabs",
+    "oneshot"
+  ],
+  "createdAt": "2026-12-09T08:21:51.888Z"
+}

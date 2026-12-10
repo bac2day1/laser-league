@@ -1,0 +1,25 @@
+{
+  "id": "a802c140",
+  "label": "Clean: 1-second first-person horror game SFX,",
+  "file": "generated/laser-league_overcharge_ready_clean-mejqbf_a802c140.mp3",
+  "url": "/library/generated/laser-league_overcharge_ready_clean-mejqbf_a802c140.mp3",
+  "source": "elevenlabs",
+  "prompt": "1-second first-person horror game SFX, vintage handheld electrical device charging up. Smooth rising high-voltage hum from glass vacuum tubes and copper coils, layered with a subtle eerie crystalline resonance and faint building electric crackle, steadily clim",
+  "durationSeconds": 0.5,
+  "promptInfluence": 0.55,
+  "loop": false,
+  "modelId": "eleven_text_to_sound_v2",
+  "estimatedCredits": 20,
+  "billedCredits": 5,
+  "projectId": "laser-league",
+  "slotId": "overcharge_ready",
+  "presetId": "clean-MEJqBf",
+  "tags": [
+    "laser-league",
+    "overcharge_ready",
+    "clean-MEJqBf",
+    "elevenlabs",
+    "oneshot"
+  ],
+  "createdAt": "2026-12-09T08:12:42.513Z"
+}

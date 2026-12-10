@@ -1,0 +1,24 @@
+{
+  "id": "aae62f59",
+  "label": "Forest Wind & Leaves Seamless Loop (30% inf)",
+  "file": "generated/hero-isle_amb_forest_take_aae62f59.mp3",
+  "url": "/library/generated/hero-isle_amb_forest_take_aae62f59.mp3",
+  "source": "elevenlabs",
+  "prompt": "Soft breeze rustling gently through tall pine and oak forest leaves with faint distant woodland birds, calm outdoor forest ambience, seamless loop",
+  "durationSeconds": 8,
+  "promptInfluence": 0.3,
+  "loop": true,
+  "modelId": "eleven_text_to_sound_v2",
+  "estimatedCredits": 320,
+  "billedCredits": 80,
+  "projectId": "hero-isle",
+  "slotId": "amb_forest",
+  "presetId": null,
+  "tags": [
+    "hero-isle",
+    "amb_forest",
+    "elevenlabs",
+    "loop"
+  ],
+  "createdAt": "2026-12-10T02:56:36.797Z"
+}

@@ -1,0 +1,68 @@
+{
+  "seat": "neon",
+  "approach": "Pure bespoke low-poly sculpted BMesh geometry built directly onto the exact untouched 23-bone KayKit Rig_Medium skeleton with analytical region-isolated smooth skinning and embedded PBR + emissive + translucent visor materials.",
+  "highlights": [
+    "100% native KayKit Rig_Medium 23-bone compatibility verified across live anims.glb clips",
+    "Crisp faceted low-poly geometry matching the concept artwork: chiseled multi-blade hair spikes, translucent glowing visors over 3D sculpted expressive faces, bespoke headgear (headphones, oversized cyan-rimmed hood, baseball cap, V-slit cyber helmet)",
+    "Distinct sportswear silhouettes (muscular Titan, crop-top Pulse & Blaze, hooded bodysuit Shade, armored-vest & shorts Striker, skater Volt, armored cyber-jacket Phantom) with raised 3D neon circuits and glowing-sole sneakers",
+    "Twin beveled glowing energy discs cleanly holstered to hips on every hero for glitch-free full-body animation"
+  ],
+  "heroes": [
+    {
+      "id": "titan",
+      "name": "Titan",
+      "role": "Heavy Powerhouse",
+      "accent": "#FFB618",
+      "glb": "assets/council-heroes/neon/titan.glb",
+      "notes": "Broad muscular build, spiky dread-ponytail with glowing gold band, sculpted goatee/beard, glowing amber visor, white/charcoal athletic vest with gold stripes, baggy joggers, twin gold discs on right hip."
+    },
+    {
+      "id": "pulse",
+      "name": "Pulse",
+      "role": "Agile Striker",
+      "accent": "#FF2C90",
+      "glb": "assets/council-heroes/neon/pulse.glb",
+      "notes": "Vibrant hot-pink spiky high ponytail & swept bangs, white & glowing-pink sport headphones, translucent hot-pink visor, dark crop top with pink V-chevron, white forearm wraps, pink-circuit pants, twin pink discs on left hip."
+    },
+    {
+      "id": "shade",
+      "name": "Shade",
+      "role": "Stealth Tactician",
+      "accent": "#20E0FF",
+      "glb": "assets/council-heroes/neon/shade.glb",
+      "notes": "Navy-blue bob with glowing cyan inner highlights, oversized crisp white hood UP with dark-blue cavity & glowing cyan rim, sleek dark bodysuit with cyan Y-circuit & lightning leg stripes, twin cyan discs on left hip."
+    },
+    {
+      "id": "striker",
+      "name": "Striker",
+      "role": "All-Rounder Captain",
+      "accent": "#18E8FF",
+      "glb": "assets/council-heroes/neon/striker.glb",
+      "notes": "Iconic spiky chestnut-brown swept hero hair, translucent electric-cyan wrap visor, confident grin, white/silver armored vest & shoulder pads, dark athletic shorts with cyan circuit hem, compression shin guards, glowing cyan-sole sneakers, twin cyan discs on right hip."
+    },
+    {
+      "id": "blaze",
+      "name": "Blaze",
+      "role": "High-Speed Attacker",
+      "accent": "#FF7A14",
+      "glb": "assets/council-heroes/neon/blaze.glb",
+      "notes": "Massive dramatic fiery-orange spiky side-ponytail with golden tips, translucent orange visor, joyful open grin, dark crop top with bold glowing orange X-emblem, dark shorts with orange trim, tall white athletic socks, twin orange discs on right hip."
+    },
+    {
+      "id": "volt",
+      "name": "Volt",
+      "role": "Skater Scout",
+      "accent": "#8CFF1A",
+      "glb": "assets/council-heroes/neon/volt.glb",
+      "notes": "Dark charcoal & white baseball cap with glowing neon-lime crown chevron, spiky silver-white side & back hair tufts, translucent neon-lime visor, dark/white skater vest with lime V-accent, cargo pants with neon-lime bands, lime-sole sneakers, twin lime discs on right back-hip."
+    },
+    {
+      "id": "phantom",
+      "name": "Phantom",
+      "role": "Cyber Enforcer",
+      "accent": "#BC48FF",
+      "glb": "assets/council-heroes/neon/phantom.glb",
+      "notes": "Full obsidian-violet & white armored cyber-helmet with intense glowing violet V-shaped visor slit, draped dark hood cowl, white armored futuristic jacket & shoulder pauldrons, full dark gloves, armored violet-striped pants & boots, twin violet discs on right hip."
+    }
+  ]
+}

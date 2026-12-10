@@ -1,0 +1,25 @@
+{
+  "id": "8c90041d",
+  "label": "D · Deep Weighted Thud",
+  "file": "generated/laser-league_body_thud_heavy-bump_8c90041d.mp3",
+  "url": "/library/generated/laser-league_body_thud_heavy-bump_8c90041d.mp3",
+  "source": "elevenlabs",
+  "prompt": "Weighted padded futuristic athlete bumping into a solid stadium wall, clean soft sub thud, short decay, dry studio foley, no music",
+  "durationSeconds": 0.5,
+  "promptInfluence": 0.5,
+  "loop": false,
+  "modelId": "eleven_text_to_sound_v2",
+  "estimatedCredits": 20,
+  "billedCredits": 5,
+  "projectId": "laser-league",
+  "slotId": "body_thud",
+  "presetId": "heavy-bump",
+  "tags": [
+    "laser-league",
+    "body_thud",
+    "heavy-bump",
+    "elevenlabs",
+    "oneshot"
+  ],
+  "createdAt": "2026-12-09T08:25:29.935Z"
+}

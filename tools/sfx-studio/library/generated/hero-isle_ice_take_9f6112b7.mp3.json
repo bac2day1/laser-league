@@ -1,0 +1,24 @@
+{
+  "id": "9f6112b7",
+  "label": "Hero Isle · Frost Nova Ice Shatter",
+  "file": "generated/hero-isle_ice_take_9f6112b7.mp3",
+  "url": "/library/generated/hero-isle_ice_take_9f6112b7.mp3",
+  "source": "elevenlabs",
+  "prompt": "Burst of magical frost crystals freezing air and shattering sparkling ice shards outward, crisp cold fantasy magic SFX, dry, no music",
+  "durationSeconds": 0.8,
+  "promptInfluence": 0.6,
+  "loop": false,
+  "modelId": "eleven_text_to_sound_v2",
+  "estimatedCredits": 32,
+  "billedCredits": 8,
+  "projectId": "hero-isle",
+  "slotId": "ice",
+  "presetId": null,
+  "tags": [
+    "hero-isle",
+    "ice",
+    "elevenlabs",
+    "oneshot"
+  ],
+  "createdAt": "2026-12-09T08:55:02.623Z"
+}

@@ -1,0 +1,25 @@
+{
+  "id": "73d39ad3",
+  "label": "Clean: A short, heavy body-check sound for a ",
+  "file": "generated/laser-league_body_thud_clean-18ohvm_73d39ad3.mp3",
+  "url": "/library/generated/laser-league_body_thud_clean-18ohvm_73d39ad3.mp3",
+  "source": "elevenlabs",
+  "prompt": "A short, heavy body-check sound for a retro arcade fighter. Start with a soft but punchy low thud, add a tiny rubbery rebound, then cut to a clean, dry tail. It should feel like a large padded body bumping a smaller fighter. Compact and satisfying when repeate",
+  "durationSeconds": 0.5,
+  "promptInfluence": 0.55,
+  "loop": false,
+  "modelId": "eleven_text_to_sound_v2",
+  "estimatedCredits": 20,
+  "billedCredits": 5,
+  "projectId": "laser-league",
+  "slotId": "body_thud",
+  "presetId": "clean-18OhVm",
+  "tags": [
+    "laser-league",
+    "body_thud",
+    "clean-18OhVm",
+    "elevenlabs",
+    "oneshot"
+  ],
+  "createdAt": "2026-12-09T08:25:46.392Z"
+}

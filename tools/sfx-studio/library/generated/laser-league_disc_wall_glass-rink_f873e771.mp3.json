@@ -1,0 +1,25 @@
+{
+  "id": "f873e771",
+  "label": "A · Arena Plexiglass + Neon Ping (Top Pick)",
+  "file": "generated/laser-league_disc_wall_glass-rink_f873e771.mp3",
+  "url": "/library/generated/laser-league_disc_wall_glass-rink_f873e771.mp3",
+  "source": "elevenlabs",
+  "prompt": "Hard futuristic disc bouncing sharply off thick arena plexiglass wall, crisp physical thwack with subtle clean neon glass resonance, dry studio foley, no music",
+  "durationSeconds": 0.5,
+  "promptInfluence": 0.55,
+  "loop": false,
+  "modelId": "eleven_text_to_sound_v2",
+  "estimatedCredits": 20,
+  "billedCredits": 5,
+  "projectId": "laser-league",
+  "slotId": "disc_wall",
+  "presetId": "glass-rink",
+  "tags": [
+    "laser-league",
+    "disc_wall",
+    "glass-rink",
+    "elevenlabs",
+    "oneshot"
+  ],
+  "createdAt": "2026-12-09T08:11:25.382Z"
+}

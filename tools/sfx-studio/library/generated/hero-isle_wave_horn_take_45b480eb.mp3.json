@@ -1,0 +1,24 @@
+{
+  "id": "45b480eb",
+  "label": "Hero Isle · Long Resonant Medieval War-Horn Call",
+  "file": "generated/hero-isle_wave_horn_take_45b480eb.mp3",
+  "url": "/library/generated/hero-isle_wave_horn_take_45b480eb.mp3",
+  "source": "elevenlabs",
+  "prompt": "Deep resonant brass medieval war-horn blowing a sustained heroic low-register battle call echoing across misty island valleys, majestic clean horn blast, no music",
+  "durationSeconds": 2.8,
+  "promptInfluence": 0.75,
+  "loop": false,
+  "modelId": "eleven_text_to_sound_v2",
+  "estimatedCredits": 112,
+  "billedCredits": 28,
+  "projectId": "hero-isle",
+  "slotId": "wave_horn",
+  "presetId": null,
+  "tags": [
+    "hero-isle",
+    "wave_horn",
+    "elevenlabs",
+    "oneshot"
+  ],
+  "createdAt": "2026-12-10T01:33:52.001Z"
+}

@@ -1,0 +1,25 @@
+{
+  "id": "71803f6e",
+  "label": "Clean: A short futuristic orbital swipe trans",
+  "file": "generated/laser-league_disc_throw_clean-qztkcq_71803f6e.mp3",
+  "url": "/library/generated/laser-league_disc_throw_clean-qztkcq_71803f6e.mp3",
+  "source": "elevenlabs",
+  "prompt": "A short futuristic orbital swipe transition sound (0.45s). Smooth vacuum whoosh with subtle stereo movement left-to-right, faint shimmering particles, soft digital air texture, no harsh highs, no laser pew, no long reverb. Premium, modern, space-interface vibe",
+  "durationSeconds": 0.6,
+  "promptInfluence": 0.55,
+  "loop": false,
+  "modelId": "eleven_text_to_sound_v2",
+  "estimatedCredits": 24,
+  "billedCredits": 6,
+  "projectId": "laser-league",
+  "slotId": "disc_throw",
+  "presetId": "clean-QZtkcq",
+  "tags": [
+    "laser-league",
+    "disc_throw",
+    "clean-QZtkcq",
+    "elevenlabs",
+    "oneshot"
+  ],
+  "createdAt": "2026-12-09T07:51:14.851Z"
+}

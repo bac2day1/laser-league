@@ -1,0 +1,25 @@
+{
+  "id": "3d4e6238",
+  "label": "Clean: Short modern sci-fi game enemy encount",
+  "file": "generated/laser-league_match_start_clean-d1hpdb_3d4e6238.mp3",
+  "url": "/library/generated/laser-league_match_start_clean-d1hpdb_3d4e6238.mp3",
+  "source": "elevenlabs",
+  "prompt": "Short modern sci-fi game enemy encounter sting, a clean digital scan-lock ping followed by a deep hydraulic servo grind powering up, a heavy metallic clank and a tense rising electronic tone, polished futuristic sound design, moderate threat, a combat robot lo",
+  "durationSeconds": 1.6,
+  "promptInfluence": 0.55,
+  "loop": false,
+  "modelId": "eleven_text_to_sound_v2",
+  "estimatedCredits": 64,
+  "billedCredits": 16,
+  "projectId": "laser-league",
+  "slotId": "match_start",
+  "presetId": "clean-D1hPDB",
+  "tags": [
+    "laser-league",
+    "match_start",
+    "clean-D1hPDB",
+    "elevenlabs",
+    "oneshot"
+  ],
+  "createdAt": "2026-12-09T08:29:21.109Z"
+}

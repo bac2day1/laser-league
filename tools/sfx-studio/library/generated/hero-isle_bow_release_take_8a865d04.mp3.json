@@ -1,0 +1,24 @@
+{
+  "id": "8a865d04",
+  "label": "Custom bow_release (30% inf)",
+  "file": "generated/hero-isle_bow_release_take_8a865d04.mp3",
+  "url": "/library/generated/hero-isle_bow_release_take_8a865d04.mp3",
+  "source": "elevenlabs",
+  "prompt": "Tight wooden bowstring release twang launching a fast feathered arrow zip through air, crisp fantasy archery SFX, no music, 0.5s",
+  "durationSeconds": 0.5,
+  "promptInfluence": 0.3,
+  "loop": false,
+  "modelId": "eleven_text_to_sound_v2",
+  "estimatedCredits": 20,
+  "billedCredits": 5,
+  "projectId": "hero-isle",
+  "slotId": "bow_release",
+  "presetId": null,
+  "tags": [
+    "hero-isle",
+    "bow_release",
+    "elevenlabs",
+    "oneshot"
+  ],
+  "createdAt": "2026-12-10T02:31:38.421Z"
+}

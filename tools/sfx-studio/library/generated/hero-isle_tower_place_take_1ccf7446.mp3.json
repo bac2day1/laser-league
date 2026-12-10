@@ -1,0 +1,24 @@
+{
+  "id": "1ccf7446",
+  "label": "Hero Isle · Punchy Wood Chop & Oak Crack v2",
+  "file": "generated/hero-isle_tower_place_take_1ccf7446.mp3",
+  "url": "/library/generated/hero-isle_tower_place_take_1ccf7446.mp3",
+  "source": "elevenlabs",
+  "prompt": "Loud crisp steel hatchet biting deeply into solid oak log followed by resonant hollow timber crack, punchy upfront outdoor woodcutting foley, no music",
+  "durationSeconds": 0.7,
+  "promptInfluence": 0.7,
+  "loop": false,
+  "modelId": "eleven_text_to_sound_v2",
+  "estimatedCredits": 28,
+  "billedCredits": 7,
+  "projectId": "hero-isle",
+  "slotId": "tower_place",
+  "presetId": null,
+  "tags": [
+    "hero-isle",
+    "tower_place",
+    "elevenlabs",
+    "oneshot"
+  ],
+  "createdAt": "2026-12-10T00:41:54.796Z"
+}

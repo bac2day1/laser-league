@@ -1,0 +1,24 @@
+{
+  "id": "78a39213",
+  "label": "Custom skeleton_die (30% inf)",
+  "file": "generated/hero-isle_skeleton_die_take_78a39213.mp3",
+  "url": "/library/generated/hero-isle_skeleton_die_take_78a39213.mp3",
+  "source": "elevenlabs",
+  "prompt": "An undead medieval skeleton warrior collapsing into a scattered pile of dry bones. Rapid brittle skeletal joint separation followed by hollow bone clattering against stone ground, gradually settling into silence. Ancient, organic and tactile. Isolated fantasy creature death foley, 1.0s",
+  "durationSeconds": 1,
+  "promptInfluence": 0.3,
+  "loop": false,
+  "modelId": "eleven_text_to_sound_v2",
+  "estimatedCredits": 40,
+  "billedCredits": 10,
+  "projectId": "hero-isle",
+  "slotId": "skeleton_die",
+  "presetId": null,
+  "tags": [
+    "hero-isle",
+    "skeleton_die",
+    "elevenlabs",
+    "oneshot"
+  ],
+  "createdAt": "2026-12-10T02:31:38.534Z"
+}

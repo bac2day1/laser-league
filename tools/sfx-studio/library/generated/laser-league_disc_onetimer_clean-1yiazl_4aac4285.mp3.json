@@ -1,0 +1,25 @@
+{
+  "id": "4aac4285",
+  "label": "Clean: A powerful futuristic plasma rifle fir",
+  "file": "generated/laser-league_disc_onetimer_clean-1yiazl_4aac4285.mp3",
+  "url": "/library/generated/laser-league_disc_onetimer_clean-1yiazl_4aac4285.mp3",
+  "source": "elevenlabs",
+  "prompt": "A powerful futuristic plasma rifle firing a single shot. The sound begins with a sharp ballistic crack like a high-tech railgun, immediately followed by an intense electromagnetic pulse and compressed plasma discharge. Add a brief electric arc, ionized air siz",
+  "durationSeconds": 0.8,
+  "promptInfluence": 0.55,
+  "loop": false,
+  "modelId": "eleven_text_to_sound_v2",
+  "estimatedCredits": 32,
+  "billedCredits": 8,
+  "projectId": "laser-league",
+  "slotId": "disc_onetimer",
+  "presetId": "clean-1yIAzl",
+  "tags": [
+    "laser-league",
+    "disc_onetimer",
+    "clean-1yIAzl",
+    "elevenlabs",
+    "oneshot"
+  ],
+  "createdAt": "2026-12-09T08:10:21.732Z"
+}

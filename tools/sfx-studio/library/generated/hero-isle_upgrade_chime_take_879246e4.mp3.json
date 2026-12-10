@@ -1,0 +1,24 @@
+{
+  "id": "879246e4",
+  "label": "Hero Isle · Heroic Rally Cry & Golden Heal Swell v2",
+  "file": "generated/hero-isle_upgrade_chime_take_879246e4.mp3",
+  "url": "/library/generated/hero-isle_upgrade_chime_take_879246e4.mp3",
+  "source": "elevenlabs",
+  "prompt": "Warm heroic medieval golden chime chord swelling brightly with subtle uplifting horn-choir shimmer and sparkling healing tail, inspiring fantasy ability SFX, no music",
+  "durationSeconds": 1.6,
+  "promptInfluence": 0.7,
+  "loop": false,
+  "modelId": "eleven_text_to_sound_v2",
+  "estimatedCredits": 64,
+  "billedCredits": 16,
+  "projectId": "hero-isle",
+  "slotId": "upgrade_chime",
+  "presetId": null,
+  "tags": [
+    "hero-isle",
+    "upgrade_chime",
+    "elevenlabs",
+    "oneshot"
+  ],
+  "createdAt": "2026-12-10T00:42:30.520Z"
+}

@@ -1,0 +1,25 @@
+{
+  "id": "a2fff4fd",
+  "label": "Clean: Create a single seamless UI POPUP soun",
+  "file": "generated/laser-league_ui_click_clean-ivftth_a2fff4fd.mp3",
+  "url": "/library/generated/laser-league_ui_click_clean-ivftth_a2fff4fd.mp3",
+  "source": "elevenlabs",
+  "prompt": "Create a single seamless UI POPUP sound sequence for a clean interface. The audio includes: - soft hover blip - clean button click - confirm / success tone - subtle error / warning tone - short menu open and close whoosh Style: minimal, digital, dark sci-fi, m",
+  "durationSeconds": 0.5,
+  "promptInfluence": 0.55,
+  "loop": false,
+  "modelId": "eleven_text_to_sound_v2",
+  "estimatedCredits": 20,
+  "billedCredits": 5,
+  "projectId": "laser-league",
+  "slotId": "ui_click",
+  "presetId": "clean-ivFtTH",
+  "tags": [
+    "laser-league",
+    "ui_click",
+    "clean-ivFtTH",
+    "elevenlabs",
+    "oneshot"
+  ],
+  "createdAt": "2026-12-09T08:30:02.698Z"
+}

@@ -1,0 +1,25 @@
+{
+  "id": "18548536",
+  "label": "B · Electromagnetic Repulse Pulse",
+  "file": "generated/laser-league_energy_field_plasma-repel_18548536.mp3",
+  "url": "/library/generated/laser-league_energy_field_plasma-repel_18548536.mp3",
+  "source": "elevenlabs",
+  "prompt": "Electromagnetic forcefield repelling a fast sports disc, punchy resonant energy pulse with bright glassy buzz, studio sci-fi game audio, dry, no music",
+  "durationSeconds": 0.6,
+  "promptInfluence": 0.55,
+  "loop": false,
+  "modelId": "eleven_text_to_sound_v2",
+  "estimatedCredits": 24,
+  "billedCredits": 6,
+  "projectId": "laser-league",
+  "slotId": "energy_field",
+  "presetId": "plasma-repel",
+  "tags": [
+    "laser-league",
+    "energy_field",
+    "plasma-repel",
+    "elevenlabs",
+    "oneshot"
+  ],
+  "createdAt": "2026-12-09T08:13:38.171Z"
+}

@@ -1,0 +1,24 @@
+{
+  "id": "7b0b5ac9",
+  "label": "Hero Isle · Heavy Knight Shield Slam & Bass Impact",
+  "file": "generated/hero-isle_enemy_hit_take_7b0b5ac9.mp3",
+  "url": "/library/generated/hero-isle_enemy_hit_take_7b0b5ac9.mp3",
+  "source": "elevenlabs",
+  "prompt": "Massive heavy oak and iron tower shield slamming full force into armored opponent with deep chest-rattling low bass impact thump, dull iron thud and heavy stagger crunch, NOT a high tink, no music",
+  "durationSeconds": 1,
+  "promptInfluence": 0.8,
+  "loop": false,
+  "modelId": "eleven_text_to_sound_v2",
+  "estimatedCredits": 40,
+  "billedCredits": 10,
+  "projectId": "hero-isle",
+  "slotId": "enemy_hit",
+  "presetId": null,
+  "tags": [
+    "hero-isle",
+    "enemy_hit",
+    "elevenlabs",
+    "oneshot"
+  ],
+  "createdAt": "2026-12-10T01:32:50.603Z"
+}

@@ -1,0 +1,24 @@
+{
+  "id": "8afc2fb7",
+  "label": "Hero Isle · Colossal Sub-Bass Reverberating Boss Roar",
+  "file": "generated/hero-isle_wave_horn_take_8afc2fb7.mp3",
+  "url": "/library/generated/hero-isle_wave_horn_take_8afc2fb7.mp3",
+  "source": "elevenlabs",
+  "prompt": "Colossal ancient stone titan monster roaring with thunderous cavernous sub-bass earthquake rumble, grinding granite jaws and long dark echoing cavern reverb, terrifying epic boss roar, no music",
+  "durationSeconds": 2.6,
+  "promptInfluence": 0.75,
+  "loop": false,
+  "modelId": "eleven_text_to_sound_v2",
+  "estimatedCredits": 104,
+  "billedCredits": 26,
+  "projectId": "hero-isle",
+  "slotId": "wave_horn",
+  "presetId": null,
+  "tags": [
+    "hero-isle",
+    "wave_horn",
+    "elevenlabs",
+    "oneshot"
+  ],
+  "createdAt": "2026-12-10T01:33:14.693Z"
+}

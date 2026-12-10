@@ -1,0 +1,25 @@
+{
+  "id": "48a116fe",
+  "label": "Clean: Goal horn (2.0 s): A loud stadium air ",
+  "file": "generated/laser-league_goal_horn_clean-eirmhj_48a116fe.mp3",
+  "url": "/library/generated/laser-league_goal_horn_clean-eirmhj_48a116fe.mp3",
+  "source": "elevenlabs",
+  "prompt": "Goal horn (2.0 s): A loud stadium air horn, one long blast, like at an ice hockey goal. Bright and powerful, slight outdoor echo.",
+  "durationSeconds": 2.2,
+  "promptInfluence": 0.55,
+  "loop": false,
+  "modelId": "eleven_text_to_sound_v2",
+  "estimatedCredits": 88,
+  "billedCredits": 22,
+  "projectId": "laser-league",
+  "slotId": "goal_horn",
+  "presetId": "clean-EIrMHJ",
+  "tags": [
+    "laser-league",
+    "goal_horn",
+    "clean-EIrMHJ",
+    "elevenlabs",
+    "oneshot"
+  ],
+  "createdAt": "2026-12-09T07:46:24.179Z"
+}

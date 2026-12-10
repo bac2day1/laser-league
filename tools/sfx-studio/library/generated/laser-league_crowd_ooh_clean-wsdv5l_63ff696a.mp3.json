@@ -1,0 +1,25 @@
+{
+  "id": "63ff696a",
+  "label": "Clean: Whole football stadium crowd gasps a l",
+  "file": "generated/laser-league_crowd_ooh_clean-wsdv5l_63ff696a.mp3",
+  "url": "/library/generated/laser-league_crowd_ooh_clean-wsdv5l_63ff696a.mp3",
+  "source": "elevenlabs",
+  "prompt": "Whole football stadium crowd gasps a loud short \"OOOH!\" at a near miss, 50,000 fans, sharp collective reaction, realistic live stadium recording, no music, no commentary",
+  "durationSeconds": 1.8,
+  "promptInfluence": 0.55,
+  "loop": false,
+  "modelId": "eleven_text_to_sound_v2",
+  "estimatedCredits": 72,
+  "billedCredits": 18,
+  "projectId": "laser-league",
+  "slotId": "crowd_ooh",
+  "presetId": "clean-wSDv5l",
+  "tags": [
+    "laser-league",
+    "crowd_ooh",
+    "clean-wSDv5l",
+    "elevenlabs",
+    "oneshot"
+  ],
+  "createdAt": "2026-12-09T07:48:03.046Z"
+}

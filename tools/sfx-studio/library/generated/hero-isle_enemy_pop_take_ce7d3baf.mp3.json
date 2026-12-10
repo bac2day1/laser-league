@@ -1,0 +1,24 @@
+{
+  "id": "ce7d3baf",
+  "label": "Hero Isle · Skeleton Bone Shatter & Clatter v2",
+  "file": "generated/hero-isle_enemy_pop_take_ce7d3baf.mp3",
+  "url": "/library/generated/hero-isle_enemy_pop_take_ce7d3baf.mp3",
+  "source": "elevenlabs",
+  "prompt": "Sharp dry crack as skeleton breaks apart followed by crisp rattling bone clatter settling onto stone ground, satisfying two-stage fantasy death SFX, no music",
+  "durationSeconds": 0.8,
+  "promptInfluence": 0.7,
+  "loop": false,
+  "modelId": "eleven_text_to_sound_v2",
+  "estimatedCredits": 32,
+  "billedCredits": 8,
+  "projectId": "hero-isle",
+  "slotId": "enemy_pop",
+  "presetId": null,
+  "tags": [
+    "hero-isle",
+    "enemy_pop",
+    "elevenlabs",
+    "oneshot"
+  ],
+  "createdAt": "2026-12-10T00:41:54.823Z"
+}

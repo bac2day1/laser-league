@@ -1,0 +1,25 @@
+{
+  "id": "5b828ef9",
+  "label": "C · Heavy Air-Hockey Clack",
+  "file": "generated/laser-league_disc_wall_airhockey-pro_5b828ef9.mp3",
+  "url": "/library/generated/laser-league_disc_wall_airhockey-pro_5b828ef9.mp3",
+  "source": "elevenlabs",
+  "prompt": "Heavy high-speed air hockey puck clacking sharply off a solid reinforced stadium bumper wall, crisp resonant impact, dry studio recording, no music",
+  "durationSeconds": 0.5,
+  "promptInfluence": 0.55,
+  "loop": false,
+  "modelId": "eleven_text_to_sound_v2",
+  "estimatedCredits": 20,
+  "billedCredits": 5,
+  "projectId": "laser-league",
+  "slotId": "disc_wall",
+  "presetId": "airhockey-pro",
+  "tags": [
+    "laser-league",
+    "disc_wall",
+    "airhockey-pro",
+    "elevenlabs",
+    "oneshot"
+  ],
+  "createdAt": "2026-12-09T08:11:41.505Z"
+}

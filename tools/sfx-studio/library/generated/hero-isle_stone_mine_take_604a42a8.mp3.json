@@ -1,0 +1,24 @@
+{
+  "id": "604a42a8",
+  "label": "Custom stone_mine (30% inf)",
+  "file": "generated/hero-isle_stone_mine_take_604a42a8.mp3",
+  "url": "/library/generated/hero-isle_stone_mine_take_604a42a8.mp3",
+  "source": "elevenlabs",
+  "prompt": "impact of a steel pickaxe striking hard granite, bright metallic clink with a crunchy stone crack and pebbles scattering, dry, close-up, no reverb, game sound effect, 0.5s",
+  "durationSeconds": 0.5,
+  "promptInfluence": 0.3,
+  "loop": false,
+  "modelId": "eleven_text_to_sound_v2",
+  "estimatedCredits": 20,
+  "billedCredits": 5,
+  "projectId": "hero-isle",
+  "slotId": "stone_mine",
+  "presetId": null,
+  "tags": [
+    "hero-isle",
+    "stone_mine",
+    "elevenlabs",
+    "oneshot"
+  ],
+  "createdAt": "2026-12-10T02:31:37.997Z"
+}

@@ -1,0 +1,24 @@
+{
+  "id": "c0ad0115",
+  "label": "Hero Isle · Falling Blazing Meteor Whistle",
+  "file": "generated/hero-isle_wave_horn_take_c0ad0115.mp3",
+  "url": "/library/generated/hero-isle_wave_horn_take_c0ad0115.mp3",
+  "source": "elevenlabs",
+  "prompt": "Blazing massive volcanic meteor rock screaming and whistling downward through sky with roaring wind and rushing fire trail, descending sky projectile whoosh, no music",
+  "durationSeconds": 1.2,
+  "promptInfluence": 0.75,
+  "loop": false,
+  "modelId": "eleven_text_to_sound_v2",
+  "estimatedCredits": 48,
+  "billedCredits": 12,
+  "projectId": "hero-isle",
+  "slotId": "wave_horn",
+  "presetId": null,
+  "tags": [
+    "hero-isle",
+    "wave_horn",
+    "elevenlabs",
+    "oneshot"
+  ],
+  "createdAt": "2026-12-10T01:32:50.954Z"
+}

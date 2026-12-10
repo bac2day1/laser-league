@@ -1,0 +1,25 @@
+{
+  "id": "90514256",
+  "label": "Clean: Quick futuristic energy dash, crisp pl",
+  "file": "generated/laser-league_juke_hop_clean-mi9dv7_90514256.mp3",
+  "url": "/library/generated/laser-league_juke_hop_clean-mi9dv7_90514256.mp3",
+  "source": "elevenlabs",
+  "prompt": "Quick futuristic energy dash, crisp plasma booster ignition followed by a tight aerodynamic swoosh and low-end punch, agile robotic dodge sfx, fast attack, isolated video game audio, dry, no background noise.",
+  "durationSeconds": 0.5,
+  "promptInfluence": 0.55,
+  "loop": false,
+  "modelId": "eleven_text_to_sound_v2",
+  "estimatedCredits": 20,
+  "billedCredits": 5,
+  "projectId": "laser-league",
+  "slotId": "juke_hop",
+  "presetId": "clean-MI9dV7",
+  "tags": [
+    "laser-league",
+    "juke_hop",
+    "clean-MI9dV7",
+    "elevenlabs",
+    "oneshot"
+  ],
+  "createdAt": "2026-12-09T08:22:36.108Z"
+}

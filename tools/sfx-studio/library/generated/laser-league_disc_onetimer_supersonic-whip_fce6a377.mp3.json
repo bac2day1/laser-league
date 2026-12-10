@@ -1,0 +1,25 @@
+{
+  "id": "fce6a377",
+  "label": "A · Supersonic Electric Crack (Top Pick)",
+  "file": "generated/laser-league_disc_onetimer_supersonic-whip_fce6a377.mp3",
+  "url": "/library/generated/laser-league_disc_onetimer_supersonic-whip_fce6a377.mp3",
+  "source": "elevenlabs",
+  "prompt": "Supercharged futuristic disc one-timer rocket shot, sharp electric whip crack into supersonic neon thruster whoosh and punchy bass hit, thrilling AAA sports SFX, dry, no music",
+  "durationSeconds": 0.8,
+  "promptInfluence": 0.55,
+  "loop": false,
+  "modelId": "eleven_text_to_sound_v2",
+  "estimatedCredits": 32,
+  "billedCredits": 8,
+  "projectId": "laser-league",
+  "slotId": "disc_onetimer",
+  "presetId": "supersonic-whip",
+  "tags": [
+    "laser-league",
+    "disc_onetimer",
+    "supersonic-whip",
+    "elevenlabs",
+    "oneshot"
+  ],
+  "createdAt": "2026-12-09T08:10:29.465Z"
+}

@@ -1,0 +1,25 @@
+{
+  "id": "03618de2",
+  "label": "C · Athletic Court Cut + Air Snap",
+  "file": "generated/laser-league_juke_hop_court-cut_03618de2.mp3",
+  "url": "/library/generated/laser-league_juke_hop_court-cut_03618de2.mp3",
+  "source": "elevenlabs",
+  "prompt": "Agile futuristic athletic cut and quick hop dodge, clean crisp air flick with subtle high-tech shoe grip snap, dry foley, no music",
+  "durationSeconds": 0.5,
+  "promptInfluence": 0.5,
+  "loop": false,
+  "modelId": "eleven_text_to_sound_v2",
+  "estimatedCredits": 20,
+  "billedCredits": 5,
+  "projectId": "laser-league",
+  "slotId": "juke_hop",
+  "presetId": "court-cut",
+  "tags": [
+    "laser-league",
+    "juke_hop",
+    "court-cut",
+    "elevenlabs",
+    "oneshot"
+  ],
+  "createdAt": "2026-12-09T08:22:59.064Z"
+}

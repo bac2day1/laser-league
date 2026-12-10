@@ -8,20 +8,22 @@
   "groups": [
     {
       "placements": [
-        { "asset": "Assets/gltf/yellow/platform_6x6x1_yellow.gltf", "grid": { "x": -6, "y": 0, "z": -3, "countX": 3, "countZ": 2, "stepX": 6, "stepZ": 6 } },
-        { "asset": "Assets/gltf/blue/platform_4x4x4_blue.gltf", "position": [-1, 1, -3] },
-        { "asset": "Assets/gltf/blue/platform_4x4x1_blue.gltf", "position": [-1, 5, -3] },
-        { "asset": "Assets/gltf/blue/platform_slope_4x4x4_blue.gltf", "position": [-1, 1, 1] },
-        { "asset": "Assets/gltf/blue/platform_6x2x1_blue.gltf", "position": [2, 1, 3, 90] },
-        { "asset": "Assets/gltf/blue/platform_slope_4x2x2_blue.gltf", "position": [-5, 1, 1, 90] },
-        { "asset": "Assets/gltf/blue/platform_4x2x1_blue.gltf", "positions": [[-5, 3, -3, 90], [5, 1, -3, 90]] },
-        { "asset": "Assets/gltf/blue/platform_2x2x2_blue.gltf", "positions": [[-5, 1, 1], [3, 1, -3], [5, 1, 1]] },
-        { "asset": "Assets/gltf/blue/platform_2x2x1_blue.gltf", "positions": [[-3, 1, 3], [5, 1, 3]] },
-        { "asset": "Assets/gltf/neutral/pillar_1x1x4.gltf", "positions": [[-5, 1, -3], [5, 1, -3]] },
-        { "asset": "Assets/gltf/red/ball_red.gltf", "positions": [[-1, 7, -3, 0, 0.45], [1, 7, -3, 0, 0.45], [3, 2, 3, 0, 0.45], [6, 2, -3, 0, 0.45]] },
-        { "asset": "Assets/gltf/neutral/ball.gltf", "position": [6, 2, 3] },
-        { "asset": "Assets/gltf/blue/platform_arrow_4x4x1_blue.gltf", "position": [3, 1, -3, 90] },
-        { "asset": "Assets/gltf/neutral/platform_wood_1x1x1.gltf", "positions": [[-7, 1, 3], [-3, 1, 3], [4, 1, 3], [7, 1, -3], [6, 1, 1]] }
+        { "asset": "Assets/gltf/yellow/platform_6x6x1_yellow.gltf", "grid": { "x": -12, "y": 0, "z": -6, "countX": 5, "countZ": 3, "stepX": 6, "stepZ": 6 } },
+        { "asset": "Assets/gltf/blue/platform_slope_6x4x4_blue.gltf", "position": [-9, 1, -1, 90] },
+        { "asset": "Assets/gltf/blue/platform_6x2x1_blue.gltf", "positions": [[-9, 5, -5], [-3, 5, -5], [3, 5, -5]] },
+        { "asset": "Assets/gltf/blue/platform_2x2x4_blue.gltf", "position": [0, 1, -2] },
+        { "asset": "Assets/gltf/blue/platform_2x2x1_blue.gltf", "position": [0, 5, -2] },
+        { "asset": "Assets/gltf/blue/platform_slope_4x2x2_blue.gltf", "positions": [[6, 3, -2, 90], [3, 3, -1, 90]] },
+        { "asset": "Assets/gltf/blue/platform_4x2x1_blue.gltf", "positions": [[6, 3, 1, 90], [3, 3, 2, 90]] },
+        { "asset": "Assets/gltf/blue/platform_slope_4x4x4_blue.gltf", "positions": [[-9, 1, 4, 90], [3, 1, 5, 90]] },
+        { "asset": "Assets/gltf/blue/platform_6x2x1_blue.gltf", "positions": [[-9, 1, 7], [-3, 1, 7], [3, 1, 7], [9, 1, 7]] },
+        { "asset": "Assets/gltf/blue/platform_2x2x2_blue.gltf", "positions": [[-6, 1, 4], [0, 1, 4], [6, 1, 4], [12, 1, 1]] },
+        { "asset": "Assets/gltf/blue/platform_2x2x1_blue.gltf", "positions": [[-12, 1, 4], [-10, 1, 4], [10, 1, 3], [12, 1, 5]] },
+        { "asset": "Assets/gltf/neutral/pillar_1x1x4.gltf", "positions": [[-9, 1, -5], [3, 1, -5]] },
+        { "asset": "Assets/gltf/red/ball_red.gltf", "positions": [[-9, 6, -5, 0, 0.45], [3, 6, -5, 0, 0.45], [0, 6, -2, 0, 0.45], [-9, 2, 7, 0, 0.45]] },
+        { "asset": "Assets/gltf/neutral/ball.gltf", "position": [11, 1, 5] },
+        { "asset": "Assets/gltf/blue/platform_arrow_4x4x1_blue.gltf", "positions": [[-5, 1, 7, 90], [5, 1, 7, 90]] },
+        { "asset": "Assets/gltf/neutral/platform_wood_1x1x1.gltf", "positions": [[-13, 1, 2], [-12, 1, -3], [-7, 1, 8], [-4, 1, 8], [0, 1, 8], [5, 1, 8], [8, 1, 8], [12, 1, -3], [13, 1, 2], [12, 1, 8]] }
       ]
     }
   ]

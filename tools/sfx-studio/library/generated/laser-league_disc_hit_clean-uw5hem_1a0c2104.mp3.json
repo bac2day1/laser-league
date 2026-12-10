@@ -1,0 +1,25 @@
+{
+  "id": "1a0c2104",
+  "label": "Clean: Sci-fi laser projectile hitting a moto",
+  "file": "generated/laser-league_disc_hit_clean-uw5hem_1a0c2104.mp3",
+  "url": "/library/generated/laser-league_disc_hit_clean-uw5hem_1a0c2104.mp3",
+  "source": "elevenlabs",
+  "prompt": "Sci-fi laser projectile hitting a motorcycle's metal armor. Sharp metallic clang combined with a sudden electrical zap, sizzling sparks and a punchy bass impact. Short, aggressive arcade vehicle damage sound effect. No incoming projectile sound, no explosion,",
+  "durationSeconds": 0.7,
+  "promptInfluence": 0.55,
+  "loop": false,
+  "modelId": "eleven_text_to_sound_v2",
+  "estimatedCredits": 28,
+  "billedCredits": 7,
+  "projectId": "laser-league",
+  "slotId": "disc_hit",
+  "presetId": "clean-uw5heM",
+  "tags": [
+    "laser-league",
+    "disc_hit",
+    "clean-uw5heM",
+    "elevenlabs",
+    "oneshot"
+  ],
+  "createdAt": "2026-12-09T08:14:15.446Z"
+}

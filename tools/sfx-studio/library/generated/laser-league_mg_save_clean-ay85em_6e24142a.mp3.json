@@ -1,0 +1,25 @@
+{
+  "id": "6e24142a",
+  "label": "Clean: An extremely satisfying, energetic coi",
+  "file": "generated/laser-league_mg_save_clean-ay85em_6e24142a.mp3",
+  "url": "/library/generated/laser-league_mg_save_clean-ay85em_6e24142a.mp3",
+  "source": "elevenlabs",
+  "prompt": "An extremely satisfying, energetic coin collection combo sound effect for a cute Japanese arcade RPG mobile game. A rapid sequence of bright, crystal-clear coin pickup chimes, each successive chime rising higher in musical pitch, becoming more sparkling, excit",
+  "durationSeconds": 0.6,
+  "promptInfluence": 0.55,
+  "loop": false,
+  "modelId": "eleven_text_to_sound_v2",
+  "estimatedCredits": 24,
+  "billedCredits": 6,
+  "projectId": "laser-league",
+  "slotId": "mg_save",
+  "presetId": "clean-ay85Em",
+  "tags": [
+    "laser-league",
+    "mg_save",
+    "clean-ay85Em",
+    "elevenlabs",
+    "oneshot"
+  ],
+  "createdAt": "2026-12-09T08:30:19.341Z"
+}

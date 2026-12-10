@@ -1,0 +1,25 @@
+{
+  "id": "37e0fed1",
+  "label": "A ? Magnetic Glove Unlatch + Flick (Top Pick)",
+  "file": "generated/laser-league_disc_throw_mag-unlatch_37e0fed1.mp3",
+  "url": "/library/generated/laser-league_disc_throw_mag-unlatch_37e0fed1.mp3",
+  "source": "elevenlabs",
+  "prompt": "Short crisp 0.5 second physical release of a futuristic metal light disc leaving a magnetic sports glove, tactile mechanical unlatch snap and quick wrist air flick, immediate attack at 0.0 seconds, clean dry ending with no long tail, AAA game foley, no music",
+  "durationSeconds": 0.5,
+  "promptInfluence": 0.65,
+  "loop": false,
+  "modelId": "eleven_text_to_sound_v2",
+  "estimatedCredits": 20,
+  "billedCredits": 5,
+  "projectId": "laser-league",
+  "slotId": "disc_throw",
+  "presetId": "mag-unlatch",
+  "tags": [
+    "laser-league",
+    "disc_throw",
+    "mag-unlatch",
+    "elevenlabs",
+    "oneshot"
+  ],
+  "createdAt": "2026-12-09T08:06:49.313Z"
+}

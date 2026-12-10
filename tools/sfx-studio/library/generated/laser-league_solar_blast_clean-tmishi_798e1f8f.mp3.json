@@ -1,0 +1,25 @@
+{
+  "id": "798e1f8f",
+  "label": "Clean: Massive anime mecha laser cannon. Deep",
+  "file": "generated/laser-league_solar_blast_clean-tmishi_798e1f8f.mp3",
+  "url": "/library/generated/laser-league_solar_blast_clean-tmishi_798e1f8f.mp3",
+  "source": "elevenlabs",
+  "prompt": "Massive anime mecha laser cannon. Deep reactor hum and rising electromagnetic charge, electrical crackling and a sharp high-energy whine building rapidly. Suddenly releases into an enormous sustained plasma beam with a thunderous blast, crushing sub-bass, roar",
+  "durationSeconds": 1.1,
+  "promptInfluence": 0.55,
+  "loop": false,
+  "modelId": "eleven_text_to_sound_v2",
+  "estimatedCredits": 44,
+  "billedCredits": 11,
+  "projectId": "laser-league",
+  "slotId": "solar_blast",
+  "presetId": "clean-tmISHI",
+  "tags": [
+    "laser-league",
+    "solar_blast",
+    "clean-tmISHI",
+    "elevenlabs",
+    "oneshot"
+  ],
+  "createdAt": "2026-12-09T08:11:05.814Z"
+}

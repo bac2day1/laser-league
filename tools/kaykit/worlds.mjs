@@ -9,7 +9,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 const ROOT = path.resolve(import.meta.dirname, '..', '..');
-const SRC = path.join(ROOT, 'assets_src', 'kaykit', 'The Complete KayKit Collection v8');
+// The collection lives in the standalone KayKit Library project (override with KAYKIT_COLLECTION).
+const SRC = process.env.KAYKIT_COLLECTION || path.resolve(ROOT, '..', 'kaykit-library', 'data', 'collection');
 const OUT = path.join(ROOT, 'assets', 'kk', 'w');
 fs.mkdirSync(OUT, { recursive: true });
 await MeshoptEncoder.ready;

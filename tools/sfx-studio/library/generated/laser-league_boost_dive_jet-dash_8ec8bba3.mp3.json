@@ -1,0 +1,25 @@
+{
+  "id": "8ec8bba3",
+  "label": "A · Sleek Ion Thruster Dash (Top Pick)",
+  "file": "generated/laser-league_boost_dive_jet-dash_8ec8bba3.mp3",
+  "url": "/library/generated/laser-league_boost_dive_jet-dash_8ec8bba3.mp3",
+  "source": "elevenlabs",
+  "prompt": "Short futuristic ion jetpack dash burst for a cyber athlete diving forward, clean smooth turbine whoosh with punchy air rush, AAA game SFX, dry, no music",
+  "durationSeconds": 0.6,
+  "promptInfluence": 0.55,
+  "loop": false,
+  "modelId": "eleven_text_to_sound_v2",
+  "estimatedCredits": 24,
+  "billedCredits": 6,
+  "projectId": "laser-league",
+  "slotId": "boost_dive",
+  "presetId": "jet-dash",
+  "tags": [
+    "laser-league",
+    "boost_dive",
+    "jet-dash",
+    "elevenlabs",
+    "oneshot"
+  ],
+  "createdAt": "2026-12-09T08:21:40.204Z"
+}

@@ -1,0 +1,25 @@
+{
+  "id": "589c06fe",
+  "label": "D · Tight 0.6s Clutch Ping",
+  "file": "generated/laser-league_parry_quick-deflect_589c06fe.mp3",
+  "url": "/library/generated/laser-league_parry_quick-deflect_589c06fe.mp3",
+  "source": "elevenlabs",
+  "prompt": "Fast heroic futuristic shield deflection chime, bright clean glassy energy snap with brief resonant sparkle, responsive game audio, dry, no music",
+  "durationSeconds": 0.6,
+  "promptInfluence": 0.55,
+  "loop": false,
+  "modelId": "eleven_text_to_sound_v2",
+  "estimatedCredits": 24,
+  "billedCredits": 6,
+  "projectId": "laser-league",
+  "slotId": "parry",
+  "presetId": "quick-deflect",
+  "tags": [
+    "laser-league",
+    "parry",
+    "quick-deflect",
+    "elevenlabs",
+    "oneshot"
+  ],
+  "createdAt": "2026-12-09T08:20:32.458Z"
+}

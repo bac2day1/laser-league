@@ -1,0 +1,67 @@
+{
+  "seat": "astra",
+  "approach": "Original faceted sportswear, faces and equipment tailored in Blender directly around the imported KayKit Rig_Medium. Native joint-local transforms and inverse-bind matrices are preserved byte-for-byte in the shipped skeleton.",
+  "highlights": [
+    "One skinned mesh per athlete; shared vertex-color fabric, alloy and shell materials.",
+    "Six expressive faces, one sealed full helmet, five translucent visors and seven distinct head silhouettes.",
+    "Twin beveled induction discs, competition numbers, fitted angular seamwork, articulated fingers and flexible multi-layer trainers."
+  ],
+  "heroes": [
+    {
+      "id": "titan",
+      "name": "Titan",
+      "role": "Pivot",
+      "accent": "#FFC33F",
+      "glb": "titan.glb",
+      "notes": "Gold-bound faceted locs, amber shield, two-tone beard, broad deltoids and double gold hip rotors."
+    },
+    {
+      "id": "pulse",
+      "name": "Pulse",
+      "role": "Flanker",
+      "accent": "#FF59B8",
+      "glb": "pulse.glb",
+      "notes": "Fuchsia fan ponytail, concentric audio pods, cropped V jersey, pink knee piping and left-hand-side holster."
+    },
+    {
+      "id": "shade",
+      "name": "Shade",
+      "role": "Interceptor",
+      "accent": "#3DE9FC",
+      "glb": "shade.glb",
+      "notes": "A hollow, cyan-lined white hood frames a navy asymmetric bob; split circuitwork and left-side rotors."
+    },
+    {
+      "id": "striker",
+      "name": "Striker",
+      "role": "Captain",
+      "accent": "#53F5FF",
+      "glb": "striker.glb",
+      "notes": "Swept chestnut quiff, bridge-notched cyan shield, silver shoulder shells, powered outsoles and a match disc bound to handslot.r."
+    },
+    {
+      "id": "blaze",
+      "name": "Blaze",
+      "role": "Sprinter",
+      "accent": "#FF9835",
+      "glb": "blaze.glb",
+      "notes": "Swept flame ponytail, laughing expression, crossover orange racer top, bare thighs and white sport socks."
+    },
+    {
+      "id": "volt",
+      "name": "Volt",
+      "role": "Scout",
+      "accent": "#BBFA37",
+      "glb": "volt.glb",
+      "notes": "Paneled snapback, curved sandwich brim, pale windswept tufts, cargo flap and chartreuse light rails."
+    },
+    {
+      "id": "phantom",
+      "name": "Phantom",
+      "role": "Sentinel",
+      "accent": "#D18AFF",
+      "glb": "phantom.glb",
+      "notes": "Sealed violet helmet, luminous forked optic, cheek guards, segmented white shell and violet knee armour."
+    }
+  ]
+}

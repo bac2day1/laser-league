@@ -1,0 +1,24 @@
+{
+  "id": "fe729265",
+  "label": "Hero Isle · Skeleton Bone Shatter (Take 3)",
+  "file": "generated/hero-isle_enemy_pop_take_fe729265.mp3",
+  "url": "/library/generated/hero-isle_enemy_pop_take_fe729265.mp3",
+  "source": "elevenlabs",
+  "prompt": "Hollow skull and ribcage rattling and collapsing into loose tumbling bones, punchy clean fantasy combat SFX, no music",
+  "durationSeconds": 0.6,
+  "promptInfluence": 0.65,
+  "loop": false,
+  "modelId": "eleven_text_to_sound_v2",
+  "estimatedCredits": 24,
+  "billedCredits": 6,
+  "projectId": "hero-isle",
+  "slotId": "enemy_pop",
+  "presetId": null,
+  "tags": [
+    "hero-isle",
+    "enemy_pop",
+    "elevenlabs",
+    "oneshot"
+  ],
+  "createdAt": "2026-12-10T00:32:07.172Z"
+}

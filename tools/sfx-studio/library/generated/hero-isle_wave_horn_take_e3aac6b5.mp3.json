@@ -1,0 +1,24 @@
+{
+  "id": "e3aac6b5",
+  "label": "Hero Isle · Colossal Volcanic Meteor Impact & Rumble Tail",
+  "file": "generated/hero-isle_wave_horn_take_e3aac6b5.mp3",
+  "url": "/library/generated/hero-isle_wave_horn_take_e3aac6b5.mp3",
+  "source": "elevenlabs",
+  "prompt": "Colossal molten volcanic boulder smashing into earth with huge deep sub-bass explosion, roaring crackling magma burst and long rumbling burning debris tail, epic fantasy spell impact, no music",
+  "durationSeconds": 2.2,
+  "promptInfluence": 0.75,
+  "loop": false,
+  "modelId": "eleven_text_to_sound_v2",
+  "estimatedCredits": 88,
+  "billedCredits": 22,
+  "projectId": "hero-isle",
+  "slotId": "wave_horn",
+  "presetId": null,
+  "tags": [
+    "hero-isle",
+    "wave_horn",
+    "elevenlabs",
+    "oneshot"
+  ],
+  "createdAt": "2026-12-10T01:33:14.320Z"
+}

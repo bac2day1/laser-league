@@ -1,0 +1,24 @@
+{
+  "id": "1a49f9fd",
+  "label": "Hero Isle · Arctic Frost & Cracking Glacial Ice",
+  "file": "generated/hero-isle_wave_horn_take_1a49f9fd.mp3",
+  "url": "/library/generated/hero-isle_wave_horn_take_1a49f9fd.mp3",
+  "source": "elevenlabs",
+  "prompt": "Sub-zero arctic blizzard wind rushing outward and flash-freezing air into loudly cracking glacial ice sheets and crunching packed snow frost crystals, authentic icy winter sound design, no musical chimes, no music",
+  "durationSeconds": 1.1,
+  "promptInfluence": 0.8,
+  "loop": false,
+  "modelId": "eleven_text_to_sound_v2",
+  "estimatedCredits": 44,
+  "billedCredits": 11,
+  "projectId": "hero-isle",
+  "slotId": "wave_horn",
+  "presetId": null,
+  "tags": [
+    "hero-isle",
+    "wave_horn",
+    "elevenlabs",
+    "oneshot"
+  ],
+  "createdAt": "2026-12-10T01:32:50.791Z"
+}

@@ -1,0 +1,24 @@
+{
+  "id": "f3bd5988",
+  "label": "Hero Isle · Heavy Castle Block Drop & Lock v2",
+  "file": "generated/hero-isle_tower_place_take_f3bd5988.mp3",
+  "url": "/library/generated/hero-isle_tower_place_take_f3bd5988.mp3",
+  "source": "elevenlabs",
+  "prompt": "Heavy carved stone castle block dropping solidly onto dirt ground followed by weighty timber beam lock-in thud, tactile two-stage building placement SFX, no music",
+  "durationSeconds": 0.9,
+  "promptInfluence": 0.7,
+  "loop": false,
+  "modelId": "eleven_text_to_sound_v2",
+  "estimatedCredits": 36,
+  "billedCredits": 9,
+  "projectId": "hero-isle",
+  "slotId": "tower_place",
+  "presetId": null,
+  "tags": [
+    "hero-isle",
+    "tower_place",
+    "elevenlabs",
+    "oneshot"
+  ],
+  "createdAt": "2026-12-10T00:42:12.253Z"
+}

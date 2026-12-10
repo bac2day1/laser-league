@@ -1,0 +1,149 @@
+{
+  "id": "game1-starter",
+  "name": "Game 1 (Co-op Survival TD Starter)",
+  "vibe": "Tactile Physical Tower Defense — weighty mechanical impacts, crisp upgrades, unmistakable wave warnings",
+  "description": "Portable starter shopping list for your next game! Customize slots or add new ones anytime — uses the exact same Sound Studio and credit guard.",
+  "exportDir": "../../assets/audio/sfx-game1",
+  "categories": [
+    { "id": "turrets", "label": "Turrets & Combat" },
+    { "id": "waves", "label": "Waves & Bosses" },
+    { "id": "build", "label": "Build & Economy" },
+    { "id": "ui", "label": "UI & Alerts" }
+  ],
+  "slots": [
+    {
+      "id": "turret_fire",
+      "name": "Primary Turret Shot",
+      "category": "turrets",
+      "priority": "P1",
+      "gameKey": "turret_fire",
+      "why": "Heard constantly — must feel crisp and physical without ever grating during dense waves.",
+      "combineWith": "Keep tight (0.5s) with slight random pitch so 10 turrets firing together sound rich, not noisy.",
+      "recommendedDuration": 0.5,
+      "loop": false,
+      "presets": [
+        { "id": "kinetic-pop", "label": "A · Crisp Kinetic Bolt", "style": "Tight mechanical recoil + punchy launch", "prompt": "Crisp compact mechanical turret firing a kinetic bolt, tight physical recoil click and clean punchy launch, non-fatiguing game SFX, dry, no music", "duration": 0.5, "influence": 0.55 },
+        { "id": "pulse-cannon", "label": "B · Compact Energy Pulse", "style": "Clean sci-fi bolt with tight low thump", "prompt": "Compact crisp energy turret pulse shot, tight clean laser snap with subtle low punch, modern tower defense game SFX, dry, no music", "duration": 0.5, "influence": 0.55 },
+        { "id": "rail-snap", "label": "C · Precision Rail Snap", "style": "Sharp electromagnetic snap", "prompt": "Precision miniature railgun turret shot, clean crisp electromagnetic snap, short dry studio game audio, no music", "duration": 0.5, "influence": 0.55 }
+      ],
+      "candidates": [],
+      "approved": null
+    },
+    {
+      "id": "enemy_hit",
+      "name": "Enemy Impact & Armor Crack",
+      "category": "turrets",
+      "priority": "P1",
+      "gameKey": "enemy_hit",
+      "why": "Gives every shot weighty physical feedback when projectiles connect.",
+      "combineWith": "Layer with Enemy Destroyed on killing blows.",
+      "recommendedDuration": 0.5,
+      "loop": false,
+      "presets": [
+        { "id": "armor-thwack", "label": "A · Physical Armor Impact", "style": "Crisp solid hit with subtle metallic bite", "prompt": "Solid physical projectile hitting light armor plating, crisp weighty thwack with clean short crack, AAA game combat SFX, dry, no music", "duration": 0.5, "influence": 0.55 },
+        { "id": "crunch-hit", "label": "B · Tactile Material Crunch", "style": "Clean snappy brittle impact", "prompt": "Tactile crisp impact hit crunch on a composite shell, clean tight studio foley for tower defense game, dry, no music", "duration": 0.5, "influence": 0.55 }
+      ],
+      "candidates": [],
+      "approved": null
+    },
+    {
+      "id": "enemy_pop",
+      "name": "Enemy Defeated / Shatter",
+      "category": "turrets",
+      "priority": "P1",
+      "gameKey": "enemy_pop",
+      "why": "Satisfying payoff for every kill — clean burst without drowning the battlefield.",
+      "combineWith": "Pairs nicely with Resource Collect (+60ms) when loot drops.",
+      "recommendedDuration": 0.6,
+      "loop": false,
+      "presets": [
+        { "id": "clean-shatter", "label": "A · Crisp Material Shatter", "style": "Punchy pop + clean glass-ceramic break", "prompt": "Satisfying compact enemy defeat burst, punchy low pop with clean ceramic-crystal shatter scatter, refined game SFX, dry, no music", "duration": 0.6, "influence": 0.55 },
+        { "id": "core-pop", "label": "B · Energy Core Pop", "style": "Tight implosion pop + bright fizz", "prompt": "Clean futuristic mini-core implosion pop when a small enemy is destroyed, tight satisfying burst, dry studio game audio, no music", "duration": 0.6, "influence": 0.55 }
+      ],
+      "candidates": [],
+      "approved": null
+    },
+    {
+      "id": "tower_place",
+      "name": "Tower Placement & Lock-In",
+      "category": "build",
+      "priority": "P1",
+      "gameKey": "tower_place",
+      "why": "Makes dropping a new tower onto the map feel heavy, mechanical, and grounded.",
+      "combineWith": "Stands alone; Upgrade adds a bright rising chime on top.",
+      "recommendedDuration": 0.7,
+      "loop": false,
+      "presets": [
+        { "id": "heavy-clamp", "label": "A · Heavy Mechanical Drop & Clamp", "style": "Grounded thud + hydraulic lock snap", "prompt": "Heavy turret dropping solidly onto stone ground and locking into place with a crisp mechanical hydraulic clamp, physical weighty game foley, dry, no music", "duration": 0.7, "influence": 0.55 },
+        { "id": "modular-snap", "label": "B · Magnetic Module Lock", "style": "Clean heavy thump + tactile tech latch", "prompt": "Weighted modular tower snapping cleanly onto a grid socket with a solid thump and satisfying metallic lock latch, AAA strategy game SFX, dry, no music", "duration": 0.6, "influence": 0.55 }
+      ],
+      "candidates": [],
+      "approved": null
+    },
+    {
+      "id": "wave_horn",
+      "name": "Wave Start / Boss Warning Horn",
+      "category": "waves",
+      "priority": "P1",
+      "gameKey": "wave_horn",
+      "why": "Big rare event cue — alerts all co-op players immediately when a new wave or boss spawns.",
+      "combineWith": "Stands alone as a major event (mirrors your rare big-event polish bar).",
+      "recommendedDuration": 2.0,
+      "loop": false,
+      "presets": [
+        { "id": "tactical-horn", "label": "A · Deep Co-Op Alert Horn", "style": "Resonant brassy war-horn with weighty low swell", "prompt": "Deep resonant tactical defense horn announcing an incoming enemy wave, bold weighty cinematic brass swell, clean studio game audio, no music", "duration": 2.0, "influence": 0.55 },
+        { "id": "siren-braam", "label": "B · Heavy Boss Arrival Braam", "style": "Cinematic low brass impact for boss waves", "prompt": "Cinematic low brass and metal horn blast signaling a boss wave arrival, commanding weighty game sound design, dry studio master, no music", "duration": 2.0, "influence": 0.55 }
+      ],
+      "candidates": [],
+      "approved": null
+    },
+    {
+      "id": "upgrade_chime",
+      "name": "Tower Upgrade / Power-Up",
+      "category": "build",
+      "priority": "P2",
+      "gameKey": "upgrade",
+      "why": "Celebrates leveling up a tower with physical ratchet + bright upward payoff.",
+      "combineWith": "Can layer mechanical lock with a bright chime.",
+      "recommendedDuration": 0.8,
+      "loop": false,
+      "presets": [
+        { "id": "mech-chime", "label": "A · Mechanical Ratchet + Bright Chime", "style": "Tactile gear lock rising into crisp glowing harmonic", "prompt": "Tactile mechanical turret upgrade sound, crisp metallic ratchet lock blooming into a bright uplifting harmonic chime, polished strategy game SFX, dry, no music", "duration": 0.8, "influence": 0.55 }
+      ],
+      "candidates": [],
+      "approved": null
+    },
+    {
+      "id": "coin_collect",
+      "name": "Gold / Resource Collect",
+      "category": "build",
+      "priority": "P2",
+      "gameKey": "coin",
+      "why": "Crisp tactile micro-reward when enemies drop currency.",
+      "combineWith": "Pitch rises slightly on rapid pickups.",
+      "recommendedDuration": 0.5,
+      "loop": false,
+      "presets": [
+        { "id": "metallic-clink", "label": "A · Crisp Metallic Token Clink", "style": "Clean weighty coin/crystal pickup", "prompt": "Crisp bright metallic token pickup clink with subtle clean harmonic shimmer, refined modern game economy SFX, dry, no music", "duration": 0.5, "influence": 0.6 }
+      ],
+      "candidates": [],
+      "approved": null
+    },
+    {
+      "id": "ui_select",
+      "name": "Tactile UI Click",
+      "category": "ui",
+      "priority": "P3",
+      "gameKey": "ui_click",
+      "why": "Clean physical menu tap for tower selection and co-op pings.",
+      "combineWith": "Reusable across every menu.",
+      "recommendedDuration": 0.5,
+      "loop": false,
+      "presets": [
+        { "id": "tactile-tap", "label": "A · Premium Tactile Click", "style": "Smooth refined ceramic-wood UI tap", "prompt": "Refined premium video game menu tap, smooth tactile ceramic and wood click, clean luxury UI sound effect, dry, no music", "duration": 0.5, "influence": 0.6 }
+      ],
+      "candidates": [],
+      "approved": null
+    }
+  ]
+}

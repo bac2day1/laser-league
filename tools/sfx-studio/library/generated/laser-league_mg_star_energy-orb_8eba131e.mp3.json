@@ -1,0 +1,25 @@
+{
+  "id": "8eba131e",
+  "label": "B · Magnetic Orb Snatch",
+  "file": "generated/laser-league_mg_star_energy-orb_8eba131e.mp3",
+  "url": "/library/generated/laser-league_mg_star_energy-orb_8eba131e.mp3",
+  "source": "elevenlabs",
+  "prompt": "Quick crisp glowing energy orb pickup sound, clean bright upward chime with sleek soft pop, polished game audio, dry, no music",
+  "durationSeconds": 0.5,
+  "promptInfluence": 0.55,
+  "loop": false,
+  "modelId": "eleven_text_to_sound_v2",
+  "estimatedCredits": 20,
+  "billedCredits": 5,
+  "projectId": "laser-league",
+  "slotId": "mg_star",
+  "presetId": "energy-orb",
+  "tags": [
+    "laser-league",
+    "mg_star",
+    "energy-orb",
+    "elevenlabs",
+    "oneshot"
+  ],
+  "createdAt": "2026-12-09T08:28:38.889Z"
+}

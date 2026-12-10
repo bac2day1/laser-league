@@ -1,0 +1,24 @@
+{
+  "id": "7fbd3d25",
+  "label": "Hero Isle · Tactile UI & Squad Order Ping",
+  "file": "generated/hero-isle_ui_select_take_7fbd3d25.mp3",
+  "url": "/library/generated/hero-isle_ui_select_take_7fbd3d25.mp3",
+  "source": "elevenlabs",
+  "prompt": "Refined premium video game UI button tap and tactical squad ping, crisp smooth wood-and-glass chime click, ultra clean, dry, no music",
+  "durationSeconds": 0.5,
+  "promptInfluence": 0.6,
+  "loop": false,
+  "modelId": "eleven_text_to_sound_v2",
+  "estimatedCredits": 20,
+  "billedCredits": 5,
+  "projectId": "hero-isle",
+  "slotId": "ui_select",
+  "presetId": null,
+  "tags": [
+    "hero-isle",
+    "ui_select",
+    "elevenlabs",
+    "oneshot"
+  ],
+  "createdAt": "2026-12-09T08:55:31.588Z"
+}

@@ -1,0 +1,24 @@
+{
+  "id": "c01905a6",
+  "label": "Hero Isle · Steel Sword Cleave (Take 3)",
+  "file": "generated/hero-isle_turret_fire_take_c01905a6.mp3",
+  "url": "/library/generated/hero-isle_turret_fire_take_c01905a6.mp3",
+  "source": "elevenlabs",
+  "prompt": "Quick diagonal forged iron sword blade swing cutting air with clean steel shimmer, tight fantasy combat SFX, no music",
+  "durationSeconds": 0.5,
+  "promptInfluence": 0.65,
+  "loop": false,
+  "modelId": "eleven_text_to_sound_v2",
+  "estimatedCredits": 20,
+  "billedCredits": 5,
+  "projectId": "hero-isle",
+  "slotId": "turret_fire",
+  "presetId": null,
+  "tags": [
+    "hero-isle",
+    "turret_fire",
+    "elevenlabs",
+    "oneshot"
+  ],
+  "createdAt": "2026-12-10T00:32:07.122Z"
+}

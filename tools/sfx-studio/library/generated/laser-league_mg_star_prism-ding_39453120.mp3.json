@@ -1,0 +1,25 @@
+{
+  "id": "39453120",
+  "label": "C · Crisp Prism Ding",
+  "file": "generated/laser-league_mg_star_prism-ding_39453120.mp3",
+  "url": "/library/generated/laser-league_mg_star_prism-ding_39453120.mp3",
+  "source": "elevenlabs",
+  "prompt": "Short luminous crystal bell ding for collecting a bonus star in a neon sports game, clean modern sparkle, dry, no music",
+  "durationSeconds": 0.5,
+  "promptInfluence": 0.55,
+  "loop": false,
+  "modelId": "eleven_text_to_sound_v2",
+  "estimatedCredits": 20,
+  "billedCredits": 5,
+  "projectId": "laser-league",
+  "slotId": "mg_star",
+  "presetId": "prism-ding",
+  "tags": [
+    "laser-league",
+    "mg_star",
+    "prism-ding",
+    "elevenlabs",
+    "oneshot"
+  ],
+  "createdAt": "2026-12-09T08:28:44.938Z"
+}

@@ -1,0 +1,25 @@
+{
+  "id": "b4d8c208",
+  "label": "B · Hero Ready Lock-In Sting",
+  "file": "generated/laser-league_ui_confirm_esports-lock_b4d8c208.mp3",
+  "url": "/library/generated/laser-league_ui_confirm_esports-lock_b4d8c208.mp3",
+  "source": "elevenlabs",
+  "prompt": "Confident futuristic hero-selected confirmation sting, clean energetic rising synth shimmer with tight subtle bass hit, modern esports UI audio, dry, no music",
+  "durationSeconds": 1,
+  "promptInfluence": 0.55,
+  "loop": false,
+  "modelId": "eleven_text_to_sound_v2",
+  "estimatedCredits": 40,
+  "billedCredits": 10,
+  "projectId": "laser-league",
+  "slotId": "ui_confirm",
+  "presetId": "esports-lock",
+  "tags": [
+    "laser-league",
+    "ui_confirm",
+    "esports-lock",
+    "elevenlabs",
+    "oneshot"
+  ],
+  "createdAt": "2026-12-09T08:28:12.388Z"
+}

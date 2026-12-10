@@ -1,0 +1,24 @@
+{
+  "id": "63760a04",
+  "label": "Hero Isle · Nordic Siege War Horn",
+  "file": "generated/hero-isle_wave_horn_take_63760a04.mp3",
+  "url": "/library/generated/hero-isle_wave_horn_take_63760a04.mp3",
+  "source": "elevenlabs",
+  "prompt": "Deep resonant Nordic medieval war horn blast warning of incoming siege wave, warm brassy low swell, cinematic AAA strategy game audio, dry, no music",
+  "durationSeconds": 1.8,
+  "promptInfluence": 0.6,
+  "loop": false,
+  "modelId": "eleven_text_to_sound_v2",
+  "estimatedCredits": 72,
+  "billedCredits": 18,
+  "projectId": "hero-isle",
+  "slotId": "wave_horn",
+  "presetId": null,
+  "tags": [
+    "hero-isle",
+    "wave_horn",
+    "elevenlabs",
+    "oneshot"
+  ],
+  "createdAt": "2026-12-09T08:55:14.774Z"
+}

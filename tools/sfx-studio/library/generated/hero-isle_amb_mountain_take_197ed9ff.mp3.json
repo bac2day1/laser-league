@@ -1,0 +1,24 @@
+{
+  "id": "197ed9ff",
+  "label": "Mountain Ridge Wind Seamless Loop (30% inf)",
+  "file": "generated/hero-isle_amb_mountain_take_197ed9ff.mp3",
+  "url": "/library/generated/hero-isle_amb_mountain_take_197ed9ff.mp3",
+  "source": "elevenlabs",
+  "prompt": "Cool open mountain ridge wind drifting softly across rocky granite cliffs and high alpine peaks, airy atmospheric breeze, seamless loop",
+  "durationSeconds": 8,
+  "promptInfluence": 0.3,
+  "loop": true,
+  "modelId": "eleven_text_to_sound_v2",
+  "estimatedCredits": 320,
+  "billedCredits": 80,
+  "projectId": "hero-isle",
+  "slotId": "amb_mountain",
+  "presetId": null,
+  "tags": [
+    "hero-isle",
+    "amb_mountain",
+    "elevenlabs",
+    "loop"
+  ],
+  "createdAt": "2026-12-10T02:56:36.503Z"
+}

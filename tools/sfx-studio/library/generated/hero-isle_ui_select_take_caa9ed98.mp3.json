@@ -1,0 +1,24 @@
+{
+  "id": "caa9ed98",
+  "label": "Hero Isle · War Banner Flagpole Planted in Earth",
+  "file": "generated/hero-isle_ui_select_take_caa9ed98.mp3",
+  "url": "/library/generated/hero-isle_ui_select_take_caa9ed98.mp3",
+  "source": "elevenlabs",
+  "prompt": "Sturdy wooden medieval war-banner flagpole thrusting firmly down into packed soil with solid earth thud and crisp heavy cloth banner snap in the breeze, tactical order foley, no music",
+  "durationSeconds": 0.7,
+  "promptInfluence": 0.8,
+  "loop": false,
+  "modelId": "eleven_text_to_sound_v2",
+  "estimatedCredits": 28,
+  "billedCredits": 7,
+  "projectId": "hero-isle",
+  "slotId": "ui_select",
+  "presetId": null,
+  "tags": [
+    "hero-isle",
+    "ui_select",
+    "elevenlabs",
+    "oneshot"
+  ],
+  "createdAt": "2026-12-10T01:33:33.166Z"
+}

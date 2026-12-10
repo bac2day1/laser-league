@@ -1,0 +1,25 @@
+{
+  "id": "416447bf",
+  "label": "Clean: Powerful magnetic recall whoosh, rapid",
+  "file": "generated/laser-league_disc_grab_clean-hizfr1_416447bf.mp3",
+  "url": "/library/generated/laser-league_disc_grab_clean-hizfr1_416447bf.mp3",
+  "source": "elevenlabs",
+  "prompt": "Powerful magnetic recall whoosh, rapidly rising in pitch, followed by a punchy metallic catch and a mechanical locking click. Satisfying, futuristic FPS protection activation sound.",
+  "durationSeconds": 0.5,
+  "promptInfluence": 0.55,
+  "loop": false,
+  "modelId": "eleven_text_to_sound_v2",
+  "estimatedCredits": 20,
+  "billedCredits": 5,
+  "projectId": "laser-league",
+  "slotId": "disc_grab",
+  "presetId": "clean-HiZFr1",
+  "tags": [
+    "laser-league",
+    "disc_grab",
+    "clean-HiZFr1",
+    "elevenlabs",
+    "oneshot"
+  ],
+  "createdAt": "2026-12-09T08:10:01.243Z"
+}

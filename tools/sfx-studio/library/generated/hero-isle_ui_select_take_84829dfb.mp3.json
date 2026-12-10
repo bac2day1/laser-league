@@ -1,0 +1,24 @@
+{
+  "id": "84829dfb",
+  "label": "Hero Isle · Teleport Swoop Down + Light Touchdown Thud",
+  "file": "generated/hero-isle_ui_select_take_84829dfb.mp3",
+  "url": "/library/generated/hero-isle_ui_select_take_84829dfb.mp3",
+  "source": "elevenlabs",
+  "prompt": "Swift airy magical downward swoop whoosh finishing cleanly with a crisp light leather boots-on-grass landing touchdown thud, tactile hero arrival foley, no music",
+  "durationSeconds": 0.9,
+  "promptInfluence": 0.8,
+  "loop": false,
+  "modelId": "eleven_text_to_sound_v2",
+  "estimatedCredits": 36,
+  "billedCredits": 9,
+  "projectId": "hero-isle",
+  "slotId": "ui_select",
+  "presetId": null,
+  "tags": [
+    "hero-isle",
+    "ui_select",
+    "elevenlabs",
+    "oneshot"
+  ],
+  "createdAt": "2026-12-10T01:33:52.058Z"
+}

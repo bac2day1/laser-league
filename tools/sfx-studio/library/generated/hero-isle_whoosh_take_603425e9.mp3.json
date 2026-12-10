@@ -1,0 +1,24 @@
+{
+  "id": "603425e9",
+  "label": "Hero Isle · Teleport Beam & Cloud Break",
+  "file": "generated/hero-isle_whoosh_take_603425e9.mp3",
+  "url": "/library/generated/hero-isle_whoosh_take_603425e9.mp3",
+  "source": "elevenlabs",
+  "prompt": "Heroic arcane sky beam descending rapidly through clouds with a crisp grounded superhero touchdown whoosh, medieval fantasy game SFX, dry, no music",
+  "durationSeconds": 1.2,
+  "promptInfluence": 0.6,
+  "loop": false,
+  "modelId": "eleven_text_to_sound_v2",
+  "estimatedCredits": 48,
+  "billedCredits": 12,
+  "projectId": "hero-isle",
+  "slotId": "whoosh",
+  "presetId": null,
+  "tags": [
+    "hero-isle",
+    "whoosh",
+    "elevenlabs",
+    "oneshot"
+  ],
+  "createdAt": "2026-12-09T08:55:15.606Z"
+}

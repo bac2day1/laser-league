@@ -1,0 +1,25 @@
+{
+  "id": "77f283ac",
+  "label": "Clean: hort clean UI beep, single tone, game ",
+  "file": "generated/laser-league_countdown_tick_clean-j7wqnv_77f283ac.mp3",
+  "url": "/library/generated/laser-league_countdown_tick_clean-j7wqnv_77f283ac.mp3",
+  "source": "elevenlabs",
+  "prompt": "hort clean UI beep, single tone, game countdown tick",
+  "durationSeconds": 0.5,
+  "promptInfluence": 0.55,
+  "loop": false,
+  "modelId": "eleven_text_to_sound_v2",
+  "estimatedCredits": 20,
+  "billedCredits": 5,
+  "projectId": "laser-league",
+  "slotId": "countdown_tick",
+  "presetId": "clean-J7wQNV",
+  "tags": [
+    "laser-league",
+    "countdown_tick",
+    "clean-J7wQNV",
+    "elevenlabs",
+    "oneshot"
+  ],
+  "createdAt": "2026-12-09T08:29:32.274Z"
+}

@@ -1,0 +1,24 @@
+{
+  "id": "e3ec7504",
+  "label": "Fast Woosh Take 2 (30% influence)",
+  "file": "generated/hero-isle_sword_swing_take_e3ec7504.mp3",
+  "url": "/library/generated/hero-isle_sword_swing_take_e3ec7504.mp3",
+  "source": "elevenlabs",
+  "prompt": "fast woosh",
+  "durationSeconds": 1.3,
+  "promptInfluence": 0.3,
+  "loop": false,
+  "modelId": "eleven_text_to_sound_v2",
+  "estimatedCredits": 52,
+  "billedCredits": 13,
+  "projectId": "hero-isle",
+  "slotId": "sword_swing",
+  "presetId": null,
+  "tags": [
+    "hero-isle",
+    "sword_swing",
+    "elevenlabs",
+    "oneshot"
+  ],
+  "createdAt": "2026-12-10T01:51:33.082Z"
+}

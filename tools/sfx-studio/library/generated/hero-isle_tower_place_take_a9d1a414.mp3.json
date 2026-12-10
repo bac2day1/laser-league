@@ -1,0 +1,24 @@
+{
+  "id": "a9d1a414",
+  "label": "Hero Isle · Heavy Axe Chop into Solid Oak Wood",
+  "file": "generated/hero-isle_tower_place_take_a9d1a414.mp3",
+  "url": "/library/generated/hero-isle_tower_place_take_a9d1a414.mp3",
+  "source": "elevenlabs",
+  "prompt": "Heavy sharp woodcutter axe chopping deeply into thick solid oak tree trunk, dull woody thunk and fibrous timber split, authentic outdoor forest woodcutting foley, absolutely no metal ring or tin sound, no music",
+  "durationSeconds": 0.6,
+  "promptInfluence": 0.8,
+  "loop": false,
+  "modelId": "eleven_text_to_sound_v2",
+  "estimatedCredits": 24,
+  "billedCredits": 6,
+  "projectId": "hero-isle",
+  "slotId": "tower_place",
+  "presetId": null,
+  "tags": [
+    "hero-isle",
+    "tower_place",
+    "elevenlabs",
+    "oneshot"
+  ],
+  "createdAt": "2026-12-10T01:32:31.535Z"
+}

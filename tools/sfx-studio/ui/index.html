@@ -1,0 +1,2176 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sound Studio · Curate, Layer &amp; Approve Game SFX</title>
+<style>
+  :root {
+    --bg: #f3f6fb;
+    --bg-grad: radial-gradient(circle at 12% 0%, #e4f3ff 0%, #f3f6fb 48%, #f8f5ff 100%);
+    --card: #ffffff;
+    --card-soft: #f7f9fd;
+    --line: #d6e0ee;
+    --line-strong: #b7c6dc;
+    --ink: #102033;
+    --mut: #566882;
+    --acc: #0088cc;
+    --acc-bg: #e6f6ff;
+    --acc-ink: #ffffff;
+    --p1: #d9462f;
+    --p1-bg: #ffedea;
+    --p2: #0077b6;
+    --p2-bg: #e6f5ff;
+    --p3: #64748b;
+    --p3-bg: #eef2f7;
+    --ok: #0f9d58;
+    --ok-bg: #e6f8ef;
+    --warn: #c77700;
+    --warn-bg: #fff5e0;
+    --gold: #d99b00;
+    --shadow: 0 8px 24px rgba(16, 32, 51, 0.07);
+    --pill-bg: rgba(255, 255, 255, 0.9);
+  }
+  [data-theme="dark"] {
+    --bg: #070c16;
+    --bg-grad: radial-gradient(circle at 12% 0%, #0f213b 0%, #070c16 52%, #130e24 100%);
+    --card: #10192b;
+    --card-soft: #152138;
+    --line: #25344f;
+    --line-strong: #374b6e;
+    --ink: #eaf2ff;
+    --mut: #8fa2be;
+    --acc: #19e3ff;
+    --acc-bg: #0b2d42;
+    --acc-ink: #05131f;
+    --p1: #ff7a63;
+    --p1-bg: #36181c;
+    --p2: #4cc9ff;
+    --p2-bg: #102b40;
+    --p3: #9fb0c8;
+    --p3-bg: #1b2538;
+    --ok: #3de08e;
+    --ok-bg: #0d2f23;
+    --warn: #ffc04d;
+    --warn-bg: #35270f;
+    --gold: #ffd23f;
+    --shadow: 0 12px 30px rgba(0, 0, 0, 0.38);
+    --pill-bg: rgba(16, 25, 43, 0.88);
+  }
+
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0;
+    min-height: 100%;
+    background: var(--bg);
+    background-image: var(--bg-grad);
+    background-attachment: fixed;
+    color: var(--ink);
+    font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+    overflow-x: hidden;
+  }
+
+  /* Top bar — Court Objects pill aesthetic, wraps cleanly with zero horizontal scroll */
+  .topbar {
+    position: sticky;
+    top: 0;
+    z-index: 20;
+    padding: 10px 14px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
+    background: var(--pill-bg);
+    backdrop-filter: blur(10px);
+    border-bottom: 1.5px solid var(--line);
+  }
+  .brand {
+    font-weight: 800;
+    font-size: 16px;
+    letter-spacing: .06em;
+    padding: 7px 14px;
+    background: var(--card);
+    border: 2px solid var(--line);
+    border-radius: 999px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .brand-dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: var(--acc);
+    box-shadow: 0 0 10px var(--acc);
+  }
+  .grp {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+    padding: 4px;
+    background: var(--card);
+    border: 1.5px solid var(--line);
+    border-radius: 999px;
+    align-items: center;
+  }
+  .spacer { flex: 1 1 8px; }
+
+  button, select {
+    font: 700 13px "Segoe UI", system-ui, sans-serif;
+    letter-spacing: .02em;
+    color: var(--ink);
+    background: var(--card-soft);
+    border: 1.5px solid transparent;
+    border-radius: 999px;
+    padding: 6px 13px;
+    cursor: pointer;
+    transition: background .15s, border-color .15s, transform .08s;
+  }
+  button:hover, select:hover { background: var(--acc-bg); border-color: var(--line-strong); }
+  button:active { transform: translateY(1px); }
+  button.on { background: var(--acc); color: var(--acc-ink); border-color: transparent; }
+  button.primary { background: var(--acc); color: var(--acc-ink); }
+  button.primary:hover { filter: brightness(1.08); }
+  button.ok { background: var(--ok); color: #fff; }
+  button.ok:hover { filter: brightness(1.07); }
+  button.warn { background: var(--warn-bg); color: var(--warn); border-color: var(--warn); }
+  button.ghost { background: transparent; border-color: var(--line); }
+  button:disabled { opacity: .48; cursor: not-allowed; }
+  select { padding-right: 18px; }
+
+  .credit-pill {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    padding: 6px 13px;
+    background: var(--warn-bg);
+    color: var(--warn);
+    border: 1.5px solid var(--warn);
+    border-radius: 999px;
+    font-weight: 800;
+    font-size: 13px;
+    cursor: pointer;
+  }
+  .progress-pill {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 13px;
+    background: var(--card);
+    border: 1.5px solid var(--line);
+    border-radius: 999px;
+    font-weight: 700;
+    font-size: 13px;
+  }
+  .pbar {
+    width: 68px;
+    height: 7px;
+    border-radius: 999px;
+    background: var(--line);
+    overflow: hidden;
+  }
+  .pbar > i { display: block; height: 100%; background: var(--ok); transition: width .25s; }
+
+  /* Filter strip */
+  .filters {
+    padding: 10px 14px 4px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
+  }
+
+  /* Main split layout */
+  .layout {
+    display: grid;
+    grid-template-columns: minmax(290px, 370px) minmax(0, 1fr);
+    gap: 14px;
+    padding: 10px 14px 28px;
+    align-items: start;
+  }
+  @media (max-width: 920px) {
+    .layout { grid-template-columns: 1fr; }
+  }
+
+  /* Left Shopping List */
+  .list-panel {
+    background: var(--card);
+    border: 1.5px solid var(--line);
+    border-radius: 20px;
+    padding: 10px;
+    box-shadow: var(--shadow);
+  }
+  .list-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 4px 6px 10px;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .list-head h2 { margin: 0; font-size: 15px; letter-spacing: .04em; text-transform: uppercase; color: var(--mut); }
+  .slot-list {
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+    max-height: calc(100vh - 205px);
+    overflow-y: auto;
+    padding-right: 2px;
+  }
+  .slot-item {
+    display: grid;
+    grid-template-columns: 30px minmax(0, 1fr) auto;
+    gap: 9px;
+    align-items: center;
+    padding: 9px 10px;
+    border-radius: 14px;
+    border: 1.5px solid var(--line);
+    background: var(--card-soft);
+    cursor: pointer;
+    transition: border-color .15s, background .15s;
+  }
+  .slot-item:hover { border-color: var(--acc); }
+  .slot-item.sel { border-color: var(--acc); background: var(--acc-bg); box-shadow: 0 0 0 2px color-mix(in srgb, var(--acc) 22%, transparent); }
+  .slot-num {
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    display: grid;
+    place-items: center;
+    font-weight: 800;
+    font-size: 12px;
+    background: var(--card);
+    border: 1.5px solid var(--line-strong);
+    color: var(--ink);
+  }
+  .slot-item.sel .slot-num { background: var(--acc); color: var(--acc-ink); border-color: transparent; }
+  .slot-item.approved .slot-num { background: var(--ok); color: #fff; border-color: transparent; }
+  .slot-name { font-weight: 700; font-size: 14px; line-height: 1.2; }
+  .slot-meta { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 4px; align-items: center; }
+
+  .tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 11px;
+    font-weight: 800;
+    padding: 2px 8px;
+    border-radius: 999px;
+    letter-spacing: .03em;
+  }
+  .tag.p1 { background: var(--p1-bg); color: var(--p1); }
+  .tag.p2 { background: var(--p2-bg); color: var(--p2); }
+  .tag.p3 { background: var(--p3-bg); color: var(--p3); }
+  .tag.ok { background: var(--ok-bg); color: var(--ok); }
+  .tag.warn { background: var(--warn-bg); color: var(--warn); }
+  .tag.mut { background: var(--card); color: var(--mut); border: 1px solid var(--line); }
+
+  /* Right Stage */
+  .stage { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+  .card {
+    background: var(--card);
+    border: 1.5px solid var(--line);
+    border-radius: 20px;
+    padding: 16px 18px;
+    box-shadow: var(--shadow);
+  }
+  .card-head {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 10px;
+    margin-bottom: 10px;
+  }
+  .card h1 { margin: 0; font-size: 23px; line-height: 1.15; }
+  .card h3 { margin: 0 0 10px; font-size: 15px; letter-spacing: .04em; text-transform: uppercase; color: var(--mut); display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+
+  .brief-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+    gap: 10px;
+    margin-top: 10px;
+  }
+  .callout {
+    background: var(--card-soft);
+    border: 1.5px solid var(--line);
+    border-radius: 14px;
+    padding: 10px 12px;
+    font-size: 13.5px;
+    line-height: 1.45;
+  }
+  .callout strong { display: block; font-size: 11.5px; text-transform: uppercase; letter-spacing: .05em; color: var(--mut); margin-bottom: 4px; }
+
+  /* Candidates grid */
+  .cand-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    gap: 10px;
+  }
+  .cand-card {
+    background: var(--card-soft);
+    border: 1.5px solid var(--line);
+    border-radius: 16px;
+    padding: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .cand-card.winner {
+    border-color: var(--ok);
+    background: color-mix(in srgb, var(--ok-bg) 55%, var(--card));
+    box-shadow: 0 0 0 2px color-mix(in srgb, var(--ok) 22%, transparent);
+  }
+  .cand-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
+  .cand-title { font-weight: 800; font-size: 14px; line-height: 1.25; }
+  .wave {
+    width: 100%;
+    height: 44px;
+    border-radius: 10px;
+    background: var(--card);
+    border: 1px solid var(--line);
+    display: block;
+    cursor: pointer;
+  }
+  .cand-btns { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+  .cand-btns button { padding: 5px 10px; font-size: 12.5px; }
+  .fav-btn.on { background: var(--warn-bg); color: var(--gold); border-color: var(--gold); }
+
+  /* Presets deck */
+  .preset-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(235px, 1fr));
+    gap: 10px;
+  }
+  .preset-card {
+    background: var(--card-soft);
+    border: 1.5px solid var(--line);
+    border-radius: 15px;
+    padding: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+  }
+  .preset-card p { margin: 0; font-size: 12.5px; color: var(--mut); line-height: 1.4; }
+  .preset-foot { margin-top: auto; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 6px; padding-top: 6px; }
+
+  /* Custom generator form */
+  .custom-box {
+    margin-top: 12px;
+    padding: 12px;
+    border-radius: 14px;
+    background: var(--card-soft);
+    border: 1.5px dashed var(--line-strong);
+  }
+  .row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+  textarea, input[type="text"], input[type="number"] {
+    font: 500 13.5px "Segoe UI", system-ui, sans-serif;
+    color: var(--ink);
+    background: var(--card);
+    border: 1.5px solid var(--line);
+    border-radius: 12px;
+    padding: 8px 11px;
+    width: 100%;
+  }
+  textarea { resize: vertical; min-height: 62px; }
+  input[type="range"] { accent-color: var(--acc); cursor: pointer; }
+
+  /* 3-Layer Mixer */
+  .layer-row {
+    display: grid;
+    grid-template-columns: minmax(170px, 1.4fr) repeat(3, minmax(95px, 1fr)) auto;
+    gap: 8px;
+    align-items: center;
+    padding: 9px 10px;
+    background: var(--card-soft);
+    border: 1.5px solid var(--line);
+    border-radius: 13px;
+    margin-bottom: 8px;
+  }
+  @media (max-width: 780px) {
+    .layer-row { grid-template-columns: 1fr 1fr; }
+  }
+  .slider-lbl { font-size: 11.5px; font-weight: 700; color: var(--mut); display: flex; flex-direction: column; gap: 3px; }
+
+  .empty {
+    padding: 18px;
+    border-radius: 14px;
+    border: 1.5px dashed var(--line-strong);
+    background: var(--card-soft);
+    color: var(--mut);
+    font-size: 13.5px;
+    line-height: 1.5;
+    text-align: center;
+  }
+
+  /* Modals */
+  .modal-back {
+    position: fixed;
+    inset: 0;
+    z-index: 50;
+    background: rgba(7, 12, 22, 0.62);
+    backdrop-filter: blur(4px);
+    display: none;
+    place-items: center;
+    padding: 14px;
+  }
+  .modal-back.open { display: grid; }
+  .modal {
+    width: min(680px, 100%);
+    max-height: 90vh;
+    overflow-y: auto;
+    background: var(--card);
+    border: 2px solid var(--line-strong);
+    border-radius: 22px;
+    padding: 18px 20px;
+    box-shadow: 0 24px 60px rgba(0,0,0,0.35);
+  }
+  .modal h2 { margin: 0 0 8px; font-size: 20px; }
+  .modal-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; margin-top: 16px; }
+  .cost-table { width: 100%; border-collapse: collapse; margin: 10px 0; font-size: 13.5px; }
+  .cost-table th, .cost-table td { text-align: left; padding: 7px 8px; border-bottom: 1px solid var(--line); }
+  .cost-table th { font-size: 11.5px; text-transform: uppercase; color: var(--mut); }
+  .cost-banner {
+    background: var(--warn-bg);
+    border: 1.5px solid var(--warn);
+    color: var(--ink);
+    border-radius: 14px;
+    padding: 12px 14px;
+    margin: 10px 0;
+    font-size: 14px;
+    line-height: 1.45;
+  }
+  .dropzone {
+    border: 2px dashed var(--acc);
+    background: var(--acc-bg);
+    border-radius: 16px;
+    padding: 18px;
+    text-align: center;
+    cursor: pointer;
+    margin-bottom: 12px;
+    font-weight: 700;
+  }
+  .lib-item {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    padding: 9px 11px;
+    border-radius: 12px;
+    background: var(--card-soft);
+    border: 1px solid var(--line);
+    margin-bottom: 7px;
+  }
+  .toast {
+    position: fixed;
+    right: 16px;
+    bottom: 16px;
+    z-index: 80;
+    background: var(--ink);
+    color: var(--card);
+    padding: 10px 16px;
+    border-radius: 999px;
+    font-weight: 700;
+    font-size: 13.5px;
+    box-shadow: var(--shadow);
+    opacity: 0;
+    transform: translateY(10px);
+    transition: opacity .2s, transform .2s;
+    pointer-events: none;
+  }
+  .toast.show { opacity: 1; transform: translateY(0); }
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="brand"><span class="brand-dot"></span>SOUND STUDIO</div>
+  <div class="grp">
+    <select id="projSelect" title="Switch Game Project"></select>
+    <button id="btnNewProj">+ New Game</button>
+  </div>
+  <div class="progress-pill" id="progPill">
+    <span id="progText">0 / 0 Approved</span>
+    <span class="pbar"><i id="progFill" style="width:0%"></i></span>
+  </div>
+  <div class="credit-pill" id="creditPill" title="View ElevenLabs Credit Guard &amp; Spend History">
+    ⚡ <span id="creditText">0 cr · $0.00</span>
+  </div>
+  <div class="spacer"></div>
+  <div class="grp">
+    <button id="btnStopAll" class="ghost" disabled title="Stop all playing audio (Esc)">⏹ Stop</button>
+    <button id="btnLibrary">📂 Library &amp; Import ($0)</button>
+    <button id="btnExport" class="ok">⬇ Export Approved</button>
+    <button id="btnReuse">📦 Use in Game 1</button>
+    <button id="btnTheme">🌙 Dark</button>
+  </div>
+</div>
+
+<div class="filters">
+  <div class="grp" id="prioTabs"></div>
+  <div class="grp" id="catTabs"></div>
+</div>
+
+<div class="layout">
+  <aside class="list-panel">
+    <div class="list-head">
+      <h2 id="listTitle">Shopping List</h2>
+      <button id="btnAddSlot" class="ghost">+ Add Sound</button>
+    </div>
+    <div class="slot-list" id="slotList"></div>
+  </aside>
+
+  <main class="stage" id="stage"></main>
+</div>
+
+<!-- Confirm Spend Modal (HARD CREDIT GUARD) -->
+<div class="modal-back" id="confirmModal">
+  <div class="modal">
+    <h2>⚡ Confirm ElevenLabs Credit Spend</h2>
+    <p style="margin:0 0 8px;color:var(--mut);font-size:14px;">Nothing is spent until you click confirm below. Clips are saved permanently to your local library so you never pay twice.</p>
+    <div id="confirmBody"></div>
+    <div class="modal-actions">
+      <button class="ghost" id="btnConfirmCancel">Cancel (0 Credits)</button>
+      <button class="primary" id="btnConfirmGo">Confirm &amp; Generate</button>
+    </div>
+  </div>
+</div>
+
+<!-- Credits & Budget Settings Modal -->
+<div class="modal-back" id="creditModal">
+  <div class="modal">
+    <h2>⚡ ElevenLabs Credit Guard &amp; Ledger</h2>
+    <div id="creditBody"></div>
+    <div class="modal-actions">
+      <button class="ghost" id="btnCreditClose">Close</button>
+    </div>
+  </div>
+</div>
+
+<!-- Library & Zero-Cost Pro Pack Import Modal -->
+<div class="modal-back" id="libModal">
+  <div class="modal">
+    <h2>📂 Zero-Cost Pro SFX Library &amp; Importer</h2>
+    <div class="callout" style="margin-bottom:12px;">
+      <strong>Want great existing sounds at $0?</strong>
+      Drop any pro WAV/MP3/OGG files below (for example, the free commercial <b>Sonniss GDC Game Audio Bundles</b> or <b>Soundly</b> exports). Every file imported or previously generated is searchable across <b>Laser League</b> and <b>Game 1</b> for <b>0 credits</b>.
+    </div>
+    <div class="dropzone" id="dropzone">
+      Drag &amp; Drop WAV / MP3 / OGG files here — or click to browse ($0 · 0 credits)
+      <input type="file" id="fileInput" accept=".wav,.mp3,.ogg,.m4a,.webm,.flac,audio/*" multiple hidden>
+    </div>
+    <div class="row" style="margin-bottom:10px;">
+      <input type="text" id="libSearch" placeholder="Search imported &amp; generated sounds by name, tag, or slot..." style="flex:1 1 220px;">
+      <button id="btnLibRefresh" class="ghost">↻ Rescan Folder</button>
+    </div>
+    <div id="libList" style="max-height:46vh;overflow-y:auto;"></div>
+    <div class="modal-actions">
+      <button class="ghost" id="btnLibClose">Close</button>
+    </div>
+  </div>
+</div>
+
+<!-- Reuse in Game 1 Modal -->
+<div class="modal-back" id="reuseModal">
+  <div class="modal">
+    <h2>📦 Fully Enclosed — Reuse in Game 1 (or Any Game)</h2>
+    <ul style="line-height:1.65;font-size:14px;padding-left:20px;margin:8px 0;">
+      <li><b>Option A (Instant, zero copying):</b> Switch the dropdown at top-left to <b>Game 1 (Co-op Survival TD Starter)</b> or click <b>+ New Game</b> right here. Your generated &amp; imported sound library is shared across all projects for <b>0 extra credits</b>!</li>
+      <li><b>Option B (Copy into another repo):</b> Copy the single self-contained folder <code>tools/sfx-studio/</code> into your <code>game1</code> repo — zero npm packages to install. Start it anytime with:<br><code>node --use-system-ca tools/sfx-studio/server.mjs</code></li>
+      <li><b>MCP Connected:</b> Your Copilot MCP server (<code>sfx-studio</code>) reads the same shopping lists, searches your free library, estimates exact credits first, and enforces confirmation before spending.</li>
+      <li><b>Music stays untouched:</b> Clicking <b>Export Approved</b> only writes your approved SFX + <code>sfx-manifest.json</code> into the game's SFX folder.</li>
+    </ul>
+    <div class="modal-actions">
+      <button class="primary" id="btnReuseClose">Got It</button>
+    </div>
+  </div>
+</div>
+
+<!-- New Project / New Slot Modal -->
+<div class="modal-back" id="formModal">
+  <div class="modal">
+    <h2 id="formTitle">New</h2>
+    <div id="formBody"></div>
+    <div class="modal-actions">
+      <button class="ghost" id="btnFormCancel">Cancel</button>
+      <button class="primary" id="btnFormSave">Create</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script type="module">
+const $ = (s) => document.querySelector(s);
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+const state = {
+  projects: [],
+  projectId: 'laser-league',
+  project: null,
+  selectedSlotId: null,
+  prioFilter: 'ALL',
+  catFilter: 'ALL',
+  credits: null,
+  library: [],
+  elSearchCache: new Map(),
+  pendingGen: null,
+  mixLayers: [],
+  theme: localStorage.getItem('sfx-studio-theme') || 'light',
+};
+
+const SLOT_SEARCH_HINTS = {
+  crowd_roar: 'stadium crowd goal roar short burst cheering',
+  goal_horn: 'hockey stadium goal horn sci fi blast',
+  crowd_hype: 'stadium crowd anticipation excitement tense arena',
+  crowd_ooh: 'stadium crowd gasp ooh near miss reaction',
+  disc_throw: 'magnetic release snap flick frisbee throw short',
+  disc_flight_hum: 'futuristic glowing energy disc spinning hum steady loop',
+  disc_flight_wind: 'spinning blade frisbee cutting air wind flutter loop',
+  disc_grab: 'futuristic magnetic catch lock click',
+  disc_onetimer: 'electric plasma whip crack laser launch',
+  solar_blast: 'fiery plasma cannon thunder blast',
+  disc_wall: 'futuristic metallic ricochet bounce wall',
+  disc_hit: 'sci fi armor impact hit spark',
+  body_stun: 'heavy armor tackle impact electric stun',
+  parry: 'energy shield parry metallic clang deflect',
+  boost_dive: 'sci fi thruster dash boost whoosh',
+  juke_hop: 'quick futuristic dodge zip swoosh',
+  shield_block: 'futuristic energy shield activate hum',
+  overcharge_ready: 'futuristic power charge ready ping chime',
+  energy_field: 'laser force field bounce zap',
+  body_thud: 'padded body wall bump thud',
+  counter_clash: 'metallic shockwave clash impact',
+  crowd_bed: 'indoor sports arena crowd ambience murmur',
+  match_start: 'futuristic stadium power up kickoff sting',
+  countdown_tick: 'esports countdown beep tone',
+  ui_click: 'clean futuristic glass ui menu click',
+  ui_confirm: 'futuristic achievement unlock fanfare chime',
+  mg_star: 'crystal star pickup chime sparkle',
+  mg_save: 'arcade success save chime combo',
+};
+
+// ---------------------------------------------------------------- Automated Audio QA Gate (0 credits!)
+// Decodes real audio BEFORE showing recommendations to verify:
+// 1. Real duration vs slot budget   2. Start snap / dead air at 0.0s
+// 3. Loudness & clipping            4. Energy shape (instant peak vs slow buildup vs steady loop)
+const qaCache = new Map();
+
+function getSlotQaSpec(slot) {
+  const rec = Number(slot.recommendedDuration || 1.0);
+  const env = slot.envelopeType || (slot.loop ? 'steady-loop' : 'instant-peak');
+  const minDur = Number(slot.minDuration || (slot.loop ? Math.max(2.0, rec * 0.5) : Math.max(0.15, rec * 0.35)));
+  const maxDur = Number(slot.maxDuration || (slot.loop ? Math.max(12, rec * 3.0) : Math.max(2.4, rec * 2.4)));
+  return { rec, env, minDur, maxDur };
+}
+
+function measureAudioBuffer(buf) {
+  const sr = buf.sampleRate;
+  const ch = buf.getChannelData(0);
+  const len = ch.length;
+  const dur = buf.duration;
+
+  let peak = 0, sq = 0, clipSamples = 0;
+  for (let i = 0; i < len; i++) {
+    const v = Math.abs(ch[i]);
+    if (v > peak) peak = v;
+    if (v >= 0.992) clipSamples++;
+    sq += v * v;
+  }
+  const rms = Math.sqrt(sq / Math.max(1, len));
+  const peakDb = peak > 1e-6 ? 20 * Math.log10(peak) : -96;
+  const rmsDb = rms > 1e-6 ? 20 * Math.log10(rms) : -96;
+  const clipPct = (clipSamples / Math.max(1, len)) * 100;
+
+  // Leading silence: time until signal crosses 12% of peak (or -36 dB)
+  const thresh = Math.max(0.015, peak * 0.12);
+  let firstIdx = 0;
+  while (firstIdx < len && Math.abs(ch[firstIdx]) < thresh) firstIdx++;
+  const leadSilenceMs = Math.round((firstIdx / sr) * 1000);
+
+  // Split into 4 equal quarters + first 400ms attack window to detect slow buildup vs instant hit
+  const rmsSlice = (a, b) => {
+    const i0 = Math.max(0, Math.min(len, a)), i1 = Math.max(i0 + 1, Math.min(len, b));
+    let s = 0;
+    for (let i = i0; i < i1; i++) s += ch[i] * ch[i];
+    return Math.sqrt(s / (i1 - i0));
+  };
+  const qLen = Math.floor(len / 4);
+  const quarters = [0, 1, 2, 3].map((q) => rmsSlice(q * qLen, (q + 1) * qLen));
+  const maxQ = Math.max(...quarters, 1e-6);
+  const minQ = Math.min(...quarters);
+  const earlyRms = rmsSlice(0, Math.min(len, Math.floor(sr * Math.min(0.55, dur * 0.35))));
+  const earlyRatio = earlyRms / maxQ; // 1.0 = peaks right at start, 0.2 = slow buildup
+  const steadyRatio = minQ / maxQ;    // 1.0 = super even loop, 0.1 = big jumps/gaps
+
+  return { dur: +dur.toFixed(2), peakDb: +peakDb.toFixed(1), rmsDb: +rmsDb.toFixed(1), clipPct: +clipPct.toFixed(2), leadSilenceMs, earlyRatio: +earlyRatio.toFixed(2), steadyRatio: +steadyRatio.toFixed(2) };
+}
+
+function gradeMetricsForSlot(m, slot) {
+  const spec = getSlotQaSpec(slot);
+  let score = 100;
+  const pros = [];
+  const issues = [];
+  let hardFail = false;
+
+  // 1. Duration check
+  if (m.dur > spec.maxDur * 1.45) {
+    score -= 48; hardFail = true;
+    issues.push(`Too long (${m.dur}s vs ${spec.rec}s target)`);
+  } else if (m.dur > spec.maxDur) {
+    score -= 22;
+    issues.push(`Runs long (${m.dur}s · needs trim)`);
+  } else if (m.dur < spec.minDur) {
+    score -= 30;
+    issues.push(`Too short (${m.dur}s)`);
+  } else {
+    pros.push(`Right length (${m.dur}s)`);
+  }
+
+  // 2. Start snap & shape check
+  if (spec.env === 'instant-peak') {
+    if (m.leadSilenceMs > 280) {
+      score -= 38; hardFail = true;
+      issues.push(`Delayed start (${m.leadSilenceMs}ms dead air)`);
+    } else if (m.leadSilenceMs > 120) {
+      score -= 16;
+      issues.push(`Slight delay (${m.leadSilenceMs}ms)`);
+    } else {
+      pros.push(`Instant hit (${m.leadSilenceMs}ms)`);
+    }
+    if (m.earlyRatio < 0.38) {
+      score -= 36; hardFail = true;
+      issues.push('Slow buildup (peaks too late)');
+    } else if (m.earlyRatio < 0.58) {
+      score -= 14;
+      issues.push('Soft opening');
+    } else {
+      pros.push('Hits at 0.0s');
+    }
+  } else if (spec.env === 'steady-loop') {
+    if (m.steadyRatio < 0.32) {
+      score -= 38; hardFail = true;
+      issues.push('Uneven volume (won’t loop smoothly)');
+    } else if (m.steadyRatio < 0.52) {
+      score -= 16;
+      issues.push('Slightly uneven energy');
+    } else {
+      pros.push('Even loop energy');
+    }
+  } else {
+    if (m.leadSilenceMs > 300) { score -= 28; issues.push(`Late reaction (${m.leadSilenceMs}ms)`); }
+    else pros.push('Snappy reaction');
+  }
+
+  // 3. Levels & clipping check
+  if (m.rmsDb < -30) {
+    score -= 32; hardFail = true;
+    issues.push(`Way too quiet (${m.rmsDb} dB)`);
+  } else if (m.rmsDb < -22) {
+    score -= 12;
+    issues.push(`Quiet (${m.rmsDb} dB)`);
+  } else if (m.clipPct > 1.2) {
+    score -= 26;
+    issues.push(`Distorted/clipping (${m.clipPct}%)`);
+  } else {
+    pros.push(`Clean level (${m.rmsDb} dB)`);
+  }
+
+  score = Math.max(0, Math.min(100, Math.round(score)));
+  const passed = !hardFail && score >= 62;
+  const badge = score >= 82 ? '✓ Great Fit' : passed ? '✓ Usable Fit' : '✕ Failed QA';
+  const badgeCls = score >= 82 ? 'ok' : passed ? 'p2' : 'p1';
+  return { ...m, score, passed, badge, badgeCls, pros, issues };
+}
+
+async function analyzeUrlForSlot(url, slot) {
+  const key = `${url}|${slot.id}|${slot.recommendedDuration}|${slot.envelopeType || ''}`;
+  if (qaCache.has(key)) return qaCache.get(key);
+  const buf = await loadBuffer(url);
+  const metrics = measureAudioBuffer(buf);
+  const qa = gradeMetricsForSlot(metrics, slot);
+  qaCache.set(key, qa);
+  return qa;
+}
+
+// ---------------------------------------------------------------- WebAudio playback & waveform engine
+let actx = null;
+const bufferCache = new Map();
+const activeSources = new Set();
+let playingUrl = null;
+let playingBtn = null;
+let playingBtnOrigText = '';
+let playSession = 0;
+
+const getCtx = () => {
+  if (!actx) actx = new (window.AudioContext || window.webkitAudioContext)();
+  if (actx.state === 'suspended') actx.resume();
+  return actx;
+};
+
+function syncStopButton() {
+  const btn = $('#btnStopAll');
+  if (!btn) return;
+  const active = activeSources.size > 0;
+  btn.disabled = !active;
+  btn.classList.toggle('warn', active);
+  btn.classList.toggle('ghost', !active);
+  btn.textContent = active ? '⏹ Stop Audio' : '⏹ Stop';
+}
+
+function resetPlayingBtn() {
+  if (playingBtn && playingBtn.isConnected && playingBtnOrigText) {
+    playingBtn.textContent = playingBtnOrigText;
+    playingBtn.classList.remove('warn');
+  }
+  playingBtn = null;
+  playingBtnOrigText = '';
+  playingUrl = null;
+}
+
+let simNodes = null;
+
+function stopDiscSim() {
+  if (!simNodes) return;
+  for (const n of simNodes.sources || []) {
+    try { n.onended = null; n.stop(); } catch { /* ignore */ }
+    try { n.disconnect(); } catch { /* ignore */ }
+    activeSources.delete(n);
+  }
+  if (simNodes.timer) clearTimeout(simNodes.timer);
+  simNodes = null;
+  syncStopButton();
+}
+
+function updateDiscSimSpeed(speed01) {
+  if (!simNodes || !actx) return;
+  const s = Math.max(0.15, Math.min(1, Number(speed01) || 0.6));
+  const t = actx.currentTime;
+  if (simNodes.humSrc) simNodes.humSrc.playbackRate.setTargetAtTime(0.75 + s * 0.72, t, 0.06);
+  if (simNodes.humGain) simNodes.humGain.gain.setTargetAtTime(0.28 + s * 0.55, t, 0.06);
+  if (simNodes.windSrc) simNodes.windSrc.playbackRate.setTargetAtTime(0.8 + s * 0.55, t, 0.06);
+  if (simNodes.windGain) simNodes.windGain.gain.setTargetAtTime(Math.max(0, (s - 0.18) * 1.1), t, 0.06);
+  if (simNodes.windFilter) simNodes.windFilter.frequency.setTargetAtTime(700 + s * 6500, t, 0.06);
+}
+
+async function runDiscSim({ relUrl, humUrl, windUrl, grabUrl, speed = 0.7, mode = 'flyby' }) {
+  stopAllAudio();
+  const ctx = getCtx();
+  const [relBuf, humBuf, windBuf, grabBuf] = await Promise.all([
+    relUrl ? loadBuffer(relUrl).catch(() => null) : null,
+    humUrl ? loadBuffer(humUrl).catch(() => null) : null,
+    windUrl ? loadBuffer(windUrl).catch(() => null) : null,
+    grabUrl ? loadBuffer(grabUrl).catch(() => null) : null,
+  ]);
+  if (!relBuf && !humBuf && !windBuf) {
+    toast('Generate or pick at least one Release, Hum, or Air Slice clip first!');
+    return;
+  }
+  const t0 = ctx.currentTime + 0.02;
+  const s = Math.max(0.15, Math.min(1, Number(speed) || 0.7));
+  const sources = [];
+  const panner = ctx.createStereoPanner ? ctx.createStereoPanner() : null;
+  const master = ctx.createGain();
+  master.gain.value = 0.95;
+  if (panner) { panner.connect(master); master.connect(ctx.destination); } else { master.connect(ctx.destination); }
+  const bus = panner || master;
+
+  // 1. Hand-to-disc release one-shot at 0.0s
+  if (relBuf) {
+    const rSrc = ctx.createBufferSource();
+    rSrc.buffer = relBuf;
+    const rg = ctx.createGain();
+    rg.gain.value = 0.95;
+    rSrc.connect(rg).connect(master);
+    rSrc.start(t0);
+    sources.push(rSrc);
+    trackSource(rSrc);
+  }
+
+  let humSrc = null, humGain = null, windSrc = null, windGain = null, windFilter = null;
+  const dur = mode === 'flyby' ? (1.8 - s * 0.65) : 0; // faster shot crosses arena quicker!
+
+  // 2. Spinning disc hum loop
+  if (humBuf) {
+    humSrc = ctx.createBufferSource();
+    humSrc.buffer = humBuf;
+    humSrc.loop = true;
+    humGain = ctx.createGain();
+    humSrc.connect(humGain).connect(bus);
+    if (mode === 'flyby') {
+      const baseRate = 0.78 + s * 0.65;
+      humSrc.playbackRate.setValueAtTime(baseRate * 1.14, t0);
+      humSrc.playbackRate.exponentialRampToValueAtTime(baseRate * 0.84, t0 + dur); // real Doppler pitch drop!
+      humGain.gain.setValueAtTime(0.001, t0);
+      humGain.gain.linearRampToValueAtTime(0.32 + s * 0.52, t0 + 0.14);
+      humGain.gain.setValueAtTime(0.32 + s * 0.52, t0 + dur - 0.14);
+      humGain.gain.exponentialRampToValueAtTime(0.001, t0 + dur);
+      humSrc.start(t0 + 0.02);
+      humSrc.stop(t0 + dur + 0.03);
+    } else {
+      humSrc.playbackRate.value = 0.75 + s * 0.72;
+      humGain.gain.setValueAtTime(0.001, t0);
+      humGain.gain.linearRampToValueAtTime(0.28 + s * 0.55, t0 + 0.12);
+      humSrc.start(t0 + 0.02);
+    }
+    sources.push(humSrc);
+    trackSource(humSrc);
+  }
+
+  // 3. Air disruption slice loop
+  if (windBuf) {
+    windSrc = ctx.createBufferSource();
+    windSrc.buffer = windBuf;
+    windSrc.loop = true;
+    windFilter = ctx.createBiquadFilter();
+    windFilter.type = 'lowpass';
+    windFilter.frequency.value = 700 + s * 6500;
+    windGain = ctx.createGain();
+    windSrc.connect(windFilter).connect(windGain).connect(bus);
+    const wLvl = Math.max(0.04, (s - 0.18) * 1.05);
+    if (mode === 'flyby') {
+      const wRate = 0.82 + s * 0.52;
+      windSrc.playbackRate.setValueAtTime(wRate * 1.12, t0);
+      windSrc.playbackRate.exponentialRampToValueAtTime(wRate * 0.86, t0 + dur);
+      windGain.gain.setValueAtTime(0.001, t0);
+      windGain.gain.linearRampToValueAtTime(wLvl, t0 + 0.12);
+      windGain.gain.setValueAtTime(wLvl, t0 + dur - 0.12);
+      windGain.gain.exponentialRampToValueAtTime(0.001, t0 + dur);
+      windSrc.start(t0 + 0.02);
+      windSrc.stop(t0 + dur + 0.03);
+    } else {
+      windSrc.playbackRate.value = 0.8 + s * 0.55;
+      windGain.gain.setValueAtTime(0.001, t0);
+      windGain.gain.linearRampToValueAtTime(wLvl, t0 + 0.12);
+      windSrc.start(t0 + 0.02);
+    }
+    sources.push(windSrc);
+    trackSource(windSrc);
+  }
+
+  // Stereo fly-by sweep Left -> Right + optional catch at end
+  if (panner && mode === 'flyby') {
+    panner.pan.setValueAtTime(-0.75, t0);
+    panner.pan.linearRampToValueAtTime(0.75, t0 + dur);
+  }
+  if (grabBuf && mode === 'flyby') {
+    const gSrc = ctx.createBufferSource();
+    gSrc.buffer = grabBuf;
+    const gg = ctx.createGain();
+    gg.gain.value = 0.85;
+    gSrc.connect(gg).connect(master);
+    gSrc.start(t0 + dur - 0.02);
+    sources.push(gSrc);
+    trackSource(gSrc);
+  }
+
+  simNodes = { sources, humSrc, humGain, windSrc, windGain, windFilter, timer: null };
+  if (mode === 'flyby') {
+    simNodes.timer = setTimeout(() => { simNodes = null; syncStopButton(); }, (dur + 0.35) * 1000);
+  }
+}
+
+function stopAllAudio() {
+  stopDiscSim();
+  playSession++;
+  for (const s of [...activeSources]) {
+    try { s.onended = null; s.stop(); } catch { /* already stopped */ }
+    try { s.disconnect(); } catch { /* ignore */ }
+  }
+  activeSources.clear();
+  resetPlayingBtn();
+  syncStopButton();
+}
+
+function trackSource(node, onDone) {
+  activeSources.add(node);
+  syncStopButton();
+  node.onended = () => {
+    activeSources.delete(node);
+    try { node.disconnect(); } catch { /* ignore */ }
+    if (activeSources.size === 0) resetPlayingBtn();
+    syncStopButton();
+    if (onDone) onDone();
+  };
+}
+
+async function loadBuffer(url) {
+  if (bufferCache.has(url)) return bufferCache.get(url);
+  const res = await fetch(url);
+  if (!res.ok) throw new Error('Audio failed to load');
+  const arr = await res.arrayBuffer();
+  const buf = await getCtx().decodeAudioData(arr);
+  bufferCache.set(url, buf);
+  return buf;
+}
+
+async function playUrl(url, { gain = 1, delayMs = 0, pitchSemitones = 0, loop = false, exclusive = true, buttonEl = null } = {}) {
+  // Clicking the same playing sound toggles it OFF!
+  if (exclusive && playingUrl === url && activeSources.size > 0) {
+    stopAllAudio();
+    return 0;
+  }
+  if (exclusive) stopAllAudio();
+  const mySession = playSession;
+  if (exclusive && buttonEl) {
+    playingBtn = buttonEl;
+    playingBtnOrigText = buttonEl.textContent;
+    playingUrl = url;
+    buttonEl.textContent = '⏳ Loading...';
+  }
+  const ctx = getCtx();
+  let buf;
+  try {
+    buf = await loadBuffer(url);
+  } catch (e) {
+    if (mySession === playSession) resetPlayingBtn();
+    throw e;
+  }
+  if (mySession !== playSession) return 0; // stopped while loading
+  const src = ctx.createBufferSource();
+  src.buffer = buf;
+  src.loop = false;
+  src.playbackRate.value = Math.pow(2, (pitchSemitones || 0) / 12);
+  const g = ctx.createGain();
+  g.gain.value = Math.max(0, Math.min(2, gain));
+  src.connect(g).connect(ctx.destination);
+  if (exclusive && buttonEl) {
+    playingBtn = buttonEl;
+    playingUrl = url;
+    buttonEl.textContent = '⏹ Stop';
+    buttonEl.classList.add('warn');
+  }
+  trackSource(src);
+  const t0 = ctx.currentTime + Math.max(0, (delayMs || 0) / 1000);
+  if (loop && buf.duration <= 6) {
+    src.loop = true;
+    src.start(t0);
+    src.stop(t0 + Math.min(8, buf.duration * 2));
+  } else {
+    src.start(t0);
+  }
+  return buf.duration;
+}
+
+async function playCombo(layers, buttonEl = null) {
+  if (playingUrl === '__COMBO__' && activeSources.size > 0) {
+    stopAllAudio();
+    return;
+  }
+  const valid = (layers || []).filter((l) => l && l.file);
+  if (!valid.length) return toast('Add at least one sound layer first');
+  stopAllAudio();
+  const mySession = playSession;
+  if (buttonEl) {
+    playingBtn = buttonEl;
+    playingBtnOrigText = buttonEl.textContent;
+    playingUrl = '__COMBO__';
+    buttonEl.textContent = '⏹ Stop Mix';
+    buttonEl.classList.add('warn');
+  }
+  await Promise.all(valid.map((l) => {
+    if (mySession !== playSession) return Promise.resolve();
+    return playUrl(l.url || `/library/${l.file.split('/').map(encodeURIComponent).join('/')}`, {
+      gain: Number(l.gain ?? 1),
+      delayMs: Number(l.delayMs ?? 0),
+      pitchSemitones: Number(l.pitchSemitones ?? 0),
+      exclusive: false,
+    });
+  }));
+}
+
+// Draw clean waveform bar graph for any audio URL
+async function drawWave(canvas, url) {
+  if (!canvas || !url) return;
+  try {
+    const buf = await loadBuffer(url);
+    const data = buf.getChannelData(0);
+    const w = canvas.width = canvas.clientWidth * Math.min(devicePixelRatio, 2) || 400;
+    const h = canvas.height = canvas.clientHeight * Math.min(devicePixelRatio, 2) || 88;
+    const g = canvas.getContext('2d');
+    g.clearRect(0, 0, w, h);
+    const bars = 68;
+    const step = Math.max(1, Math.floor(data.length / bars));
+    const accent = getComputedStyle(document.documentElement).getPropertyValue('--acc').trim() || '#0088cc';
+    g.fillStyle = accent;
+    const bw = Math.max(2, w / bars - 2);
+    for (let i = 0; i < bars; i++) {
+      let max = 0;
+      const start = i * step;
+      for (let j = 0; j < step; j += Math.max(1, Math.floor(step / 24))) {
+        const v = Math.abs(data[start + j] || 0);
+        if (v > max) max = v;
+      }
+      const bh = Math.max(4, max * (h - 10));
+      const x = (i / bars) * w + 1;
+      const y = (h - bh) / 2;
+      g.globalAlpha = 0.35 + max * 0.65;
+      g.fillRect(x, y, bw, bh);
+    }
+    g.globalAlpha = 1;
+  } catch { /* ignore decode failure */ }
+}
+
+// Built-in preview of Laser League's OLD procedural placeholder synths (0 credits — for A/B comparison!)
+function playCurrentGameSynth(key, stopPrev = true) {
+  if (!key) return toast('No old placeholder synth for this slot');
+  if (stopPrev) stopAllAudio();
+  const ctx = getCtx(), t = ctx.currentTime + 0.01;
+  const noiseBuf = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate);
+  { const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; }
+  const out = ctx.createGain(); out.gain.value = 0.45; out.connect(ctx.destination);
+  const env = (g, t0, a, pk, d) => { g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(Math.max(0.0002, pk), t0 + a); g.gain.exponentialRampToValueAtTime(0.0001, t0 + a + d); };
+  const osc = (type, f, t0, dur, f2, pk = 0.35) => {
+    const g = ctx.createGain(); g.connect(out); env(g, t0, 0.004, pk, dur);
+    const o = ctx.createOscillator(); o.type = type; o.frequency.setValueAtTime(f, t0);
+    if (f2) o.frequency.exponentialRampToValueAtTime(f2, t0 + dur);
+    o.connect(g); trackSource(o); o.start(t0); o.stop(t0 + dur + 0.05);
+  };
+  const nz = (t0, dur, type, f, f2, pk = 0.35) => {
+    const g = ctx.createGain(); g.connect(out); env(g, t0, 0.005, pk, dur);
+    const s = ctx.createBufferSource(); s.buffer = noiseBuf;
+    const fl = ctx.createBiquadFilter(); fl.type = type; fl.frequency.setValueAtTime(f, t0);
+    if (f2) fl.frequency.exponentialRampToValueAtTime(f2, t0 + dur);
+    s.connect(fl).connect(g); trackSource(s); s.start(t0, 0, dur + 0.05);
+  };
+  if (key === 'goal') { osc('sine', 95, t, 1.2, 28, 0.8); nz(t + 0.08, 2.0, 'bandpass', 1200, 900, 0.45); nz(t + 0.08, 1.8, 'highpass', 5000, 0, 0.3); }
+  else if (key === 'throw') { nz(t, 0.3, 'bandpass', 500, 3200, 0.45); osc('sawtooth', 2200, t, 0.28, 240, 0.25); osc('sine', 170, t, 0.2, 44, 0.65); }
+  else if (key === 'grab') { nz(t, 0.06, 'bandpass', 3200, 0, 0.35); osc('sine', 880, t, 0.24, 0, 0.2); osc('sine', 230, t, 0.14, 110, 0.45); }
+  else if (key === 'boost') { nz(t, 0.32, 'bandpass', 300, 3000, 0.4); osc('sawtooth', 110, t, 0.3, 520, 0.22); }
+  else if (key === 'juke') { nz(t, 0.16, 'bandpass', 750, 2800, 0.4); osc('triangle', 360, t, 0.14, 980, 0.35); }
+  else if (key === 'block') { osc('sawtooth', 420, t, 0.3, 1700, 0.2); nz(t, 0.35, 'highpass', 5200, 0, 0.14); }
+  else if (key === 'parry') { osc('sine', 1200, t, 0.55, 0, 0.24); osc('sine', 1810, t, 0.55, 0, 0.2); osc('sine', 200, t, 0.18, 70, 0.45); }
+  else if (key === 'stun') { osc('sine', 120, t, 0.45, 32, 0.8); nz(t, 0.2, 'lowpass', 1400, 200, 0.5); osc('square', 1900, t, 0.25, 180, 0.14); }
+  else if (key === 'discHit') { nz(t, 0.15, 'highpass', 2400, 0, 0.6); osc('sine', 660, t, 0.45, 0, 0.22); osc('sine', 140, t, 0.4, 36, 0.7); }
+  else if (key === 'counter') { playCurrentGameSynth('stun', true); setTimeout(() => playCurrentGameSynth('parry', false), 25); return; }
+  else if (key === 'wall') { osc('triangle', 280, t, 0.16, 100, 0.45); nz(t, 0.07, 'lowpass', 1800, 0, 0.4); }
+  else if (key === 'thud') { osc('sine', 100, t, 0.14, 48, 0.4); }
+  else if (key === 'field') { osc('sawtooth', 1100, t, 0.24, 2800, 0.22); nz(t, 0.2, 'highpass', 4200, 0, 0.18); }
+  else if (key === 'overcharge') { osc('sine', 880, t, 0.16, 1760, 0.32); osc('triangle', 1320, t, 0.14, 2640, 0.22); }
+  else { nz(t, 0.6, 'bandpass', 250, 4200, 0.35); osc('sine', 110, t + 0.35, 0.6, 36, 0.6); }
+}
+
+// ---------------------------------------------------------------- API helpers
+async function api(url, opts = {}) {
+  const res = await fetch(url, {
+    headers: { 'Content-Type': 'application/json', ...(opts.headers || {}) },
+    ...opts,
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`);
+  return data;
+}
+
+let toastT = null;
+function toast(msg) {
+  const el = $('#toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  clearTimeout(toastT);
+  toastT = setTimeout(() => el.classList.remove('show'), 2800);
+}
+
+// ---------------------------------------------------------------- Theme
+function applyTheme() {
+  document.documentElement.setAttribute('data-theme', state.theme);
+  localStorage.setItem('sfx-studio-theme', state.theme);
+  $('#btnTheme').textContent = state.theme === 'light' ? '🌙 Dark' : '☀️ Light';
+}
+applyTheme();
+
+// ---------------------------------------------------------------- Data loading
+async function refreshAll(keepSlot = true) {
+  const [pRes, cRes, lRes] = await Promise.all([
+    api('/api/projects'),
+    api('/api/credits'),
+    api('/api/library'),
+  ]);
+  state.projects = pRes.projects || [];
+  state.credits = cRes;
+  state.library = lRes.items || [];
+  if (!state.projects.some((p) => p.id === state.projectId) && state.projects[0]) {
+    state.projectId = state.projects[0].id;
+  }
+  const projRes = await api(`/api/project/${encodeURIComponent(state.projectId)}`);
+  state.project = projRes.project;
+  if (!keepSlot || !state.project.slots.some((s) => s.id === state.selectedSlotId)) {
+    state.selectedSlotId = state.project.slots[0]?.id || null;
+  }
+  syncMixFromSlot();
+  renderTop();
+  renderFilters();
+  renderList();
+  renderStage();
+}
+
+function currentSlot() {
+  return state.project?.slots?.find((s) => s.id === state.selectedSlotId) || null;
+}
+
+function syncMixFromSlot() {
+  const s = currentSlot();
+  if (!s) { state.mixLayers = []; return; }
+  if (Array.isArray(s.mix) && s.mix.length) {
+    state.mixLayers = JSON.parse(JSON.stringify(s.mix));
+  } else if (s.approved?.type === 'combo' && s.approved.layers?.length) {
+    state.mixLayers = JSON.parse(JSON.stringify(s.approved.layers));
+  } else {
+    state.mixLayers = [
+      { file: s.candidates?.[0]?.file || '', label: s.candidates?.[0]?.label || '', gain: 1.0, delayMs: 0, pitchSemitones: 0 },
+      { file: '', label: '', gain: 0.9, delayMs: 90, pitchSemitones: 0 },
+    ];
+  }
+}
+
+// ---------------------------------------------------------------- Rendering
+function renderTop() {
+  const sel = $('#projSelect');
+  sel.innerHTML = state.projects.map((p) =>
+    `<option value="${esc(p.id)}" ${p.id === state.projectId ? 'selected' : ''}>🎮 ${esc(p.name)} (${p.approvedSlots}/${p.totalSlots})</option>`
+  ).join('');
+
+  const slots = state.project?.slots || [];
+  const done = slots.filter((s) => s.approved).length;
+  $('#progText').textContent = `${done} / ${slots.length} Approved`;
+  $('#progFill').style.width = `${slots.length ? Math.round((done / slots.length) * 100) : 0}%`;
+
+  const led = state.credits?.ledger;
+  if (led) {
+    const capTxt = led.budgetCapCredits > 0 ? ` · Cap ${led.budgetCapCredits}` : '';
+    $('#creditText').textContent = `${led.sessionCredits.toLocaleString()} cr · $${led.sessionUsd.toFixed(3)}${capTxt}`;
+  }
+}
+
+function filteredSlots() {
+  let list = state.project?.slots || [];
+  if (state.prioFilter === 'APPROVED') list = list.filter((s) => s.approved);
+  else if (state.prioFilter === 'PENDING') list = list.filter((s) => !s.approved);
+  else if (state.prioFilter !== 'ALL') list = list.filter((s) => s.priority === state.prioFilter);
+  if (state.catFilter !== 'ALL') list = list.filter((s) => s.category === state.catFilter);
+  return list;
+}
+
+function renderFilters() {
+  const slots = state.project?.slots || [];
+  const cnt = (fn) => slots.filter(fn).length;
+  const prios = [
+    ['ALL', `All · ${slots.length}`],
+    ['P1', `🔥 P1 Must-Have · ${cnt((s) => s.priority === 'P1')}`],
+    ['P2', `✨ P2 High-Impact · ${cnt((s) => s.priority === 'P2')}`],
+    ['P3', `🎛 P3 Polish · ${cnt((s) => s.priority === 'P3')}`],
+    ['PENDING', `Needs Pick · ${cnt((s) => !s.approved)}`],
+    ['APPROVED', `✓ Approved · ${cnt((s) => s.approved)}`],
+  ];
+  $('#prioTabs').innerHTML = prios.map(([id, lbl]) =>
+    `<button class="${state.prioFilter === id ? 'on' : ''}" data-prio="${id}">${lbl}</button>`
+  ).join('');
+
+  const cats = [{ id: 'ALL', label: 'All Groups' }, ...(state.project?.categories || [])];
+  $('#catTabs').innerHTML = cats.map((c) =>
+    `<button class="${state.catFilter === c.id ? 'on' : ''}" data-cat="${esc(c.id)}">${esc(c.label)}</button>`
+  ).join('');
+}
+
+function renderList() {
+  const all = state.project?.slots || [];
+  const vis = filteredSlots();
+  $('#listTitle').textContent = `Shopping List (${vis.length})`;
+  if (!vis.length) {
+    $('#slotList').innerHTML = '<div class="empty">No sounds match this filter.</div>';
+    return;
+  }
+  $('#slotList').innerHTML = vis.map((s) => {
+    const idx = all.indexOf(s) + 1;
+    const pCls = s.priority === 'P1' ? 'p1' : s.priority === 'P2' ? 'p2' : 'p3';
+    const pTxt = s.priority === 'P1' ? 'MUST-HAVE' : s.priority === 'P2' ? 'HIGH IMPACT' : 'POLISH';
+    const status = s.approved
+      ? `<span class="tag ok">✓ ${s.approved.type === 'combo' ? 'Combo' : 'Approved'}</span>`
+      : s.candidates?.length
+        ? `<span class="tag warn">${s.candidates.length} to audition</span>`
+        : `<span class="tag mut">Needs takes</span>`;
+    return `
+      <div class="slot-item ${s.id === state.selectedSlotId ? 'sel' : ''} ${s.approved ? 'approved' : ''}" data-slot="${esc(s.id)}">
+        <div class="slot-num">${String(idx).padStart(2, '0')}</div>
+        <div>
+          <div class="slot-name">${esc(s.name)}</div>
+          <div class="slot-meta">
+            <span class="tag ${pCls}">${pTxt}</span>
+            ${status}
+          </div>
+        </div>
+        ${s.approved ? `<button class="ghost" data-quickplay="${esc(s.id)}" title="Play Approved" style="padding:5px 9px;">▶</button>` : ''}
+      </div>
+    `;
+  }).join('');
+}
+
+function renderStage() {
+  const s = currentSlot();
+  if (!s) {
+    $('#stage').innerHTML = '<div class="card"><div class="empty">Select a sound from the Shopping List to begin.</div></div>';
+    return;
+  }
+  const pCls = s.priority === 'P1' ? 'p1' : s.priority === 'P2' ? 'p2' : 'p3';
+  const pTxt = s.priority === 'P1' ? 'P1 · MUST-HAVE' : s.priority === 'P2' ? 'P2 · HIGH IMPACT' : 'P3 · POLISH';
+  const rate = (state.credits?.plans?.[state.credits?.ledger?.plan] || { usdPerCredit: 5 / 30000 }).usdPerCredit;
+  const presets = s.presets || [];
+  const top3 = presets.slice(0, 3);
+  const top3Credits = top3.reduce((sum, p) => sum + Math.round((p.duration || 1) * 40), 0);
+  const top3Usd = (top3Credits * rate).toFixed(3);
+  const defDur = s.recommendedDuration || 0.8;
+  const defCr = Math.round(defDur * 40);
+
+  // All audio options available for 3-Layer Mixer dropdowns (this slot's candidates + whole library)
+  const libOptions = [];
+  const seen = new Set();
+  for (const c of s.candidates || []) {
+    if (!seen.has(c.file)) { seen.add(c.file); libOptions.push({ file: c.file, label: `★ This slot: ${c.label}` }); }
+  }
+  for (const it of state.library || []) {
+    if (!seen.has(it.file)) { seen.add(it.file); libOptions.push({ file: it.file, label: `${it.source === 'import' ? '📂' : '⚡'} ${it.name}` }); }
+  }
+
+  const candHtml = (s.candidates || []).length
+    ? `<div class="cand-grid">${s.candidates.map((c) => {
+        const isWin = s.approved?.type === 'single' && (s.approved.candidateId === c.id || s.approved.file === c.file);
+        const srcBadge = c.source === 'elevenlabs-library'
+          ? `EL Library · 0 cr${c.purchasedCount ? ` · ★${c.purchasedCount}` : ''}`
+          : c.source === 'import'
+            ? 'Pro Import · $0'
+            : `ElevenLabs Custom · ${c.credits || '?'} cr`;
+        const srcCls = (c.source === 'import' || c.source === 'elevenlabs-library') ? 'ok' : 'warn';
+        return `
+          <div class="cand-card ${isWin ? 'winner' : ''}">
+            <div class="cand-top">
+              <div>
+                <div class="cand-title">${esc(c.label)}</div>
+                <div class="slot-meta" style="margin-top:4px;">
+                  <span class="tag ${srcCls}">${srcBadge}</span>
+                  ${c.duration ? `<span class="tag mut">${c.duration}s</span>` : ''}
+                  ${isWin ? `<span class="tag ok">✓ APPROVED WINNER</span>` : ''}
+                </div>
+              </div>
+              <button class="ghost fav-btn ${c.favorite ? 'on' : ''}" data-fav="${esc(c.id)}" title="Shortlist">★</button>
+            </div>
+            <canvas class="wave" data-wave="${esc(c.url)}" data-play="${esc(c.url)}" data-loop="${s.loop ? '1' : '0'}" title="Click waveform to play"></canvas>
+            <div class="slot-meta" data-candqa="${esc(c.url)}"><span class="tag mut">Checking audio QA...</span></div>
+            <div class="cand-btns">
+              <button class="primary" data-play="${esc(c.url)}" data-loop="${s.loop ? '1' : '0'}">▶ Play</button>
+              ${isWin
+                ? `<button class="ghost" data-unapprove="1">Undo Approve</button>`
+                : `<button class="ok" data-approve="${esc(c.id)}">✓ Approve Winner</button>`}
+              <button class="ghost" data-addlayer="${esc(c.file)}" data-addlabel="${esc(c.label)}">+ Layer</button>
+              <button class="ghost" data-remcand="${esc(c.id)}" title="Remove from slot">✕</button>
+            </div>
+          </div>`;
+      }).join('')}</div>`
+    : `<div class="empty">
+        <b>No clean audio takes saved to this slot yet.</b><br>
+        Preview proven vibes in <b>Section 2 (0 credits, watermarked)</b>, then generate a <b>100% clean, unwatermarked</b> studio version in <b>Section 2 or 3</b> (exact credit cost shown before spending) — or import clean WAV/MP3 files for $0.
+      </div>`;
+
+  const defaultQuery = s.searchQuery || SLOT_SEARCH_HINTS[s.id] || `${s.name.replace(/[()\/·]/g, ' ')} game sound`;
+
+  const presetHtml = presets.map((p) => {
+    const cr = Math.round((p.duration || 1) * 40);
+    const usd = (cr * rate).toFixed(3);
+    return `
+      <div class="preset-card">
+        <div class="cand-title">${esc(p.label)}</div>
+        <p>${esc(p.style)}</p>
+        <div class="preset-foot">
+          <span class="tag warn">⚡ ${cr} cr (~$${usd}) · ${p.duration}s${p.loop ? ' · loop' : ''}</span>
+          <button class="primary" data-genpreset="${esc(p.id)}">Generate (${cr} cr)</button>
+        </div>
+      </div>`;
+  }).join('');
+
+  const mixerRowsHtml = state.mixLayers.map((l, idx) => `
+    <div class="layer-row" data-lidx="${idx}">
+      <select data-mfield="file">
+        <option value="">— Pick a sound for Layer ${idx + 1} —</option>
+        ${libOptions.map((o) => `<option value="${esc(o.file)}" ${o.file === l.file ? 'selected' : ''}>${esc(o.label)}</option>`).join('')}
+      </select>
+      <label class="slider-lbl">Vol: <b>${Math.round((l.gain ?? 1) * 100)}%</b>
+        <input type="range" min="0" max="1.5" step="0.05" value="${l.gain ?? 1}" data-mfield="gain">
+      </label>
+      <label class="slider-lbl">Delay: <b>${l.delayMs ?? 0}ms</b>
+        <input type="range" min="0" max="500" step="10" value="${l.delayMs ?? 0}" data-mfield="delayMs">
+      </label>
+      <label class="slider-lbl">Pitch: <b>${l.pitchSemitones ?? 0} st</b>
+        <input type="range" min="-6" max="6" step="1" value="${l.pitchSemitones ?? 0}" data-mfield="pitchSemitones">
+      </label>
+      <button class="ghost" data-mdel="${idx}" title="Remove layer">✕</button>
+    </div>
+  `).join('');
+
+  const isDiscFlightSlot = ['disc_throw', 'disc_flight_hum', 'disc_flight_wind'].includes(s.id);
+  const pickSlotDefaultUrl = (slotId) => {
+    const sl = state.project?.slots?.find((x) => x.id === slotId);
+    if (!sl) return '';
+    return sl.approved?.url || sl.candidates?.[0]?.url || '';
+  };
+  const discSlotOpts = (slotId) => {
+    const sl = state.project?.slots?.find((x) => x.id === slotId);
+    const arr = [];
+    const used = new Set();
+    if (sl?.approved?.url) { used.add(sl.approved.url); arr.push({ url: sl.approved.url, label: `✓ Approved: ${sl.approved.label}` }); }
+    for (const c of sl?.candidates || []) { if (!used.has(c.url)) { used.add(c.url); arr.push({ url: c.url, label: c.label }); } }
+    return arr;
+  };
+  const discSimHtml = isDiscFlightSlot ? `
+    <section class="card" style="border-color:var(--acc);background:color-mix(in srgb, var(--acc-bg) 35%, var(--card));">
+      <div class="card-head" style="margin-bottom:8px;">
+        <h3 style="margin:0;color:var(--acc);">🚀 Live Disc Flight Physics Simulator (3-Part System)</h3>
+        <div class="row">
+          <button class="primary" id="btnSimFlyby">▶ Throw → Fly-By (Doppler) → Catch</button>
+          <button class="ok" id="btnSimHold">▶ Hold Live Flight &amp; Drag Speed</button>
+          <button class="ghost" id="btnSimStop">⏹ Stop</button>
+        </div>
+      </div>
+      <p style="margin:0 0 10px;font-size:13px;color:var(--mut);">Test how <b>1. Hand Release</b> + <b>2. Spinning Hum</b> + <b>3. Air Disruption</b> react live to disc speed, stereo pan, and Doppler pitch drop — just like in a match!</p>
+      <div class="brief-grid" style="margin-top:0;margin-bottom:10px;">
+        <label class="slider-lbl">1 · Hand Release (0.0s)
+          <select id="simRel">${discSlotOpts('disc_throw').length ? discSlotOpts('disc_throw').map((o) => `<option value="${esc(o.url)}">${esc(o.label)}</option>`).join('') : '<option value="">(None yet — generate on Disc Release)</option>'}</select>
+        </label>
+        <label class="slider-lbl">2 · Spinning Core Hum (Loop)
+          <select id="simHum">${discSlotOpts('disc_flight_hum').length ? discSlotOpts('disc_flight_hum').map((o) => `<option value="${esc(o.url)}">${esc(o.label)}</option>`).join('') : '<option value="">(None yet — generate on Spinning Hum)</option>'}</select>
+        </label>
+        <label class="slider-lbl">3 · Air Disruption Slice (Loop)
+          <select id="simWind">${discSlotOpts('disc_flight_wind').length ? discSlotOpts('disc_flight_wind').map((o) => `<option value="${esc(o.url)}">${esc(o.label)}</option>`).join('') : '<option value="">(None yet — generate on Air Slice)</option>'}</select>
+        </label>
+      </div>
+      <label class="slider-lbl">Disc Speed (drag live while playing): <b id="simSpeedLbl">70% · Charged Throw</b>
+        <input type="range" id="simSpeed" min="0.2" max="1" step="0.02" value="0.7">
+      </label>
+    </section>
+  ` : '';
+
+  $('#stage').innerHTML = `
+    <section class="card">
+      <div class="card-head">
+        <div>
+          <div class="slot-meta" style="margin:0 0 6px;">
+            <span class="tag ${pCls}">${pTxt}</span>
+            <span class="tag mut">Game Key: ${esc(s.gameKey || s.id)}</span>
+            ${s.loop ? `<span class="tag p2">🔁 Seamless Loop</span>` : ''}
+            ${s.approved ? `<span class="tag ok">✓ APPROVED: ${esc(s.approved.label)}</span>` : `<span class="tag mut">Pending Approval</span>`}
+          </div>
+          <h1>${esc(s.name)}</h1>
+        </div>
+        <div class="row">
+          ${s.synthKey ? `<button class="ghost" id="btnPlaySynth">🔊 Hear Old Game Synth ($0)</button>` : ''}
+          ${s.approved ? `<button class="ok" id="btnPlayApproved">▶ Play Approved</button>` : ''}
+        </div>
+      </div>
+      <div class="brief-grid">
+        <div class="callout"><strong>Why This Matters</strong>${esc(s.why)}</div>
+        <div class="callout"><strong>How to Combine / Layer</strong>${esc(s.combineWith)}</div>
+      </div>
+    </section>
+
+    ${discSimHtml}
+
+    <section class="card">
+      <div class="card-head" style="margin-bottom:10px;">
+        <h3 style="margin:0;">1 · Audition &amp; Approve Clean Candidates (${s.candidates?.length || 0})</h3>
+        <div class="row">
+          <button class="ghost" id="btnOpenLibSlot">📂 Import Clean WAV / MP3 ($0)</button>
+        </div>
+      </div>
+      ${candHtml}
+    </section>
+
+    <section class="card">
+      <div class="card-head" style="margin-bottom:10px;">
+        <h3 style="margin:0;">2 · 🔍 Inspiration: ElevenLabs Library <span class="tag warn">WATERMARKED PREVIEW · 0 CREDITS</span></h3>
+      </div>
+      <p style="margin:0 0 10px;font-size:13px;color:var(--mut);">Browse community sounds for <b>0 credits</b> (watermarked preview). <b>Note:</b> ElevenLabs' API cannot download the exact community file — clicking <b>🎲 Generate Similar</b> creates a <i>new</i> clean AI take from the same prompt. To download the <i>exact</i> clip cleanly, grab it on <a href="https://elevenlabs.io/app/sound-effects" target="_blank" style="color:var(--acc);font-weight:700;">elevenlabs.io/app/sound-effects ↗</a> and drop it into <b>📂 Import ($0)</b>.</p>
+      <div class="row" style="margin-bottom:10px;">
+        <input type="text" id="elLibQuery" value="${esc(defaultQuery)}" placeholder="Search existing ElevenLabs sounds..." style="flex:1 1 240px;">
+        <button class="primary" id="btnElLibSearch">🔍 Find Top Matches (0 cr)</button>
+      </div>
+      <div id="elLibResults"><div class="empty">Searching ElevenLabs existing library (0 credits)...</div></div>
+    </section>
+
+    <section class="card">
+      <div class="card-head" style="margin-bottom:10px;">
+        <h3 style="margin:0;">3 · ✨ Generate 100% Clean Studio SFX <span class="tag ok">NO WATERMARK · CREDIT GUARD</span></h3>
+        ${top3.length >= 2 ? `<button class="warn" id="btnGenTop3">⚡ Audition Top ${top3.length} Takes (${top3Credits} cr · ~$${top3Usd})</button>` : ''}
+      </div>
+      <div class="preset-grid">${presetHtml}</div>
+
+      <div class="custom-box">
+        <div class="row" style="justify-content:space-between;margin-bottom:8px;">
+          <b style="font-size:13.5px;">✨ Custom Prompt &amp; Length Fine-Tuner</b>
+          <span class="tag warn" id="customCostTag">⚡ ${defCr} cr (~$${(defCr * rate).toFixed(3)}) · ${defDur}s</span>
+        </div>
+        <textarea id="customPrompt" placeholder="Describe the exact physical &amp; sonic feel...">${esc(presets[0]?.prompt || '')}</textarea>
+        <div class="row" style="margin-top:8px;justify-content:space-between;">
+          <div class="row">
+            <label class="slider-lbl" style="min-width:170px;">Length: <b id="customDurLbl">${defDur}s</b>
+              <input type="range" id="customDur" min="0.5" max="8" step="0.1" value="${defDur}">
+            </label>
+            <label style="font-size:13px;font-weight:700;display:flex;align-items:center;gap:5px;cursor:pointer;">
+              <input type="checkbox" id="customLoop" ${s.loop ? 'checked' : ''}> Seamless Loop
+            </label>
+          </div>
+          <button class="primary" id="btnGenCustom">Review Cost &amp; Generate</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="card-head" style="margin-bottom:10px;">
+        <h3 style="margin:0;">4 · Live 3-Layer Sound Combiner</h3>
+        <div class="row">
+          <button class="ghost" id="btnAddMixLayer" ${state.mixLayers.length >= 3 ? 'disabled' : ''}>+ Add Layer</button>
+          <button class="primary" id="btnPlayMix">▶ Play Combined Mix</button>
+          <button class="ok" id="btnApproveMix">✓ Approve Combo as Winner</button>
+        </div>
+      </div>
+      ${mixerRowsHtml}
+    </section>
+  `;
+
+  // Render waveforms & run automated Audio QA on saved candidates asynchronously
+  document.querySelectorAll('canvas[data-wave]').forEach((cv) => drawWave(cv, cv.dataset.wave));
+  document.querySelectorAll('[data-candqa]').forEach(async (el) => {
+    try {
+      const qa = await analyzeUrlForSlot(el.dataset.candqa, s);
+      if (currentSlot()?.id !== s.id) return;
+      el.innerHTML = `
+        <span class="tag ${qa.badgeCls}">${qa.badge} · ${qa.score}%</span>
+        <span class="tag mut">${qa.dur}s · ${qa.rmsDb} dB</span>
+        ${qa.pros.slice(0, 2).map((p) => `<span class="tag ok">${esc(p)}</span>`).join('')}
+        ${qa.issues.slice(0, 1).map((x) => `<span class="tag p1">${esc(x)}</span>`).join('')}
+      `;
+    } catch { el.innerHTML = ''; }
+  });
+  bindStageEvents(s, rate);
+  runElLibSearch(s, defaultQuery, false);
+}
+
+async function runElLibSearch(slot, query, force = false) {
+  const box = $('#elLibResults');
+  if (!box) return;
+  const spec = getSlotQaSpec(slot);
+  const cacheKey = `${slot.id}|${query.trim().toLowerCase()}`;
+  try {
+    let vetted;
+    if (!force && state.elSearchCache.has(cacheKey)) {
+      vetted = state.elSearchCache.get(cacheKey);
+    } else {
+      box.innerHTML = `<div class="empty"><b>Auto-Vetting Audio Quality (0 credits)...</b><br>Checking real length (${spec.minDur}s–${spec.maxDur}s), instant start, loudness &amp; shape before showing you anything.</div>`;
+      const res = await api(`/api/elevenlabs/library-search?q=${encodeURIComponent(query)}&maxDuration=${spec.maxDur}&limit=10`);
+      const rawItems = res.items || [];
+      if (currentSlot()?.id !== slot.id) return;
+
+      // Decode & inspect REAL audio for every candidate BEFORE showing the user!
+      const inspected = await Promise.all(rawItems.map(async (it) => {
+        try {
+          const qa = await analyzeUrlForSlot(it.proxyUrl, slot);
+          return { ...it, qa };
+        } catch {
+          return { ...it, qa: { score: 0, passed: false, badge: '✕ Unreadable', badgeCls: 'p1', dur: it.durationSeconds || 0, rmsDb: -96, pros: [], issues: ['Audio failed to decode'] } };
+        }
+      }));
+      inspected.sort((a, b) => (b.qa.score - a.qa.score) || ((b.purchasedCount || 0) - (a.purchasedCount || 0)));
+      vetted = {
+        passed: inspected.filter((x) => x.qa.passed),
+        rejected: inspected.filter((x) => !x.qa.passed),
+      };
+      state.elSearchCache.set(cacheKey, vetted);
+    }
+    if (currentSlot()?.id !== slot.id) return;
+
+    const rate = (state.credits?.plans?.[state.credits?.ledger?.plan] || { usdPerCredit: 5 / 30000 }).usdPerCredit;
+    const targetDur = slot.recommendedDuration || 1.0;
+    const cleanCr = Math.round(targetDur * 40);
+    const cleanUsd = (cleanCr * rate).toFixed(3);
+
+    const cardHtml = (it) => {
+      const qa = it.qa;
+      const matchDur = +Math.max(0.5, Math.min(30, qa?.dur || it.durationSeconds || targetDur)).toFixed(2);
+      const matchCr = Math.round(matchDur * 40);
+      const mdlTag = (it.modelId || 'eleven_text_to_sound_v3').includes('v3') ? 'v3' : 'v2';
+      return `
+        <div class="preset-card" style="${qa.passed ? '' : 'opacity:0.72;border-style:dashed;'}">
+          <div class="cand-title">${esc(it.title)}</div>
+          <canvas class="wave" data-elwave="${esc(it.proxyUrl)}" data-elprev="${esc(it.proxyUrl)}" title="Click waveform to preview"></canvas>
+          <div class="slot-meta">
+            <span class="tag ${qa.badgeCls}">${qa.badge} · ${qa.score}%</span>
+            <span class="tag mut">${qa.dur}s · ${qa.rmsDb} dB · ${mdlTag}${it.loop ? ' · loop' : ''}</span>
+            ${it.purchasedCount ? `<span class="tag p2">★ ${it.purchasedCount} picks</span>` : ''}
+          </div>
+          <div class="slot-meta">
+            ${qa.pros.slice(0, 3).map((p) => `<span class="tag ok">✓ ${esc(p)}</span>`).join('')}
+            ${qa.issues.slice(0, 2).map((x) => `<span class="tag p1">✕ ${esc(x)}</span>`).join('')}
+          </div>
+          <div class="preset-foot">
+            <button class="ghost" data-elprev="${esc(it.proxyUrl)}">▶ Preview (0 cr)</button>
+            <button class="ghost" data-eltweak="${esc(it.generationId)}" title="Load the FULL exact prompt, duration, and loop setting into the Fine-Tuner below (0 credits)">✏️ Tweak</button>
+            <button class="primary" data-elclean="${esc(it.generationId)}" title="Generates a clean ${mdlTag} take using the FULL prompt and exact ${matchDur}s length (up to ${matchCr} cr)">🎲 Generate Similar (${matchDur}s · ≤${matchCr} cr)</button>
+          </div>
+        </div>`;
+    };
+
+    const allList = [...vetted.passed, ...vetted.rejected];
+    let html = '';
+    if (vetted.passed.length) {
+      html += `<div class="preset-grid">${vetted.passed.slice(0, 5).map(cardHtml).join('')}</div>`;
+    } else {
+      html += `<div class="empty">
+        <b>None of the existing library clips passed Audio QA for this slot</b> (they were too long, started slow, or had weak levels).<br>
+        <b>Recommended:</b> Skip existing library clips here and use <b>Section 3 · Top Pick (${cleanCr} cr · ~$${cleanUsd})</b> — it's pre-engineered to hit cleanly at 0.0s in ${targetDur}s with zero watermark!
+      </div>`;
+    }
+    if (vetted.rejected.length) {
+      html += `
+        <details style="margin-top:10px;">
+          <summary style="cursor:pointer;font-size:12.5px;font-weight:700;color:var(--mut);">🛡 Auto-hidden: ${vetted.rejected.length} clip(s) failed QA (too long / slow buildup / bad level) — click to inspect</summary>
+          <div class="preset-grid" style="margin-top:8px;">${vetted.rejected.map(cardHtml).join('')}</div>
+        </details>`;
+    }
+    box.innerHTML = html;
+
+    // Draw real waveforms so you can visually see instant 0.0s attack vs slow ramp!
+    box.querySelectorAll('canvas[data-elwave]').forEach((cv) => drawWave(cv, cv.dataset.elwave));
+
+    box.querySelectorAll('[data-elprev]').forEach((b) => {
+      b.addEventListener('click', () => playUrl(b.dataset.elprev, { buttonEl: b.tagName === 'BUTTON' ? b : null }).catch((e) => toast(e.message)));
+    });
+    box.querySelectorAll('[data-eltweak]').forEach((b) => {
+      b.addEventListener('click', () => {
+        const it = allList.find((x) => x.generationId === b.dataset.eltweak);
+        if (!it) return;
+        const fullText = it.fullPrompt || it.description || '';
+        const matchDur = +Math.max(0.5, Math.min(8, it.qa?.dur || it.durationSeconds || targetDur)).toFixed(1);
+        const ta = $('#customPrompt');
+        const di = $('#customDur');
+        const lc = $('#customLoop');
+        if (ta) { ta.value = fullText; ta.focus(); ta.scrollIntoView({ behavior: 'smooth', block: 'center' }); }
+        if (di) { di.value = String(matchDur); di.dispatchEvent(new Event('input')); }
+        if (lc) lc.checked = Boolean(it.loop ?? slot.loop);
+        toast(`Loaded FULL prompt (${fullText.length} chars) + ${matchDur}s into Fine-Tuner (0 credits)`);
+      });
+    });
+    box.querySelectorAll('[data-elclean]').forEach((b) => {
+      b.addEventListener('click', () => {
+        const it = allList.find((x) => x.generationId === b.dataset.elclean);
+        if (!it) return;
+        const fullText = it.fullPrompt || it.description || '';
+        const matchDur = +Math.max(0.5, Math.min(30, it.qa?.dur || it.durationSeconds || targetDur)).toFixed(2);
+        openConfirmSpend(slot, [{
+          presetId: `clean-${it.generationId.slice(0, 6)}`,
+          label: `Clean (${(it.modelId || 'v3').includes('v3') ? 'v3' : 'v2'}): ${it.title.slice(0, 34)}`,
+          prompt: fullText,
+          durationSeconds: matchDur,
+          promptInfluence: 0.35,
+          loop: Boolean(it.loop ?? slot.loop),
+          modelId: it.modelId || 'eleven_text_to_sound_v3',
+        }]);
+      });
+    });
+  } catch (e) {
+    box.innerHTML = `<div class="empty">Library search unavailable right now: ${esc(e.message)}</div>`;
+  }
+}
+
+function bindStageEvents(s, rate) {
+  $('#btnPlaySynth')?.addEventListener('click', () => playCurrentGameSynth(s.synthKey));
+  const spdEl = $('#simSpeed');
+  spdEl?.addEventListener('input', () => {
+    const v = Number(spdEl.value);
+    const pct = Math.round(v * 100);
+    const tag = v < 0.42 ? 'Slow Pass' : v < 0.75 ? 'Charged Throw' : 'One-Timer / Solar Rocket';
+    const lbl = $('#simSpeedLbl');
+    if (lbl) lbl.textContent = `${pct}% · ${tag}`;
+    updateDiscSimSpeed(v);
+  });
+  const getSimArgs = (mode) => ({
+    relUrl: $('#simRel')?.value || '',
+    humUrl: $('#simHum')?.value || '',
+    windUrl: $('#simWind')?.value || '',
+    grabUrl: state.project?.slots?.find((x) => x.id === 'disc_grab')?.approved?.url || '',
+    speed: Number($('#simSpeed')?.value || 0.7),
+    mode,
+  });
+  $('#btnSimFlyby')?.addEventListener('click', () => runDiscSim(getSimArgs('flyby')));
+  $('#btnSimHold')?.addEventListener('click', () => runDiscSim(getSimArgs('hold')));
+  $('#btnSimStop')?.addEventListener('click', stopAllAudio);
+  $('#btnPlayApproved')?.addEventListener('click', (e) => {
+    if (s.approved?.type === 'combo') playCombo(s.approved.layers, e.currentTarget);
+    else if (s.approved?.url) playUrl(s.approved.url, { loop: s.loop, buttonEl: e.currentTarget });
+  });
+  $('#btnOpenLibSlot')?.addEventListener('click', openLibraryModal);
+  $('#btnElLibSearch')?.addEventListener('click', () => runElLibSearch(s, $('#elLibQuery').value.trim(), true));
+  $('#elLibQuery')?.addEventListener('keydown', (e) => { if (e.key === 'Enter') runElLibSearch(s, $('#elLibQuery').value.trim(), true); });
+  $('#btnAutofillP1')?.addEventListener('click', async () => {
+    const btn = $('#btnAutofillP1');
+    btn.disabled = true;
+    btn.textContent = 'Finding top existing sounds (0 cr)...';
+    try {
+      const res = await api(`/api/project/${encodeURIComponent(state.projectId)}/autofill-existing`, {
+        method: 'POST',
+        body: JSON.stringify({ priority: 'P1', perSlot: 3 }),
+      });
+      toast(`Loaded ${res.added} top existing ElevenLabs sounds across ${res.slotsProcessed} P1 slots · 0 credits spent!`);
+      await refreshAll(true);
+    } catch (e) {
+      toast(e.message);
+      btn.disabled = false;
+      btn.textContent = '⚡ Auto-Fill All P1 Must-Haves (0 cr)';
+    }
+  });
+
+  document.querySelectorAll('[data-play]').forEach((el) => {
+    el.addEventListener('click', () => playUrl(el.dataset.play, {
+      loop: el.dataset.loop === '1',
+      buttonEl: el.tagName === 'BUTTON' ? el : null,
+    }).catch((e) => toast(e.message)));
+  });
+  document.querySelectorAll('[data-fav]').forEach((el) => {
+    el.addEventListener('click', async () => {
+      await api(`/api/project/${encodeURIComponent(state.projectId)}/favorite`, {
+        method: 'POST', body: JSON.stringify({ slotId: s.id, candidateId: el.dataset.fav }),
+      });
+      await refreshAll(true);
+    });
+  });
+  document.querySelectorAll('[data-approve]').forEach((el) => {
+    el.addEventListener('click', async () => {
+      await api(`/api/project/${encodeURIComponent(state.projectId)}/approve`, {
+        method: 'POST', body: JSON.stringify({ slotId: s.id, candidateId: el.dataset.approve }),
+      });
+      toast(`Approved winner for ${s.name}!`);
+      await refreshAll(true);
+    });
+  });
+  document.querySelectorAll('[data-unapprove]').forEach((el) => {
+    el.addEventListener('click', async () => {
+      await api(`/api/project/${encodeURIComponent(state.projectId)}/approve`, {
+        method: 'POST', body: JSON.stringify({ slotId: s.id, clear: true }),
+      });
+      await refreshAll(true);
+    });
+  });
+  document.querySelectorAll('[data-remcand]').forEach((el) => {
+    el.addEventListener('click', async () => {
+      await api(`/api/project/${encodeURIComponent(state.projectId)}/remove-candidate`, {
+        method: 'POST', body: JSON.stringify({ slotId: s.id, candidateId: el.dataset.remcand }),
+      });
+      await refreshAll(true);
+    });
+  });
+  document.querySelectorAll('[data-addlayer]').forEach((el) => {
+    el.addEventListener('click', () => {
+      const emptyIdx = state.mixLayers.findIndex((l) => !l.file);
+      const entry = { file: el.dataset.addlayer, label: el.dataset.addlabel, gain: 1, delayMs: emptyIdx > 0 ? 80 : 0, pitchSemitones: 0 };
+      if (emptyIdx >= 0) state.mixLayers[emptyIdx] = entry;
+      else if (state.mixLayers.length < 3) state.mixLayers.push(entry);
+      else state.mixLayers[2] = entry;
+      toast('Added to 3-Layer Mixer below');
+      renderStage();
+    });
+  });
+
+  // Preset & custom generation (ALWAYS goes through Credit Confirmation Modal!)
+  document.querySelectorAll('[data-genpreset]').forEach((el) => {
+    el.addEventListener('click', () => {
+      const p = (s.presets || []).find((x) => x.id === el.dataset.genpreset);
+      if (p) openConfirmSpend(s, [{ presetId: p.id, label: p.label, prompt: p.prompt, durationSeconds: p.duration, promptInfluence: p.influence ?? 0.55, loop: Boolean(p.loop ?? s.loop) }]);
+    });
+  });
+  $('#btnGenTop3')?.addEventListener('click', () => {
+    const items = (s.presets || []).slice(0, 3).map((p) => ({
+      presetId: p.id, label: p.label, prompt: p.prompt, durationSeconds: p.duration, promptInfluence: p.influence ?? 0.55, loop: Boolean(p.loop ?? s.loop),
+    }));
+    openConfirmSpend(s, items);
+  });
+
+  const durInput = $('#customDur');
+  durInput?.addEventListener('input', () => {
+    const d = Number(durInput.value);
+    const cr = Math.round(d * 40);
+    $('#customDurLbl').textContent = `${d.toFixed(1)}s`;
+    $('#customCostTag').textContent = `⚡ ${cr} cr (~$${(cr * rate).toFixed(3)}) · ${d.toFixed(1)}s`;
+  });
+  $('#btnGenCustom')?.addEventListener('click', () => {
+    const prompt = $('#customPrompt').value.trim();
+    if (!prompt) return toast('Enter a sound description first');
+    const dur = Number($('#customDur').value);
+    const loop = $('#customLoop').checked;
+    openConfirmSpend(s, [{ presetId: 'custom', label: `Custom Take (${dur.toFixed(1)}s)`, prompt, durationSeconds: dur, promptInfluence: 0.55, loop }]);
+  });
+
+  // 3-Layer Mixer bindings
+  document.querySelectorAll('.layer-row').forEach((row) => {
+    const idx = Number(row.dataset.lidx);
+    row.querySelectorAll('[data-mfield]').forEach((inp) => {
+      inp.addEventListener('input', () => {
+        const f = inp.dataset.mfield;
+        state.mixLayers[idx][f] = f === 'file' ? inp.value : Number(inp.value);
+        if (f === 'file') {
+          const opt = inp.options[inp.selectedIndex];
+          state.mixLayers[idx].label = opt ? opt.textContent.replace(/^[★📂⚡]\s*/, '') : '';
+        } else {
+          const b = inp.closest('.slider-lbl')?.querySelector('b');
+          if (b) b.textContent = f === 'gain' ? `${Math.round(Number(inp.value) * 100)}%` : f === 'delayMs' ? `${inp.value}ms` : `${inp.value} st`;
+        }
+      });
+    });
+    row.querySelector('[data-mdel]')?.addEventListener('click', () => {
+      state.mixLayers.splice(idx, 1);
+      renderStage();
+    });
+  });
+  $('#btnAddMixLayer')?.addEventListener('click', () => {
+    if (state.mixLayers.length < 3) {
+      state.mixLayers.push({ file: '', label: '', gain: 0.85, delayMs: state.mixLayers.length * 90, pitchSemitones: 0 });
+      renderStage();
+    }
+  });
+  $('#btnPlayMix')?.addEventListener('click', (e) => playCombo(state.mixLayers, e.currentTarget));
+  $('#btnApproveMix')?.addEventListener('click', async () => {
+    const valid = state.mixLayers.filter((l) => l.file);
+    if (!valid.length) return toast('Pick at least one sound layer first');
+    await api(`/api/project/${encodeURIComponent(state.projectId)}/mix`, { method: 'POST', body: JSON.stringify({ slotId: s.id, layers: valid }) });
+    await api(`/api/project/${encodeURIComponent(state.projectId)}/approve`, {
+      method: 'POST',
+      body: JSON.stringify({ slotId: s.id, type: 'combo', label: `${valid.length}-Layer Mix`, layers: valid }),
+    });
+    toast(`Approved ${valid.length}-layer mix for ${s.name}!`);
+    await refreshAll(true);
+  });
+}
+
+// ---------------------------------------------------------------- Credit Confirmation Modal (HARD LOCK)
+async function openConfirmSpend(slot, items) {
+  const est = await api('/api/elevenlabs/estimate', { method: 'POST', body: JSON.stringify({ items }) });
+  state.pendingGen = { slotId: slot.id, items, est };
+  const over = est.wouldExceedCap;
+  $('#confirmBody').innerHTML = `
+    <table class="cost-table">
+      <thead><tr><th>Clip</th><th>Model</th><th>Length</th><th>Max Est. Credits</th><th>Est. Cost</th></tr></thead>
+      <tbody>
+        ${est.breakdown.map((b, i) => `
+          <tr>
+            <td><b>${esc(b.label)}</b></td>
+            <td><span class="tag p2">${esc((items[i]?.modelId || 'eleven_text_to_sound_v3').replace('eleven_text_to_sound_', ''))}${items[i]?.loop ? ' · loop' : ''}</span></td>
+            <td>${b.durationSeconds != null ? `${b.durationSeconds}s` : 'Auto'}</td>
+            <td><b>≤${b.credits} cr</b></td>
+            <td>~$${b.estimatedUsd.toFixed(4)}</td>
+          </tr>`).join('')}
+      </tbody>
+    </table>
+    <details style="margin:8px 0;">
+      <summary style="cursor:pointer;font-size:12.5px;font-weight:700;color:var(--mut);">🔎 Inspect full exact prompt(s) being sent (${items.reduce((n, x) => n + String(x.prompt || '').length, 0)} chars)</summary>
+      ${items.map((x) => `<div class="callout" style="margin-top:6px;font-size:12.5px;white-space:pre-wrap;"><strong>${esc(x.label)} (${x.durationSeconds ?? 'auto'}s · ${esc(x.modelId || 'eleven_text_to_sound_v3')})</strong>${esc(x.prompt || '')}</div>`).join('')}
+    </details>
+    <div class="cost-banner">
+      <div><b>Total this action:</b> ${est.totalCredits} credits (~$${est.estimatedUsd.toFixed(4)} on ${esc(est.planLabel)})</div>
+      <div><b>Session spend after this:</b> ${est.projectedSessionCredits} / ${est.budgetCapCredits || '∞'} credit cap</div>
+      ${over ? `<div style="color:var(--p1);font-weight:800;margin-top:6px;">⚠ This exceeds your ${est.budgetCapCredits}-credit session cap!
+        <label style="display:block;margin-top:4px;cursor:pointer;"><input type="checkbox" id="chkAllowOverCap"> Allow this spend above my cap</label>
+      </div>` : ''}
+    </div>
+    ${!state.credits?.hasApiKey ? `<div class="callout" style="border-color:var(--p1);color:var(--p1);"><b>ELEVENLABS_API_KEY not found</b>Set ELEVENLABS_API_KEY in Windows environment variables and restart the studio.</div>` : ''}
+  `;
+  const goBtn = $('#btnConfirmGo');
+  goBtn.textContent = `Confirm & Spend ${est.totalCredits} Credits`;
+  goBtn.disabled = !state.credits?.hasApiKey;
+  $('#confirmModal').classList.add('open');
+}
+
+$('#btnConfirmCancel').addEventListener('click', () => {
+  state.pendingGen = null;
+  $('#confirmModal').classList.remove('open');
+});
+$('#btnConfirmGo').addEventListener('click', async () => {
+  if (!state.pendingGen) return;
+  const { slotId, items, est } = state.pendingGen;
+  const allowOverCap = Boolean($('#chkAllowOverCap')?.checked);
+  if (est.wouldExceedCap && !allowOverCap) return toast('Check "Allow above cap" or cancel');
+  const btn = $('#btnConfirmGo');
+  btn.disabled = true;
+  btn.textContent = 'Generating with ElevenLabs...';
+  try {
+    const res = await api('/api/elevenlabs/generate', {
+      method: 'POST',
+      body: JSON.stringify({ projectId: state.projectId, slotId, items, confirmed: true, allowOverCap }),
+    });
+    $('#confirmModal').classList.remove('open');
+    state.pendingGen = null;
+    const totalBilled = (res.items || []).reduce((s, x) => s + (x.billedCredits || 0), 0);
+    toast(`Generated ${res.items.length} take(s) · ${totalBilled} credits billed`);
+    await refreshAll(true);
+    if (res.items?.[0]?.url) playUrl(res.items[0].url).catch(() => {});
+  } catch (e) {
+    toast(e.message);
+    btn.disabled = false;
+    btn.textContent = `Confirm & Spend ${est.totalCredits} Credits`;
+  }
+});
+
+// ---------------------------------------------------------------- Credit Ledger Modal
+$('#creditPill').addEventListener('click', async () => {
+  state.credits = await api('/api/credits?refresh=1');
+  renderTop();
+  const c = state.credits;
+  const led = c.ledger;
+  $('#creditBody').innerHTML = `
+    <div class="callout" style="margin-bottom:10px;">
+      <strong>ElevenLabs Connection (0 credits to check)</strong>
+      ${esc(c.subscription?.message || (c.hasApiKey ? 'API Key detected' : 'No ELEVENLABS_API_KEY set'))}
+    </div>
+    <div class="brief-grid" style="margin-bottom:12px;">
+      <div class="callout"><strong>This Session</strong><b>${led.sessionCredits.toLocaleString()} credits</b> (~$${led.sessionUsd.toFixed(4)})</div>
+      <div class="callout"><strong>All-Time Tracked</strong><b>${led.lifetimeCredits.toLocaleString()} credits</b> (~$${led.lifetimeUsd.toFixed(4)})</div>
+    </div>
+    <div class="row" style="margin-bottom:12px;">
+      <label class="slider-lbl" style="flex:1 1 200px;">Plan Rate (for $ estimates)
+        <select id="planSel">
+          ${Object.entries(c.plans).map(([k, v]) => `<option value="${k}" ${led.plan === k ? 'selected' : ''}>${esc(v.label)}</option>`).join('')}
+        </select>
+      </label>
+      <label class="slider-lbl" style="width:150px;">Session Spend Cap (cr)
+        <input type="number" id="capInp" min="0" step="50" value="${led.budgetCapCredits}">
+      </label>
+      <button class="primary" id="btnSaveCred" style="margin-top:14px;">Save Settings</button>
+      <button class="ghost" id="btnResetSess" style="margin-top:14px;">Reset Session Counter</button>
+    </div>
+    <h3 style="margin:12px 0 6px;">Recent Spend Log</h3>
+    ${led.events.length ? `
+      <table class="cost-table">
+        <thead><tr><th>When</th><th>Slot</th><th>Len</th><th>Billed</th><th>Est. $</th></tr></thead>
+        <tbody>
+          ${led.events.slice(0, 15).map((e) => `
+            <tr>
+              <td>${new Date(e.at).toLocaleTimeString()}</td>
+              <td>${esc(e.slotId || 'custom')}</td>
+              <td>${e.durationSeconds ?? 'auto'}s</td>
+              <td><b>${e.billedCredits} cr</b></td>
+              <td>$${Number(e.estimatedUsd || 0).toFixed(4)}</td>
+            </tr>`).join('')}
+        </tbody>
+      </table>` : `<div class="empty">0 credits spent so far.</div>`}
+  `;
+  $('#btnSaveCred').addEventListener('click', async () => {
+    await api('/api/credits/settings', { method: 'POST', body: JSON.stringify({ plan: $('#planSel').value, budgetCapCredits: Number($('#capInp').value) }) });
+    toast('Credit guard updated');
+    $('#creditModal').classList.remove('open');
+    await refreshAll(true);
+  });
+  $('#btnResetSess').addEventListener('click', async () => {
+    await api('/api/credits/settings', { method: 'POST', body: JSON.stringify({ resetSession: true }) });
+    toast('Session counter reset to 0');
+    $('#creditModal').classList.remove('open');
+    await refreshAll(true);
+  });
+  $('#creditModal').classList.add('open');
+});
+$('#btnCreditClose').addEventListener('click', () => $('#creditModal').classList.remove('open'));
+
+// ---------------------------------------------------------------- Library & Import Modal ($0)
+async function renderLibList() {
+  const q = $('#libSearch').value || '';
+  const res = await api(`/api/library?q=${encodeURIComponent(q)}`);
+  state.library = res.items || [];
+  const slot = currentSlot();
+  if (!state.library.length) {
+    $('#libList').innerHTML = `<div class="empty">Library is empty so far.<br>Drag &amp; drop pro WAV/MP3 files above, or drop them into:<br><code>${esc(res.importDir)}</code></div>`;
+    return;
+  }
+  $('#libList').innerHTML = state.library.map((it) => `
+    <div class="lib-item">
+      <div>
+        <div class="cand-title">${esc(it.name)}</div>
+        <div class="slot-meta" style="margin-top:3px;">
+          <span class="tag ${it.source === 'import' ? 'ok' : 'warn'}">${it.source === 'import' ? 'Pro Import · $0' : `ElevenLabs · ${it.credits} cr`}</span>
+          ${it.duration ? `<span class="tag mut">${it.duration}s</span>` : ''}
+          ${it.slotHint ? `<span class="tag mut">${esc(it.slotHint)}</span>` : ''}
+        </div>
+      </div>
+      <div class="row">
+        <button class="ghost" data-lplay="${esc(it.url)}">▶ Play</button>
+        ${slot ? `<button class="primary" data-lassign="${esc(it.file)}" data-llabel="${esc(it.name)}" data-lsrc="${esc(it.source)}" data-ldur="${it.duration || ''}" data-lcr="${it.credits || 0}">+ Add to "${esc(slot.name)}"</button>` : ''}
+      </div>
+    </div>
+  `).join('');
+  $('#libList').querySelectorAll('[data-lplay]').forEach((b) => b.addEventListener('click', () => playUrl(b.dataset.lplay, { buttonEl: b })));
+  $('#libList').querySelectorAll('[data-lassign]').forEach((b) => b.addEventListener('click', async () => {
+    await api(`/api/project/${encodeURIComponent(state.projectId)}/assign`, {
+      method: 'POST',
+      body: JSON.stringify({
+        slotId: slot.id, file: b.dataset.lassign, label: b.dataset.llabel,
+        source: b.dataset.lsrc, duration: b.dataset.ldur ? Number(b.dataset.ldur) : null, credits: Number(b.dataset.lcr || 0),
+      }),
+    });
+    toast(`Added "${b.dataset.llabel}" to ${slot.name} (0 credits)`);
+    await refreshAll(true);
+  }));
+}
+
+function openLibraryModal() {
+  $('#libModal').classList.add('open');
+  renderLibList();
+}
+$('#btnLibrary').addEventListener('click', openLibraryModal);
+$('#btnLibClose').addEventListener('click', () => $('#libModal').classList.remove('open'));
+$('#btnLibRefresh').addEventListener('click', renderLibList);
+$('#libSearch').addEventListener('input', renderLibList);
+
+async function uploadFiles(files) {
+  let ok = 0;
+  for (const f of files) {
+    const b64 = await new Promise((resolve, reject) => {
+      const r = new FileReader();
+      r.onload = () => resolve(r.result);
+      r.onerror = reject;
+      r.readAsDataURL(f);
+    });
+    await api('/api/library/upload', { method: 'POST', body: JSON.stringify({ filename: f.name, dataBase64: b64 }) });
+    ok++;
+  }
+  toast(`Imported ${ok} pro sound file(s) · 0 credits!`);
+  await renderLibList();
+}
+const dz = $('#dropzone');
+dz.addEventListener('click', () => $('#fileInput').click());
+dz.addEventListener('dragover', (e) => { e.preventDefault(); dz.style.opacity = '0.75'; });
+dz.addEventListener('dragleave', () => { dz.style.opacity = '1'; });
+dz.addEventListener('drop', (e) => { e.preventDefault(); dz.style.opacity = '1'; if (e.dataTransfer.files?.length) uploadFiles(e.dataTransfer.files); });
+$('#fileInput').addEventListener('change', (e) => { if (e.target.files?.length) uploadFiles(e.target.files); e.target.value = ''; });
+
+// ---------------------------------------------------------------- Top bar & delegation
+$('#btnStopAll').addEventListener('click', stopAllAudio);
+window.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') stopAllAudio();
+});
+
+$('#projSelect').addEventListener('change', async (e) => {
+  stopAllAudio();
+  state.projectId = e.target.value;
+  state.prioFilter = 'ALL';
+  state.catFilter = 'ALL';
+  await refreshAll(false);
+});
+$('#btnTheme').addEventListener('click', () => { state.theme = state.theme === 'light' ? 'dark' : 'light'; applyTheme(); renderStage(); });
+$('#btnReuse').addEventListener('click', () => $('#reuseModal').classList.add('open'));
+$('#btnReuseClose').addEventListener('click', () => $('#reuseModal').classList.remove('open'));
+
+$('#btnExport').addEventListener('click', async () => {
+  try {
+    const res = await api(`/api/project/${encodeURIComponent(state.projectId)}/export`, { method: 'POST', body: '{}' });
+    toast(`Exported ${res.exportedCount} approved sound(s) to ${res.outDir}`);
+  } catch (e) { toast(e.message); }
+});
+
+$('#prioTabs').addEventListener('click', (e) => {
+  const b = e.target.closest('button[data-prio]');
+  if (!b) return;
+  state.prioFilter = b.dataset.prio;
+  renderFilters(); renderList();
+});
+$('#catTabs').addEventListener('click', (e) => {
+  const b = e.target.closest('button[data-cat]');
+  if (!b) return;
+  state.catFilter = b.dataset.cat;
+  renderFilters(); renderList();
+});
+$('#slotList').addEventListener('click', (e) => {
+  const qp = e.target.closest('[data-quickplay]');
+  if (qp) {
+    e.stopPropagation();
+    const s = state.project.slots.find((x) => x.id === qp.dataset.quickplay);
+    if (s?.approved?.type === 'combo') playCombo(s.approved.layers);
+    else if (s?.approved?.url) playUrl(s.approved.url, { loop: s.loop });
+    return;
+  }
+  const it = e.target.closest('.slot-item');
+  if (!it) return;
+  stopAllAudio();
+  state.selectedSlotId = it.dataset.slot;
+  syncMixFromSlot();
+  renderList();
+  renderStage();
+});
+
+// New Game Project / New Sound Slot modal
+let formMode = null;
+$('#btnNewProj').addEventListener('click', () => {
+  formMode = 'project';
+  $('#formTitle').textContent = '🎮 Create New Game SFX Project';
+  $('#formBody').innerHTML = `
+    <div style="display:flex;flex-direction:column;gap:10px;">
+      <label class="slider-lbl">Game Name<input type="text" id="fName" placeholder="e.g. Game 1 · Co-op Survival"></label>
+      <label class="slider-lbl">Sound Vibe<input type="text" id="fVibe" placeholder="e.g. Physical, weighty tactile impacts &amp; clear alerts"></label>
+      <label class="slider-lbl">Start From Template
+        <select id="fClone">
+          <option value="game1-starter">Game 1 (Co-op Survival TD Starter)</option>
+          <option value="laser-league">Laser League (24-slot Arena Sport)</option>
+          <option value="">Blank Project (1 slot)</option>
+        </select>
+      </label>
+    </div>`;
+  $('#formModal').classList.add('open');
+});
+$('#btnAddSlot').addEventListener('click', () => {
+  formMode = 'slot';
+  $('#formTitle').textContent = '➕ Add Sound to Shopping List';
+  $('#formBody').innerHTML = `
+    <div style="display:flex;flex-direction:column;gap:10px;">
+      <label class="slider-lbl">Sound Name<input type="text" id="fName" placeholder="e.g. Overtime Siren"></label>
+      <div class="row">
+        <label class="slider-lbl" style="flex:1;">Priority
+          <select id="fPrio"><option value="P1">P1 · Must-Have</option><option value="P2" selected>P2 · High Impact</option><option value="P3">P3 · Polish</option></select>
+        </label>
+        <label class="slider-lbl" style="flex:1;">Category
+          <select id="fCat">${(state.project?.categories || []).map((c) => `<option value="${esc(c.id)}">${esc(c.label)}</option>`).join('')}</select>
+        </label>
+        <label class="slider-lbl" style="width:110px;">Length (s)<input type="number" id="fDur" value="0.8" min="0.5" max="15" step="0.1"></label>
+      </div>
+      <label class="slider-lbl">Why it matters<input type="text" id="fWhy" placeholder="What does the player feel when this plays?"></label>
+    </div>`;
+  $('#formModal').classList.add('open');
+});
+$('#btnFormCancel').addEventListener('click', () => $('#formModal').classList.remove('open'));
+$('#btnFormSave').addEventListener('click', async () => {
+  try {
+    if (formMode === 'project') {
+      const name = $('#fName').value.trim();
+      if (!name) return toast('Enter a game name');
+      const res = await api('/api/projects', {
+        method: 'POST',
+        body: JSON.stringify({ name, vibe: $('#fVibe').value.trim(), cloneFrom: $('#fClone').value || null }),
+      });
+      state.projectId = res.project.id;
+      $('#formModal').classList.remove('open');
+      toast(`Created project "${res.project.name}"`);
+      await refreshAll(false);
+    } else if (formMode === 'slot') {
+      const name = $('#fName').value.trim();
+      if (!name) return toast('Enter a sound name');
+      const res = await api(`/api/project/${encodeURIComponent(state.projectId)}/slot`, {
+        method: 'POST',
+        body: JSON.stringify({ name, priority: $('#fPrio').value, category: $('#fCat').value, recommendedDuration: Number($('#fDur').value) || 0.8, why: $('#fWhy').value.trim() }),
+      });
+      state.selectedSlotId = res.slot.id;
+      $('#formModal').classList.remove('open');
+      toast(`Added "${res.slot.name}"`);
+      await refreshAll(true);
+    }
+  } catch (e) { toast(e.message); }
+});
+
+// Close modals on backdrop click
+document.querySelectorAll('.modal-back').forEach((m) => {
+  m.addEventListener('click', (e) => { if (e.target === m) m.classList.remove('open'); });
+});
+
+refreshAll(false).catch((e) => toast(e.message));
+</script>
+</body>
+</html>

@@ -1,0 +1,25 @@
+{
+  "id": "5d75e33f",
+  "label": "A · Nimble Cyber Sidestep Zip (Top Pick)",
+  "file": "generated/laser-league_juke_hop_quick-zip_5d75e33f.mp3",
+  "url": "/library/generated/laser-league_juke_hop_quick-zip_5d75e33f.mp3",
+  "source": "elevenlabs",
+  "prompt": "Quick agile futuristic sidestep dodge zip, snappy upward aerodynamic swoosh with crisp light energy flick, responsive arcade sports SFX, dry, no music",
+  "durationSeconds": 0.5,
+  "promptInfluence": 0.55,
+  "loop": false,
+  "modelId": "eleven_text_to_sound_v2",
+  "estimatedCredits": 20,
+  "billedCredits": 5,
+  "projectId": "laser-league",
+  "slotId": "juke_hop",
+  "presetId": "quick-zip",
+  "tags": [
+    "laser-league",
+    "juke_hop",
+    "quick-zip",
+    "elevenlabs",
+    "oneshot"
+  ],
+  "createdAt": "2026-12-09T08:22:47.264Z"
+}

@@ -1,0 +1,25 @@
+{
+  "id": "c621b384",
+  "label": "A · Warm Live Indoor Arena Loop (Top Pick)",
+  "file": "generated/laser-league_crowd_bed_warm-arena_c621b384.mp3",
+  "url": "/library/generated/laser-league_crowd_bed_warm-arena_c621b384.mp3",
+  "source": "elevenlabs",
+  "prompt": "Warm ambient indoor sports stadium crowd murmur between plays, gentle lively distant audience chatter inside a large modern arena, smooth seamless background bed, zero hiss, no whistling, no music",
+  "durationSeconds": 5,
+  "promptInfluence": 0.55,
+  "loop": true,
+  "modelId": "eleven_text_to_sound_v2",
+  "estimatedCredits": 200,
+  "billedCredits": 50,
+  "projectId": "laser-league",
+  "slotId": "crowd_bed",
+  "presetId": "warm-arena",
+  "tags": [
+    "laser-league",
+    "crowd_bed",
+    "warm-arena",
+    "elevenlabs",
+    "loop"
+  ],
+  "createdAt": "2026-12-09T08:27:22.832Z"
+}

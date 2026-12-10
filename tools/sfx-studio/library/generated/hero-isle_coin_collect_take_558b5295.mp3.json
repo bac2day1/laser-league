@@ -1,0 +1,24 @@
+{
+  "id": "558b5295",
+  "label": "Hero Isle · Treasure Chest Snap & Gold Shimmer",
+  "file": "generated/hero-isle_coin_collect_take_558b5295.mp3",
+  "url": "/library/generated/hero-isle_coin_collect_take_558b5295.mp3",
+  "source": "elevenlabs",
+  "prompt": "Heavy wooden medieval treasure chest latch snapping open with lid creak and crisp shimmering gold coins chime, tactile game sound effect, no music",
+  "durationSeconds": 1.2,
+  "promptInfluence": 0.6,
+  "loop": false,
+  "modelId": "eleven_text_to_sound_v2",
+  "estimatedCredits": 48,
+  "billedCredits": 12,
+  "projectId": "hero-isle",
+  "slotId": "coin_collect",
+  "presetId": null,
+  "tags": [
+    "hero-isle",
+    "coin_collect",
+    "elevenlabs",
+    "oneshot"
+  ],
+  "createdAt": "2026-12-09T09:45:41.324Z"
+}

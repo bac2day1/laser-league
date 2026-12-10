@@ -1,0 +1,2676 @@
+{
+  "id": "laser-league",
+  "name": "Laser League",
+  "vibe": "Neon Arena Sport — Tron meets Rocket League: crisp physical punch, electric snaps & real stadium energy",
+  "description": "Prioritized 24-sound SFX shopping list audited directly from Laser League's gameplay events. Your Suno music soundtrack stays untouched.",
+  "exportDir": "../../assets/audio/sfx",
+  "categories": [
+    {
+      "id": "stadium",
+      "label": "Goals & Stadium"
+    },
+    {
+      "id": "disc",
+      "label": "Disc & Throws"
+    },
+    {
+      "id": "combat",
+      "label": "Hits & Clashes"
+    },
+    {
+      "id": "movement",
+      "label": "Movement & Shield"
+    },
+    {
+      "id": "ui",
+      "label": "UI & Flow"
+    },
+    {
+      "id": "minigames",
+      "label": "Mini-Games"
+    }
+  ],
+  "slots": [
+    {
+      "id": "crowd_roar",
+      "name": "Goal Crowd Eruption (Instant Peak)",
+      "category": "stadium",
+      "priority": "P1",
+      "gameKey": "crowd_roar",
+      "synthKey": "goal",
+      "envelopeType": "instant-peak",
+      "minDuration": 1.4,
+      "maxDuration": 6,
+      "searchQuery": "stadium crowd goal roar short burst cheering",
+      "why": "Replaces the awful static-noise placeholder crowd! Must explode into full cheering IMMEDIATELY at 0.0s the instant a goal lands.",
+      "combineWith": "Layer +100ms AFTER Goal Celebration Horn so the horn punches first and the crowd erupts right behind it.",
+      "recommendedDuration": 3,
+      "loop": false,
+      "presets": [
+        {
+          "id": "arena-eruption",
+          "label": "A · Instant Arena Eruption (Top Pick)",
+          "style": "Explodes at 0.0s — packed indoor sports arena roaring after a goal",
+          "prompt": "Immediate sudden explosion of an indoor sports stadium crowd roaring and cheering right at 0.0 seconds after a goal, zero buildup, instant peak energy, warm authentic arena acoustics, no static hiss, no music",
+          "duration": 3,
+          "influence": 0.6
+        },
+        {
+          "id": "esports-pop",
+          "label": "B · Esports Stadium Pop",
+          "style": "Instant loud arena shout and applause burst",
+          "prompt": "Instant live esports arena audience erupting at 0.0 seconds into loud cheering and excited applause, immediate peak with no slow start, crisp studio crowd recording, no announcer, no music",
+          "duration": 2.8,
+          "influence": 0.6
+        },
+        {
+          "id": "hockey-roar",
+          "label": "C · Hockey Arena Goal Roar",
+          "style": "Close-mic indoor arena celebration explosion",
+          "prompt": "Sudden instant indoor ice hockey arena crowd bursting into roaring cheers at full volume from the very start, natural arena reverb, no horn, no slow buildup, no music",
+          "duration": 3,
+          "influence": 0.6
+        },
+        {
+          "id": "tight-cheer",
+          "label": "D · Compact 2.0s Goal Burst",
+          "style": "Tight punchy goal cheer that stays clean between fast goals",
+          "prompt": "Short explosive 2 second indoor stadium crowd cheer bursting immediately on a goal, high energy warm cheering fading cleanly, no buildup, no music, no static",
+          "duration": 2,
+          "influence": 0.55
+        }
+      ],
+      "candidates": [
+        {
+          "id": "2ba96e3d",
+          "label": "Clean: Stadium crowd roaring GOAL, short burs",
+          "file": "generated/laser-league_crowd_roar_clean-pmtnib_2ba96e3d.mp3",
+          "url": "/library/generated/laser-league_crowd_roar_clean-pmtnib_2ba96e3d.mp3",
+          "source": "elevenlabs",
+          "duration": 3,
+          "credits": 30,
+          "prompt": "Stadium crowd roaring GOAL, short burst of cheering",
+          "favorite": true,
+          "addedAt": "2026-12-09T07:45:36.402Z"
+        }
+      ],
+      "approved": {
+        "type": "single",
+        "candidateId": "2ba96e3d",
+        "file": "generated/laser-league_crowd_roar_clean-pmtnib_2ba96e3d.mp3",
+        "url": "/library/generated/laser-league_crowd_roar_clean-pmtnib_2ba96e3d.mp3",
+        "label": "Clean: Stadium crowd roaring GOAL, short burs",
+        "gain": 1,
+        "approvedAt": "2026-12-09T07:45:47.968Z"
+      }
+    },
+    {
+      "id": "goal_horn",
+      "name": "Goal Celebration Horn & Impact",
+      "category": "stadium",
+      "priority": "P1",
+      "gameKey": "goal",
+      "synthKey": "goal",
+      "envelopeType": "instant-peak",
+      "minDuration": 1,
+      "maxDuration": 4.5,
+      "searchQuery": "hockey stadium goal horn sci fi blast",
+      "why": "The #1 signature moment in Laser League. Needs deep physical bass shockwave + unmistakable futuristic stadium horn right at 0.0s.",
+      "combineWith": "Stack with Goal Crowd Eruption (+100ms) in the Layer Mixer for a full Rocket-League-grade goal explosion.",
+      "recommendedDuration": 2.2,
+      "loop": false,
+      "presets": [
+        {
+          "id": "rocket-horn",
+          "label": "A · Rocket-League Neon Horn (Top Pick)",
+          "style": "Deep bass boom into blazing sci-fi arena brass horn",
+          "prompt": "Futuristic neon arena sports goal celebration horn with a punchy sub bass impact explosion right at 0.0 seconds, powerful cinematic brassy stadium horn blast, crisp modern game audio, no crowd, no music",
+          "duration": 2.2,
+          "influence": 0.6
+        },
+        {
+          "id": "tron-braam",
+          "label": "B · Tron Cyber-Arena Blast",
+          "style": "Glass-shattering energy detonation + sleek cyber horn",
+          "prompt": "Sci-fi cyber sport goal explosion right at start with resonant low bass drop and sleek glowing synth brass stadium horn, high-end AAA game sound design, dry studio master, no music",
+          "duration": 2,
+          "influence": 0.6
+        },
+        {
+          "id": "hockey-neon",
+          "label": "C · Heavy Stadium Airhorn",
+          "style": "Bold indoor hockey goal horn with electric plasma crackle",
+          "prompt": "Powerful indoor arena goal horn blast starting immediately, blended with clean futuristic electric bass shockwave, bold celebratory sports horn, studio quality, no crowd, no music",
+          "duration": 2.2,
+          "influence": 0.55
+        },
+        {
+          "id": "arcade-boom",
+          "label": "D · Punchy 1.6s Goal Slam",
+          "style": "Shorter high-energy impact + victorious double horn hit",
+          "prompt": "Punchy futuristic sports goal impact boom immediately followed by an energetic double neon stadium horn blast, clean bright modern arcade sound design, no music",
+          "duration": 1.6,
+          "influence": 0.55
+        }
+      ],
+      "candidates": [
+        {
+          "id": "48a116fe",
+          "label": "Clean: Goal horn (2.0 s): A loud stadium air ",
+          "file": "generated/laser-league_goal_horn_clean-eirmhj_48a116fe.mp3",
+          "url": "/library/generated/laser-league_goal_horn_clean-eirmhj_48a116fe.mp3",
+          "source": "elevenlabs",
+          "duration": 2.2,
+          "credits": 22,
+          "prompt": "Goal horn (2.0 s): A loud stadium air horn, one long blast, like at an ice hockey goal. Bright and powerful, slight outdoor echo.",
+          "favorite": false,
+          "addedAt": "2026-12-09T07:46:24.179Z"
+        },
+        {
+          "id": "1e3bfbcb",
+          "label": "A · Rocket-League Neon Horn (Top Pick)",
+          "file": "generated/laser-league_goal_horn_rocket-horn_1e3bfbcb.mp3",
+          "url": "/library/generated/laser-league_goal_horn_rocket-horn_1e3bfbcb.mp3",
+          "source": "elevenlabs",
+          "duration": 2.2,
+          "credits": 22,
+          "prompt": "Futuristic neon arena sports goal celebration horn with a punchy sub bass impact explosion right at 0.0 seconds, powerful cinematic brassy stadium horn blast, crisp modern game audio, no crowd, no music",
+          "favorite": false,
+          "addedAt": "2026-12-09T07:46:10.267Z"
+        }
+      ],
+      "approved": {
+        "type": "single",
+        "candidateId": "48a116fe",
+        "file": "generated/laser-league_goal_horn_clean-eirmhj_48a116fe.mp3",
+        "url": "/library/generated/laser-league_goal_horn_clean-eirmhj_48a116fe.mp3",
+        "label": "Clean: Goal horn (2.0 s): A loud stadium air ",
+        "gain": 1,
+        "approvedAt": "2026-12-09T20:42:46.041Z"
+      }
+    },
+    {
+      "id": "crowd_hype",
+      "name": "Redzone Tension Crowd Swell (Loop)",
+      "category": "stadium",
+      "priority": "P2",
+      "gameKey": "crowd_hype",
+      "synthKey": null,
+      "envelopeType": "steady-loop",
+      "minDuration": 2.5,
+      "maxDuration": 12,
+      "searchQuery": "stadium crowd anticipation excitement tense arena",
+      "why": "Fades smoothly UP whenever the disc enters the redzone — loops seamlessly whether the attack lasts 1 second or 15 seconds, then fades back down if cleared!",
+      "combineWith": "Crossfades smoothly on top of Base Stadium Ambience Loop when the disc gets near either goal.",
+      "recommendedDuration": 4.5,
+      "loop": true,
+      "presets": [
+        {
+          "id": "redzone-buzz",
+          "label": "A · Redzone Anticipation Loop (Top Pick)",
+          "style": "Steady excited arena buzz — crowd leaning forward before a shot",
+          "prompt": "Steady continuous indoor sports stadium crowd rising excitement and anticipation during a tense redzone attack, energized even crowd buzz and anxious murmurs, seamless loop with steady volume, no sudden goal cheer, no whistle, no music",
+          "duration": 4.5,
+          "influence": 0.6,
+          "loop": true
+        },
+        {
+          "id": "esports-hype",
+          "label": "B · Esports Breakaway Energy Loop",
+          "style": "Even high-anticipation indoor arena hype bed",
+          "prompt": "Continuous indoor esports arena crowd hype atmosphere during an intense play, steady excited audience chatter and rising tension, smooth even loudness for seamless looping, no scream spikes, no music",
+          "duration": 4.5,
+          "influence": 0.6,
+          "loop": true
+        },
+        {
+          "id": "compact-hype",
+          "label": "C · Budget 3.5s Tension Bed",
+          "style": "Compact seamless loop (saves 40 credits)",
+          "prompt": "Steady excited indoor sports arena crowd tension ambience before a shot on goal, even warm volume, seamless loop, no horns, no music",
+          "duration": 3.5,
+          "influence": 0.55,
+          "loop": true
+        }
+      ],
+      "candidates": [
+        {
+          "id": "937c0b55",
+          "label": "Clean: A massive crowd of excited spectators ",
+          "file": "generated/laser-league_crowd_hype_clean-u2opnw_937c0b55.mp3",
+          "url": "/library/generated/laser-league_crowd_hype_clean-u2opnw_937c0b55.mp3",
+          "source": "elevenlabs",
+          "duration": 4.5,
+          "credits": 45,
+          "prompt": "A massive crowd of excited spectators in a futuristic competitive combat arena erupting into loud, explosive cheers as the match begins. Hundreds of overlapping human voices, powerful collective roars, enthusiastic shouting, whistles and energetic applause. St",
+          "favorite": true,
+          "addedAt": "2026-12-09T07:47:11.102Z"
+        },
+        {
+          "id": "840f2b6a",
+          "label": "A · Redzone Anticipation Loop (Top Pick)",
+          "file": "generated/laser-league_crowd_hype_redzone-buzz_840f2b6a.mp3",
+          "url": "/library/generated/laser-league_crowd_hype_redzone-buzz_840f2b6a.mp3",
+          "source": "elevenlabs",
+          "duration": 4.5,
+          "credits": 45,
+          "prompt": "Steady continuous indoor sports stadium crowd rising excitement and anticipation during a tense redzone attack, energized even crowd buzz and anxious murmurs, seamless loop with steady volume, no sudden goal cheer, no whistle, no music",
+          "favorite": true,
+          "addedAt": "2026-12-09T07:46:56.576Z"
+        }
+      ],
+      "approved": {
+        "type": "single",
+        "candidateId": "937c0b55",
+        "file": "generated/laser-league_crowd_hype_clean-u2opnw_937c0b55.mp3",
+        "url": "/library/generated/laser-league_crowd_hype_clean-u2opnw_937c0b55.mp3",
+        "label": "Clean: A massive crowd of excited spectators ",
+        "gain": 1,
+        "approvedAt": "2026-12-09T07:47:35.540Z"
+      }
+    },
+    {
+      "id": "crowd_ooh",
+      "name": "Clutch Save / Steal Crowd Gasp",
+      "category": "stadium",
+      "priority": "P2",
+      "gameKey": "crowd_ooh",
+      "synthKey": null,
+      "envelopeType": "reaction-swell",
+      "minDuration": 0.8,
+      "maxDuration": 4.5,
+      "searchQuery": "stadium crowd gasp ooh near miss reaction",
+      "why": "Fires when redzone tension breaks WITHOUT a goal (clutch goalie parry, steal in the box, or shot off the post) — gives that huge live-arena OHHHH! reaction.",
+      "combineWith": "Plays right after Perfect Shield Parry or Counter-Stun Clash while Redzone Tension drops back to Base Murmur.",
+      "recommendedDuration": 1.8,
+      "loop": false,
+      "presets": [
+        {
+          "id": "arena-ooh",
+          "label": "A · Stadium 'OHHH!' Near-Miss Gasp (Top Pick)",
+          "style": "Immediate collective arena gasp and impressed applause",
+          "prompt": "Immediate collective indoor sports stadium crowd gasping ohh in amazement after a clutch save or steal, brief excited reaction and scattered clapping, starts right at 0.0 seconds, warm arena acoustics, no music",
+          "duration": 1.8,
+          "influence": 0.6
+        },
+        {
+          "id": "clutch-gasp",
+          "label": "B · Sharp Crowd Surprise Gasp",
+          "style": "Quick tense collective gasp for sudden steals & parries",
+          "prompt": "Short sharp collective indoor arena audience gasp of surprise during a fast sports match, immediate natural human crowd reaction, crisp studio acoustics, no announcer, no music",
+          "duration": 1.5,
+          "influence": 0.6
+        },
+        {
+          "id": "save-applause",
+          "label": "C · Impressed Save Clap Burst",
+          "style": "Quick amazed gasp rolling into brief respectful arena clap",
+          "prompt": "Indoor sports arena crowd reacting with a quick impressed gasp and brief burst of applause for a great defensive save, starts immediately, clean natural crowd sound, no music",
+          "duration": 2,
+          "influence": 0.55
+        }
+      ],
+      "candidates": [
+        {
+          "id": "63ff696a",
+          "label": "Clean: Whole football stadium crowd gasps a l",
+          "file": "generated/laser-league_crowd_ooh_clean-wsdv5l_63ff696a.mp3",
+          "url": "/library/generated/laser-league_crowd_ooh_clean-wsdv5l_63ff696a.mp3",
+          "source": "elevenlabs",
+          "duration": 1.8,
+          "credits": 18,
+          "prompt": "Whole football stadium crowd gasps a loud short \"OOOH!\" at a near miss, 50,000 fans, sharp collective reaction, realistic live stadium recording, no music, no commentary",
+          "favorite": false,
+          "addedAt": "2026-12-09T07:48:03.046Z"
+        }
+      ],
+      "approved": {
+        "type": "single",
+        "candidateId": "63ff696a",
+        "file": "generated/laser-league_crowd_ooh_clean-wsdv5l_63ff696a.mp3",
+        "url": "/library/generated/laser-league_crowd_ooh_clean-wsdv5l_63ff696a.mp3",
+        "label": "Clean: Whole football stadium crowd gasps a l",
+        "gain": 1,
+        "approvedAt": "2026-12-09T07:48:06.720Z"
+      }
+    },
+    {
+      "id": "disc_throw",
+      "name": "Disc Release (Hand Separation Snap)",
+      "category": "disc",
+      "priority": "P1",
+      "gameKey": "throw",
+      "synthKey": "throw",
+      "why": "Component 1 of 3: ONLY the crisp physical moment the disc leaves your hand/glove (magnetic unlatch + wrist flick). Do NOT bake long flight whooshes here ? the two live loops below handle flight at any speed!",
+      "combineWith": "Fires at 0.0s -> immediately hands off to Spinning Disc Core Hum + Air Disruption Slice loops driven live by disc speed!",
+      "recommendedDuration": 0.5,
+      "loop": false,
+      "presets": [
+        {
+          "id": "mag-unlatch",
+          "label": "A ? Magnetic Glove Unlatch + Flick (Top Pick)",
+          "style": "Pure 0.5s hand-separation snap ? crisp latch release + tactile flick, zero long tail",
+          "prompt": "Short crisp 0.5 second physical release of a futuristic metal light disc leaving a magnetic sports glove, tactile mechanical unlatch snap and quick wrist air flick, immediate attack at 0.0 seconds, clean dry ending with no long tail, AAA game foley, no music",
+          "duration": 0.5,
+          "influence": 0.65
+        },
+        {
+          "id": "glove-flick",
+          "label": "B ? Tactile Glove-to-Disc Snap",
+          "style": "Grounded physical hand snap off carbon-metal rim",
+          "prompt": "Crisp physical snap of a gloved hand flicking a solid carbon-aluminum disc cleanly out of grip, sharp tactile thumb release pop and brief tight air snap, 0.5 seconds, dry studio foley, no laser pew, no music",
+          "duration": 0.5,
+          "influence": 0.65
+        },
+        {
+          "id": "energy-detent",
+          "label": "C ? Cyber Detent Release Pop",
+          "style": "Sleek Tron-style magnetic lock disengagement pop",
+          "prompt": "Sleek futuristic magnetic grip disengaging to launch a glowing disc, sharp clean high-tech detent snap with tiny sub-bass pop, ultra-tight 0.5 second one-shot, dry studio audio, no music",
+          "duration": 0.5,
+          "influence": 0.6
+        },
+        {
+          "id": "whip-launch",
+          "label": "D ? Fast Wrist Whip Snap",
+          "style": "Snappy athletic whip release for punchy passes",
+          "prompt": "Tight snappy athletic wrist release launching a hard futuristic frisbee disc, quick clean whip snap with crisp subtle metallic edge, 0.5 seconds, dry game SFX, no music",
+          "duration": 0.5,
+          "influence": 0.6
+        }
+      ],
+      "candidates": [
+        {
+          "id": "37e0fed1",
+          "label": "A ? Magnetic Glove Unlatch + Flick (Top Pick)",
+          "file": "generated/laser-league_disc_throw_mag-unlatch_37e0fed1.mp3",
+          "url": "/library/generated/laser-league_disc_throw_mag-unlatch_37e0fed1.mp3",
+          "source": "elevenlabs",
+          "duration": 0.5,
+          "credits": 5,
+          "prompt": "Short crisp 0.5 second physical release of a futuristic metal light disc leaving a magnetic sports glove, tactile mechanical unlatch snap and quick wrist air flick, immediate attack at 0.0 seconds, clean dry ending with no long tail, AAA game foley, no music",
+          "favorite": false,
+          "addedAt": "2026-12-09T08:06:49.313Z"
+        },
+        {
+          "id": "71803f6e",
+          "label": "Clean: A short futuristic orbital swipe trans",
+          "file": "generated/laser-league_disc_throw_clean-qztkcq_71803f6e.mp3",
+          "url": "/library/generated/laser-league_disc_throw_clean-qztkcq_71803f6e.mp3",
+          "source": "elevenlabs",
+          "duration": 0.6,
+          "credits": 6,
+          "prompt": "A short futuristic orbital swipe transition sound (0.45s). Smooth vacuum whoosh with subtle stereo movement left-to-right, faint shimmering particles, soft digital air texture, no harsh highs, no laser pew, no long reverb. Premium, modern, space-interface vibe",
+          "favorite": false,
+          "addedAt": "2026-12-09T07:51:14.851Z"
+        },
+        {
+          "id": "a8545369",
+          "label": "A · Crisp Neon Air-Slice (Top Pick)",
+          "file": "generated/laser-league_disc_throw_tron-slice_a8545369.mp3",
+          "url": "/library/generated/laser-league_disc_throw_tron-slice_a8545369.mp3",
+          "source": "elevenlabs",
+          "duration": 0.6,
+          "credits": 6,
+          "prompt": "Crisp futuristic light disc thrown fast through air, clean aerodynamic whoosh with sleek sci-fi energy snap and subtle low punch, dry AAA game SFX, no music",
+          "favorite": false,
+          "addedAt": "2026-12-09T07:50:50.447Z"
+        },
+        {
+          "id": "fb2382d2",
+          "label": "Clean: An exceptionally soft, refined cinemat",
+          "file": "generated/laser-league_disc_throw_clean-9tbnnd_fb2382d2.mp3",
+          "url": "/library/generated/laser-league_disc_throw_clean-9tbnnd_fb2382d2.mp3",
+          "source": "elevenlabs",
+          "duration": 0.6,
+          "credits": 6,
+          "prompt": "An exceptionally soft, refined cinematic air whoosh for transitioning between immersive panoramic environments inside a luxury private jet. Gentle movement of air, warm texture, smooth onset and a delicate fade. Minimal and unobtrusive. No sharp frequencies, n",
+          "favorite": false,
+          "addedAt": "2026-12-09T07:48:51.908Z"
+        },
+        {
+          "id": "981a29d9",
+          "label": "A · Crisp Neon Air-Slice (Top Pick)",
+          "file": "generated/laser-league_disc_throw_tron-slice_981a29d9.mp3",
+          "url": "/library/generated/laser-league_disc_throw_tron-slice_981a29d9.mp3",
+          "source": "elevenlabs",
+          "duration": 0.6,
+          "credits": 6,
+          "prompt": "Crisp futuristic light disc thrown fast through air, clean aerodynamic whoosh with sleek sci-fi energy snap and subtle low punch, dry AAA game SFX, no music",
+          "favorite": false,
+          "addedAt": "2026-12-09T07:48:35.014Z"
+        }
+      ],
+      "approved": {
+        "type": "single",
+        "candidateId": "37e0fed1",
+        "file": "generated/laser-league_disc_throw_mag-unlatch_37e0fed1.mp3",
+        "url": "/library/generated/laser-league_disc_throw_mag-unlatch_37e0fed1.mp3",
+        "label": "A ? Magnetic Glove Unlatch + Flick (Top Pick)",
+        "gain": 1,
+        "approvedAt": "2026-12-09T08:06:54.185Z"
+      },
+      "envelopeType": "instant-peak",
+      "minDuration": 0.25,
+      "maxDuration": 1.2,
+      "searchQuery": "magnetic release snap flick frisbee throw short"
+    },
+    {
+      "id": "disc_flight_hum",
+      "name": "Spinning Disc Core Hum (Live Speed Loop)",
+      "category": "disc",
+      "priority": "P1",
+      "gameKey": "disc_flight_hum",
+      "synthKey": null,
+      "envelopeType": "steady-loop",
+      "minDuration": 2,
+      "maxDuration": 8,
+      "searchQuery": "futuristic glowing energy disc spinning hum steady loop",
+      "why": "Component 2 of 3: The inherent gyroscopic hum of the spinning disc in flight. The game smoothly shifts its pitch with real speed & creates a Doppler pitch drop as it rockets past you!",
+      "combineWith": "Plays continuously while airborne alongside Air Disruption Slice ? starts right after Disc Release and cuts cleanly on Catch.",
+      "recommendedDuration": 3.5,
+      "loop": true,
+      "presets": [
+        {
+          "id": "tron-gyro",
+          "label": "A ? Sleek Tron Gyro-Hum (Top Pick)",
+          "style": "Warm smooth futuristic spinning light-disc hum ? clean pitchable tone",
+          "prompt": "Smooth continuous futuristic glowing energy disc spinning rapidly in midair, sleek warm gyroscopic plasma hum with subtle rhythmic spin pulse, steady even loudness for seamless looping, clean studio sound design, no whoosh spikes, no music",
+          "duration": 3.5,
+          "influence": 0.65,
+          "loop": true
+        },
+        {
+          "id": "magnetic-rotor",
+          "label": "B ? Clean Magnetic Rotor Whir",
+          "style": "Physical high-RPM magnetic turbine hum (feels weighty & real)",
+          "prompt": "Steady continuous high-RPM magnetic rotor disc spinning cleanly in air, smooth refined electric motor hum with subtle glassy resonance, even steady volume for seamless game looping, dry studio SFX, no music",
+          "duration": 3.5,
+          "influence": 0.65,
+          "loop": true
+        },
+        {
+          "id": "plasma-ring",
+          "label": "C ? Subtle Neon Plasma Ring",
+          "style": "Lighter, less dominant airy plasma hum that blends nicely with music",
+          "prompt": "Subtle clean futuristic neon light ring spinning steadily in air, smooth airy resonant hum with gentle harmonic shimmer, constant even level for seamless looping, non-fatiguing AAA game audio, no music",
+          "duration": 3,
+          "influence": 0.6,
+          "loop": true
+        }
+      ],
+      "candidates": [
+        {
+          "id": "87837ce7",
+          "label": "Clean: A low, warm magical buzz of glowing ru",
+          "file": "generated/laser-league_disc_flight_hum_clean-0rem3u_87837ce7.mp3",
+          "url": "/library/generated/laser-league_disc_flight_hum_clean-0rem3u_87837ce7.mp3",
+          "source": "elevenlabs",
+          "duration": 3.5,
+          "credits": 35,
+          "prompt": "A low, warm magical buzz of glowing runes while a buried orb is slowly excavated, seamless loop. A deep, soft, resonant hum of arcane energy, a gentle low drone with a slow pulsing throb, like old runes thrumming with power underground, mellow and smooth with",
+          "favorite": false,
+          "addedAt": "2026-12-09T08:07:45.979Z"
+        },
+        {
+          "id": "6f4589e4",
+          "label": "Clean: continuous spinning futuristic energy ",
+          "file": "generated/laser-league_disc_flight_hum_clean-zebxbh_6f4589e4.mp3",
+          "url": "/library/generated/laser-league_disc_flight_hum_clean-zebxbh_6f4589e4.mp3",
+          "source": "elevenlabs",
+          "duration": 3.5,
+          "credits": 35,
+          "prompt": "continuous spinning futuristic energy turbine loop for a low-poly arcade game, steady sci-fi whir of a fast rotating glowing drum, smooth humming electric drone with soft energy pulse, constant speed and pitch, purely spinning hum, no zaps, no pews, no pops, n",
+          "favorite": false,
+          "addedAt": "2026-12-09T08:07:39.621Z"
+        },
+        {
+          "id": "751bc2a9",
+          "label": "B ? Clean Magnetic Rotor Whir",
+          "file": "generated/laser-league_disc_flight_hum_magnetic-rotor_751bc2a9.mp3",
+          "url": "/library/generated/laser-league_disc_flight_hum_magnetic-rotor_751bc2a9.mp3",
+          "source": "elevenlabs",
+          "duration": 3.5,
+          "credits": 35,
+          "prompt": "Steady continuous high-RPM magnetic rotor disc spinning cleanly in air, smooth refined electric motor hum with subtle glassy resonance, even steady volume for seamless game looping, dry studio SFX, no music",
+          "favorite": false,
+          "addedAt": "2026-12-09T08:07:28.699Z"
+        },
+        {
+          "id": "697c6c9b",
+          "label": "A ? Sleek Tron Gyro-Hum (Top Pick)",
+          "file": "generated/laser-league_disc_flight_hum_tron-gyro_697c6c9b.mp3",
+          "url": "/library/generated/laser-league_disc_flight_hum_tron-gyro_697c6c9b.mp3",
+          "source": "elevenlabs",
+          "duration": 3.5,
+          "credits": 35,
+          "prompt": "Smooth continuous futuristic glowing energy disc spinning rapidly in midair, sleek warm gyroscopic plasma hum with subtle rhythmic spin pulse, steady even loudness for seamless looping, clean studio sound design, no whoosh spikes, no music",
+          "favorite": false,
+          "addedAt": "2026-12-09T08:07:19.320Z"
+        }
+      ],
+      "approved": {
+        "type": "single",
+        "candidateId": "87837ce7",
+        "file": "generated/laser-league_disc_flight_hum_clean-0rem3u_87837ce7.mp3",
+        "url": "/library/generated/laser-league_disc_flight_hum_clean-0rem3u_87837ce7.mp3",
+        "label": "Clean: A low, warm magical buzz of glowing ru",
+        "gain": 1,
+        "approvedAt": "2026-12-09T08:07:49.241Z"
+      }
+    },
+    {
+      "id": "disc_flight_wind",
+      "name": "Disc Air Disruption Slice (Live Speed Loop)",
+      "category": "disc",
+      "priority": "P1",
+      "gameKey": "disc_flight_wind",
+      "synthKey": null,
+      "envelopeType": "steady-loop",
+      "minDuration": 2,
+      "maxDuration": 8,
+      "searchQuery": "spinning blade frisbee cutting air wind flutter loop",
+      "why": "Component 3 of 3: The physical disruption of the spinning disc slicing through air! Quiet on slow tosses, then swells & brightens live as speed climbs on charged throws and One-Timers.",
+      "combineWith": "Stacks live on top of Spinning Disc Core Hum ? driven by real disc velocity & curve spin every frame!",
+      "recommendedDuration": 3.5,
+      "loop": true,
+      "presets": [
+        {
+          "id": "aero-slice",
+          "label": "A ? Aerodynamic Spinning Air-Slice (Top Pick)",
+          "style": "Crisp physical spinning disc cutting air ? subtle rhythmic flutter",
+          "prompt": "Continuous steady aerodynamic sound of a fast spinning hard disc slicing cleanly through air, crisp subtle rhythmic wind flutter and smooth air rush, constant even loudness for seamless looping, natural physical foley, no laser tones, no music",
+          "duration": 3.5,
+          "influence": 0.65,
+          "loop": true
+        },
+        {
+          "id": "blade-whir",
+          "label": "B ? Sharp Carbon-Edge Air Whir",
+          "style": "Sharper high-speed frisbee/blade turbulence for rockets",
+          "prompt": "Steady continuous high-speed spinning carbon disc cutting sharply through air, clean whistling aerodynamic turbulence with smooth rotational flutter, constant even level for seamless looping, dry studio foley, no music",
+          "duration": 3.5,
+          "influence": 0.65,
+          "loop": true
+        },
+        {
+          "id": "soft-rush",
+          "label": "C ? Smooth Clean Wind Stream",
+          "style": "Silky smooth rushing air stream (great when hum carries the texture)",
+          "prompt": "Smooth continuous aerodynamic air stream rushing past a fast flying projectile, clean warm filtered wind rush with zero harsh static hiss, even level for seamless looping, dry studio recording, no music",
+          "duration": 3,
+          "influence": 0.6,
+          "loop": true
+        }
+      ],
+      "candidates": [
+        {
+          "id": "f1e251ae",
+          "label": "A ? Aerodynamic Spinning Air-Slice (Top Pick)",
+          "file": "generated/laser-league_disc_flight_wind_aero-slice_f1e251ae.mp3",
+          "url": "/library/generated/laser-league_disc_flight_wind_aero-slice_f1e251ae.mp3",
+          "source": "elevenlabs",
+          "duration": 3.5,
+          "credits": 35,
+          "prompt": "Continuous steady aerodynamic sound of a fast spinning hard disc slicing cleanly through air, crisp subtle rhythmic wind flutter and smooth air rush, constant even loudness for seamless looping, natural physical foley, no laser tones, no music",
+          "favorite": false,
+          "addedAt": "2026-12-09T08:08:46.509Z"
+        },
+        {
+          "id": "8853aaa0",
+          "label": "Clean: A continuous spinning greatsword attac",
+          "file": "generated/laser-league_disc_flight_wind_clean-gmwiak_8853aaa0.mp3",
+          "url": "/library/generated/laser-league_disc_flight_wind_clean-gmwiak_8853aaa0.mp3",
+          "source": "elevenlabs",
+          "duration": 3.5,
+          "credits": 35,
+          "prompt": "A continuous spinning greatsword attack. Rapid rhythmic blade swishes and sharp cutting wind sweeping in circular motion. Heavy, aggressive and controlled, with a powerful flowing air texture. No tornado ambience, no explosions, no music. Seamless looping soun",
+          "favorite": false,
+          "addedAt": "2026-12-09T08:08:33.125Z"
+        }
+      ],
+      "approved": {
+        "type": "single",
+        "candidateId": "8853aaa0",
+        "file": "generated/laser-league_disc_flight_wind_clean-gmwiak_8853aaa0.mp3",
+        "url": "/library/generated/laser-league_disc_flight_wind_clean-gmwiak_8853aaa0.mp3",
+        "label": "Clean: A continuous spinning greatsword attac",
+        "gain": 1,
+        "approvedAt": "2026-12-09T08:09:18.359Z"
+      }
+    },
+    {
+      "id": "disc_grab",
+      "name": "Disc Catch / Magnetic Snatch",
+      "category": "disc",
+      "priority": "P1",
+      "gameKey": "grab",
+      "synthKey": "grab",
+      "why": "Gives instant tactile confirmation that you caught the disc cleanly in mid-flight.",
+      "combineWith": "Keep ultra-snappy (0.5s) so catching and immediately throwing flows seamlessly.",
+      "recommendedDuration": 0.5,
+      "loop": false,
+      "presets": [
+        {
+          "id": "mag-lock",
+          "label": "A · Magnetic Glove Lock (Top Pick)",
+          "style": "Crisp glove smack + satisfying high-tech lock chime",
+          "prompt": "Crisp futuristic magnetic glove catching a spinning energy disc, tight padded thump with subtle sleek electronic lock-on click, clean AAA game SFX, dry, no music",
+          "duration": 0.5,
+          "influence": 0.55
+        },
+        {
+          "id": "glove-snatch",
+          "label": "B · Tactile Leather + Neon Clack",
+          "style": "Physical sports catch thump with brief metallic ring",
+          "prompt": "Clean physical catch of a hard futuristic disc in a sports glove, punchy muted slap with quick bright metallic click, crisp dry game foley, no music",
+          "duration": 0.5,
+          "influence": 0.5
+        },
+        {
+          "id": "cyber-chirp",
+          "label": "C · Sleek Energy Absorb",
+          "style": "Quick magnetic pull-in + bright confirmation chirp",
+          "prompt": "Quick magnetic pull and soft futuristic energy lock-on sound when grabbing a glowing disc, clean responsive game SFX, dry, no music",
+          "duration": 0.5,
+          "influence": 0.55
+        },
+        {
+          "id": "heavy-clamp",
+          "label": "D · Weighted Mech Clamp",
+          "style": "Solid robotic wrist clamp catch",
+          "prompt": "Tight robotic mechanical wrist clamp catching a heavy metallic disc cleanly, crisp satisfying latch snap, dry studio foley, no music",
+          "duration": 0.5,
+          "influence": 0.5
+        }
+      ],
+      "candidates": [
+        {
+          "id": "416447bf",
+          "label": "Clean: Powerful magnetic recall whoosh, rapid",
+          "file": "generated/laser-league_disc_grab_clean-hizfr1_416447bf.mp3",
+          "url": "/library/generated/laser-league_disc_grab_clean-hizfr1_416447bf.mp3",
+          "source": "elevenlabs",
+          "duration": 0.5,
+          "credits": 5,
+          "prompt": "Powerful magnetic recall whoosh, rapidly rising in pitch, followed by a punchy metallic catch and a mechanical locking click. Satisfying, futuristic FPS protection activation sound.",
+          "favorite": false,
+          "addedAt": "2026-12-09T08:10:01.243Z"
+        }
+      ],
+      "approved": {
+        "type": "single",
+        "candidateId": "416447bf",
+        "file": "generated/laser-league_disc_grab_clean-hizfr1_416447bf.mp3",
+        "url": "/library/generated/laser-league_disc_grab_clean-hizfr1_416447bf.mp3",
+        "label": "Clean: Powerful magnetic recall whoosh, rapid",
+        "gain": 1,
+        "approvedAt": "2026-12-09T20:42:46.047Z"
+      }
+    },
+    {
+      "id": "disc_onetimer",
+      "name": "One-Timer Rocket Shot",
+      "category": "disc",
+      "priority": "P1",
+      "gameKey": "throw_onetimer",
+      "synthKey": "throw",
+      "why": "Rewards instant pass-to-shot team combos with an unmistakable electric whip-crack supersonic launch!",
+      "combineWith": "Can play solo OR layer on top of Standard Disc Throw (+0ms, 85% vol) for escalating intensity.",
+      "recommendedDuration": 0.8,
+      "loop": false,
+      "presets": [
+        {
+          "id": "supersonic-whip",
+          "label": "A · Supersonic Electric Crack (Top Pick)",
+          "style": "Laser whip-crack + rocket boost launch",
+          "prompt": "Supercharged futuristic disc one-timer rocket shot, sharp electric whip crack into supersonic neon thruster whoosh and punchy bass hit, thrilling AAA sports SFX, dry, no music",
+          "duration": 0.8,
+          "influence": 0.55
+        },
+        {
+          "id": "rail-slapshot",
+          "label": "B · Neon Slapshot Cannon",
+          "style": "Hockey slapshot meets electromagnetic rail cannon",
+          "prompt": "Powerful futuristic slapshot launch of an energy disc, crisp metallic smack with bright electric surge and fast air tear, studio game audio, dry, no music",
+          "duration": 0.8,
+          "influence": 0.55
+        },
+        {
+          "id": "volt-snap",
+          "label": "C · High-Voltage Snap",
+          "style": "Razor-sharp lightning snap designed to stack on normal throw",
+          "prompt": "Razor-sharp high-voltage electric arc whip crack with bright metallic ping for a boosted sports shot, crisp clean transient, dry, no music",
+          "duration": 0.6,
+          "influence": 0.55
+        },
+        {
+          "id": "plasma-slingshot",
+          "label": "D · Plasma Slingshot Zip",
+          "style": "Tight high-pitched plasma rocket release",
+          "prompt": "Blazing plasma disc slingshot launch, quick rising turbine zip into explosive crisp energy snap, modern arcade sport SFX, dry, no music",
+          "duration": 0.7,
+          "influence": 0.5
+        }
+      ],
+      "candidates": [
+        {
+          "id": "fce6a377",
+          "label": "A · Supersonic Electric Crack (Top Pick)",
+          "file": "generated/laser-league_disc_onetimer_supersonic-whip_fce6a377.mp3",
+          "url": "/library/generated/laser-league_disc_onetimer_supersonic-whip_fce6a377.mp3",
+          "source": "elevenlabs",
+          "duration": 0.8,
+          "credits": 8,
+          "prompt": "Supercharged futuristic disc one-timer rocket shot, sharp electric whip crack into supersonic neon thruster whoosh and punchy bass hit, thrilling AAA sports SFX, dry, no music",
+          "favorite": false,
+          "addedAt": "2026-12-09T08:10:29.465Z"
+        },
+        {
+          "id": "4aac4285",
+          "label": "Clean: A powerful futuristic plasma rifle fir",
+          "file": "generated/laser-league_disc_onetimer_clean-1yiazl_4aac4285.mp3",
+          "url": "/library/generated/laser-league_disc_onetimer_clean-1yiazl_4aac4285.mp3",
+          "source": "elevenlabs",
+          "duration": 0.8,
+          "credits": 8,
+          "prompt": "A powerful futuristic plasma rifle firing a single shot. The sound begins with a sharp ballistic crack like a high-tech railgun, immediately followed by an intense electromagnetic pulse and compressed plasma discharge. Add a brief electric arc, ionized air siz",
+          "favorite": false,
+          "addedAt": "2026-12-09T08:10:21.732Z"
+        }
+      ],
+      "approved": {
+        "type": "single",
+        "candidateId": "fce6a377",
+        "file": "generated/laser-league_disc_onetimer_supersonic-whip_fce6a377.mp3",
+        "url": "/library/generated/laser-league_disc_onetimer_supersonic-whip_fce6a377.mp3",
+        "label": "A · Supersonic Electric Crack (Top Pick)",
+        "gain": 1,
+        "approvedAt": "2026-12-09T08:10:33.199Z"
+      }
+    },
+    {
+      "id": "solar_blast",
+      "name": "Solar Overcharge Thunder Shot",
+      "category": "disc",
+      "priority": "P1",
+      "gameKey": "throw_overcharge",
+      "synthKey": "throw",
+      "why": "Rare golden sweet-spot super-shot! Needs to feel fiery, heroic, and terrifyingly fast.",
+      "combineWith": "Great solo, or layer with Solar Ignition Ping (-120ms pre-cue) in the game.",
+      "recommendedDuration": 1.1,
+      "loop": false,
+      "presets": [
+        {
+          "id": "solar-thunder",
+          "label": "A · Blazing Solar Thunder (Top Pick)",
+          "style": "Fiery plasma cannon + deep thunder sub-drop",
+          "prompt": "Blazing solar energy super-shot release, deep cinematic sub bass thunder crackle combined with fiery plasma jet roar and bright metallic ring, AAA sci-fi sports SFX, dry, no music",
+          "duration": 1.1,
+          "influence": 0.55
+        },
+        {
+          "id": "flare-cannon",
+          "label": "B · Ion Flare Detonation",
+          "style": "Intense solar flare ignition blast",
+          "prompt": "Explosive solar flare disc launch, crisp incandescent fire whoosh with punchy electromagnetic shockwave boom, clean studio game audio, dry, no music",
+          "duration": 1,
+          "influence": 0.55
+        },
+        {
+          "id": "supernova-snap",
+          "label": "C · Tight 0.8s Supernova Snap",
+          "style": "Shorter fiery plasma crack that doesn't overwhelm the arena",
+          "prompt": "Compact blazing fiery plasma disc launch blast, sharp fiery crackle and tight bass punch, high impact sci-fi game sound design, dry, no music",
+          "duration": 0.8,
+          "influence": 0.5
+        },
+        {
+          "id": "rocket-afterburn",
+          "label": "D · Rocket Afterburner Boom",
+          "style": "Rocket League supersonic boom meets flaming jet burst",
+          "prompt": "Supersonic rocket afterburner boom with fiery plasma crackle launching a glowing disc across an arena, clean weighty game SFX, dry, no music",
+          "duration": 1,
+          "influence": 0.55
+        }
+      ],
+      "candidates": [
+        {
+          "id": "798e1f8f",
+          "label": "Clean: Massive anime mecha laser cannon. Deep",
+          "file": "generated/laser-league_solar_blast_clean-tmishi_798e1f8f.mp3",
+          "url": "/library/generated/laser-league_solar_blast_clean-tmishi_798e1f8f.mp3",
+          "source": "elevenlabs",
+          "duration": 1.1,
+          "credits": 11,
+          "prompt": "Massive anime mecha laser cannon. Deep reactor hum and rising electromagnetic charge, electrical crackling and a sharp high-energy whine building rapidly. Suddenly releases into an enormous sustained plasma beam with a thunderous blast, crushing sub-bass, roar",
+          "favorite": false,
+          "addedAt": "2026-12-09T08:11:05.814Z"
+        }
+      ],
+      "approved": {
+        "type": "single",
+        "candidateId": "798e1f8f",
+        "file": "generated/laser-league_solar_blast_clean-tmishi_798e1f8f.mp3",
+        "url": "/library/generated/laser-league_solar_blast_clean-tmishi_798e1f8f.mp3",
+        "label": "Clean: Massive anime mecha laser cannon. Deep",
+        "gain": 1,
+        "approvedAt": "2026-12-09T08:11:08.390Z"
+      }
+    },
+    {
+      "id": "disc_wall",
+      "name": "Arena Wall Ricochet",
+      "category": "disc",
+      "priority": "P1",
+      "gameKey": "wall",
+      "synthKey": "wall",
+      "why": "Heard on every bank shot! Must sound physical, solid, and clean with a hint of glowing glass/metal arena wall.",
+      "combineWith": "The game scales volume & slight pitch variation by speed so a single great clip sounds dynamic every bounce.",
+      "recommendedDuration": 0.5,
+      "loop": false,
+      "presets": [
+        {
+          "id": "glass-rink",
+          "label": "A · Arena Plexiglass + Neon Ping (Top Pick)",
+          "style": "Crisp hockey-boards thwack with sleek glowing glass resonance",
+          "prompt": "Hard futuristic disc bouncing sharply off thick arena plexiglass wall, crisp physical thwack with subtle clean neon glass resonance, dry studio foley, no music",
+          "duration": 0.5,
+          "influence": 0.55
+        },
+        {
+          "id": "carbon-ricochet",
+          "label": "B · Carbon-Metal Ricochet",
+          "style": "Tight metallic carbon-fiber bank bounce",
+          "prompt": "Solid carbon fiber and aluminum disc ricocheting cleanly off a sleek metal arena wall, crisp tight punchy bounce, dry game SFX, no music",
+          "duration": 0.5,
+          "influence": 0.55
+        },
+        {
+          "id": "airhockey-pro",
+          "label": "C · Heavy Air-Hockey Clack",
+          "style": "Ultra-satisfying crisp high-speed puck wall rebound",
+          "prompt": "Heavy high-speed air hockey puck clacking sharply off a solid reinforced stadium bumper wall, crisp resonant impact, dry studio recording, no music",
+          "duration": 0.5,
+          "influence": 0.55
+        },
+        {
+          "id": "tron-bounce",
+          "label": "D · Sleek Tron Light-Wall Ping",
+          "style": "Clean futuristic light-disc bounce with subtle harmonic shimmer",
+          "prompt": "Futuristic light disc bouncing off a glowing energy wall, clean punchy knock with short glassy synth shimmer, modern sci-fi sport SFX, dry, no music",
+          "duration": 0.5,
+          "influence": 0.5
+        }
+      ],
+      "candidates": [
+        {
+          "id": "eff6caea",
+          "label": "D · Sleek Tron Light-Wall Ping",
+          "file": "generated/laser-league_disc_wall_tron-bounce_eff6caea.mp3",
+          "url": "/library/generated/laser-league_disc_wall_tron-bounce_eff6caea.mp3",
+          "source": "elevenlabs",
+          "duration": 0.5,
+          "credits": 5,
+          "prompt": "Futuristic light disc bouncing off a glowing energy wall, clean punchy knock with short glassy synth shimmer, modern sci-fi sport SFX, dry, no music",
+          "favorite": false,
+          "addedAt": "2026-12-09T08:11:48.230Z"
+        },
+        {
+          "id": "5b828ef9",
+          "label": "C · Heavy Air-Hockey Clack",
+          "file": "generated/laser-league_disc_wall_airhockey-pro_5b828ef9.mp3",
+          "url": "/library/generated/laser-league_disc_wall_airhockey-pro_5b828ef9.mp3",
+          "source": "elevenlabs",
+          "duration": 0.5,
+          "credits": 5,
+          "prompt": "Heavy high-speed air hockey puck clacking sharply off a solid reinforced stadium bumper wall, crisp resonant impact, dry studio recording, no music",
+          "favorite": false,
+          "addedAt": "2026-12-09T08:11:41.505Z"
+        },
+        {
+          "id": "90b5df5d",
+          "label": "B · Carbon-Metal Ricochet",
+          "file": "generated/laser-league_disc_wall_carbon-ricochet_90b5df5d.mp3",
+          "url": "/library/generated/laser-league_disc_wall_carbon-ricochet_90b5df5d.mp3",
+          "source": "elevenlabs",
+          "duration": 0.5,
+          "credits": 5,
+          "prompt": "Solid carbon fiber and aluminum disc ricocheting cleanly off a sleek metal arena wall, crisp tight punchy bounce, dry game SFX, no music",
+          "favorite": false,
+          "addedAt": "2026-12-09T08:11:32.739Z"
+        },
+        {
+          "id": "f873e771",
+          "label": "A · Arena Plexiglass + Neon Ping (Top Pick)",
+          "file": "generated/laser-league_disc_wall_glass-rink_f873e771.mp3",
+          "url": "/library/generated/laser-league_disc_wall_glass-rink_f873e771.mp3",
+          "source": "elevenlabs",
+          "duration": 0.5,
+          "credits": 5,
+          "prompt": "Hard futuristic disc bouncing sharply off thick arena plexiglass wall, crisp physical thwack with subtle clean neon glass resonance, dry studio foley, no music",
+          "favorite": false,
+          "addedAt": "2026-12-09T08:11:25.382Z"
+        }
+      ],
+      "approved": {
+        "type": "single",
+        "candidateId": "eff6caea",
+        "file": "generated/laser-league_disc_wall_tron-bounce_eff6caea.mp3",
+        "url": "/library/generated/laser-league_disc_wall_tron-bounce_eff6caea.mp3",
+        "label": "D · Sleek Tron Light-Wall Ping",
+        "gain": 1,
+        "approvedAt": "2026-12-09T08:11:51.796Z"
+      }
+    },
+    {
+      "id": "disc_hit",
+      "name": "Disc Knockdown Hit (Player Smacked)",
+      "category": "combat",
+      "priority": "P1",
+      "gameKey": "discHit",
+      "synthKey": "discHit",
+      "why": "Huge moment — getting pegged by a flying disc should sound sharp, metallic, and unmistakably painful (in a fun arcade way)!",
+      "combineWith": "Layer with subtle electric stun crackle if you want extra KO bite.",
+      "recommendedDuration": 0.7,
+      "loop": false,
+      "presets": [
+        {
+          "id": "armor-smack",
+          "label": "A · Armor Plate Plasma Smack (Top Pick)",
+          "style": "Hard metallic armor hit + electric stun burst",
+          "prompt": "High-speed glowing energy disc slamming into futuristic sports armor, sharp metallic smack with punchy low thump and brief electric spark crackle, AAA game SFX, dry, no music",
+          "duration": 0.7,
+          "influence": 0.55
+        },
+        {
+          "id": "knockout-clang",
+          "label": "B · Heavy Knockout Clang",
+          "style": "Deep bass crunch + crisp metallic ring",
+          "prompt": "Heavy futuristic disc knocking out a player, punchy bass body impact with bright metallic clang and crisp impact crunch, clean game combat SFX, dry, no music",
+          "duration": 0.7,
+          "influence": 0.55
+        },
+        {
+          "id": "arcade-wallop",
+          "label": "C · Crisp Dodgeball-Meets-Laser Wallop",
+          "style": "Snappy sports impact + clean neon zap",
+          "prompt": "Snappy high-energy sports disc smacking a player cleanly, tight rubber-metal thwack layered with quick futuristic electric shock, crisp dry game audio, no music",
+          "duration": 0.6,
+          "influence": 0.5
+        },
+        {
+          "id": "shatter-ko",
+          "label": "D · Shield-Break Disc Impact",
+          "style": "Hard glass-energy crunch on hit",
+          "prompt": "Glowing energy disc smashing through a light energy vest, crisp crystalline crunch and weighty low hit, modern sci-fi sports SFX, dry, no music",
+          "duration": 0.7,
+          "influence": 0.5
+        }
+      ],
+      "candidates": [
+        {
+          "id": "1a0c2104",
+          "label": "Clean: Sci-fi laser projectile hitting a moto",
+          "file": "generated/laser-league_disc_hit_clean-uw5hem_1a0c2104.mp3",
+          "url": "/library/generated/laser-league_disc_hit_clean-uw5hem_1a0c2104.mp3",
+          "source": "elevenlabs",
+          "duration": 0.7,
+          "credits": 7,
+          "prompt": "Sci-fi laser projectile hitting a motorcycle's metal armor. Sharp metallic clang combined with a sudden electrical zap, sizzling sparks and a punchy bass impact. Short, aggressive arcade vehicle damage sound effect. No incoming projectile sound, no explosion,",
+          "favorite": false,
+          "addedAt": "2026-12-09T08:14:15.446Z"
+        }
+      ],
+      "approved": {
+        "type": "single",
+        "candidateId": "1a0c2104",
+        "file": "generated/laser-league_disc_hit_clean-uw5hem_1a0c2104.mp3",
+        "url": "/library/generated/laser-league_disc_hit_clean-uw5hem_1a0c2104.mp3",
+        "label": "Clean: Sci-fi laser projectile hitting a moto",
+        "gain": 1,
+        "approvedAt": "2026-12-09T08:14:18.056Z"
+      }
+    },
+    {
+      "id": "body_stun",
+      "name": "Body Slam / Tackle Stun",
+      "category": "combat",
+      "priority": "P1",
+      "gameKey": "stun",
+      "synthKey": "stun",
+      "why": "Tackling an opponent mid-dive needs visceral weight — heavy shoulder-pad crunch + brief electric dizzy zap.",
+      "combineWith": "Combines with Perfect Parry (+20ms) for the Counter-Stun Clash event.",
+      "recommendedDuration": 0.8,
+      "loop": false,
+      "presets": [
+        {
+          "id": "heavy-check",
+          "label": "A · Armored Sports Body Check (Top Pick)",
+          "style": "Heavy shoulder-pad smash + sub drop + quick electric zap",
+          "prompt": "Heavy futuristic sports body check tackle impact, weighty padded armor collision with deep bass thump and brief electric stun discharge, crisp AAA game SFX, dry, no music",
+          "duration": 0.8,
+          "influence": 0.55
+        },
+        {
+          "id": "rocket-demo",
+          "label": "B · Rocket-League Bump Crunch",
+          "style": "Massive bass punch + metallic crunch",
+          "prompt": "High-speed futuristic sports collision tackle, massive clean bass punch and crisp metallic impact burst, energetic arcade game audio, dry, no music",
+          "duration": 0.7,
+          "influence": 0.55
+        },
+        {
+          "id": "emp-tackle",
+          "label": "C · EMP Shock Tackle",
+          "style": "Physical slam + short stun pulse drop",
+          "prompt": "Physical body slam collision triggering a short futuristic EMP stun pulse drop, weighty impact with sleek sci-fi electric decay, dry studio SFX, no music",
+          "duration": 0.8,
+          "influence": 0.55
+        },
+        {
+          "id": "clean-slam",
+          "label": "D · Pure Physical Slam",
+          "style": "Clean grounded tackle thud (easy to layer with any zap)",
+          "prompt": "Heavy physical body tackle slam in sleek sports armor, deep clean low-end punch and crisp impact thud, no sci-fi lasers, studio foley, dry, no music",
+          "duration": 0.6,
+          "influence": 0.55
+        }
+      ],
+      "candidates": [
+        {
+          "id": "45099238",
+          "label": "D · Pure Physical Slam",
+          "file": "generated/laser-league_body_stun_clean-slam_45099238.mp3",
+          "url": "/library/generated/laser-league_body_stun_clean-slam_45099238.mp3",
+          "source": "elevenlabs",
+          "duration": 0.6,
+          "credits": 6,
+          "prompt": "Heavy physical body tackle slam in sleek sports armor, deep clean low-end punch and crisp impact thud, no sci-fi lasers, studio foley, dry, no music",
+          "favorite": false,
+          "addedAt": "2026-12-09T08:14:57.196Z"
+        },
+        {
+          "id": "fbc4e786",
+          "label": "C · EMP Shock Tackle",
+          "file": "generated/laser-league_body_stun_emp-tackle_fbc4e786.mp3",
+          "url": "/library/generated/laser-league_body_stun_emp-tackle_fbc4e786.mp3",
+          "source": "elevenlabs",
+          "duration": 0.8,
+          "credits": 8,
+          "prompt": "Physical body slam collision triggering a short futuristic EMP stun pulse drop, weighty impact with sleek sci-fi electric decay, dry studio SFX, no music",
+          "favorite": false,
+          "addedAt": "2026-12-09T08:14:49.133Z"
+        },
+        {
+          "id": "fc991e99",
+          "label": "A · Armored Sports Body Check (Top Pick)",
+          "file": "generated/laser-league_body_stun_heavy-check_fc991e99.mp3",
+          "url": "/library/generated/laser-league_body_stun_heavy-check_fc991e99.mp3",
+          "source": "elevenlabs",
+          "duration": 0.8,
+          "credits": 8,
+          "prompt": "Heavy futuristic sports body check tackle impact, weighty padded armor collision with deep bass thump and brief electric stun discharge, crisp AAA game SFX, dry, no music",
+          "favorite": false,
+          "addedAt": "2026-12-09T08:14:42.377Z"
+        }
+      ],
+      "approved": {
+        "type": "combo",
+        "label": "3-Layer Mix",
+        "layers": [
+          {
+            "file": "generated/laser-league_body_stun_clean-slam_45099238.mp3",
+            "url": "/library/generated/laser-league_body_stun_clean-slam_45099238.mp3",
+            "label": "D · Pure Physical Slam",
+            "gain": 1,
+            "delayMs": 100,
+            "pitchSemitones": -6
+          },
+          {
+            "file": "generated/laser-league_body_stun_emp-tackle_fbc4e786.mp3",
+            "url": "/library/generated/laser-league_body_stun_emp-tackle_fbc4e786.mp3",
+            "label": "C · EMP Shock Tackle",
+            "gain": 1,
+            "delayMs": 50,
+            "pitchSemitones": -6
+          },
+          {
+            "file": "generated/laser-league_body_stun_heavy-check_fc991e99.mp3",
+            "url": "/library/generated/laser-league_body_stun_heavy-check_fc991e99.mp3",
+            "label": "A · Armored Sports Body Check (Top Pick)",
+            "gain": 1,
+            "delayMs": 0,
+            "pitchSemitones": -6
+          }
+        ],
+        "approvedAt": "2026-12-09T08:15:45.634Z"
+      },
+      "mix": [
+        {
+          "file": "generated/laser-league_body_stun_clean-slam_45099238.mp3",
+          "label": "D · Pure Physical Slam",
+          "gain": 1,
+          "delayMs": 100,
+          "pitchSemitones": -6
+        },
+        {
+          "file": "generated/laser-league_body_stun_emp-tackle_fbc4e786.mp3",
+          "label": "C · EMP Shock Tackle",
+          "gain": 1,
+          "delayMs": 50,
+          "pitchSemitones": -6
+        },
+        {
+          "file": "generated/laser-league_body_stun_heavy-check_fc991e99.mp3",
+          "label": "A · Armored Sports Body Check (Top Pick)",
+          "gain": 1,
+          "delayMs": 0,
+          "pitchSemitones": -6
+        }
+      ]
+    },
+    {
+      "id": "parry",
+      "name": "Perfect Shield Parry",
+      "category": "movement",
+      "priority": "P1",
+      "gameKey": "parry",
+      "synthKey": "parry",
+      "why": "One of the highest-skill plays in the game! Needs a heroic, ringing crystal-metal deflection that screams CLUTCH SAVE.",
+      "combineWith": "Also layers with Body Slam Stun for Counter-Stun Clashes.",
+      "recommendedDuration": 0.8,
+      "loop": false,
+      "presets": [
+        {
+          "id": "crystal-clang",
+          "label": "A · Heroic Crystal-Energy Clang (Top Pick)",
+          "style": "Bright shimmering sword-parry ring + energy deflect burst",
+          "prompt": "Heroic futuristic energy shield perfect parry deflecting a fast disc, bright crystalline metallic ring with crisp high-tech forcefield rebound chime, AAA game SFX, dry, no music",
+          "duration": 0.8,
+          "influence": 0.55
+        },
+        {
+          "id": "plasma-ricochet",
+          "label": "B · Plasma Deflect Snap",
+          "style": "Tight bass bounce + electric harmonic ping",
+          "prompt": "Sharp futuristic plasma shield deflection parry, punchy energetic rebound snap with shimmering harmonic bell ring, crisp modern arcade audio, dry, no music",
+          "duration": 0.7,
+          "influence": 0.55
+        },
+        {
+          "id": "steel-counter",
+          "label": "C · Heavy Titanium Counter Ring",
+          "style": "Weighty blade-block steel ring with sleek sci-fi edge",
+          "prompt": "Crisp titanium shield parry clang reflecting a glowing projectile, clean resonant metallic strike with subtle energy sparkle, dry studio SFX, no music",
+          "duration": 0.8,
+          "influence": 0.5
+        },
+        {
+          "id": "quick-deflect",
+          "label": "D · Tight 0.6s Clutch Ping",
+          "style": "Fast crisp heroic deflect chime for rapid-fire rallies",
+          "prompt": "Fast heroic futuristic shield deflection chime, bright clean glassy energy snap with brief resonant sparkle, responsive game audio, dry, no music",
+          "duration": 0.6,
+          "influence": 0.55
+        }
+      ],
+      "candidates": [
+        {
+          "id": "589c06fe",
+          "label": "D · Tight 0.6s Clutch Ping",
+          "file": "generated/laser-league_parry_quick-deflect_589c06fe.mp3",
+          "url": "/library/generated/laser-league_parry_quick-deflect_589c06fe.mp3",
+          "source": "elevenlabs",
+          "duration": 0.6,
+          "credits": 6,
+          "prompt": "Fast heroic futuristic shield deflection chime, bright clean glassy energy snap with brief resonant sparkle, responsive game audio, dry, no music",
+          "favorite": false,
+          "addedAt": "2026-12-09T08:20:32.458Z"
+        },
+        {
+          "id": "a4e16aa7",
+          "label": "B · Plasma Deflect Snap",
+          "file": "generated/laser-league_parry_plasma-ricochet_a4e16aa7.mp3",
+          "url": "/library/generated/laser-league_parry_plasma-ricochet_a4e16aa7.mp3",
+          "source": "elevenlabs",
+          "duration": 0.7,
+          "credits": 7,
+          "prompt": "Sharp futuristic plasma shield deflection parry, punchy energetic rebound snap with shimmering harmonic bell ring, crisp modern arcade audio, dry, no music",
+          "favorite": false,
+          "addedAt": "2026-12-09T08:19:33.577Z"
+        },
+        {
+          "id": "8e873929",
+          "label": "A · Heroic Crystal-Energy Clang (Top Pick)",
+          "file": "generated/laser-league_parry_crystal-clang_8e873929.mp3",
+          "url": "/library/generated/laser-league_parry_crystal-clang_8e873929.mp3",
+          "source": "elevenlabs",
+          "duration": 0.8,
+          "credits": 8,
+          "prompt": "Heroic futuristic energy shield perfect parry deflecting a fast disc, bright crystalline metallic ring with crisp high-tech forcefield rebound chime, AAA game SFX, dry, no music",
+          "favorite": false,
+          "addedAt": "2026-12-09T08:19:27.374Z"
+        },
+        {
+          "id": "0ffac1bb",
+          "label": "Clean: Sci-fi energy shield deflection, brigh",
+          "file": "generated/laser-league_parry_clean-qrkbbo_0ffac1bb.mp3",
+          "url": "/library/generated/laser-league_parry_clean-qrkbbo_0ffac1bb.mp3",
+          "source": "elevenlabs",
+          "duration": 0.8,
+          "credits": 8,
+          "prompt": "Sci-fi energy shield deflection, bright crystal bell ping, crisp electric static snap, punchy sub-bass thump, clean video game parry confirmation sound, futuristic martial arts, short decay",
+          "favorite": false,
+          "addedAt": "2026-12-09T08:18:05.201Z"
+        },
+        {
+          "id": "2e150922",
+          "label": "Clean: Crisp heroic metallic shield block cla",
+          "file": "generated/laser-league_parry_clean-cw1xyv_2e150922.mp3",
+          "url": "/library/generated/laser-league_parry_clean-cw1xyv_2e150922.mp3",
+          "source": "elevenlabs",
+          "duration": 0.8,
+          "credits": 8,
+          "prompt": "Crisp heroic metallic shield block clang with glowing arcane energy barrier deflection ring, anime fighting game parry SFX, 0.6 seconds, clean",
+          "favorite": false,
+          "addedAt": "2026-12-09T08:17:06.346Z"
+        },
+        {
+          "id": "3c025dfe",
+          "label": "Clean: Crisp heroic metallic shield block cla",
+          "file": "generated/laser-league_parry_clean-cw1xyv_3c025dfe.mp3",
+          "url": "/library/generated/laser-league_parry_clean-cw1xyv_3c025dfe.mp3",
+          "source": "elevenlabs",
+          "duration": 0.8,
+          "credits": 8,
+          "prompt": "Crisp heroic metallic shield block clang with glowing arcane energy barrier deflection ring, anime fighting game parry SFX, 0.6 seconds, clean",
+          "favorite": false,
+          "addedAt": "2026-12-09T08:16:38.142Z"
+        },
+        {
+          "id": "6d035f27",
+          "label": "B · Plasma Deflect Snap",
+          "file": "generated/laser-league_parry_plasma-ricochet_6d035f27.mp3",
+          "url": "/library/generated/laser-league_parry_plasma-ricochet_6d035f27.mp3",
+          "source": "elevenlabs",
+          "duration": 0.7,
+          "credits": 7,
+          "prompt": "Sharp futuristic plasma shield deflection parry, punchy energetic rebound snap with shimmering harmonic bell ring, crisp modern arcade audio, dry, no music",
+          "favorite": false,
+          "addedAt": "2026-12-09T08:16:23.930Z"
+        }
+      ],
+      "approved": {
+        "type": "combo",
+        "label": "3-Layer Mix",
+        "layers": [
+          {
+            "file": "generated/laser-league_parry_quick-deflect_589c06fe.mp3",
+            "url": "/library/generated/laser-league_parry_quick-deflect_589c06fe.mp3",
+            "label": "D · Tight 0.6s Clutch Ping",
+            "gain": 0.25,
+            "delayMs": 0,
+            "pitchSemitones": -6
+          },
+          {
+            "file": "generated/laser-league_parry_quick-deflect_589c06fe.mp3",
+            "url": "/library/generated/laser-league_parry_quick-deflect_589c06fe.mp3",
+            "label": "D · Tight 0.6s Clutch Ping",
+            "gain": 0.35,
+            "delayMs": 0,
+            "pitchSemitones": -6
+          },
+          {
+            "file": "generated/laser-league_parry_plasma-ricochet_a4e16aa7.mp3",
+            "url": "/library/generated/laser-league_parry_plasma-ricochet_a4e16aa7.mp3",
+            "label": "B · Plasma Deflect Snap",
+            "gain": 1.05,
+            "delayMs": 0,
+            "pitchSemitones": -6
+          }
+        ],
+        "approvedAt": "2026-12-09T08:21:11.082Z"
+      },
+      "mix": [
+        {
+          "file": "generated/laser-league_parry_quick-deflect_589c06fe.mp3",
+          "label": "D · Tight 0.6s Clutch Ping",
+          "gain": 0.25,
+          "delayMs": 0,
+          "pitchSemitones": -6
+        },
+        {
+          "file": "generated/laser-league_parry_quick-deflect_589c06fe.mp3",
+          "label": "D · Tight 0.6s Clutch Ping",
+          "gain": 0.35,
+          "delayMs": 0,
+          "pitchSemitones": -6
+        },
+        {
+          "file": "generated/laser-league_parry_plasma-ricochet_a4e16aa7.mp3",
+          "label": "B · Plasma Deflect Snap",
+          "gain": 1.05,
+          "delayMs": 0,
+          "pitchSemitones": -6
+        }
+      ]
+    },
+    {
+      "id": "boost_dive",
+      "name": "Turbo Dive / Dash",
+      "category": "movement",
+      "priority": "P2",
+      "gameKey": "boost",
+      "synthKey": "boost",
+      "why": "Gives every dive-tackle and desperate save real forward propulsion and speed.",
+      "combineWith": "Keep clean mid-low thruster rush so it doesn't clash with throws or hits.",
+      "recommendedDuration": 0.6,
+      "loop": false,
+      "presets": [
+        {
+          "id": "jet-dash",
+          "label": "A · Sleek Ion Thruster Dash (Top Pick)",
+          "style": "Clean futuristic jet burst + crisp air rush",
+          "prompt": "Short futuristic ion jetpack dash burst for a cyber athlete diving forward, clean smooth turbine whoosh with punchy air rush, AAA game SFX, dry, no music",
+          "duration": 0.6,
+          "influence": 0.55
+        },
+        {
+          "id": "nitro-surge",
+          "label": "B · Rocket-League Nitro Burst",
+          "style": "Punchy nitro ignition pop + fast wind sweep",
+          "prompt": "Punchy short nitro boost surge, quick ignition pop into aerodynamic whoosh, energetic arcade sports sound effect, dry, no music",
+          "duration": 0.6,
+          "influence": 0.55
+        },
+        {
+          "id": "magnetic-lunge",
+          "label": "C · Magnetic Impulse Lunge",
+          "style": "Tight bass impulse + swift wind cut",
+          "prompt": "Futuristic magnetic boot impulse lunge, crisp sub thump into swift sleek air swoosh, modern sci-fi game audio, dry, no music",
+          "duration": 0.5,
+          "influence": 0.5
+        },
+        {
+          "id": "hover-whoosh",
+          "label": "D · Airy Hover-Skate Surge",
+          "style": "Light clean aerodynamic skate dash",
+          "prompt": "Smooth high-tech hover skate dash whoosh, clean bright aerodynamic glide burst with subtle electric hum, dry studio SFX, no music",
+          "duration": 0.6,
+          "influence": 0.5
+        }
+      ],
+      "candidates": [
+        {
+          "id": "2e064553",
+          "label": "B · Rocket-League Nitro Burst",
+          "file": "generated/laser-league_boost_dive_nitro-surge_2e064553.mp3",
+          "url": "/library/generated/laser-league_boost_dive_nitro-surge_2e064553.mp3",
+          "source": "elevenlabs",
+          "duration": 0.6,
+          "credits": 6,
+          "prompt": "Punchy short nitro boost surge, quick ignition pop into aerodynamic whoosh, energetic arcade sports sound effect, dry, no music",
+          "favorite": false,
+          "addedAt": "2026-12-09T08:21:51.888Z"
+        },
+        {
+          "id": "8ec8bba3",
+          "label": "A · Sleek Ion Thruster Dash (Top Pick)",
+          "file": "generated/laser-league_boost_dive_jet-dash_8ec8bba3.mp3",
+          "url": "/library/generated/laser-league_boost_dive_jet-dash_8ec8bba3.mp3",
+          "source": "elevenlabs",
+          "duration": 0.6,
+          "credits": 6,
+          "prompt": "Short futuristic ion jetpack dash burst for a cyber athlete diving forward, clean smooth turbine whoosh with punchy air rush, AAA game SFX, dry, no music",
+          "favorite": false,
+          "addedAt": "2026-12-09T08:21:40.204Z"
+        },
+        {
+          "id": "5dd41849",
+          "label": "Clean: sci-fi mech thruster boost whoosh, sha",
+          "file": "generated/laser-league_boost_dive_clean-er7ptr_5dd41849.mp3",
+          "url": "/library/generated/laser-league_boost_dive_clean-er7ptr_5dd41849.mp3",
+          "source": "elevenlabs",
+          "duration": 0.6,
+          "credits": 6,
+          "prompt": "sci-fi mech thruster boost whoosh, sharp metallic burst attack, sudden air pressure release, jet propulsion swoosh with rising then falling pitch, robotic exosuit dash sound effect, short sustained roar tail with slight reverb decay, no vocals, instrumental, s",
+          "favorite": false,
+          "addedAt": "2026-12-09T08:21:29.102Z"
+        }
+      ],
+      "approved": {
+        "type": "single",
+        "candidateId": "8ec8bba3",
+        "file": "generated/laser-league_boost_dive_jet-dash_8ec8bba3.mp3",
+        "url": "/library/generated/laser-league_boost_dive_jet-dash_8ec8bba3.mp3",
+        "label": "A · Sleek Ion Thruster Dash (Top Pick)",
+        "gain": 1,
+        "approvedAt": "2026-12-09T20:42:46.056Z"
+      },
+      "mix": [
+        {
+          "file": "generated/laser-league_boost_dive_nitro-surge_2e064553.mp3",
+          "label": "B · Rocket-League Nitro Burst",
+          "gain": 1,
+          "delayMs": 0,
+          "pitchSemitones": -2
+        },
+        {
+          "file": "generated/laser-league_boost_dive_jet-dash_8ec8bba3.mp3",
+          "label": "A · Sleek Ion Thruster Dash (Top Pick)",
+          "gain": 1,
+          "delayMs": 80,
+          "pitchSemitones": -6
+        }
+      ]
+    },
+    {
+      "id": "juke_hop",
+      "name": "Ankle-Breaker Sidestep Juke",
+      "category": "movement",
+      "priority": "P2",
+      "gameKey": "juke",
+      "synthKey": "juke",
+      "why": "Short, nimble sidestep dodge — should feel lighter and quicker than a full dive boost.",
+      "combineWith": "Distinct pitch & snappier tail than Boost Dive so players immediately hear the difference.",
+      "recommendedDuration": 0.5,
+      "loop": false,
+      "presets": [
+        {
+          "id": "quick-zip",
+          "label": "A · Nimble Cyber Sidestep Zip (Top Pick)",
+          "style": "Snappy upward air-zip + light boot chirp",
+          "prompt": "Quick agile futuristic sidestep dodge zip, snappy upward aerodynamic swoosh with crisp light energy flick, responsive arcade sports SFX, dry, no music",
+          "duration": 0.5,
+          "influence": 0.55
+        },
+        {
+          "id": "phase-step",
+          "label": "B · Micro Phase-Blink",
+          "style": "Sleek brief warp-blink whoosh",
+          "prompt": "Short sleek futuristic micro-blink sidestep dodge, tight crisp phase shift air pop, clean AAA game audio, dry, no music",
+          "duration": 0.5,
+          "influence": 0.55
+        },
+        {
+          "id": "court-cut",
+          "label": "C · Athletic Court Cut + Air Snap",
+          "style": "Quick tactile skate-cut + light air flick",
+          "prompt": "Agile futuristic athletic cut and quick hop dodge, clean crisp air flick with subtle high-tech shoe grip snap, dry foley, no music",
+          "duration": 0.5,
+          "influence": 0.5
+        },
+        {
+          "id": "elastic-hop",
+          "label": "D · Bright Kinetic Hop",
+          "style": "Bouncy crisp kinetic pulse hop",
+          "prompt": "Crisp energetic kinetic hop dodge sound, quick bright upward air whoosh, clean modern sports game SFX, dry, no music",
+          "duration": 0.5,
+          "influence": 0.5
+        }
+      ],
+      "candidates": [
+        {
+          "id": "03618de2",
+          "label": "C · Athletic Court Cut + Air Snap",
+          "file": "generated/laser-league_juke_hop_court-cut_03618de2.mp3",
+          "url": "/library/generated/laser-league_juke_hop_court-cut_03618de2.mp3",
+          "source": "elevenlabs",
+          "duration": 0.5,
+          "credits": 5,
+          "prompt": "Agile futuristic athletic cut and quick hop dodge, clean crisp air flick with subtle high-tech shoe grip snap, dry foley, no music",
+          "favorite": false,
+          "addedAt": "2026-12-09T08:22:59.064Z"
+        },
+        {
+          "id": "45d5d7e2",
+          "label": "B · Micro Phase-Blink",
+          "file": "generated/laser-league_juke_hop_phase-step_45d5d7e2.mp3",
+          "url": "/library/generated/laser-league_juke_hop_phase-step_45d5d7e2.mp3",
+          "source": "elevenlabs",
+          "duration": 0.5,
+          "credits": 5,
+          "prompt": "Short sleek futuristic micro-blink sidestep dodge, tight crisp phase shift air pop, clean AAA game audio, dry, no music",
+          "favorite": false,
+          "addedAt": "2026-12-09T08:22:53.554Z"
+        },
+        {
+          "id": "5d75e33f",
+          "label": "A · Nimble Cyber Sidestep Zip (Top Pick)",
+          "file": "generated/laser-league_juke_hop_quick-zip_5d75e33f.mp3",
+          "url": "/library/generated/laser-league_juke_hop_quick-zip_5d75e33f.mp3",
+          "source": "elevenlabs",
+          "duration": 0.5,
+          "credits": 5,
+          "prompt": "Quick agile futuristic sidestep dodge zip, snappy upward aerodynamic swoosh with crisp light energy flick, responsive arcade sports SFX, dry, no music",
+          "favorite": false,
+          "addedAt": "2026-12-09T08:22:47.264Z"
+        },
+        {
+          "id": "90514256",
+          "label": "Clean: Quick futuristic energy dash, crisp pl",
+          "file": "generated/laser-league_juke_hop_clean-mi9dv7_90514256.mp3",
+          "url": "/library/generated/laser-league_juke_hop_clean-mi9dv7_90514256.mp3",
+          "source": "elevenlabs",
+          "duration": 0.5,
+          "credits": 5,
+          "prompt": "Quick futuristic energy dash, crisp plasma booster ignition followed by a tight aerodynamic swoosh and low-end punch, agile robotic dodge sfx, fast attack, isolated video game audio, dry, no background noise.",
+          "favorite": false,
+          "addedAt": "2026-12-09T08:22:36.108Z"
+        }
+      ],
+      "approved": {
+        "type": "single",
+        "candidateId": "90514256",
+        "file": "generated/laser-league_juke_hop_clean-mi9dv7_90514256.mp3",
+        "url": "/library/generated/laser-league_juke_hop_clean-mi9dv7_90514256.mp3",
+        "label": "Clean: Quick futuristic energy dash, crisp pl",
+        "gain": 1,
+        "approvedAt": "2026-12-09T20:42:46.052Z"
+      },
+      "mix": [
+        {
+          "file": "generated/laser-league_juke_hop_court-cut_03618de2.mp3",
+          "label": "C · Athletic Court Cut + Air Snap",
+          "gain": 1,
+          "delayMs": 0,
+          "pitchSemitones": 0
+        },
+        {
+          "file": "generated/laser-league_juke_hop_clean-mi9dv7_90514256.mp3",
+          "label": "Clean: Quick futuristic energy dash, crisp pl",
+          "gain": 1,
+          "delayMs": 30,
+          "pitchSemitones": 0
+        },
+        {
+          "file": "generated/laser-league_juke_hop_quick-zip_5d75e33f.mp3",
+          "label": "A · Nimble Cyber Sidestep Zip (Top Pick)",
+          "gain": 1,
+          "delayMs": 60,
+          "pitchSemitones": 0
+        }
+      ]
+    },
+    {
+      "id": "shield_block",
+      "name": "Energy Shield Activate",
+      "category": "movement",
+      "priority": "P2",
+      "gameKey": "block",
+      "synthKey": "block",
+      "why": "Telegraphs a defensive shield deploy clearly to both you and attackers.",
+      "combineWith": "Plays right before Perfect Parry if you time it well — keep its tone lower/warmer so Parry shines on top.",
+      "recommendedDuration": 0.6,
+      "loop": false,
+      "presets": [
+        {
+          "id": "hex-deploy",
+          "label": "A · Hex-Barrier Snap Deploy (Top Pick)",
+          "style": "Crisp futuristic hard-light shield opening hum",
+          "prompt": "Futuristic hard-light energy shield activating quickly, crisp glassy power-up snap into smooth tight forcefield hum, clean AAA game SFX, dry, no music",
+          "duration": 0.6,
+          "influence": 0.55
+        },
+        {
+          "id": "plasma-guard",
+          "label": "B · Warm Plasma Guard Swell",
+          "style": "Focused electromagnetic barrier shimmer",
+          "prompt": "Sleek electromagnetic barrier deploying cleanly in front of a player, tight warm resonant energy swell, studio sci-fi game audio, dry, no music",
+          "duration": 0.6,
+          "influence": 0.55
+        },
+        {
+          "id": "aegis-lock",
+          "label": "C · Mechanical-Energy Aegis Lock",
+          "style": "Fast tech click into solid energy dome",
+          "prompt": "High-tech wrist shield generator clicking open into a solid luminous barrier, crisp latch plus short clean energy tone, dry, no music",
+          "duration": 0.5,
+          "influence": 0.5
+        },
+        {
+          "id": "light-bloom",
+          "label": "D · Minimal Glass Shield Shimmer",
+          "style": "Subtle bright barrier bloom that never clutters the mix",
+          "prompt": "Subtle bright futuristic glass-like energy shield bloom, short clean shimmer tone, modern esports game SFX, dry, no music",
+          "duration": 0.5,
+          "influence": 0.5
+        }
+      ],
+      "candidates": [
+        {
+          "id": "fd5e0cec",
+          "label": "Clean: Sci-fi energy barrier shield activatio",
+          "file": "generated/laser-league_shield_block_clean-qc4vgi_fd5e0cec.mp3",
+          "url": "/library/generated/laser-league_shield_block_clean-qc4vgi_fd5e0cec.mp3",
+          "source": "elevenlabs",
+          "duration": 0.6,
+          "credits": 6,
+          "prompt": "Sci-fi energy barrier shield activation sound, deep futuristic power-up hum rising into a crisp crystalline forcefield lock chime, clean space game SFX, punchy and protective, no harsh static, 1.5 seconds.",
+          "favorite": false,
+          "addedAt": "2026-12-09T08:24:51.044Z"
+        },
+        {
+          "id": "1bb0b48a",
+          "label": "B · Warm Plasma Guard Swell",
+          "file": "generated/laser-league_shield_block_plasma-guard_1bb0b48a.mp3",
+          "url": "/library/generated/laser-league_shield_block_plasma-guard_1bb0b48a.mp3",
+          "source": "elevenlabs",
+          "duration": 0.6,
+          "credits": 6,
+          "prompt": "Sleek electromagnetic barrier deploying cleanly in front of a player, tight warm resonant energy swell, studio sci-fi game audio, dry, no music",
+          "favorite": false,
+          "addedAt": "2026-12-09T08:24:24.565Z"
+        },
+        {
+          "id": "50de92a3",
+          "label": "Clean: Sci-fi energy barrier shield activatio",
+          "file": "generated/laser-league_shield_block_clean-qc4vgi_50de92a3.mp3",
+          "url": "/library/generated/laser-league_shield_block_clean-qc4vgi_50de92a3.mp3",
+          "source": "elevenlabs",
+          "duration": 0.6,
+          "credits": 6,
+          "prompt": "Sci-fi energy barrier shield activation sound, deep futuristic power-up hum rising into a crisp crystalline forcefield lock chime, clean space game SFX, punchy and protective, no harsh static, 1.5 seconds.",
+          "favorite": false,
+          "addedAt": "2026-12-09T08:23:58.172Z"
+        },
+        {
+          "id": "4ef5f93a",
+          "label": "Clean: Futuristic energy shield activating, h",
+          "file": "generated/laser-league_shield_block_clean-qr0qgc_4ef5f93a.mp3",
+          "url": "/library/generated/laser-league_shield_block_clean-qr0qgc_4ef5f93a.mp3",
+          "source": "elevenlabs",
+          "duration": 0.6,
+          "credits": 6,
+          "prompt": "Futuristic energy shield activating, humming electric power-up with a shimmering resonant tone, sci-fi, 1 second",
+          "favorite": false,
+          "addedAt": "2026-12-09T08:23:51.379Z"
+        }
+      ],
+      "approved": {
+        "type": "combo",
+        "label": "3-Layer Mix",
+        "layers": [
+          {
+            "file": "generated/laser-league_shield_block_clean-qc4vgi_fd5e0cec.mp3",
+            "url": "/library/generated/laser-league_shield_block_clean-qc4vgi_fd5e0cec.mp3",
+            "label": "Clean: Sci-fi energy barrier shield activatio",
+            "gain": 1,
+            "delayMs": 0,
+            "pitchSemitones": 0
+          },
+          {
+            "file": "generated/laser-league_shield_block_clean-qr0qgc_4ef5f93a.mp3",
+            "url": "/library/generated/laser-league_shield_block_clean-qr0qgc_4ef5f93a.mp3",
+            "label": "Clean: Futuristic energy shield activating, h",
+            "gain": 1,
+            "delayMs": 80,
+            "pitchSemitones": 0
+          },
+          {
+            "file": "generated/laser-league_shield_block_clean-qc4vgi_fd5e0cec.mp3",
+            "url": "/library/generated/laser-league_shield_block_clean-qc4vgi_fd5e0cec.mp3",
+            "label": "Clean: Sci-fi energy barrier shield activatio",
+            "gain": 1,
+            "delayMs": 0,
+            "pitchSemitones": 0
+          }
+        ],
+        "approvedAt": "2026-12-09T08:25:07.740Z"
+      },
+      "mix": [
+        {
+          "file": "generated/laser-league_shield_block_clean-qc4vgi_fd5e0cec.mp3",
+          "label": "Clean: Sci-fi energy barrier shield activatio",
+          "gain": 1,
+          "delayMs": 0,
+          "pitchSemitones": 0
+        },
+        {
+          "file": "generated/laser-league_shield_block_clean-qr0qgc_4ef5f93a.mp3",
+          "label": "Clean: Futuristic energy shield activating, h",
+          "gain": 1,
+          "delayMs": 80,
+          "pitchSemitones": 0
+        },
+        {
+          "file": "generated/laser-league_shield_block_clean-qc4vgi_fd5e0cec.mp3",
+          "label": "Clean: Sci-fi energy barrier shield activatio",
+          "gain": 1,
+          "delayMs": 0,
+          "pitchSemitones": 0
+        }
+      ]
+    },
+    {
+      "id": "overcharge_ready",
+      "name": "Solar Sweet-Spot Ignition Ping",
+      "category": "disc",
+      "priority": "P2",
+      "gameKey": "overcharge",
+      "synthKey": "overcharge",
+      "why": "Audible timing cue for the 0.28s Solar Overcharge window — lets players hit perfect shots by ear!",
+      "combineWith": "Leads directly into Solar Overcharge Thunder Shot when timed right.",
+      "recommendedDuration": 0.5,
+      "loop": false,
+      "presets": [
+        {
+          "id": "solar-ping",
+          "label": "A · Crisp Golden Ignition Ping (Top Pick)",
+          "style": "Sharp rising crystal-plasma ready chime",
+          "prompt": "Crisp bright rising futuristic sweet-spot ready ping, sparkling golden plasma ignition chime that signals perfect timing, clean AAA game SFX, dry, no music",
+          "duration": 0.5,
+          "influence": 0.6
+        },
+        {
+          "id": "charge-lock",
+          "label": "B · High-Tech Charge Lock",
+          "style": "Clean harmonic twin-note power lock",
+          "prompt": "Clean harmonic futuristic power charge full lock-on ping, crisp bright electronic bell shimmer, modern arcade sport cue, dry, no music",
+          "duration": 0.5,
+          "influence": 0.55
+        },
+        {
+          "id": "ember-spark",
+          "label": "C · Fiery Spark Ignite",
+          "style": "Quick metallic flint-plasma flare ping",
+          "prompt": "Sharp fiery plasma ignition spark with bright crystalline ping for a weapon overcharge sweet spot, tight clean transient, dry, no music",
+          "duration": 0.5,
+          "influence": 0.55
+        },
+        {
+          "id": "focus-chime",
+          "label": "D · Minimal Glass Harmonic Cue",
+          "style": "Ultra-clean single glass harmonic flash",
+          "prompt": "Ultra-clean single bright futuristic glass harmonic chime cue, fast crisp attack, zero muddiness, esports game audio, dry, no music",
+          "duration": 0.5,
+          "influence": 0.55
+        }
+      ],
+      "candidates": [
+        {
+          "id": "336c0e77",
+          "label": "Clean: Special ready chime for a dark fantasy",
+          "file": "generated/laser-league_overcharge_ready_clean-zq1wd2_336c0e77.mp3",
+          "url": "/library/generated/laser-league_overcharge_ready_clean-zq1wd2_336c0e77.mp3",
+          "source": "elevenlabs",
+          "duration": 0.5,
+          "credits": 5,
+          "prompt": "Special ready chime for a dark fantasy game: an ultimate ability is fully charged, a bright rising magical power-up shimmer ending in a satisfying resonant bell ping with a glowing sparkle, no music",
+          "favorite": false,
+          "addedAt": "2026-12-09T08:12:58.364Z"
+        },
+        {
+          "id": "a802c140",
+          "label": "Clean: 1-second first-person horror game SFX,",
+          "file": "generated/laser-league_overcharge_ready_clean-mejqbf_a802c140.mp3",
+          "url": "/library/generated/laser-league_overcharge_ready_clean-mejqbf_a802c140.mp3",
+          "source": "elevenlabs",
+          "duration": 0.5,
+          "credits": 5,
+          "prompt": "1-second first-person horror game SFX, vintage handheld electrical device charging up. Smooth rising high-voltage hum from glass vacuum tubes and copper coils, layered with a subtle eerie crystalline resonance and faint building electric crackle, steadily clim",
+          "favorite": false,
+          "addedAt": "2026-12-09T08:12:42.513Z"
+        }
+      ],
+      "approved": {
+        "type": "single",
+        "candidateId": "a802c140",
+        "file": "generated/laser-league_overcharge_ready_clean-mejqbf_a802c140.mp3",
+        "url": "/library/generated/laser-league_overcharge_ready_clean-mejqbf_a802c140.mp3",
+        "label": "Clean: 1-second first-person horror game SFX,",
+        "gain": 1,
+        "approvedAt": "2026-12-09T08:13:02.768Z"
+      }
+    },
+    {
+      "id": "energy_field",
+      "name": "Goal Zone / Force-Field Bounce",
+      "category": "disc",
+      "priority": "P2",
+      "gameKey": "field",
+      "synthKey": "field",
+      "why": "Tells players instantly when the disc hits an active laser barrier or goal-zone lock shield vs. a normal wall.",
+      "combineWith": "Distinctly more electric/elastic than Arena Wall Ricochet.",
+      "recommendedDuration": 0.6,
+      "loop": false,
+      "presets": [
+        {
+          "id": "laser-deflect",
+          "label": "A · High-Voltage Barrier Bounce (Top Pick)",
+          "style": "Elastic plasma field boing + crisp electric crackle",
+          "prompt": "Glowing disc bouncing off an active futuristic laser forcefield, crisp elastic energy deflection with brief high-voltage electric spark, clean AAA game SFX, dry, no music",
+          "duration": 0.6,
+          "influence": 0.55
+        },
+        {
+          "id": "plasma-repel",
+          "label": "B · Electromagnetic Repulse Pulse",
+          "style": "Punchy magnetic barrier repel hum",
+          "prompt": "Electromagnetic forcefield repelling a fast sports disc, punchy resonant energy pulse with bright glassy buzz, studio sci-fi game audio, dry, no music",
+          "duration": 0.6,
+          "influence": 0.55
+        },
+        {
+          "id": "grid-zap",
+          "label": "C · Crisp Neon Grid Zap",
+          "style": "Short clean laser-fence bounce zap",
+          "prompt": "Short crisp neon laser fence deflection zap when a disc hits an energy barrier, tight clean electric snap, dry, no music",
+          "duration": 0.5,
+          "influence": 0.5
+        },
+        {
+          "id": "shield-lock",
+          "label": "D · Goal Shield Lock-Out Clang",
+          "style": "Deep energetic barrier deny pulse",
+          "prompt": "Futuristic goal defense shield blocking an incoming shot, deep resonant energy thump with crisp electric ripple, modern game SFX, dry, no music",
+          "duration": 0.7,
+          "influence": 0.55
+        }
+      ],
+      "candidates": [
+        {
+          "id": "cc1f4ff3",
+          "label": "D · Goal Shield Lock-Out Clang",
+          "file": "generated/laser-league_energy_field_shield-lock_cc1f4ff3.mp3",
+          "url": "/library/generated/laser-league_energy_field_shield-lock_cc1f4ff3.mp3",
+          "source": "elevenlabs",
+          "duration": 0.7,
+          "credits": 7,
+          "prompt": "Futuristic goal defense shield blocking an incoming shot, deep resonant energy thump with crisp electric ripple, modern game SFX, dry, no music",
+          "favorite": false,
+          "addedAt": "2026-12-09T08:13:46.610Z"
+        },
+        {
+          "id": "18548536",
+          "label": "B · Electromagnetic Repulse Pulse",
+          "file": "generated/laser-league_energy_field_plasma-repel_18548536.mp3",
+          "url": "/library/generated/laser-league_energy_field_plasma-repel_18548536.mp3",
+          "source": "elevenlabs",
+          "duration": 0.6,
+          "credits": 6,
+          "prompt": "Electromagnetic forcefield repelling a fast sports disc, punchy resonant energy pulse with bright glassy buzz, studio sci-fi game audio, dry, no music",
+          "favorite": false,
+          "addedAt": "2026-12-09T08:13:38.171Z"
+        },
+        {
+          "id": "e4359940",
+          "label": "Clean: Close-up sci-fi energy shield deflecti",
+          "file": "generated/laser-league_energy_field_clean-kfftvi_e4359940.mp3",
+          "url": "/library/generated/laser-league_energy_field_clean-kfftvi_e4359940.mp3",
+          "source": "elevenlabs",
+          "duration": 0.6,
+          "credits": 6,
+          "prompt": "Close-up sci-fi energy shield deflection, laser bolt striking a glowing force field with a high electric zap and a fading shimmer, no music, 1.5 seconds.",
+          "favorite": false,
+          "addedAt": "2026-12-09T08:13:26.510Z"
+        },
+        {
+          "id": "eb9ce10a",
+          "label": "Clean: Close-up sci-fi energy shield deflecti",
+          "file": "generated/laser-league_energy_field_clean-kfftvi_eb9ce10a.mp3",
+          "url": "/library/generated/laser-league_energy_field_clean-kfftvi_eb9ce10a.mp3",
+          "source": "elevenlabs",
+          "duration": 0.6,
+          "credits": 6,
+          "prompt": "Close-up sci-fi energy shield deflection, laser bolt striking a glowing force field with a high electric zap and a fading shimmer, no music, 1.5 seconds.",
+          "favorite": false,
+          "addedAt": "2026-12-09T08:13:17.043Z"
+        }
+      ],
+      "approved": {
+        "type": "single",
+        "candidateId": "18548536",
+        "file": "generated/laser-league_energy_field_plasma-repel_18548536.mp3",
+        "url": "/library/generated/laser-league_energy_field_plasma-repel_18548536.mp3",
+        "label": "B · Electromagnetic Repulse Pulse",
+        "gain": 1,
+        "approvedAt": "2026-12-09T20:42:46.061Z"
+      }
+    },
+    {
+      "id": "body_thud",
+      "name": "Wall / Pillar Body Thud",
+      "category": "movement",
+      "priority": "P2",
+      "gameKey": "thud",
+      "synthKey": "thud",
+      "why": "Grounds player physics — bumping an arena wall or pillar feels solid and real without distracting from hits.",
+      "combineWith": "Keep subtle and low-mid weighted so it never gets confused with Body Slam Stun.",
+      "recommendedDuration": 0.5,
+      "loop": false,
+      "presets": [
+        {
+          "id": "padded-bump",
+          "label": "A · Padded Armor Wall Bump (Top Pick)",
+          "style": "Solid grounded shoulder thud against arena boards",
+          "prompt": "Athletic player in light padded sports gear bumping solidly into a reinforced arena wall, clean dull low thud, subtle physical foley, dry, no music",
+          "duration": 0.5,
+          "influence": 0.55
+        },
+        {
+          "id": "plexiglass-thud",
+          "label": "B · Rink Boards Thump",
+          "style": "Hockey boards body bump",
+          "prompt": "Crisp low physical thump of a player shoulder bumping against thick arena plexiglass boards, clean natural sports foley, dry, no music",
+          "duration": 0.5,
+          "influence": 0.55
+        },
+        {
+          "id": "soft-metal",
+          "label": "C · Muted Carbon Pillar Knock",
+          "style": "Tight damped pillar bump",
+          "prompt": "Muted physical knock against a sleek carbon-fiber arena pillar, short tight low-end bump, unobtrusive game foley, dry, no music",
+          "duration": 0.5,
+          "influence": 0.5
+        },
+        {
+          "id": "heavy-bump",
+          "label": "D · Deep Weighted Thud",
+          "style": "Slightly heavier armored bump",
+          "prompt": "Weighted padded futuristic athlete bumping into a solid stadium wall, clean soft sub thud, short decay, dry studio foley, no music",
+          "duration": 0.5,
+          "influence": 0.5
+        }
+      ],
+      "candidates": [
+        {
+          "id": "73d39ad3",
+          "label": "Clean: A short, heavy body-check sound for a ",
+          "file": "generated/laser-league_body_thud_clean-18ohvm_73d39ad3.mp3",
+          "url": "/library/generated/laser-league_body_thud_clean-18ohvm_73d39ad3.mp3",
+          "source": "elevenlabs",
+          "duration": 0.5,
+          "credits": 5,
+          "prompt": "A short, heavy body-check sound for a retro arcade fighter. Start with a soft but punchy low thud, add a tiny rubbery rebound, then cut to a clean, dry tail. It should feel like a large padded body bumping a smaller fighter. Compact and satisfying when repeate",
+          "favorite": false,
+          "addedAt": "2026-12-09T08:25:46.392Z"
+        },
+        {
+          "id": "19cdd1fd",
+          "label": "A · Padded Armor Wall Bump (Top Pick)",
+          "file": "generated/laser-league_body_thud_padded-bump_19cdd1fd.mp3",
+          "url": "/library/generated/laser-league_body_thud_padded-bump_19cdd1fd.mp3",
+          "source": "elevenlabs",
+          "duration": 0.5,
+          "credits": 5,
+          "prompt": "Athletic player in light padded sports gear bumping solidly into a reinforced arena wall, clean dull low thud, subtle physical foley, dry, no music",
+          "favorite": false,
+          "addedAt": "2026-12-09T08:25:35.623Z"
+        },
+        {
+          "id": "8c90041d",
+          "label": "D · Deep Weighted Thud",
+          "file": "generated/laser-league_body_thud_heavy-bump_8c90041d.mp3",
+          "url": "/library/generated/laser-league_body_thud_heavy-bump_8c90041d.mp3",
+          "source": "elevenlabs",
+          "duration": 0.5,
+          "credits": 5,
+          "prompt": "Weighted padded futuristic athlete bumping into a solid stadium wall, clean soft sub thud, short decay, dry studio foley, no music",
+          "favorite": false,
+          "addedAt": "2026-12-09T08:25:29.935Z"
+        }
+      ],
+      "approved": {
+        "type": "combo",
+        "label": "3-Layer Mix",
+        "layers": [
+          {
+            "file": "generated/laser-league_body_thud_clean-18ohvm_73d39ad3.mp3",
+            "url": "/library/generated/laser-league_body_thud_clean-18ohvm_73d39ad3.mp3",
+            "label": "Clean: A short, heavy body-check sound for a ",
+            "gain": 1,
+            "delayMs": 0,
+            "pitchSemitones": -6
+          },
+          {
+            "file": "generated/laser-league_body_thud_padded-bump_19cdd1fd.mp3",
+            "url": "/library/generated/laser-league_body_thud_padded-bump_19cdd1fd.mp3",
+            "label": "A · Padded Armor Wall Bump (Top Pick)",
+            "gain": 1,
+            "delayMs": 0,
+            "pitchSemitones": -6
+          },
+          {
+            "file": "generated/laser-league_body_thud_clean-18ohvm_73d39ad3.mp3",
+            "url": "/library/generated/laser-league_body_thud_clean-18ohvm_73d39ad3.mp3",
+            "label": "Clean: A short, heavy body-check sound for a ",
+            "gain": 1,
+            "delayMs": 0,
+            "pitchSemitones": -6
+          }
+        ],
+        "approvedAt": "2026-12-09T08:26:06.627Z"
+      },
+      "mix": [
+        {
+          "file": "generated/laser-league_body_thud_clean-18ohvm_73d39ad3.mp3",
+          "label": "Clean: A short, heavy body-check sound for a ",
+          "gain": 1,
+          "delayMs": 0,
+          "pitchSemitones": -6
+        },
+        {
+          "file": "generated/laser-league_body_thud_padded-bump_19cdd1fd.mp3",
+          "label": "A · Padded Armor Wall Bump (Top Pick)",
+          "gain": 1,
+          "delayMs": 0,
+          "pitchSemitones": -6
+        },
+        {
+          "file": "generated/laser-league_body_thud_clean-18ohvm_73d39ad3.mp3",
+          "label": "Clean: A short, heavy body-check sound for a ",
+          "gain": 1,
+          "delayMs": 0,
+          "pitchSemitones": -6
+        }
+      ]
+    },
+    {
+      "id": "counter_clash",
+      "name": "Counter-Stun Clash",
+      "category": "combat",
+      "priority": "P2",
+      "gameKey": "counter",
+      "synthKey": "counter",
+      "why": "Explosive reversal when a defender stuffs an incoming dive! TIP: You can build this for 0 EXTRA CREDITS by combining Body Slam Stun + Perfect Shield Parry in the Layer Mixer!",
+      "combineWith": "Recommended ZERO-COST combo: Layer 1 = Body Slam Stun (0ms, 100%) + Layer 2 = Perfect Shield Parry (+25ms, 95%). Or generate a bespoke clash below.",
+      "recommendedDuration": 0.9,
+      "loop": false,
+      "presets": [
+        {
+          "id": "reversal-boom",
+          "label": "A · Explosive Counter Reversal (Optional Custom)",
+          "style": "Heavy shockwave + heroic counter clang",
+          "prompt": "Explosive futuristic sports counter-tackle reversal clash, heavy bass shockwave slam fused with bright metallic shield clang and electric spark burst, AAA game SFX, dry, no music",
+          "duration": 0.9,
+          "influence": 0.55
+        },
+        {
+          "id": "shock-parry",
+          "label": "B · Kinetic Shockwave Counter",
+          "style": "Tight double-impact kinetic burst",
+          "prompt": "High-impact futuristic kinetic counter clash, sharp metallic block followed instantly by booming energy shockwave, crisp esports combat SFX, dry, no music",
+          "duration": 0.8,
+          "influence": 0.55
+        },
+        {
+          "id": "spark-clash",
+          "label": "C · Neon Impact Clash",
+          "style": "Crisp blade-and-armor electric collision",
+          "prompt": "Crisp high-energy neon armor collision reversal, ringing energy deflect and punchy bass knockout impact, clean studio sound design, dry, no music",
+          "duration": 0.8,
+          "influence": 0.5
+        }
+      ],
+      "candidates": [
+        {
+          "id": "19d470de",
+          "label": "Clean: Massive anime clash impact sound effec",
+          "file": "generated/laser-league_counter_clash_clean-rsosoq_19d470de.mp3",
+          "url": "/library/generated/laser-league_counter_clash_clean-rsosoq_19d470de.mp3",
+          "source": "elevenlabs",
+          "duration": 0.9,
+          "credits": 9,
+          "prompt": "Massive anime clash impact sound effect, two god-like powers colliding mid-air, gigantic explosive pressure wave, cinematic bass boom, metallic energy crash, distorted shockwave, deep sub bass rumble, thunder crack, intense anime impact, ultra epic cinematic t",
+          "favorite": false,
+          "addedAt": "2026-12-09T08:26:35.962Z"
+        },
+        {
+          "id": "09a0e30e",
+          "label": "Clean: Massive anime clash impact sound effec",
+          "file": "generated/laser-league_counter_clash_clean-rsosoq_09a0e30e.mp3",
+          "url": "/library/generated/laser-league_counter_clash_clean-rsosoq_09a0e30e.mp3",
+          "source": "elevenlabs",
+          "duration": 0.9,
+          "credits": 9,
+          "prompt": "Massive anime clash impact sound effect, two god-like powers colliding mid-air, gigantic explosive pressure wave, cinematic bass boom, metallic energy crash, distorted shockwave, deep sub bass rumble, thunder crack, intense anime impact, ultra epic cinematic t",
+          "favorite": false,
+          "addedAt": "2026-12-09T08:26:23.944Z"
+        }
+      ],
+      "approved": {
+        "type": "combo",
+        "label": "2-Layer Mix",
+        "layers": [
+          {
+            "file": "generated/laser-league_counter_clash_clean-rsosoq_19d470de.mp3",
+            "url": "/library/generated/laser-league_counter_clash_clean-rsosoq_19d470de.mp3",
+            "label": "Clean: Massive anime clash impact sound effec",
+            "gain": 1,
+            "delayMs": 0,
+            "pitchSemitones": 0
+          },
+          {
+            "file": "generated/laser-league_counter_clash_clean-rsosoq_09a0e30e.mp3",
+            "url": "/library/generated/laser-league_counter_clash_clean-rsosoq_09a0e30e.mp3",
+            "label": "Clean: Massive anime clash impact sound effec",
+            "gain": 1,
+            "delayMs": 80,
+            "pitchSemitones": 0
+          }
+        ],
+        "approvedAt": "2026-12-09T08:26:47.370Z"
+      },
+      "mix": [
+        {
+          "file": "generated/laser-league_counter_clash_clean-rsosoq_19d470de.mp3",
+          "label": "Clean: Massive anime clash impact sound effec",
+          "gain": 1,
+          "delayMs": 0,
+          "pitchSemitones": 0
+        },
+        {
+          "file": "generated/laser-league_counter_clash_clean-rsosoq_09a0e30e.mp3",
+          "label": "Clean: Massive anime clash impact sound effec",
+          "gain": 1,
+          "delayMs": 80,
+          "pitchSemitones": 0
+        }
+      ]
+    },
+    {
+      "id": "crowd_bed",
+      "name": "Stadium Arena Ambience Loop",
+      "category": "stadium",
+      "priority": "P2",
+      "gameKey": "crowd_bed",
+      "synthKey": null,
+      "why": "Subtle warm bed of a real live arena sitting quietly underneath your Suno soundtrack — zero white-noise hiss!",
+      "combineWith": "Plays softly at 15–25% volume behind music; swells smoothly when Crowd Goal Roar triggers.",
+      "recommendedDuration": 5,
+      "loop": true,
+      "presets": [
+        {
+          "id": "warm-arena",
+          "label": "A · Warm Live Indoor Arena Loop (Top Pick)",
+          "style": "Seamless gentle stadium crowd murmur & distant energy",
+          "prompt": "Warm ambient indoor sports stadium crowd murmur between plays, gentle lively distant audience chatter inside a large modern arena, smooth seamless background bed, zero hiss, no whistling, no music",
+          "duration": 5,
+          "influence": 0.55,
+          "loop": true
+        },
+        {
+          "id": "esports-hall",
+          "label": "B · Modern Esports Hall Bed",
+          "style": "Clean excited arena atmosphere with subtle airy hall space",
+          "prompt": "Subtle atmospheric indoor esports arena background ambience, soft excited crowd hum in a modern hall, warm balanced room tone, seamless loop, no voices clearly standing out, no music",
+          "duration": 5,
+          "influence": 0.55,
+          "loop": true
+        },
+        {
+          "id": "compact-loop",
+          "label": "C · Budget 3.5s Arena Murmur Loop",
+          "style": "Shorter seamless loop (saves 60 credits)",
+          "prompt": "Warm subtle indoor sports arena audience murmur ambience, clean natural crowd room tone, seamless loop, no harsh highs, no music",
+          "duration": 3.5,
+          "influence": 0.5,
+          "loop": true
+        }
+      ],
+      "candidates": [
+        {
+          "id": "c621b384",
+          "label": "A · Warm Live Indoor Arena Loop (Top Pick)",
+          "file": "generated/laser-league_crowd_bed_warm-arena_c621b384.mp3",
+          "url": "/library/generated/laser-league_crowd_bed_warm-arena_c621b384.mp3",
+          "source": "elevenlabs",
+          "duration": 5,
+          "credits": 50,
+          "prompt": "Warm ambient indoor sports stadium crowd murmur between plays, gentle lively distant audience chatter inside a large modern arena, smooth seamless background bed, zero hiss, no whistling, no music",
+          "favorite": false,
+          "addedAt": "2026-12-09T08:27:22.832Z"
+        }
+      ],
+      "approved": {
+        "type": "single",
+        "candidateId": "c621b384",
+        "file": "generated/laser-league_crowd_bed_warm-arena_c621b384.mp3",
+        "url": "/library/generated/laser-league_crowd_bed_warm-arena_c621b384.mp3",
+        "label": "A · Warm Live Indoor Arena Loop (Top Pick)",
+        "gain": 1,
+        "approvedAt": "2026-12-09T08:27:25.445Z"
+      }
+    },
+    {
+      "id": "match_start",
+      "name": "Arena Kickoff / Faceoff Sting",
+      "category": "stadium",
+      "priority": "P3",
+      "gameKey": "start",
+      "synthKey": "start",
+      "why": "Sets the tone the instant a match begins — stadium floodlights snapping on + sleek arena power-up!",
+      "combineWith": "Can pair with Crowd Roar at low volume for big tournament intros.",
+      "recommendedDuration": 1.6,
+      "loop": false,
+      "presets": [
+        {
+          "id": "lights-on",
+          "label": "A · Arena Floodlights Power-Up (Top Pick)",
+          "style": "Crisp neon light-grid ignition + punchy kickoff bass hit",
+          "prompt": "Futuristic neon sports arena powering on for kickoff, rising sleek energy swell into crisp stadium floodlight snap and punchy bass drop, exciting AAA intro SFX, no music",
+          "duration": 1.6,
+          "influence": 0.55
+        },
+        {
+          "id": "whistle-laser",
+          "label": "B · Cyber-Sport Faceoff Signal",
+          "style": "Clean futuristic referee start chime + sub punch",
+          "prompt": "Futuristic esports match start signal, crisp bright energetic arena chime with tight low-end kickoff punch, clean modern sound design, no music",
+          "duration": 1.2,
+          "influence": 0.55
+        },
+        {
+          "id": "gate-drop",
+          "label": "C · Disc Drop Gate Release",
+          "style": "Mechanical center-court disc release + glowing hum",
+          "prompt": "High-tech center court mechanical latch releasing a glowing energy disc onto the arena floor, crisp futuristic launch chime and sub thump, dry, no music",
+          "duration": 1.4,
+          "influence": 0.55
+        }
+      ],
+      "candidates": [
+        {
+          "id": "3d4e6238",
+          "label": "Clean: Short modern sci-fi game enemy encount",
+          "file": "generated/laser-league_match_start_clean-d1hpdb_3d4e6238.mp3",
+          "url": "/library/generated/laser-league_match_start_clean-d1hpdb_3d4e6238.mp3",
+          "source": "elevenlabs",
+          "duration": 1.6,
+          "credits": 16,
+          "prompt": "Short modern sci-fi game enemy encounter sting, a clean digital scan-lock ping followed by a deep hydraulic servo grind powering up, a heavy metallic clank and a tense rising electronic tone, polished futuristic sound design, moderate threat, a combat robot lo",
+          "favorite": false,
+          "addedAt": "2026-12-09T08:29:21.109Z"
+        }
+      ],
+      "approved": {
+        "type": "single",
+        "candidateId": "3d4e6238",
+        "file": "generated/laser-league_match_start_clean-d1hpdb_3d4e6238.mp3",
+        "url": "/library/generated/laser-league_match_start_clean-d1hpdb_3d4e6238.mp3",
+        "label": "Clean: Short modern sci-fi game enemy encount",
+        "gain": 1,
+        "approvedAt": "2026-12-09T08:29:24.002Z"
+      }
+    },
+    {
+      "id": "countdown_tick",
+      "name": "3-2-1 Countdown Pip",
+      "category": "stadium",
+      "priority": "P3",
+      "gameKey": "countdown",
+      "synthKey": "overcharge",
+      "why": "Clean, broadcast-quality countdown tone (the game pitches it up automatically on GO!).",
+      "combineWith": "Reuse across match faceoffs, overtime, and all 5 mini-games!",
+      "recommendedDuration": 0.5,
+      "loop": false,
+      "presets": [
+        {
+          "id": "broadcast-pip",
+          "label": "A · Broadcast Arena Pip (Top Pick)",
+          "style": "Clean esports stadium countdown tone with subtle reverb tail",
+          "prompt": "Clean futuristic esports broadcast countdown tone pip, crisp resonant glassy synth pulse with tight studio polish, single note, dry, no music",
+          "duration": 0.5,
+          "influence": 0.6
+        },
+        {
+          "id": "horn-pip",
+          "label": "B · Punchy Arena Clock Tone",
+          "style": "Warm stadium scoreboard pulse",
+          "prompt": "Crisp modern indoor stadium scoreboard countdown beep tone, warm punchy electronic pulse, clean studio audio, single pip, no music",
+          "duration": 0.5,
+          "influence": 0.55
+        },
+        {
+          "id": "glass-tick",
+          "label": "C · Sleek Glass Pulse",
+          "style": "Minimal crisp glass-marimba futuristic tick",
+          "prompt": "Minimal sleek futuristic glass percussion countdown pulse, single crisp bright tone, modern UI sports audio, dry, no music",
+          "duration": 0.5,
+          "influence": 0.55
+        }
+      ],
+      "candidates": [
+        {
+          "id": "77f283ac",
+          "label": "Clean: hort clean UI beep, single tone, game ",
+          "file": "generated/laser-league_countdown_tick_clean-j7wqnv_77f283ac.mp3",
+          "url": "/library/generated/laser-league_countdown_tick_clean-j7wqnv_77f283ac.mp3",
+          "source": "elevenlabs",
+          "duration": 0.5,
+          "credits": 5,
+          "prompt": "hort clean UI beep, single tone, game countdown tick",
+          "favorite": false,
+          "addedAt": "2026-12-09T08:29:32.274Z"
+        }
+      ],
+      "approved": {
+        "type": "single",
+        "candidateId": "77f283ac",
+        "file": "generated/laser-league_countdown_tick_clean-j7wqnv_77f283ac.mp3",
+        "url": "/library/generated/laser-league_countdown_tick_clean-j7wqnv_77f283ac.mp3",
+        "label": "Clean: hort clean UI beep, single tone, game ",
+        "gain": 1,
+        "approvedAt": "2026-12-09T08:29:34.236Z"
+      }
+    },
+    {
+      "id": "ui_click",
+      "name": "Menu Hover & Select Click",
+      "category": "ui",
+      "priority": "P3",
+      "gameKey": "ui_click",
+      "synthKey": "grab",
+      "why": "High-end tactile ceramic/glass click that makes menus, hero picking, and loadout screens feel expensive (not cheap beeps).",
+      "combineWith": "Reuse at lower volume/pitch for hovers and normal pitch for clicks.",
+      "recommendedDuration": 0.5,
+      "loop": false,
+      "presets": [
+        {
+          "id": "ceramic-tick",
+          "label": "A · Tactile Glass-Ceramic Click (Top Pick)",
+          "style": "Ultra-clean premium console UI tick (PS5 / Nintendo Switch polish)",
+          "prompt": "Ultra-clean premium modern video game menu click, subtle tactile glass and smooth ceramic tap, crisp refined luxury UI sound effect, dry, no music",
+          "duration": 0.5,
+          "influence": 0.6
+        },
+        {
+          "id": "neon-tap",
+          "label": "B · Sleek Neon Interface Tap",
+          "style": "Light futuristic soft-click with micro shimmer",
+          "prompt": "Sleek futuristic holographic menu selection click, gentle crisp tactile pop with micro glassy sparkle, refined AAA UI audio, dry, no music",
+          "duration": 0.5,
+          "influence": 0.6
+        },
+        {
+          "id": "mech-switch",
+          "label": "C · Smooth Magnetic Detent",
+          "style": "Satisfying subtle magnetic switch click",
+          "prompt": "Smooth satisfying magnetic switch detent click for a modern sports game interface, short clean soft mechanical tap, dry, no music",
+          "duration": 0.5,
+          "influence": 0.6
+        }
+      ],
+      "candidates": [
+        {
+          "id": "a2fff4fd",
+          "label": "Clean: Create a single seamless UI POPUP soun",
+          "file": "generated/laser-league_ui_click_clean-ivftth_a2fff4fd.mp3",
+          "url": "/library/generated/laser-league_ui_click_clean-ivftth_a2fff4fd.mp3",
+          "source": "elevenlabs",
+          "duration": 0.5,
+          "credits": 5,
+          "prompt": "Create a single seamless UI POPUP sound sequence for a clean interface. The audio includes: - soft hover blip - clean button click - confirm / success tone - subtle error / warning tone - short menu open and close whoosh Style: minimal, digital, dark sci-fi, m",
+          "favorite": false,
+          "addedAt": "2026-12-09T08:30:02.698Z"
+        },
+        {
+          "id": "95ace315",
+          "label": "A · Tactile Glass-Ceramic Click (Top Pick)",
+          "file": "generated/laser-league_ui_click_ceramic-tick_95ace315.mp3",
+          "url": "/library/generated/laser-league_ui_click_ceramic-tick_95ace315.mp3",
+          "source": "elevenlabs",
+          "duration": 0.5,
+          "credits": 5,
+          "prompt": "Ultra-clean premium modern video game menu click, subtle tactile glass and smooth ceramic tap, crisp refined luxury UI sound effect, dry, no music",
+          "favorite": false,
+          "addedAt": "2026-12-09T08:29:56.390Z"
+        },
+        {
+          "id": "3bfa8015",
+          "label": "Clean: Create a single seamless UI POPUP soun",
+          "file": "generated/laser-league_ui_click_clean-ivftth_3bfa8015.mp3",
+          "url": "/library/generated/laser-league_ui_click_clean-ivftth_3bfa8015.mp3",
+          "source": "elevenlabs",
+          "duration": 0.5,
+          "credits": 5,
+          "prompt": "Create a single seamless UI POPUP sound sequence for a clean interface. The audio includes: - soft hover blip - clean button click - confirm / success tone - subtle error / warning tone - short menu open and close whoosh Style: minimal, digital, dark sci-fi, m",
+          "favorite": false,
+          "addedAt": "2026-12-09T08:29:46.449Z"
+        }
+      ],
+      "approved": {
+        "type": "single",
+        "candidateId": "a2fff4fd",
+        "file": "generated/laser-league_ui_click_clean-ivftth_a2fff4fd.mp3",
+        "url": "/library/generated/laser-league_ui_click_clean-ivftth_a2fff4fd.mp3",
+        "label": "Clean: Create a single seamless UI POPUP soun",
+        "gain": 1,
+        "approvedAt": "2026-12-09T08:30:07.520Z"
+      }
+    },
+    {
+      "id": "ui_confirm",
+      "name": "Play / Unlock / Personal Best Fanfare",
+      "category": "ui",
+      "priority": "P3",
+      "gameKey": "ui_confirm",
+      "synthKey": "start",
+      "why": "Rewarding bright neon chord sting for locking in a hero, winning a match, or beating a friend's high score.",
+      "combineWith": "Great solo; pairs with UI Click when entering a match.",
+      "recommendedDuration": 1.2,
+      "loop": false,
+      "presets": [
+        {
+          "id": "neon-triumph",
+          "label": "A · Bright Neon Triumph Chime (Top Pick)",
+          "style": "Uplifting futuristic glass-synth reward chord",
+          "prompt": "Uplifting sleek futuristic achievement and personal best fanfare chime, bright crystalline synth chord bloom with clean sparkle, refined AAA game UI SFX, dry, no music",
+          "duration": 1.2,
+          "influence": 0.55
+        },
+        {
+          "id": "esports-lock",
+          "label": "B · Hero Ready Lock-In Sting",
+          "style": "Confident punchy modern esports confirm swell",
+          "prompt": "Confident futuristic hero-selected confirmation sting, clean energetic rising synth shimmer with tight subtle bass hit, modern esports UI audio, dry, no music",
+          "duration": 1,
+          "influence": 0.55
+        },
+        {
+          "id": "medal-sparkle",
+          "label": "C · Gold Medal Sparkle",
+          "style": "Crisp shimmering arcade gold-medal arpeggio",
+          "prompt": "Crisp shimmering futuristic gold medal unlock chime, clean sparkling upward harmonic arpeggio, polished modern game reward sound, dry, no music",
+          "duration": 1.1,
+          "influence": 0.55
+        }
+      ],
+      "candidates": [
+        {
+          "id": "01e5d741",
+          "label": "C · Gold Medal Sparkle",
+          "file": "generated/laser-league_ui_confirm_medal-sparkle_01e5d741.mp3",
+          "url": "/library/generated/laser-league_ui_confirm_medal-sparkle_01e5d741.mp3",
+          "source": "elevenlabs",
+          "duration": 1.1,
+          "credits": 11,
+          "prompt": "Crisp shimmering futuristic gold medal unlock chime, clean sparkling upward harmonic arpeggio, polished modern game reward sound, dry, no music",
+          "favorite": false,
+          "addedAt": "2026-12-09T08:28:18.309Z"
+        },
+        {
+          "id": "b4d8c208",
+          "label": "B · Hero Ready Lock-In Sting",
+          "file": "generated/laser-league_ui_confirm_esports-lock_b4d8c208.mp3",
+          "url": "/library/generated/laser-league_ui_confirm_esports-lock_b4d8c208.mp3",
+          "source": "elevenlabs",
+          "duration": 1,
+          "credits": 10,
+          "prompt": "Confident futuristic hero-selected confirmation sting, clean energetic rising synth shimmer with tight subtle bass hit, modern esports UI audio, dry, no music",
+          "favorite": false,
+          "addedAt": "2026-12-09T08:28:12.388Z"
+        }
+      ],
+      "approved": {
+        "type": "single",
+        "candidateId": "b4d8c208",
+        "file": "generated/laser-league_ui_confirm_esports-lock_b4d8c208.mp3",
+        "url": "/library/generated/laser-league_ui_confirm_esports-lock_b4d8c208.mp3",
+        "label": "B · Hero Ready Lock-In Sting",
+        "gain": 1,
+        "approvedAt": "2026-12-09T08:28:23.580Z"
+      }
+    },
+    {
+      "id": "mg_star",
+      "name": "Mini-Game Gold Star / Orb Pickup",
+      "category": "minigames",
+      "priority": "P3",
+      "gameKey": "mg_star",
+      "synthKey": "overcharge",
+      "why": "Makes grabbing gold stars in Disc Golf and orbs in Juke Rush feel irresistibly juicy.",
+      "combineWith": "The game steps pitch up automatically on streaks — one crisp chime handles an entire combo!",
+      "recommendedDuration": 0.5,
+      "loop": false,
+      "presets": [
+        {
+          "id": "crystal-coin",
+          "label": "A · Sparkling Crystal Pickup (Top Pick)",
+          "style": "Bright glassy neon chime with crisp shimmer",
+          "prompt": "Bright sparkling futuristic gold star pickup chime for a modern arcade game, crisp glassy harmonic ping with clean shimmer, joyful tactile SFX, dry, no music",
+          "duration": 0.5,
+          "influence": 0.6
+        },
+        {
+          "id": "energy-orb",
+          "label": "B · Magnetic Orb Snatch",
+          "style": "Quick bright energy absorb chime",
+          "prompt": "Quick crisp glowing energy orb pickup sound, clean bright upward chime with sleek soft pop, polished game audio, dry, no music",
+          "duration": 0.5,
+          "influence": 0.55
+        },
+        {
+          "id": "prism-ding",
+          "label": "C · Crisp Prism Ding",
+          "style": "Short luminous bell ping",
+          "prompt": "Short luminous crystal bell ding for collecting a bonus star in a neon sports game, clean modern sparkle, dry, no music",
+          "duration": 0.5,
+          "influence": 0.55
+        }
+      ],
+      "candidates": [
+        {
+          "id": "39453120",
+          "label": "C · Crisp Prism Ding",
+          "file": "generated/laser-league_mg_star_prism-ding_39453120.mp3",
+          "url": "/library/generated/laser-league_mg_star_prism-ding_39453120.mp3",
+          "source": "elevenlabs",
+          "duration": 0.5,
+          "credits": 5,
+          "prompt": "Short luminous crystal bell ding for collecting a bonus star in a neon sports game, clean modern sparkle, dry, no music",
+          "favorite": false,
+          "addedAt": "2026-12-09T08:28:44.938Z"
+        },
+        {
+          "id": "8eba131e",
+          "label": "B · Magnetic Orb Snatch",
+          "file": "generated/laser-league_mg_star_energy-orb_8eba131e.mp3",
+          "url": "/library/generated/laser-league_mg_star_energy-orb_8eba131e.mp3",
+          "source": "elevenlabs",
+          "duration": 0.5,
+          "credits": 5,
+          "prompt": "Quick crisp glowing energy orb pickup sound, clean bright upward chime with sleek soft pop, polished game audio, dry, no music",
+          "favorite": false,
+          "addedAt": "2026-12-09T08:28:38.889Z"
+        }
+      ],
+      "approved": {
+        "type": "single",
+        "candidateId": "39453120",
+        "file": "generated/laser-league_mg_star_prism-ding_39453120.mp3",
+        "url": "/library/generated/laser-league_mg_star_prism-ding_39453120.mp3",
+        "label": "C · Crisp Prism Ding",
+        "gain": 1,
+        "approvedAt": "2026-12-09T08:28:53.801Z"
+      }
+    },
+    {
+      "id": "mg_save",
+      "name": "Keeper Save / Combo Streak Chime",
+      "category": "minigames",
+      "priority": "P3",
+      "gameKey": "mg_save",
+      "synthKey": "parry",
+      "why": "Celebrates clutch dives in Keeper Wall and target catches in Drone Hunt.",
+      "combineWith": "Can optionally layer with Disc Catch or Perfect Shield Parry for extra physical feel.",
+      "recommendedDuration": 0.6,
+      "loop": false,
+      "presets": [
+        {
+          "id": "clutch-save",
+          "label": "A · Heroic Clutch Save Ping (Top Pick)",
+          "style": "Crisp impact pop + uplifting harmonic chime",
+          "prompt": "Satisfying futuristic goalkeeper save sound effect, crisp tactile deflection pop blended with bright uplifting dual-tone success chime, clean AAA sports SFX, dry, no music",
+          "duration": 0.6,
+          "influence": 0.55
+        },
+        {
+          "id": "drone-lock",
+          "label": "B · Target Lock-On Reward",
+          "style": "Sleek bright sci-fi target capture chime",
+          "prompt": "Sleek futuristic target capture reward ping, crisp energetic twin chime with clean tech snap, modern arcade audio, dry, no music",
+          "duration": 0.5,
+          "influence": 0.55
+        },
+        {
+          "id": "combo-flash",
+          "label": "C · Bright Streak Flash",
+          "style": "Clean soaring combo confirmation ping",
+          "prompt": "Clean bright ascending combo streak confirmation chime, sleek glassy futuristic sports feedback sound, dry, no music",
+          "duration": 0.6,
+          "influence": 0.55
+        }
+      ],
+      "candidates": [
+        {
+          "id": "e75c8013",
+          "label": "A · Heroic Clutch Save Ping (Top Pick)",
+          "file": "generated/laser-league_mg_save_clutch-save_e75c8013.mp3",
+          "url": "/library/generated/laser-league_mg_save_clutch-save_e75c8013.mp3",
+          "source": "elevenlabs",
+          "duration": 0.6,
+          "credits": 6,
+          "prompt": "Satisfying futuristic goalkeeper save sound effect, crisp tactile deflection pop blended with bright uplifting dual-tone success chime, clean AAA sports SFX, dry, no music",
+          "favorite": false,
+          "addedAt": "2026-12-09T08:30:36.520Z"
+        },
+        {
+          "id": "93189ab0",
+          "label": "Clean: A short ascending arcade chime with th",
+          "file": "generated/laser-league_mg_save_clean-7p08ar_93189ab0.mp3",
+          "url": "/library/generated/laser-league_mg_save_clean-7p08ar_93189ab0.mp3",
+          "source": "elevenlabs",
+          "duration": 0.6,
+          "credits": 6,
+          "prompt": "A short ascending arcade chime with three increasingly exciting notes, bright and playful, rewarding a successful fighting combo. Isolated sound effect, no background ambience.",
+          "favorite": false,
+          "addedAt": "2026-12-09T08:30:27.276Z"
+        },
+        {
+          "id": "6e24142a",
+          "label": "Clean: An extremely satisfying, energetic coi",
+          "file": "generated/laser-league_mg_save_clean-ay85em_6e24142a.mp3",
+          "url": "/library/generated/laser-league_mg_save_clean-ay85em_6e24142a.mp3",
+          "source": "elevenlabs",
+          "duration": 0.6,
+          "credits": 6,
+          "prompt": "An extremely satisfying, energetic coin collection combo sound effect for a cute Japanese arcade RPG mobile game. A rapid sequence of bright, crystal-clear coin pickup chimes, each successive chime rising higher in musical pitch, becoming more sparkling, excit",
+          "favorite": false,
+          "addedAt": "2026-12-09T08:30:19.341Z"
+        }
+      ],
+      "approved": {
+        "type": "single",
+        "candidateId": "6e24142a",
+        "file": "generated/laser-league_mg_save_clean-ay85em_6e24142a.mp3",
+        "url": "/library/generated/laser-league_mg_save_clean-ay85em_6e24142a.mp3",
+        "label": "Clean: An extremely satisfying, energetic coi",
+        "gain": 1,
+        "approvedAt": "2026-12-09T08:30:46.635Z"
+      }
+    }
+  ]
+}

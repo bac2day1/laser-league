@@ -1,0 +1,25 @@
+{
+  "id": "51df6b8e",
+  "label": "A · Instant Arena Eruption (Top Pick)",
+  "file": "generated/laser-league_crowd_roar_arena-eruption_51df6b8e.mp3",
+  "url": "/library/generated/laser-league_crowd_roar_arena-eruption_51df6b8e.mp3",
+  "source": "elevenlabs",
+  "prompt": "Immediate sudden explosion of an indoor sports stadium crowd roaring and cheering right at 0.0 seconds after a goal, zero buildup, instant peak energy, warm authentic arena acoustics, no static hiss, no music",
+  "durationSeconds": 3,
+  "promptInfluence": 0.6,
+  "loop": false,
+  "modelId": "eleven_text_to_sound_v2",
+  "estimatedCredits": 120,
+  "billedCredits": 30,
+  "projectId": "laser-league",
+  "slotId": "crowd_roar",
+  "presetId": "arena-eruption",
+  "tags": [
+    "laser-league",
+    "crowd_roar",
+    "arena-eruption",
+    "elevenlabs",
+    "oneshot"
+  ],
+  "createdAt": "2026-12-09T07:45:12.403Z"
+}

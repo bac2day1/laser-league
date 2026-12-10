@@ -1,0 +1,24 @@
+{
+  "id": "595a0a1c",
+  "label": "Hero Isle · Level-Up & Upgrade Fanfare",
+  "file": "generated/hero-isle_upgrade_chime_take_595a0a1c.mp3",
+  "url": "/library/generated/hero-isle_upgrade_chime_take_595a0a1c.mp3",
+  "source": "elevenlabs",
+  "prompt": "Uplifting medieval fantasy level up and upgrade fanfare, bright harp arpeggio blooming into a warm heroic bell chime, AAA RPG payoff SFX, dry, no music",
+  "durationSeconds": 1.1,
+  "promptInfluence": 0.6,
+  "loop": false,
+  "modelId": "eleven_text_to_sound_v2",
+  "estimatedCredits": 44,
+  "billedCredits": 11,
+  "projectId": "hero-isle",
+  "slotId": "upgrade_chime",
+  "presetId": null,
+  "tags": [
+    "hero-isle",
+    "upgrade_chime",
+    "elevenlabs",
+    "oneshot"
+  ],
+  "createdAt": "2026-12-09T08:55:32.003Z"
+}

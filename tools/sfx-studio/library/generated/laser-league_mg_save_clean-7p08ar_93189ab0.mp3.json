@@ -1,0 +1,25 @@
+{
+  "id": "93189ab0",
+  "label": "Clean: A short ascending arcade chime with th",
+  "file": "generated/laser-league_mg_save_clean-7p08ar_93189ab0.mp3",
+  "url": "/library/generated/laser-league_mg_save_clean-7p08ar_93189ab0.mp3",
+  "source": "elevenlabs",
+  "prompt": "A short ascending arcade chime with three increasingly exciting notes, bright and playful, rewarding a successful fighting combo. Isolated sound effect, no background ambience.",
+  "durationSeconds": 0.6,
+  "promptInfluence": 0.55,
+  "loop": false,
+  "modelId": "eleven_text_to_sound_v2",
+  "estimatedCredits": 24,
+  "billedCredits": 6,
+  "projectId": "laser-league",
+  "slotId": "mg_save",
+  "presetId": "clean-7p08Ar",
+  "tags": [
+    "laser-league",
+    "mg_save",
+    "clean-7p08Ar",
+    "elevenlabs",
+    "oneshot"
+  ],
+  "createdAt": "2026-12-09T08:30:27.276Z"
+}

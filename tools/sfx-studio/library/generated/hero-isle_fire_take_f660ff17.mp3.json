@@ -1,0 +1,24 @@
+{
+  "id": "f660ff17",
+  "label": "Hero Isle · Meteor Whistle & Magma Burst",
+  "file": "generated/hero-isle_fire_take_f660ff17.mp3",
+  "url": "/library/generated/hero-isle_fire_take_f660ff17.mp3",
+  "source": "elevenlabs",
+  "prompt": "Blazing fantasy meteor whistling downward and erupting in fiery magma explosion with crackling embers, clean cinematic game SFX, dry, no music",
+  "durationSeconds": 1.2,
+  "promptInfluence": 0.6,
+  "loop": false,
+  "modelId": "eleven_text_to_sound_v2",
+  "estimatedCredits": 48,
+  "billedCredits": 12,
+  "projectId": "hero-isle",
+  "slotId": "fire",
+  "presetId": null,
+  "tags": [
+    "hero-isle",
+    "fire",
+    "elevenlabs",
+    "oneshot"
+  ],
+  "createdAt": "2026-12-09T08:55:02.871Z"
+}

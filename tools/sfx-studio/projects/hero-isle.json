@@ -1,0 +1,503 @@
+{
+  "id": "hero-isle",
+  "name": "Hero Isle (Co-op Survival TD)",
+  "vibe": "Tactile physical medieval-fantasy co-op survival — weighty steel, crisp wood & stone, resonant war-horns, punchy magic & clean boss cues",
+  "description": "Portable starter shopping list for your next game! Customize slots or add new ones anytime — uses the exact same Sound Studio and credit guard.",
+  "exportDir": "../../game1/pitch/assets/audio/sfx",
+  "categories": [
+    {
+      "id": "turrets",
+      "label": "Turrets & Combat"
+    },
+    {
+      "id": "waves",
+      "label": "Waves & Bosses"
+    },
+    {
+      "id": "build",
+      "label": "Build & Economy"
+    },
+    {
+      "id": "ui",
+      "label": "UI & Alerts"
+    }
+  ],
+  "slots": [
+    {
+      "id": "turret_fire",
+      "name": "Primary Turret Shot",
+      "category": "turrets",
+      "priority": "P1",
+      "gameKey": "turret_fire",
+      "why": "Heard constantly — must feel crisp and physical without ever grating during dense waves.",
+      "combineWith": "Keep tight (0.5s) with slight random pitch so 10 turrets firing together sound rich, not noisy.",
+      "recommendedDuration": 0.5,
+      "loop": false,
+      "presets": [
+        {
+          "id": "kinetic-pop",
+          "label": "A · Crisp Kinetic Bolt",
+          "style": "Tight mechanical recoil + punchy launch",
+          "prompt": "Crisp compact mechanical turret firing a kinetic bolt, tight physical recoil click and clean punchy launch, non-fatiguing game SFX, dry, no music",
+          "duration": 0.5,
+          "influence": 0.55
+        },
+        {
+          "id": "pulse-cannon",
+          "label": "B · Compact Energy Pulse",
+          "style": "Clean sci-fi bolt with tight low thump",
+          "prompt": "Compact crisp energy turret pulse shot, tight clean laser snap with subtle low punch, modern tower defense game SFX, dry, no music",
+          "duration": 0.5,
+          "influence": 0.55
+        },
+        {
+          "id": "rail-snap",
+          "label": "C · Precision Rail Snap",
+          "style": "Sharp electromagnetic snap",
+          "prompt": "Precision miniature railgun turret shot, clean crisp electromagnetic snap, short dry studio game audio, no music",
+          "duration": 0.5,
+          "influence": 0.55
+        }
+      ],
+      "candidates": [
+        {
+          "id": "677e0152",
+          "label": "Hero Isle · Arcane Crystal Bolt Zap v2",
+          "file": "generated/hero-isle_turret_fire_take_677e0152.mp3",
+          "url": "/library/generated/hero-isle_turret_fire_take_677e0152.mp3",
+          "source": "elevenlabs",
+          "duration": 0.6,
+          "credits": 6,
+          "prompt": "Bright magical crystal spark charge snapping into a crisp arcane lightning bolt zap, clean fantasy spell SFX, no music",
+          "favorite": false,
+          "addedAt": "2026-12-10T00:42:12.658Z"
+        },
+        {
+          "id": "ab260f75",
+          "label": "Hero Isle · Weighty Sword Cleave v2",
+          "file": "generated/hero-isle_turret_fire_take_ab260f75.mp3",
+          "url": "/library/generated/hero-isle_turret_fire_take_ab260f75.mp3",
+          "source": "elevenlabs",
+          "duration": 0.6,
+          "credits": 6,
+          "prompt": "Weighty medieval forged steel broadsword cleave whoosh with crisp sharp metallic air cut and clean follow-through, upfront combat foley, no music",
+          "favorite": false,
+          "addedAt": "2026-12-10T00:41:54.862Z"
+        },
+        {
+          "id": "979b7407",
+          "label": "Hero Isle · Recurve Bow Release (Take 3)",
+          "file": "generated/hero-isle_turret_fire_take_979b7407.mp3",
+          "url": "/library/generated/hero-isle_turret_fire_take_979b7407.mp3",
+          "source": "elevenlabs",
+          "duration": 0.5,
+          "credits": 5,
+          "prompt": "Snappy wooden longbow string twang and swift feathered arrow flight, bright crisp archer foley, no music",
+          "favorite": false,
+          "addedAt": "2026-12-10T00:32:07.390Z"
+        },
+        {
+          "id": "0c388cb8",
+          "label": "Hero Isle · Recurve Bow Release (Take 2)",
+          "file": "generated/hero-isle_turret_fire_take_0c388cb8.mp3",
+          "url": "/library/generated/hero-isle_turret_fire_take_0c388cb8.mp3",
+          "source": "elevenlabs",
+          "duration": 0.5,
+          "credits": 5,
+          "prompt": "Sharp wooden recurve bow string release and arrow zip through air, warm crisp archer foley variation, no music",
+          "favorite": false,
+          "addedAt": "2026-12-10T00:31:47.655Z"
+        },
+        {
+          "id": "2302d34e",
+          "label": "Hero Isle · Rogue & Ninja Knife Fan Throw",
+          "file": "generated/hero-isle_turret_fire_take_2302d34e.mp3",
+          "url": "/library/generated/hero-isle_turret_fire_take_2302d34e.mp3",
+          "source": "elevenlabs",
+          "duration": 0.5,
+          "credits": 5,
+          "prompt": "Crisp throwing knives slicing rapidly through air with metallic flick, clean tight foley game SFX, no music",
+          "favorite": false,
+          "addedAt": "2026-12-10T00:27:43.218Z"
+        },
+        {
+          "id": "9abca005",
+          "label": "Hero Isle · Ballista Arrow Tower Shot",
+          "file": "generated/hero-isle_turret_fire_take_9abca005.mp3",
+          "url": "/library/generated/hero-isle_turret_fire_take_9abca005.mp3",
+          "source": "elevenlabs",
+          "duration": 0.5,
+          "credits": 5,
+          "prompt": "Compact medieval wooden ballista tower firing a sharp bolt, punchy mechanical timber snap and clean tight launch, non-fatiguing tower defense SFX, dry, no music",
+          "favorite": false,
+          "addedAt": "2026-12-09T08:54:35.870Z"
+        }
+      ],
+      "approved": null,
+      "mix": null
+    },
+    {
+      "id": "enemy_hit",
+      "name": "Enemy Impact & Armor Crack",
+      "category": "turrets",
+      "priority": "P1",
+      "gameKey": "enemy_hit",
+      "why": "Gives every shot weighty physical feedback when projectiles connect.",
+      "combineWith": "Layer with Enemy Destroyed on killing blows.",
+      "recommendedDuration": 0.5,
+      "loop": false,
+      "presets": [
+        {
+          "id": "armor-thwack",
+          "label": "A · Physical Armor Impact",
+          "style": "Crisp solid hit with subtle metallic bite",
+          "prompt": "Solid physical projectile hitting light armor plating, crisp weighty thwack with clean short crack, AAA game combat SFX, dry, no music",
+          "duration": 0.5,
+          "influence": 0.55
+        },
+        {
+          "id": "crunch-hit",
+          "label": "B · Tactile Material Crunch",
+          "style": "Clean snappy brittle impact",
+          "prompt": "Tactile crisp impact hit crunch on a composite shell, clean tight studio foley for tower defense game, dry, no music",
+          "duration": 0.5,
+          "influence": 0.55
+        }
+      ],
+      "candidates": [
+        {
+          "id": "4664538e",
+          "label": "Hero Isle · Arrow Impact into Bone & Leather",
+          "file": "generated/hero-isle_enemy_hit_take_4664538e.mp3",
+          "url": "/library/generated/hero-isle_enemy_hit_take_4664538e.mp3",
+          "source": "elevenlabs",
+          "duration": 0.5,
+          "credits": 5,
+          "prompt": "Sharp wooden arrow thudding solidly into bone and leather armor with brief wooden shaft vibration, crisp tactile archery hit impact foley, no music",
+          "favorite": false,
+          "addedAt": "2026-12-10T01:32:10.485Z"
+        }
+      ],
+      "approved": null,
+      "mix": null
+    },
+    {
+      "id": "enemy_pop",
+      "name": "Enemy Defeated / Shatter",
+      "category": "turrets",
+      "priority": "P1",
+      "gameKey": "enemy_pop",
+      "why": "Satisfying payoff for every kill — clean burst without drowning the battlefield.",
+      "combineWith": "Pairs nicely with Resource Collect (+60ms) when loot drops.",
+      "recommendedDuration": 0.6,
+      "loop": false,
+      "presets": [
+        {
+          "id": "clean-shatter",
+          "label": "A · Crisp Material Shatter",
+          "style": "Punchy pop + clean glass-ceramic break",
+          "prompt": "Satisfying compact enemy defeat burst, punchy low pop with clean ceramic-crystal shatter scatter, refined game SFX, dry, no music",
+          "duration": 0.6,
+          "influence": 0.55
+        },
+        {
+          "id": "core-pop",
+          "label": "B · Energy Core Pop",
+          "style": "Tight implosion pop + bright fizz",
+          "prompt": "Clean futuristic mini-core implosion pop when a small enemy is destroyed, tight satisfying burst, dry studio game audio, no music",
+          "duration": 0.6,
+          "influence": 0.55
+        }
+      ],
+      "candidates": [
+        {
+          "id": "5526fc94",
+          "label": "Hero Isle · Skeleton Bone Shatter",
+          "file": "generated/hero-isle_enemy_pop_take_5526fc94.mp3",
+          "url": "/library/generated/hero-isle_enemy_pop_take_5526fc94.mp3",
+          "source": "elevenlabs",
+          "duration": 0.6,
+          "credits": 6,
+          "prompt": "Crisp dry skeleton bones shattering and clattering cleanly on stone ground, tight satisfying enemy defeat pop, medieval fantasy game SFX, dry, no music",
+          "favorite": false,
+          "addedAt": "2026-12-09T08:54:49.284Z"
+        }
+      ],
+      "approved": null,
+      "mix": null
+    },
+    {
+      "id": "tower_place",
+      "name": "Tower Placement & Lock-In",
+      "category": "build",
+      "priority": "P1",
+      "gameKey": "tower_place",
+      "why": "Makes dropping a new tower onto the map feel heavy, mechanical, and grounded.",
+      "combineWith": "Stands alone; Upgrade adds a bright rising chime on top.",
+      "recommendedDuration": 0.7,
+      "loop": false,
+      "presets": [
+        {
+          "id": "heavy-clamp",
+          "label": "A · Heavy Mechanical Drop & Clamp",
+          "style": "Grounded thud + hydraulic lock snap",
+          "prompt": "Heavy turret dropping solidly onto stone ground and locking into place with a crisp mechanical hydraulic clamp, physical weighty game foley, dry, no music",
+          "duration": 0.7,
+          "influence": 0.55
+        },
+        {
+          "id": "modular-snap",
+          "label": "B · Magnetic Module Lock",
+          "style": "Clean heavy thump + tactile tech latch",
+          "prompt": "Weighted modular tower snapping cleanly onto a grid socket with a solid thump and satisfying metallic lock latch, AAA strategy game SFX, dry, no music",
+          "duration": 0.6,
+          "influence": 0.55
+        }
+      ],
+      "candidates": [
+        {
+          "id": "617bbd4a",
+          "label": "Custom tower_place (30% inf)",
+          "file": "generated/hero-isle_tower_place_take_617bbd4a.mp3",
+          "url": "/library/generated/hero-isle_tower_place_take_617bbd4a.mp3",
+          "source": "elevenlabs",
+          "duration": 1.3,
+          "credits": 13,
+          "prompt": "Heavy stone block placement on solid rock, dense granite masonry impact with subtle loose gravel clatter, solid castle wall construction thud, authentic tabletop physical Foley, isolated clean recording, no echo, 1.3s",
+          "favorite": false,
+          "addedAt": "2026-12-10T02:31:38.299Z"
+        },
+        {
+          "id": "a9d1a414",
+          "label": "Hero Isle · Heavy Axe Chop into Solid Oak Wood",
+          "file": "generated/hero-isle_tower_place_take_a9d1a414.mp3",
+          "url": "/library/generated/hero-isle_tower_place_take_a9d1a414.mp3",
+          "source": "elevenlabs",
+          "duration": 0.6,
+          "credits": 6,
+          "prompt": "Heavy sharp woodcutter axe chopping deeply into thick solid oak tree trunk, dull woody thunk and fibrous timber split, authentic outdoor forest woodcutting foley, absolutely no metal ring or tin sound, no music",
+          "favorite": false,
+          "addedAt": "2026-12-10T01:32:31.535Z"
+        }
+      ],
+      "approved": null,
+      "mix": null
+    },
+    {
+      "id": "wave_horn",
+      "name": "Wave Start / Boss Warning Horn",
+      "category": "waves",
+      "priority": "P1",
+      "gameKey": "wave_horn",
+      "why": "Big rare event cue — alerts all co-op players immediately when a new wave or boss spawns.",
+      "combineWith": "Stands alone as a major event (mirrors your rare big-event polish bar).",
+      "recommendedDuration": 2,
+      "loop": false,
+      "presets": [
+        {
+          "id": "tactical-horn",
+          "label": "A · Deep Co-Op Alert Horn",
+          "style": "Resonant brassy war-horn with weighty low swell",
+          "prompt": "Deep resonant tactical defense horn announcing an incoming enemy wave, bold weighty cinematic brass swell, clean studio game audio, no music",
+          "duration": 2,
+          "influence": 0.55
+        },
+        {
+          "id": "siren-braam",
+          "label": "B · Heavy Boss Arrival Braam",
+          "style": "Cinematic low brass impact for boss waves",
+          "prompt": "Cinematic low brass and metal horn blast signaling a boss wave arrival, commanding weighty game sound design, dry studio master, no music",
+          "duration": 2,
+          "influence": 0.55
+        }
+      ],
+      "candidates": [
+        {
+          "id": "6edc08be",
+          "label": "Hero Isle · Boss Ground Slam + Outward Earth Ripple",
+          "file": "generated/hero-isle_wave_horn_take_6edc08be.mp3",
+          "url": "/library/generated/hero-isle_wave_horn_take_6edc08be.mp3",
+          "source": "elevenlabs",
+          "duration": 2.2,
+          "credits": 22,
+          "prompt": "Colossal stone giant smashing heavy fists into solid ground with thunderous sub-bass shockwave followed by a rolling outward wave of cracking earth and rippling rock fissures, epic boss slam, no music",
+          "favorite": false,
+          "addedAt": "2026-12-10T01:33:52.678Z"
+        },
+        {
+          "id": "e375d0e2",
+          "label": "Hero Isle · Portal Stone Crumble & Air Suction Seal",
+          "file": "generated/hero-isle_wave_horn_take_e375d0e2.mp3",
+          "url": "/library/generated/hero-isle_wave_horn_take_e375d0e2.mp3",
+          "source": "elevenlabs",
+          "duration": 2.6,
+          "credits": 26,
+          "prompt": "Heavy ancient stone archway crumbling loudly while roaring wind sucks violently inward through a closing air vacuum vortex until snapping shut with a deep solid sealed thump, two-stage portal seal foley, no music",
+          "favorite": false,
+          "addedAt": "2026-12-10T01:33:14.825Z"
+        },
+        {
+          "id": "c0ad0115",
+          "label": "Hero Isle · Falling Blazing Meteor Whistle",
+          "file": "generated/hero-isle_wave_horn_take_c0ad0115.mp3",
+          "url": "/library/generated/hero-isle_wave_horn_take_c0ad0115.mp3",
+          "source": "elevenlabs",
+          "duration": 1.2,
+          "credits": 12,
+          "prompt": "Blazing massive volcanic meteor rock screaming and whistling downward through sky with roaring wind and rushing fire trail, descending sky projectile whoosh, no music",
+          "favorite": false,
+          "addedAt": "2026-12-10T01:32:50.954Z"
+        },
+        {
+          "id": "c8e2f88f",
+          "label": "Hero Isle · Void Portal Implosion & Triumph Seal v2",
+          "file": "generated/hero-isle_wave_horn_take_c8e2f88f.mp3",
+          "url": "/library/generated/hero-isle_wave_horn_take_c8e2f88f.mp3",
+          "source": "elevenlabs",
+          "duration": 2.4,
+          "credits": 24,
+          "prompt": "Dark swirling arcane rift pulling inward with deep bass vacuum implosion then snapping shut with a bright triumphant crystalline seal chord ringing out cleanly, two-stage milestone SFX, no music",
+          "favorite": false,
+          "addedAt": "2026-12-10T00:42:30.570Z"
+        },
+        {
+          "id": "43d0684e",
+          "label": "Hero Isle · Void Portal Seal Implosion",
+          "file": "generated/hero-isle_wave_horn_take_43d0684e.mp3",
+          "url": "/library/generated/hero-isle_wave_horn_take_43d0684e.mp3",
+          "source": "elevenlabs",
+          "duration": 1.8,
+          "credits": 18,
+          "prompt": "Dark magical void portal collapsing inward with deep arcane implosion and shimmering crystal seal lock, tactile fantasy game SFX, no music",
+          "favorite": false,
+          "addedAt": "2026-12-09T09:45:41.467Z"
+        }
+      ],
+      "approved": null,
+      "mix": null
+    },
+    {
+      "id": "upgrade_chime",
+      "name": "Tower Upgrade / Power-Up",
+      "category": "build",
+      "priority": "P2",
+      "gameKey": "upgrade",
+      "why": "Celebrates leveling up a tower with physical ratchet + bright upward payoff.",
+      "combineWith": "Can layer mechanical lock with a bright chime.",
+      "recommendedDuration": 0.8,
+      "loop": false,
+      "presets": [
+        {
+          "id": "mech-chime",
+          "label": "A · Mechanical Ratchet + Bright Chime",
+          "style": "Tactile gear lock rising into crisp glowing harmonic",
+          "prompt": "Tactile mechanical turret upgrade sound, crisp metallic ratchet lock blooming into a bright uplifting harmonic chime, polished strategy game SFX, dry, no music",
+          "duration": 0.8,
+          "influence": 0.55
+        }
+      ],
+      "candidates": [
+        {
+          "id": "595a0a1c",
+          "label": "Hero Isle · Level-Up & Upgrade Fanfare",
+          "file": "generated/hero-isle_upgrade_chime_take_595a0a1c.mp3",
+          "url": "/library/generated/hero-isle_upgrade_chime_take_595a0a1c.mp3",
+          "source": "elevenlabs",
+          "duration": 1.1,
+          "credits": 11,
+          "prompt": "Uplifting medieval fantasy level up and upgrade fanfare, bright harp arpeggio blooming into a warm heroic bell chime, AAA RPG payoff SFX, dry, no music",
+          "favorite": false,
+          "addedAt": "2026-12-09T08:55:32.003Z"
+        }
+      ],
+      "approved": null,
+      "mix": null
+    },
+    {
+      "id": "coin_collect",
+      "name": "Gold / Resource Collect",
+      "category": "build",
+      "priority": "P2",
+      "gameKey": "coin",
+      "why": "Crisp tactile micro-reward when enemies drop currency.",
+      "combineWith": "Pitch rises slightly on rapid pickups.",
+      "recommendedDuration": 0.5,
+      "loop": false,
+      "presets": [
+        {
+          "id": "metallic-clink",
+          "label": "A · Crisp Metallic Token Clink",
+          "style": "Clean weighty coin/crystal pickup",
+          "prompt": "Crisp bright metallic token pickup clink with subtle clean harmonic shimmer, refined modern game economy SFX, dry, no music",
+          "duration": 0.5,
+          "influence": 0.6
+        }
+      ],
+      "candidates": [
+        {
+          "id": "d5d4bd0a",
+          "label": "Hero Isle · Crystal XP Gem Pickup",
+          "file": "generated/hero-isle_coin_collect_take_d5d4bd0a.mp3",
+          "url": "/library/generated/hero-isle_coin_collect_take_d5d4bd0a.mp3",
+          "source": "elevenlabs",
+          "duration": 0.5,
+          "credits": 5,
+          "prompt": "Delicate sparkling crystal gem pickup chime, bright clean glassy plink with warm harmonic sparkle, short decay game loot SFX, dry, no music",
+          "favorite": false,
+          "addedAt": "2026-12-09T08:55:15.127Z"
+        }
+      ],
+      "approved": null,
+      "mix": null
+    },
+    {
+      "id": "ui_select",
+      "name": "Tactile UI Click",
+      "category": "ui",
+      "priority": "P3",
+      "gameKey": "ui_click",
+      "why": "Clean physical menu tap for tower selection and co-op pings.",
+      "combineWith": "Reusable across every menu.",
+      "recommendedDuration": 0.5,
+      "loop": false,
+      "presets": [
+        {
+          "id": "tactile-tap",
+          "label": "A · Premium Tactile Click",
+          "style": "Smooth refined ceramic-wood UI tap",
+          "prompt": "Refined premium video game menu tap, smooth tactile ceramic and wood click, clean luxury UI sound effect, dry, no music",
+          "duration": 0.5,
+          "influence": 0.6
+        }
+      ],
+      "candidates": [
+        {
+          "id": "caa9ed98",
+          "label": "Hero Isle · War Banner Flagpole Planted in Earth",
+          "file": "generated/hero-isle_ui_select_take_caa9ed98.mp3",
+          "url": "/library/generated/hero-isle_ui_select_take_caa9ed98.mp3",
+          "source": "elevenlabs",
+          "duration": 0.7,
+          "credits": 7,
+          "prompt": "Sturdy wooden medieval war-banner flagpole thrusting firmly down into packed soil with solid earth thud and crisp heavy cloth banner snap in the breeze, tactical order foley, no music",
+          "favorite": false,
+          "addedAt": "2026-12-10T01:33:33.166Z"
+        },
+        {
+          "id": "7160ac61",
+          "label": "Hero Isle · Tactical Squad Command Ping v2",
+          "file": "generated/hero-isle_ui_select_take_7160ac61.mp3",
+          "url": "/library/generated/hero-isle_ui_select_take_7160ac61.mp3",
+          "source": "elevenlabs",
+          "duration": 0.6,
+          "credits": 6,
+          "prompt": "Crisp refined two-note tactical wood-and-glass chime command ping, clean modern strategy game UI order feedback, no music",
+          "favorite": false,
+          "addedAt": "2026-12-10T00:42:44.994Z"
+        }
+      ],
+      "approved": null,
+      "mix": null
+    }
+  ]
+}

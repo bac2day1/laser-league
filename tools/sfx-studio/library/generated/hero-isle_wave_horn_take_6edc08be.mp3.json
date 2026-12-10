@@ -1,0 +1,24 @@
+{
+  "id": "6edc08be",
+  "label": "Hero Isle · Boss Ground Slam + Outward Earth Ripple",
+  "file": "generated/hero-isle_wave_horn_take_6edc08be.mp3",
+  "url": "/library/generated/hero-isle_wave_horn_take_6edc08be.mp3",
+  "source": "elevenlabs",
+  "prompt": "Colossal stone giant smashing heavy fists into solid ground with thunderous sub-bass shockwave followed by a rolling outward wave of cracking earth and rippling rock fissures, epic boss slam, no music",
+  "durationSeconds": 2.2,
+  "promptInfluence": 0.8,
+  "loop": false,
+  "modelId": "eleven_text_to_sound_v2",
+  "estimatedCredits": 88,
+  "billedCredits": 22,
+  "projectId": "hero-isle",
+  "slotId": "wave_horn",
+  "presetId": null,
+  "tags": [
+    "hero-isle",
+    "wave_horn",
+    "elevenlabs",
+    "oneshot"
+  ],
+  "createdAt": "2026-12-10T01:33:52.678Z"
+}

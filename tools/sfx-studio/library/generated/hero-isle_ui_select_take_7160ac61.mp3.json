@@ -1,0 +1,24 @@
+{
+  "id": "7160ac61",
+  "label": "Hero Isle · Tactical Squad Command Ping v2",
+  "file": "generated/hero-isle_ui_select_take_7160ac61.mp3",
+  "url": "/library/generated/hero-isle_ui_select_take_7160ac61.mp3",
+  "source": "elevenlabs",
+  "prompt": "Crisp refined two-note tactical wood-and-glass chime command ping, clean modern strategy game UI order feedback, no music",
+  "durationSeconds": 0.6,
+  "promptInfluence": 0.7,
+  "loop": false,
+  "modelId": "eleven_text_to_sound_v2",
+  "estimatedCredits": 24,
+  "billedCredits": 6,
+  "projectId": "hero-isle",
+  "slotId": "ui_select",
+  "presetId": null,
+  "tags": [
+    "hero-isle",
+    "ui_select",
+    "elevenlabs",
+    "oneshot"
+  ],
+  "createdAt": "2026-12-10T00:42:44.994Z"
+}
