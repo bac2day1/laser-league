@@ -33,7 +33,8 @@ const ver = Date.now();
 const entries = [];
 
 // Order Friends Crew first, then Laser League Squad, so your custom crew sits right at the top of the Hero Locker!
-const orderCol = (c) => (c === 'friends-crew' ? 0 : c === 'laser-league' ? 1 : 2);
+const orderCol = (c) => (c === 'friends-crew' ? 0 : c === 'laser-league' ? 1 : c === 'hero-isle' ? 2 : 3);
+const packLabel = (c) => (c === 'friends-crew' ? 'Friends Crew' : c === 'hero-isle' ? 'Hero Isle' : 'Laser League');
 eligible.sort((a, b) => orderCol(a.collection) - orderCol(b.collection));
 
 for (const h of eligible) {
@@ -54,7 +55,7 @@ for (const h of eligible) {
   entries.push({
     id: h.id,
     name: h.name,
-    pack: h.collection === 'friends-crew' ? 'Friends Crew' : 'Laser League',
+    pack: packLabel(h.collection),
     custom: true,
     ver,
     team: [],
