@@ -774,7 +774,6 @@ function moveDisc(dt) {
     }
   } else {
     disc.throwT += dt; disc.hp = null;
-    { const ld = laneDir(disc); if (ld !== 0 && disc.vy * ld > 2) disc.vy += ld * 18 * dt; } // purple slingshot boosts discs fired toward centre court!
     const f = Math.exp(-0.03 * dt); disc.vx *= f; disc.vy *= f;
     const sp = Math.hypot(disc.vx, disc.vy), maxSp = disc.overcharge ? 74 : 60; if (sp > maxSp) { disc.vx *= maxSp / sp; disc.vy *= maxSp / sp; }
     // sub-step fast discs so a hard throw can never tunnel through a thin force field or pole in either direction
