@@ -657,8 +657,11 @@ async function tryApplyUpdate() {
     await runCmd('git', ['pull', '--ff-only', 'origin', branch], 45000);
     if (/(^|\n)package(-lock)?\.json(\r|$)/.test(diffFiles)) {
       console.log('[auto-update] Dependencies changed — updating packages...');
-      const npmBin = process.platform === 'win32' ? 'npm.cmd' : 'npm';
-      await runCmd(npmBin, ['install', '--omit=dev'], 120000);
+      if (process.platform === 'win32') {
+        await runCmd(process.env.ComSpec || 'cmd.exe', ['/d', '/s', '/c', 'npm install --omit=dev'], 120000);
+      } else {
+        await runCmd('npm', ['install', '--omit=dev'], 120000);
+      }
     }
     console.log('[auto-update] Update complete! Restarting server cleanly...');
     try { wss.close(); } catch { /* ignore */ }

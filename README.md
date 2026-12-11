@@ -42,59 +42,71 @@ A high-speed, 144Hz-ready **1v1–4v4 3D neon arena disc sport** built for insta
 
 ---
 
-## 🚀 Install & Play for Dummies (2 Minutes)
+## 🚀 LAN Party Setup Guide (Windows — 3 Minutes)
 
-No game client download needed for your friends — **only ONE computer runs the server**, and everyone else joins in Chrome, Edge, Safari, or Firefox!
+**Only ONE Windows PC runs the server.** Nobody else downloads anything — friends just open a link in Chrome, Edge, Safari, or Firefox and play!
 
 ### Step 1 — Install Two Free Tools (One-Time)
-1. **Node.js (v18+):** Download and run the **LTS** installer from [nodejs.org](https://nodejs.org/).
-2. **Git:** Download from [git-scm.com](https://git-scm.com/) (click *Next* through defaults).
+Open **PowerShell** (press the **Windows key**, type `PowerShell`, press **Enter**) and install **Node.js** and **Git**:
 
-### Step 2 — Download Laser League
-Open **PowerShell** (Windows) or **Terminal** (Mac/Linux) and paste these 3 lines:
+```powershell
+winget install OpenJS.NodeJS.LTS
+winget install Git.Git
+```
 
-```bash
+*(Prefer clicking installers? Grab **Node.js LTS** from [nodejs.org](https://nodejs.org/) and **Git for Windows** from [git-scm.com](https://git-scm.com/download/win), clicking **Next** through the defaults.)*
+
+> **Important:** After both finish installing, **close PowerShell and open a brand-new PowerShell window** so Windows recognizes `node` and `git`.
+
+---
+
+### Step 2 — Download the Game From This GitHub Repo
+> **Do NOT use GitHub's "Download ZIP" button!** A ZIP download disconnects from GitHub and **cannot auto-update**. Using `git clone` below keeps the folder linked to GitHub so updates download automatically.
+
+On the GitHub repo page you can grab the URL from the green **`<> Code`** button → **HTTPS**, or just paste these 4 lines straight into your new PowerShell window:
+
+```powershell
+cd $HOME\Desktop
 git clone https://github.com/bac2day1/laser-league.git
 cd laser-league
 npm install
 ```
 
-### Step 3 — Pick How You Want to Run It
-
-| Mode | Command | Best For |
-| :--- | :--- | :--- |
-| **🏠 Solo / Local PC** | `npm start` | Playing on your own PC at **`http://localhost:5177`** *(Passkeys work immediately!)* |
-| **🔄 24/7 Auto-Updating Server** | `npm run server` | Dedicated PC / LAN server — checks GitHub every 60s and **auto-updates & restarts only when zero games or lobbies are active** |
-| **🌍 Friends + Passkeys (1-Command HTTPS)** | `npm run share` | Auto-updating server **PLUS** a free `https://...trycloudflare.com` link so **Passkeys & Online Play work for friends anywhere with zero router setup!** |
+This creates a **`laser-league`** folder on your Desktop and installs the server's packages (~15 seconds).
 
 ---
 
-## 🔐 Passkeys Made Stupid-Simple (Zero Fuss!)
+### Step 3 — Start the Auto-Updating Server
 
-Browsers have one simple rule for Passkeys (Face ID, Touch ID, Windows Hello): they work on **`http://localhost`** OR on any **`https://`** link (not raw `http://192.168.x.x` IP addresses).
+Pick the mode that fits your LAN night and run it inside the `laser-league` folder:
 
-### Option A — Playing on Your Own PC (Works Instantly!)
-1. Run `npm start` or `npm run server`.
-2. Open **`http://localhost:5177`** in **Edge, Chrome, or Safari**.
-3. Click your profile button (top-right) → **ACCOUNT** → follow the 1-tap setup to claim Admin or add your Passkey!
+#### Option A — Standard LAN Party *(Fastest, Same Wi-Fi / Router)*
+```powershell
+npm run server
+```
+- **Windows Firewall popup (first launch):** Check **Private networks** and click **Allow access**.
+- Look in PowerShell for your printed LAN address:
+  ```text
+  Laser League server on http://localhost:5177/
+    friends on your network: http://192.168.1.42:5177/
+    auto-update: ON (checking GitHub every 60s; restarts only when idle)
+  ```
+- **Leave this PowerShell window open** while everyone plays (you can minimize it).
+- *(Optional: want it to check GitHub every **20 seconds** instead of 60 during LAN night? Run `$env:UPDATE_CHECK_SEC="20"; npm run server` instead!)*
 
-### Option B — Playing With Friends + Passkeys Over Wi-Fi or Internet (Recommended!)
-No router port-forwarding, no domain buying, no SSL certificates!
+#### Option B — LAN + Passkeys (Face ID / Touch ID / Windows Hello) or Remote Friends
+Browsers only allow Passkeys on `http://localhost` or an **`https://`** address (not plain `http://192.168.x.x`).
 
-1. **One-time install of Cloudflare Tunnel (free, no account required):**
-   - **Windows PowerShell:**
-     ```powershell
-     winget install Cloudflare.cloudflared
-     ```
-   - **Mac (Homebrew):**
-     ```bash
-     brew install cloudflared
-     ```
-2. **Run one command:**
-   ```bash
+1. **One-time install of Cloudflare Tunnel** *(free, no account required)*:
+   ```powershell
+   winget install Cloudflare.cloudflared
+   ```
+2. **Close and reopen PowerShell**, go back into your folder, and run:
+   ```powershell
+   cd $HOME\Desktop\laser-league
    npm run share
    ```
-3. Your terminal automatically starts the auto-updating server AND prints a live HTTPS link:
+3. PowerShell starts the same auto-updating server **AND** prints a live HTTPS link for everyone:
    ```text
    ====================================================================
      LASER LEAGUE IS LIVE WITH HTTPS + PASSKEYS!
@@ -102,41 +114,70 @@ No router port-forwarding, no domain buying, no SSL certificates!
      Face ID, Touch ID & Windows Hello Passkeys work out of the box!
    ====================================================================
    ```
-4. **Text or Discord that link to your friends** — they open it, create a 1-tap Passkey (or play as a Guest), and click your room or paste your 4-letter Room Code!
 
-> **Want a permanent custom domain (`https://play.yourdomain.com`)?**
+| Mode | Command | Auto-Updates? | Best For |
+| :--- | :--- | :---: | :--- |
+| **🏠 LAN Server** | `npm run server` | ✅ Yes | Fastest LAN play on same Wi-Fi/router (`http://192.168.x.x:5177/`) |
+| **🌍 HTTPS + Passkeys** | `npm run share` | ✅ Yes | Passkeys on every friend's device + remote friends (`https://...trycloudflare.com`) |
+| **🖥️ Solo / Dev Only** | `npm start` | ❌ No | Quick local testing on your own PC (`http://localhost:5177/`) |
+
+---
+
+### Step 4 — Friends Join (Zero Downloads)
+1. **You (the host):** Open **`http://localhost:5177`** (or your `https://` share link) in Edge/Chrome → click **`PLAY` → `ONLINE` → `CREATE ROOM`**.
+2. **Everyone else:** Open the printed **`http://192.168.x.x:5177/`** *(or `https://...trycloudflare.com`)* link in Chrome, Edge, Safari, or Firefox → click **`PLAY` → `ONLINE`** → click your room, enter the **4-letter Room Code**, or open your **`COPY INVITE`** link!
+
+---
+
+## 🔄 How Automatic GitHub Updates Work (Hands-Free!)
+
+As long as you started the server with **`npm run server`** or **`npm run share`**, here is what happens automatically whenever you push new heroes, maps, or fixes to GitHub (`main`):
+
+1. **Checks GitHub automatically:** Every **60 seconds** (or `UPDATE_CHECK_SEC`, minimum `20`s), the server quietly checks `origin/main` for new commits.
+2. **Never kicks anyone mid-game:**
+   - If a match, lobby, or Skill Arcade session is active, PowerShell prints:
+     ```text
+     [auto-update] Found 1 new commit on GitHub (origin/main).
+     [auto-update] Active game or lobby in progress — will update & restart automatically once idle.
+     ```
+   - The server **waits patiently** until all rooms and arcade sessions finish.
+3. **Auto-downloads, installs & restarts cleanly:** The moment nobody is in a room, the server automatically:
+   - Downloads your new push (`git pull --ff-only`)
+   - Installs any updated packages (`npm install --omit=dev`) if `package.json` changed
+   - Restarts itself on the newest version in under 1 second:
+     ```text
+     [auto-update] Update complete! Restarting server cleanly...
+     [supervisor] Restarting Laser League with freshly pulled code...
+     ```
+4. **Friends grab the new content:** Once you see `Update complete!`, everyone just refreshes their browser (`F5` for gameplay/UI updates, or **`Ctrl + Shift + R`** if an existing 3D model or sound was replaced).
+
+**Good to know:**
+- **Don't edit code directly on the LAN host PC** — if tracked files have local edits, the updater skips pulling so it won't overwrite your changes. (Accounts, leaderboards, and custom music live in separate data/audio folders and are always preserved!)
+- **To stop the server:** Click the PowerShell window and press **`Ctrl + C`**.
+- **To start it again later:** Open PowerShell and run:
+  ```powershell
+  cd $HOME\Desktop\laser-league
+  npm run server
+  ```
+
+---
+
+## 🛠️ LAN Party Troubleshooting (Windows)
+
+| Issue | Quick Fix |
+| :--- | :--- |
+| **`'node'` or `'git'` is not recognized** | Close PowerShell and open a **new** PowerShell window (required once after installing). |
+| **Friends can't open `http://192.168.x.x:5177/`** | 1) Confirm everyone is on the **same Wi-Fi** (not a "Guest" Wi-Fi).<br>2) In Windows **Settings → Network & internet → Wi-Fi**, set the network profile to **Private**.<br>3) Run PowerShell **as Administrator** once and paste:<br>`New-NetFirewallRule -DisplayName "Laser League Server" -Direction Inbound -Protocol TCP -LocalPort 5177 -Action Allow` |
+| **Multiple `friends on your network` IPs printed** | Share the `192.168.x.x` or `10.x.x.x` address (extra lines are usually VPN or virtual adapters). |
+| **Pushed to GitHub, don't see it yet** | Check the PowerShell window: wait up to 60s for `[auto-update] Update complete!`, make sure nobody is sitting in an open lobby, then have friends press **`Ctrl + Shift + R`**. |
+| **Passkeys unavailable on a friend's PC** | Normal on plain `http://192.168.x.x` — friends can play as **Guest** (progress still saves!) or with a backup password, or you can switch to **`npm run share`** for HTTPS Passkeys. |
+
+> **Hosting permanently on your own domain (`https://play.yourdomain.com`)?**
 > Point Caddy, Nginx, or a named Cloudflare Tunnel to `http://localhost:5177`, and start the server with:
-> ```bash
-> # Mac / Linux
-> TRUST_PROXY=1 PUBLIC_ORIGIN=https://play.yourdomain.com npm run server
->
-> # Windows PowerShell
+> ```powershell
 > $env:TRUST_PROXY="1"; $env:PUBLIC_ORIGIN="https://play.yourdomain.com"; npm run server
 > ```
-
----
-
-## 🔄 Automatic GitHub Updates (Zero Interrupted Games!)
-
-When running **`npm run server`** or **`npm run share`**:
-- The server checks GitHub every **60 seconds** (`UPDATE_CHECK_SEC=60`) in the background.
-- If a game, lobby, or Skill Arcade session is active, it **waits patiently** and never kicks anyone.
-- The instant all games and lobbies finish, it automatically runs `git pull --ff-only`, installs updated packages if needed, and cleanly restarts on the newest code in under 1 second!
-
----
-
-## 📶 Connecting on Same Wi-Fi / LAN (Without HTTPS)
-
-If friends are on your same home Wi-Fi and just want to play right away (using Guest mode or backup password):
-1. Start `npm run server`. Look for the printed LAN address:
-   ```text
-   friends on your network: http://192.168.1.42:5177/
-   ```
-2. Friends open that URL in their browser → click **`PLAY` → `ONLINE`** → click your room or type your 4-letter Room Code!
-3. **Windows Firewall (if friends can't connect):** Run PowerShell as Administrator once:
-   ```powershell
-   New-NetFirewallRule -DisplayName "Laser League Server" -Direction Inbound -Protocol TCP -LocalPort 5177 -Action Allow
-   ```
+> *(Mac / Linux: `TRUST_PROXY=1 PUBLIC_ORIGIN=https://play.yourdomain.com npm run server`)*
 
 ---
 
