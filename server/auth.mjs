@@ -40,20 +40,25 @@ export function createAuthSystem({ dataDir, arenaAdmin = {} }) {
   const pendingChallenges = new Map();
   const failedAttempts = new Map();
   let cachedStore = null;
+  let reportedStoreFailure = false;
   let lastFailedAuditAt = 0;
 
   const ensureDir = () => fs.mkdirSync(dataDir, { recursive: true });
   const emptyStore = () => ({ members: [], guests: {}, sessions: [], audit: [] });
+  const localSetup = (req) => ['127.0.0.1', '::1', '::ffff:127.0.0.1'].includes(req.socket?.remoteAddress)
+    && /^(localhost|127\.0\.0\.1|\[::1\])(:\d+)?$/i.test(req.headers.host || '')
+    && !['forwarded', 'x-forwarded-for', 'x-forwarded-host', 'x-forwarded-proto', 'cf-connecting-ip'].some((k) => k in req.headers);
+  const setupHint = 'Open localhost on the server PC to set up the first account before inviting friends.';
 
   function loadStore() {
     if (cachedStore) return cachedStore;
     ensureDir();
-    if (!fs.existsSync(AUTH_FILE)) {
-      cachedStore = emptyStore();
-      return cachedStore;
-    }
     try {
       const raw = JSON.parse(fs.readFileSync(AUTH_FILE, 'utf8'));
+      if (!Array.isArray(raw?.members) || raw.members.some(m => !m || typeof m.id !== 'string')
+          || (raw.sessions !== undefined && (!Array.isArray(raw.sessions) || raw.sessions.some(s => !s || typeof s.tokenHash !== 'string')))
+          || (raw.guests !== undefined && (!raw.guests || typeof raw.guests !== 'object' || Array.isArray(raw.guests)))
+          || (raw.audit !== undefined && !Array.isArray(raw.audit))) throw new Error('Invalid account store structure');
       cachedStore = {
         members: Array.isArray(raw.members) ? raw.members : [],
         guests: raw.guests && typeof raw.guests === 'object' && !Array.isArray(raw.guests) ? raw.guests : {},
@@ -62,11 +67,11 @@ export function createAuthSystem({ dataDir, arenaAdmin = {} }) {
       };
       return cachedStore;
     } catch (err) {
-      // Fail closed: NEVER overwrite an existing corrupt/locked auth.json with emptyStore (prevents admin takeover & data loss)
-      try {
-        const bak = `${AUTH_FILE}.corrupt.${Date.now()}`;
-        if (!fs.existsSync(bak)) fs.copyFileSync(AUTH_FILE, bak);
-      } catch { /* best-effort backup */ }
+      if (err.code === 'ENOENT') return (cachedStore = emptyStore());
+      if (!reportedStoreFailure) {
+        reportedStoreFailure = true;
+        console.error('Account store unreadable or malformed. Original left untouched; restore a known-good backup.');
+      }
       const e = new Error('Account store is temporarily unavailable.');
       e.status = 503;
       throw e;
@@ -98,6 +103,7 @@ export function createAuthSystem({ dataDir, arenaAdmin = {} }) {
         }
       }
     } catch (err) {
+      cachedStore = null;
       try { if (fs.existsSync(tmp)) fs.unlinkSync(tmp); } catch { /* ignore */ }
       throw err;
     }
@@ -612,6 +618,7 @@ export function createAuthSystem({ dataDir, arenaAdmin = {} }) {
           initialized,
           hasPasskeys,
           authenticated: false,
+          canSetUp: !initialized && localSetup(req),
           mode: 'guest',
           mustEnrollPasskey: false,
           member: null,
@@ -654,12 +661,14 @@ export function createAuthSystem({ dataDir, arenaAdmin = {} }) {
 
       // ---- POST /api/auth/setup (first-time Administrator claim; merges guest profile!)
       if (p === '/api/auth/setup' && method === 'POST') {
+        if (!localSetup(req)) return sendJson(res, 403, { error: setupHint });
         const body = await readJsonBody(req);
         const store = loadStore();
         if (store.members.length > 0) return sendJson(res, 409, { error: 'An administrator account already exists.' });
         const name = cleanName(body?.name);
         const password = await validateNewPassword(body?.password, body?.confirmPassword, store);
         const pwHash = await hashPassword(password);
+        if (store.members.length > 0) return sendJson(res, 409, { error: 'An account was created while setup was in progress.' });
         const cookies = parseCookies(req);
         const guest = cookies[GUEST_COOKIE] ? store.guests[cookies[GUEST_COOKIE]] : null;
         const mergedProfile = mergeProfiles(guest?.profile || {}, body?.profile || { name });
@@ -690,6 +699,7 @@ export function createAuthSystem({ dataDir, arenaAdmin = {} }) {
       if (p === '/api/auth/heal/options' && method === 'POST') {
         const body = await readJsonBody(req);
         const store = loadStore();
+        if (!store.members.length && !localSetup(req)) return sendJson(res, 403, { error: setupHint });
         if (getAuth(req, store)) return sendJson(res, 409, { error: 'You are already signed in.' });
         pruneChallenges();
         const name = cleanName(body?.name);
@@ -746,6 +756,7 @@ export function createAuthSystem({ dataDir, arenaAdmin = {} }) {
         }
         const { credential } = verification.registrationInfo;
         const store = loadStore();
+        if (!store.members.length && !localSetup(req)) return sendJson(res, 403, { error: setupHint });
         const duplicate = store.members.some((m) => (m.passkeys || []).some((k) => k.id === credential.id));
         if (duplicate) return sendJson(res, 409, { error: 'That passkey is already linked to an account. Try Sign In instead.' });
 

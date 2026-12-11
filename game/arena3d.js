@@ -23,7 +23,7 @@ const smooth = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t
 const ROSTER = { A: ['saint', 'sparkles', 'paradochs', 'striker'], B: ['stucco', 'broken', 'pulse', 'phantom'] };
 const HERO_H = 2.1, WALL_H = 9, BLOCK_H = 1.7, ROOF_H = 3.3;
 
-export function start(sim, host) {
+export function start(sim, host, graphicsStatus = () => {}) {
   const { OUT, WALLS, GATES, BARR, TW, LANES, GY, BUBBLE, BUBBLE_Y, SP, CFG, XS, HW } = sim;
   const XW = 2 * HW + 2, SHIFT = HW - 16; // the field is wider than the original 32 m: everything tied to the width follows
   TEAM_STYLE[0].hue = 192; TEAM_STYLE[1].hue = 26;
@@ -157,7 +157,7 @@ export function start(sim, host) {
   // a basic (unlit) team-colour material that is bright by day and a thin dim line by night
   const tint = (hex, kL, kD, extra = {}) => { const mat = new THREE.MeshBasicMaterial({ color: hex, toneMapped: false, ...extra }); tints.push({ mat, hex, kL, kD }); return mat; };
   // a neon studio for metal and glass to reflect: dark blue room, cyan/violet/orange light bars, a white horizon band. Without it dark metal just renders black
-  const tronEnv = (() => {
+  const bakeTronEnv = () => {
     const s = new THREE.Scene(), pm = new THREE.PMREMGenerator(renderer);
     s.add(new THREE.Mesh(new THREE.BoxGeometry(70, 36, 70), new THREE.MeshBasicMaterial({ color: 0x16254f, side: THREE.BackSide })));
     const bar = (c, k, w, h, d, x, y, z) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), new THREE.MeshBasicMaterial({ color: new THREE.Color(c).multiplyScalar(k) })); m.position.set(x, y, z); s.add(m); };
@@ -165,7 +165,8 @@ export function start(sim, host) {
     bar(CB, 6, 0.5, 6, 56, -34, 5, 0); bar(CA, 6, 0.5, 6, 56, 34, 5, 0);
     bar(0xffffff, 5, 56, 1.2, 0.5, 0, 2, -34); bar(0x8f7bff, 6, 56, 2.5, 0.5, 0, 9, 34); bar(0x59e6ff, 4, 56, 0.6, 0.5, 0, 13, -34);
     const tx = pm.fromScene(s, 0.03).texture; pm.dispose(); disposeGroup(s); return tx;
-  })();
+  };
+  let tronEnv = bakeTronEnv();
   // a panel: faint seam lines and a thin glowing inset (a lit seam), tiled one per metre on slabs
   const panelTex = (glow) => { const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d'); g.fillStyle = glow ? '#000' : '#fff'; g.fillRect(0, 0, 128, 128);
     if (glow) { g.strokeStyle = '#2d6dff'; g.lineWidth = 2; g.strokeRect(9, 9, 110, 110); g.strokeStyle = '#1b3f9a'; g.lineWidth = 1; g.beginPath(); g.moveTo(9, 64); g.lineTo(26, 64); g.moveTo(119, 64); g.lineTo(102, 64); g.stroke(); }
@@ -183,7 +184,8 @@ export function start(sim, host) {
   scene.add(key, key.target);
   const lA = new THREE.PointLight(CA, 2, 20, 1.6); lA.position.set(0, 5, GY - 3); scene.add(lA);
   const lB = new THREE.PointLight(CB, 2, 20, 1.6); lB.position.set(0, 5, -GY + 3); scene.add(lB);
-  const carrierLight = new THREE.PointLight(CA, 0, 9.5, 1.5); carrierLight.visible = false; scene.add(carrierLight);
+  // Keep the light count fixed so the first catch doesn't compile another set of arena shaders.
+  const carrierLight = new THREE.PointLight(CA, 0, 9.5, 1.5); scene.add(carrierLight);
 
   // ------------------------------------------------------------ ground outside the arena + skyline
   // Tron light-grid plaza: grid lines plus rings that echo the arena outline, pulsing outward; a goal sends a team-coloured shockwave across it
@@ -376,7 +378,11 @@ export function start(sim, host) {
         if (H.cdFlash) { H._cfV = H.cdFlash.visible; H.cdFlash.visible = false; }
         if (H.turboGrp) { H._tV = H.turboGrp.visible; H.turboGrp.visible = false; }
       }
+      // The main render has already updated these transforms; only the reflection camera changes.
+      const autoWorld = scene.matrixWorldAutoUpdate;
+      scene.matrixWorldAutoUpdate = false;
       try { draw.apply(this, a); } finally {
+        scene.matrixWorldAutoUpdate = autoWorld;
         for (let i = 0; i < mirrorHide.length; i++) mirrorHide[i].visible = savedVis[i];
         for (let i = 0; i < blockMirrorHide.length; i++) blockMirrorHide[i].visible = true;
         for (let i = 0; i < fieldMirrorHide.length; i++) fieldMirrorHide[i].visible = true;
@@ -950,7 +956,7 @@ export function start(sim, host) {
   const bubbleMat = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.FrontSide, uniforms: { uC: { value: new THREE.Color(VIO) } }, vertexShader: 'varying vec3 vN; varying vec3 vV; void main(){ vec4 mv = modelViewMatrix * vec4(position,1.0); vN = normalize(normalMatrix * normal); vV = normalize(-mv.xyz); gl_Position = projectionMatrix * mv; }', fragmentShader: 'varying vec3 vN; varying vec3 vV; uniform vec3 uC; void main(){ float f = pow(1.0 - abs(dot(vN, vV)), 2.2); gl_FragColor = vec4(uC * (0.25 + f * 1.8), 1.0); }' });
   // heroes get bounced studio light (a soft room environment on their own materials only), lazily built during prewarm so start() stays fast
   let heroEnv = null;
-  const getHeroEnv = () => (heroEnv ||= (() => { const pm = new THREE.PMREMGenerator(renderer), tx = pm.fromScene(new RoomEnvironment(), 0.04).texture; pm.dispose(); return tx; })());
+  const getHeroEnv = () => (heroEnv ||= (() => { const room = new RoomEnvironment(), pm = new THREE.PMREMGenerator(renderer), tx = pm.fromScene(room, 0.04).texture; pm.dispose(); room.dispose(); return tx; })());
   const neonSkin = (R) => { // costume-colour tiles also feed the emissive channel, so the team glow comes from the character itself
     const envTex = getHeroEnv();
     if (R.hero?.custom) {
@@ -978,7 +984,8 @@ export function start(sim, host) {
   const auraGeo = new THREE.CircleGeometry(1.5, 32).rotateX(-Math.PI / 2), bubbleGeo = new THREE.SphereGeometry(1, 28, 18);
   const syncHeroes = () => {
     // heroes whose player is still in the game stay as they are (a training bot can join or leave without rebuilding everyone)
-    for (const h of heroes) if (!sim.P.includes(h.p)) {
+    const keep = (h) => sim.P.includes(h.p) && (!sim.ONLINE || (h.id === h.p.hero && h.kit === h.p.kit && h.name === h.p.name && h.charmId === h.p.charm && !!h.marker === !!isMe(h.p)));
+    for (const h of heroes) if (!keep(h)) {
       h.R.dispose(); h.stun?.dispose(); h.charm?.dispose();
       h.ring.material.dispose(); h.aura.material.dispose();
       h.crown.children[0].material.dispose(); h.crown.children[3]?.material?.dispose();
@@ -987,7 +994,7 @@ export function start(sim, host) {
       for (const f of fields) f.pIn.delete(h.p);
       scene.remove(h.g);
     }
-    heroes = heroes.filter((h) => sim.P.includes(h.p)); lastP = sim.P; lastN = sim.P.length;
+    heroes = heroes.filter(keep); lastP = sim.P; lastN = sim.P.length;
     for (const p of sim.P) {
       if (heroes.some((h) => h.p === p)) continue;
       const mine = !sim.MENU && !sim.SPECTATING && (p.me || (!sim.ONLINE && p.team === 'A' && p.slot === (sim.CFG?.teamSize === 1 ? 0 : 1))), pk = sim.PICK, used = new Set(heroes.filter((h) => h.p.team === p.team).map((h) => h.id)), pool = ROSTER[p.team].filter((h) => !(mine && h === pk.hero) && !(p.team === 'A' && !sim.MENU && !sim.SPECTATING && h === pk.hero) && !used.has(h)), id = p.hero || (mine ? pk.hero : (pool[0] || ROSTER[p.team][0])), kit = p.hero ? p.kit || 0 : mine ? pk.kit : 0, R = createHero({ hero: id, team: p.team === 'A' ? 0 : 1, kit, scale: 1 }), g = new THREE.Group(); g.add(R.root); scene.add(g); // an online match names every player's hero and outfit
@@ -1009,7 +1016,7 @@ export function start(sim, host) {
         marker = new THREE.Mesh(markerGeo, basic(0xffffff, 1.5)); g.add(marker);
       }
       R.root.rotation.order = 'YXZ'; // yaw first, then the forward tip used by the dive
-      const H = { p, id, R, g, ring, shadow, aura, bubble, crown, chev, charm, dashes, stun: null, stunId: '', fxc: {}, marker, plate, seed: sim.P.indexOf(p) * 5 + 1, spin: 0, face: p.team === 'A' ? Math.PI : 0, pitch: 0, acc: 0, wasAir: false, wasSlip: false, arc: null, arcV: -1 };
+      const H = { p, id, kit, name: p.name, charmId, R, g, ring, shadow, aura, bubble, crown, chev, charm, dashes, stun: null, stunId: '', fxc: {}, marker, plate, seed: sim.P.indexOf(p) * 5 + 1, spin: 0, face: p.team === 'A' ? Math.PI : 0, pitch: 0, acc: 0, wasAir: false, wasSlip: false, arc: null, arcV: -1 };
       R.whenReady(() => { R.root.scale.setScalar(HERO_H / R.height); R.root.traverse((o) => { if (o.isMesh) o.castShadow = false; }); neonSkin(R); R.root.updateMatrixWorld(true); const bb = new THREE.Box3().setFromObject(R.root); H.beam = clamp((Math.max(bb.max.x - bb.min.x, bb.max.z - bb.min.z) / 2 + 0.3) / 1.0, 0.85, 1.7); }); // heroes use their own smooth dive-reactive floor shadow (H.shadow) so we never re-skin 60k tris in the shadow pass!
       heroes.push(H);
     }
@@ -1054,7 +1061,8 @@ export function start(sim, host) {
   const resize = (w, h) => {
     vpW = w; vpH = h;
     const dprUse = Math.min(devicePixelRatio || 1, gfxCfg.dpr);
-    renderer.setPixelRatio(dprUse); renderer.setSize(w, h, false);
+    if (renderer.getPixelRatio() !== dprUse) { renderer.setPixelRatio(dprUse); composer.setPixelRatio(dprUse); }
+    renderer.setSize(w, h, false);
     composer.setSize(w, h); bloom.setSize(Math.ceil(w / gfxCfg.bloomDiv), Math.ceil(h / gfxCfg.bloomDiv));
     // Dynamically scale the floor mirror RT so tiny browser windows never render a giant 1024x1024 mirror!
     const mSz = Math.min(gfxCfg.mirrorMax, Math.max(256, Math.round(Math.max(w, h) * 0.65)));
@@ -1083,7 +1091,32 @@ export function start(sim, host) {
     return gfxName;
   };
   const getQuality = () => gfxName;
-  renderer.domElement.addEventListener('webglcontextlost', (e) => { e.preventDefault(); stats.lost = (stats.lost || 0) + 1; console.warn('webgl context lost'); });
+  let graphicsLost = false;
+  canvas.addEventListener('webglcontextlost', (e) => {
+    e.preventDefault(); graphicsLost = true; stats.lost = (stats.lost || 0) + 1;
+    graphicsStatus('Display interrupted. Waiting for the graphics device to reconnect.');
+    console.warn('webgl context lost');
+  });
+  canvas.addEventListener('webglcontextrestored', () => {
+    try {
+      // Three restores uploaded images, but light probes and the baked shadow only ever lived on the GPU.
+      const oldTron = tronEnv, oldHero = heroEnv;
+      tronEnv = bakeTronEnv(); heroEnv = null;
+      if (oldHero) getHeroEnv();
+      const restore = (m) => {
+        if (m?.envMap === oldTron) m.envMap = tronEnv;
+        else if (oldHero && m?.envMap === oldHero) m.envMap = heroEnv;
+      };
+      scene.traverse(o => Array.isArray(o.material) ? o.material.forEach(restore) : restore(o.material));
+      for (const { mat } of solids) restore(mat);
+      for (const mat of pilBases.values()) restore(mat);
+      renderer.shadowMap.needsUpdate = true;
+      graphicsLost = false; graphicsStatus('');
+    } catch (e) {
+      console.error('Restoring arena lighting failed', e);
+      graphicsStatus('The graphics device could not restore the arena. Reload to rejoin.');
+    }
+  });
 
   // ------------------------------------------------------------ per frame
   const stats = { ms: 0, avg: 0 };
@@ -1094,6 +1127,7 @@ export function start(sim, host) {
   const trailV = new THREE.Vector3(), wakeV = new THREE.Vector3(), wakeOn = /[?&]wake\b/.test(location.search); // the screen ripple is opt-in (?wake): its fast wobble read as flicker on every hard throw
   const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
   function render(t, dark) {
+    if (graphicsLost) return;
     const t0 = performance.now(), dt = clamp(t - lastT, 0, 0.05); lastT = t; renderer.info.reset();
     if (sim.P !== lastP || sim.P.length !== lastN) syncHeroes();
     if ((sim.mapVer || 0) !== lastMapVer) rebuildCourt();
@@ -1260,7 +1294,7 @@ export function start(sim, host) {
         H.ring.material.opacity = p.stun > 0 ? 0.24 : carrier ? 0.42 : loneCrease ? 0.78 + 0.22 * pulse : isMe(p) ? 0.84 : 0.68;
         H.ring.scale.setScalar(loneCrease ? 1.06 + 0.08 * pulse : isMe(p) ? 1.06 : 1);
         H.aura.visible = false;
-        H.crown.visible = carrier; if (carrier) { const pu = 0.5 + 0.5 * Math.sin(t * 6); H.dashes.rotation.y = t * 2.2; H.crown.children[0].scale.setScalar(1 + 0.06 * pu); H.chev.position.y = HERO_H + 0.88 + Math.sin(t * 5) * 0.1; H.charm?.update(t, pu); H.crown.children[3].material.opacity = 0.42 + 0.16 * pu; const bs = H.beam || 1; H.crown.children[3].scale.set(bs, 1, bs); carrierLight.visible = true; carrierLight.color.setHex(teamHex(p.team)); carrierLight.intensity = 12.0 + pu * 1.8; carrierLight.position.set(p.x + 0.85, H.chev.position.y + 0.95, p.y + 0.95); }
+        H.crown.visible = carrier; if (carrier) { const pu = 0.5 + 0.5 * Math.sin(t * 6); H.dashes.rotation.y = t * 2.2; H.crown.children[0].scale.setScalar(1 + 0.06 * pu); H.chev.position.y = HERO_H + 0.88 + Math.sin(t * 5) * 0.1; H.charm?.update(t, pu); H.crown.children[3].material.opacity = 0.42 + 0.16 * pu; const bs = H.beam || 1; H.crown.children[3].scale.set(bs, 1, bs); carrierLight.color.setHex(teamHex(p.team)); carrierLight.intensity = 12.0 + pu * 1.8; carrierLight.position.set(p.x + 0.85, H.chev.position.y + 0.95, p.y + 0.95); }
       }
       if (p.stun > 0) { // whatever the attacker picked circles the victim's head
         const sid = p.stunFx || 'stars';
@@ -1328,7 +1362,7 @@ export function start(sim, host) {
     // disc
     // disc: gripped in the holder's hand while held, then eases out of the hand when thrown
     const held = !!disc.holder, dy = held ? 1.15 : 0.95; // a scored disc stays exactly where it stopped, at its normal height, and spins in place
-    if (!held) carrierLight.visible = false;
+    if (!held) carrierLight.intensity = 0;
     let dtx = disc.x, dty = dy, dtz = disc.y, tiltT = 0;
     const HH = held ? heroes.find((h) => h.p === disc.holder) : null;
     const hLefty = !!(HH && (HH.p.lefty ?? (isMe(HH.p) && sim.PICK?.lefty)));
@@ -1732,5 +1766,5 @@ export function start(sim, host) {
     H.lastTrk = k;
   };
   const getGpuStats = () => ({ geometries: renderer.info.memory.geometries, textures: renderer.info.memory.textures, programs: renderer.info.programs?.length || 0, calls: renderer.info.render.calls, triangles: renderer.info.render.triangles });
-  return { render, resize, pick, project, prewarm, playTrick, stats, getGpuStats, fields, crowd, setQuality, getQuality, setHudMode, getHudMode, setAimStyle, getAimStyle, cheer: (side) => { cheerT = 4; flashSide = side; crowd.burst(side); }, get view() { return view; }, set view(v) { view = v; }, renderer, scene, camera, get heroes() { return heroes; } };
+  return { render, resize, pick, project, prewarm, syncHeroes, playTrick, stats, getGpuStats, fields, crowd, setQuality, getQuality, setHudMode, getHudMode, setAimStyle, getAimStyle, cheer: (side) => { cheerT = 4; flashSide = side; crowd.burst(side); }, get view() { return view; }, set view(v) { view = v; }, renderer, scene, camera, get heroes() { return heroes; } };
 }

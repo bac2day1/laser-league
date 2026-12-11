@@ -399,6 +399,7 @@ export function createAccountController(opts = {}) {
       mode: s.mode || (s.authenticated ? 'member' : 'guest'),
       authenticated: s.authenticated,
       initialized: !!s.initialized,
+      canSetUp: !!s.canSetUp,
       hasPasskeys: !!s.hasPasskeys,
       member: s.member || null,
       guestId: s.guestId || null,
@@ -786,6 +787,7 @@ export function createAccountController(opts = {}) {
     </section>${blockerNote()}`;
 
     if (!init) {
+      if (state.booted && !state.canSetUp) return html + `<section class="ac-sec">${secHead('WAITING FOR HOST')}<div class="ac-grp">${hint('The host sets up the first account on the server PC. You can still play as a guest.')}</div></section>`;
       const min = state.minPasswordLength;
       html += `<section class="ac-sec" data-sec="setup">${secHead('FIRST-TIME SETUP', { aside: '<span class="ac-badge gold">NO OWNER YET</span>' })}
         <div class="ac-grp">

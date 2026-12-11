@@ -702,7 +702,9 @@ export function mountFrontEnd(flow, host, opts = {}) {
   const show = (s) => {
     if (s === 'online') { setPlayMode('online'); s = 'setup'; }
     if (s === screen && root.dataset.s === s) return;
+    const leavingPlay = screen === 'play';
     screen = s; root.dataset.s = s; document.body.classList.toggle('fe-on', s !== 'play');
+    if (leavingPlay && peekAllowed) syncAccountAvatar();
     lkView = null; lkPvKit = null; lkFxPv = null;
     if (s !== 'home' && watchMode) setWatch(false);
     $$('.scr').forEach((e) => e.classList.toggle('on', e.dataset.n === s));
@@ -2168,7 +2170,7 @@ export function mountFrontEnd(flow, host, opts = {}) {
     };
   };
   const syncAccountAvatar = () => {
-    if (!peekAllowed) return;
+    if (!peekAllowed || screen === 'play') return;
     const id = S.hero, k = kitOf(id);
     portrait(id, k, true).then((u) => { if (u && S.hero === id && kitOf(id) === k) account.setAvatar(u); });
   };

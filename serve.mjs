@@ -13,9 +13,13 @@ import { createSim } from './game/sim.js';
 import { createAuthSystem } from './server/auth.mjs';
 
 const root = path.dirname(fileURLToPath(import.meta.url));
-const DATA_DIR = path.join(root, 'data');
+const DATA_DIR = process.env.LL_DATA_DIR ? path.resolve(process.env.LL_DATA_DIR) : path.join(root, 'data');
+if (process.env.LL_DATA_DIR) {
+  const rel = path.relative(root, DATA_DIR);
+  if (!path.isAbsolute(rel) && rel !== '..' && !rel.startsWith('..' + path.sep)) throw new Error('LL_DATA_DIR must be outside the game checkout.');
+}
 const ARENA_DATA = JSON.parse(fs.readFileSync(path.join(root, 'game', 'arena.json'), 'utf8'));
-const PORT = Number(process.env.PORT) || 5177;
+let PORT = Number(process.env.PORT || 5177);
 const types = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.glb': 'model/gltf-binary', '.png': 'image/png', '.jpg': 'image/jpeg', '.webp': 'image/webp', '.woff2': 'font/woff2', '.svg': 'image/svg+xml', '.mp3': 'audio/mpeg', '.ogg': 'audio/ogg', '.wav': 'audio/wav', '.m4a': 'audio/mp4', '.webm': 'audio/webm' };
 const SEC_HDRS = {
   'X-Content-Type-Options': 'nosniff',
@@ -48,9 +52,9 @@ const musicList = () => { try { return fs.readdirSync(MUSIC_DIR).filter((f) => /
 const LEGACY_MG_FILE = path.join(root, 'game', 'minigame-scores.json');
 const MG_FILE = path.join(DATA_DIR, 'minigame-scores.json');
 fs.mkdirSync(DATA_DIR, { recursive: true });
-if (!fs.existsSync(MG_FILE) && fs.existsSync(LEGACY_MG_FILE)) {
+if (!process.env.LL_DATA_DIR && !fs.existsSync(MG_FILE) && fs.existsSync(LEGACY_MG_FILE)) {
   try { fs.copyFileSync(LEGACY_MG_FILE, MG_FILE); fs.unlinkSync(LEGACY_MG_FILE); } catch { /* ignore */ }
-} else if (fs.existsSync(MG_FILE) && fs.existsSync(LEGACY_MG_FILE)) {
+} else if (!process.env.LL_DATA_DIR && fs.existsSync(MG_FILE) && fs.existsSync(LEGACY_MG_FILE)) {
   try { fs.unlinkSync(LEGACY_MG_FILE); } catch { /* ignore */ }
 }
 const MG_IDS = ['golf', 'drones', 'juke', 'onetimer', 'keeper'];
@@ -149,7 +153,8 @@ const recordJoinFail = (ip) => {
   const list = (joinFails.get(ip) || []).filter((t) => now - t < 60000);
   list.push(now); joinFails.set(ip, list);
 };
-const clean = (s, n) => String(s ?? '').replace(/[^\w .\-!?]/g, '').slice(0, n);
+const clean = (s, n) => typeof s === 'string' ? s.replace(/[^\w .\-!?]/g, '').slice(0, n) : '';
+const numberOf = (v) => typeof v === 'number' || typeof v === 'string' ? Number(v) : NaN;
 const send = (ws, o) => { if (ws.readyState === 1) ws.send(JSON.stringify(o)); };
 const humanCountOf = (r) => (r.host ? 1 : 0) + r.peers.size;
 const publicRooms = () => [...rooms.values()].filter((r) => r.listed).map((r) => {
@@ -190,34 +195,32 @@ function broadcastSnap(r, raw) {
 const TICK_HZ = Math.min(120, Math.max(30, Number(process.env.TICK_HZ) || 120));
 const SNAP_HZ = Math.min(TICK_HZ, Math.max(30, Number(process.env.SNAP_HZ) || 60));
 const VALID_MAPS = new Set(['classic', 'colosseum', 'ricochet', 'hyperlane', 'fortress', 'pinball']);
-const sanitizeRoster = (raw) => {
-  if (!Array.isArray(raw) || raw.length === 0 || raw.length > 8) return null;
+const sanitizeRoster = (raw, room, teamSize) => {
+  if (!Array.isArray(raw) || raw.length !== teamSize * 2) return null;
+  const seats = new Set(), remaining = new Set([room.host.pid, ...room.peers.keys()]);
   const out = [];
   for (const r of raw) {
-    if (!r || typeof r !== 'object') continue;
-    const team = r.team === 'B' ? 'B' : 'A';
-    const slot = Math.max(0, Math.min(3, Number(r.slot) | 0));
-    const pid = r.pid == null ? null : (Number(r.pid) | 0);
-    const name = r.name == null ? null : (clean(r.name, 16) || 'PLAYER');
-    const hero = typeof r.hero === 'string' && /^[a-z0-9-]+$/i.test(r.hero) ? r.hero.slice(0, 40) : 'protagonist-a';
-    const kit = Math.max(0, Math.min(8, Number(r.kit) | 0));
-    const trail = typeof r.trail === 'string' && /^[a-z0-9-]+$/i.test(r.trail) ? r.trail.slice(0, 20) : 'team';
-    const stunfx = typeof r.stunfx === 'string' && /^[a-z0-9-]+$/i.test(r.stunfx) ? r.stunfx.slice(0, 20) : 'stars';
-    out.push({ team, slot, pid, name, hero, kit, trail, stunfx });
+    if (!r || (r.team !== 'A' && r.team !== 'B') || !Number.isInteger(r.slot) || r.slot < 0 || r.slot >= teamSize) return null;
+    const { team, slot, pid = null } = r, seat = team + slot;
+    if (seats.has(seat) || (pid !== null && !remaining.delete(pid))) return null;
+    seats.add(seat);
+    const pick = cleanJoinPick(r, (pid === room.host.pid ? room.host : room.peers.get(pid))?.authUser?.name);
+    out.push({ team, slot, pid, ...pick, name: pid === null ? null : pick.name });
   }
-  return out.length ? out : null;
+  return remaining.size ? null : out;
 };
 const sanitizeCfg = (raw = {}) => ({
   map: VALID_MAPS.has(raw.map) ? raw.map : 'classic',
   matchMode: raw.matchMode === 'time' ? 'time' : 'score',
-  target: [5, 10, 15, 20, 30].includes(Number(raw.target)) ? Number(raw.target) : 10,
-  timeSec: [120, 180, 300, 480].includes(Number(raw.timeSec)) ? Number(raw.timeSec) : 180,
-  teamSize: Math.max(1, Math.min(4, Number(raw.teamSize) | 0 || 4)),
-  skill: [-0.35, 0, 0.5, 1, 2].includes(Number(raw.skill)) ? Number(raw.skill) : 0,
+  target: [5, 10, 15, 20, 30].includes(numberOf(raw.target)) ? Number(raw.target) : 10,
+  timeSec: [120, 180, 300, 480].includes(numberOf(raw.timeSec)) ? Number(raw.timeSec) : 180,
+  teamSize: Math.max(1, Math.min(4, numberOf(raw.teamSize) | 0 || 4)),
+  skill: [-0.35, 0, 0.5, 1, 2].includes(numberOf(raw.skill)) ? Number(raw.skill) : 0,
 });
 function startRoomMatch(r, rawRoster, rawCfg) {
-  const roster = sanitizeRoster(rawRoster); if (!roster) return;
   const cfg = sanitizeCfg(rawCfg || r.cfg || {});
+  const roster = sanitizeRoster(rawRoster, r, cfg.teamSize);
+  if (!roster) { send(r.host, { t: 'err', msg: 'Seats changed. Check both teams and start again.' }); return; }
   r.cfg = cfg;
   stopRoomMatch(r);
   r.roster = roster;
@@ -240,7 +243,7 @@ function startRoomMatch(r, rawRoster, rawCfg) {
     if (steps > 0) {
       snapAcc += steps * STEP;
       if (wantSnap || snapAcc >= SNAP_DT) {
-        snapAcc = 0; wantSnap = false;
+        snapAcc %= SNAP_DT; wantSnap = false;
         broadcastSnap(r, JSON.stringify({ t: 'srvSnap', d: r.sim.snapOut() }));
       }
     }
@@ -266,7 +269,7 @@ function pickBotSeatIdx(r) {
 function cleanJoinPick(raw = {}, authName = null) {
   const name = clean(authName || raw.name, 16) || 'PLAYER';
   const hero = typeof raw.hero === 'string' && /^[a-z0-9-]+$/i.test(raw.hero) ? raw.hero.slice(0, 40) : 'protagonist-a';
-  const kit = Math.max(0, Math.min(8, Number(raw.kit) | 0));
+  const kit = Math.max(0, Math.min(8, numberOf(raw.kit) | 0));
   const trail = typeof raw.trail === 'string' && /^[a-z0-9-]+$/i.test(raw.trail) ? raw.trail.slice(0, 20) : 'team';
   const stunfx = typeof raw.stunfx === 'string' && /^[a-z0-9-]+$/i.test(raw.stunfx) ? raw.stunfx.slice(0, 20) : 'stars';
   const charm = typeof raw.charm === 'string' && /^[a-z0-9-]+$/i.test(raw.charm) ? raw.charm.slice(0, 20) : 'arrow';
@@ -281,11 +284,12 @@ function assignLiveSeat(r, ws, rawPick) {
   Object.assign(slot, { pid, ...pick });
   ws.pid = pid; ws.spectator = false; ws.room = r;
   ws.playerName = pick.name;
-  if (!ws.joinOrder) ws.joinOrder = ++r.joinSeq;
+  ws.joinOrder = ++r.joinSeq;
   r.peers.set(pid, ws);
   r.sim.takeOverBot(idx, pid, pick);
   broadcastAll(r, JSON.stringify({ t: 'srvRoster', roster: r.roster }));
   send(r.host, { t: 'peerMid', id: pid, team: slot.team, pick });
+  notifySpectatorsSeats(r);
   return pid;
 }
 function notifySpectatorsSeats(r) {
@@ -414,18 +418,29 @@ const server = http.createServer(async (req, res) => {
   if (p.includes('\0') || p.includes('\\')) { res.writeHead(404, SEC_HDRS).end('not found'); return; }
   p = p.replace(/^\/game\/(assets\/)/, '/$1'); // game pages reuse the repo-level assets folder
   if (p.endsWith('/')) p += 'index.html';
-  const file = path.resolve(root, '.' + p);
+  let file = path.resolve(root, '.' + p);
   const rel = path.relative(root, file).replace(/\\/g, '/');
   const norm = '/' + rel;
-  const hiddenSeg = rel.split('/').some((seg) => !seg || seg === '..' || seg.startsWith('.'));
+  const hiddenSeg = rel.split('/').some((seg) => !seg || seg.startsWith('.') || /[. ]$|:/.test(seg));
   if (!file.startsWith(root + path.sep) || hiddenSeg || !open(norm)) { res.writeHead(404, SEC_HDRS).end('not found'); return; }
-  let stat; try { stat = fs.statSync(file); } catch { res.writeHead(404, SEC_HDRS).end('not found'); return; }
+  let stat; try {
+    file = await fs.promises.realpath(file);
+    const canonical = path.relative(root, file).replace(/\\/g, '/');
+    if (!file.startsWith(root + path.sep) || canonical.split('/').some(seg => seg.startsWith('.')) || !open('/' + canonical)) {
+      res.writeHead(404, SEC_HDRS).end('not found'); return;
+    }
+    stat = await fs.promises.stat(file);
+  } catch (err) {
+    if (err.code !== 'ENOENT' && err.code !== 'ENOTDIR') { console.error('Static file stat failed:', err.code); res.writeHead(500, SEC_HDRS).end(); return; }
+    res.writeHead(404, SEC_HDRS).end('not found'); return;
+  }
   if (stat.isDirectory()) { res.writeHead(404, SEC_HDRS).end('not found'); return; }
   const immutable = /\.(glb|gltf|mp3|ogg|wav|png|jpg|jpeg|webp|woff2)$/i.test(file) || norm.startsWith('/node_modules/three/');
   const cacheHdr = immutable ? 'public, max-age=86400' : 'no-store';
   const type = types[path.extname(file).toLowerCase()] || 'application/octet-stream', size = stat.size, m = /^bytes=(\d*)-(\d*)$/.exec(req.headers.range || '');
   const pipeSafe = (opts) => {
     const st = fs.createReadStream(file, opts);
+    res.once('close', () => st.destroy());
     st.on('error', () => { if (!res.headersSent) res.writeHead(500, SEC_HDRS).end(); else res.destroy(); });
     st.pipe(res);
   };
@@ -459,7 +474,12 @@ wss.on('connection', (ws, req) => {
   ipConns.set(ip, (ipConns.get(ip) || 0) + 1);
   ws.cookieHeader = String(req?.headers?.cookie || '');
   const getLiveAuth = () => {
-    const info = authSys.getAuth({ headers: { cookie: ws.cookieHeader } });
+    let info;
+    try { info = authSys.getAuth({ headers: { cookie: ws.cookieHeader } }); }
+    catch (err) {
+      if (err.status !== 503) throw err;
+      ws.authUser = null; ws.close(1011, 'Account service unavailable'); return null;
+    }
     ws.authUser = info?.member || null;
     return ws.authUser;
   };
@@ -484,7 +504,7 @@ wss.on('connection', (ws, req) => {
         const code = newCode(); if (!code) { send(ws, { t: 'err', msg: 'Could not make a room.' }); break; }
         const rid = newRid();
         const cfg = sanitizeCfg(m.cfg || {});
-        const max = Math.min(8, Math.max(2, Number(m.max) || cfg.teamSize * 2));
+        const max = Math.min(8, Math.max(2, Math.floor(numberOf(m.max)) || cfg.teamSize * 2));
         const hostName = clean(member.name || m.hostName || m.name, 16) || 'HOST';
         const roomName = clean(m.roomName || m.name, 24) || `${hostName}'s Arena`;
         const locked = !!m.locked;
@@ -545,7 +565,6 @@ wss.on('connection', (ws, req) => {
         r.spectators.delete(ws.specId);
         const pid = assignLiveSeat(r, ws, m.pick || {});
         send(ws, { t: 'seatClaimed', id: pid, roster: r.roster, cfg: r.cfg });
-        notifySpectatorsSeats(r);
         break;
       }
       case 'listed': if (r && r.host === ws) r.listed = !!m.v; break;
@@ -557,7 +576,7 @@ wss.on('connection', (ws, req) => {
         if (m.cfg && typeof m.cfg === 'object') { r.cfg = sanitizeCfg(m.cfg); r.max = Math.min(8, Math.max(2, r.cfg.teamSize * 2)); }
         break;
       }
-      case 'srvStart': if (r && r.host === ws && Array.isArray(m.roster)) startRoomMatch(r, m.roster, m.cfg || {}); break;
+      case 'srvStart': if (r && r.host === ws && (!r.sim || r.sim.G.mode === 'final') && Array.isArray(m.roster)) startRoomMatch(r, m.roster, m.cfg || {}); break;
       case 'srvLobby': if (r && r.host === ws) { stopRoomMatch(r); broadcastAll(r, JSON.stringify({ t: 'srvLobby' })); } break;
       case 'srvIn': if (r && r.sim && !ws.spectator) { const rep = r.sim.applyInput(ws.pid, m.d); if (rep) send(ws, { t: 'srvSnap', d: rep }); else if (m.d && m.d.t === 'ev' && r.pushNow) r.pushNow(); } break;
       case 'up': if (r && r.host !== ws && !ws.spectator) { if (m.d && m.d.t === 'hello' && typeof m.d.name === 'string') ws.playerName = clean(m.d.name, 16) || ws.playerName; send(r.host, { t: 'from', id: ws.pid, d: m.d }); } break;
@@ -578,13 +597,14 @@ wss.on('connection', (ws, req) => {
       }
       case 'mgScore': {
         if (now - ws.lastScoreAt < 2500) break; // prevent leaderboard write spam
-        const game = MG_IDS.includes(m.game) ? m.game : null; if (!game) break;
+        const game = ws.mg?.game; if (!game || m.game !== game) break;
         const member = getLiveAuth();
+        if (ws.readyState !== 1) break;
         const memberId = member?.id || null;
-        const name = clean(member?.name || m.name, 16) || 'PLAYER', score = Math.max(0, Math.min(25000, Math.round(Number(m.score) || 0)));
+        const name = clean(member?.name || m.name, 16) || 'PLAYER', score = Math.max(0, Math.min(25000, Math.round(numberOf(m.score) || 0)));
         if (score <= 0) break;
         ws.lastScoreAt = now;
-        const meta = clean(m.meta, 24), color = /^#[0-9a-f]{6}$/i.test(m.color || '') ? m.color : '#19e3ff';
+        const meta = clean(m.meta, 24), color = typeof m.color === 'string' && /^#[0-9a-f]{6}$/i.test(m.color) ? m.color : '#19e3ff';
         const list = mgBoards[game] || (mgBoards[game] = []);
         const existing = memberId
           ? list.find((e) => !e.bot && (e.memberId === memberId || (!e.memberId && e.name.toLowerCase() === name.toLowerCase())))
@@ -701,8 +721,9 @@ if (AUTO_UPDATE) {
   setTimeout(checkGithubUpdates, 8000).unref();
 }
 
-server.listen(PORT, '0.0.0.0', () => {
+server.listen(PORT, process.env.LL_BIND_ADDRESS || '0.0.0.0', () => {
+  PORT = server.address().port;
   console.log(`Laser League server on http://localhost:${PORT}/`);
-  for (const ip of lanIps()) console.log(`  friends on your network: http://${ip}:${PORT}/`);
+  if (!process.env.LL_BIND_ADDRESS || process.env.LL_BIND_ADDRESS === '0.0.0.0') for (const ip of lanIps()) console.log(`  friends on your network: http://${ip}:${PORT}/`);
   if (AUTO_UPDATE) console.log(`  auto-update: ON (checking GitHub every ${Math.round(UPDATE_CHECK_MS / 1000)}s; restarts only when idle)`);
 });

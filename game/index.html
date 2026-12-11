@@ -113,6 +113,7 @@ body.fe-on .snd { display: none; }
 body.v3d .snd { bottom: auto; top: calc(14px * var(--u, 1)); right: calc(var(--mm, 120px) * var(--u, 1)); transform: scale(var(--u, 1)); transform-origin: top right; }
 body.v3d #game { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; border-radius: 0; background: transparent; }
 .perf-chip { display: none; }
+.graphics-status:not([hidden]) { position:absolute; z-index:1000; inset:50% auto auto 50%; transform:translate(-50%,-50%); width:min(28rem,90vw); padding:1.6rem; background:#101a30; border:1px solid #5d789d; border-radius:1rem; color:#fff; font:600 1rem/1.5 system-ui; }
 body.v3d .perf-chip { position: absolute; z-index: 25; left: 2.2vw; bottom: 3vh; display: flex; align-items: center; gap: .6em; padding: .42em 1.05em .38em; border-radius: 999px; background: #0f1727d9; border: 2px solid #26324a; backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); font-family: Rajdhani, system-ui, sans-serif; font-weight: 700; font-size: clamp(11px, min(1.9vh, 1.2vw), 26px); letter-spacing: .1em; color: #dbe7ff; pointer-events: none; user-select: none; -webkit-user-select: none; }
 body.v3d .perf-chip b { color: #19e3ff; font-weight: 700; }
 body.v3d .perf-chip .pf-p { color: #9fb4d8; }
@@ -226,7 +227,7 @@ if (new URLSearchParams(location.search).get('view') === '3d') {
   <button id="restart">Restart</button>
   <button onclick="location.search='?view=3d'">Play in 3D (V = zoom level, wheel = zoom)</button>
 </div>
-<div class="stage"><canvas id="game" tabindex="0"></canvas><div class="perf-chip" aria-label="Performance"><b class="pf-f">-- FPS</b><em>·</em><span class="pf-p">0 MS</span></div></div>
+<div class="stage"><canvas id="game" tabindex="0"></canvas><aside class="graphics-status" hidden><p role="status"></p><button type="button" onclick="location.reload()">Reload arena</button></aside><div class="perf-chip" aria-label="Performance"><b class="pf-f">-- FPS</b><em>·</em><span class="pf-p">0 MS</span></div></div>
 
 <h2>Sources</h2>
 <p class="src">Arena geometry: Echo Hub strategy board, read from the game's arena model in the open-source EchoTools demo-viewer (<a href="https://coleecvr.github.io/echo-hub/board.html">board</a>) · Rules and map terms: <a href="https://www.reddit.com/r/EchoArena/comments/6l17lv/echo_arena_beginners_guide_arena_map_terminology/">Beginner's guide</a>, <a href="https://echopedia.ntsfranz.com/wiki/Strategy">Echopedia: Strategy</a>, <a href="https://echopedia.ntsfranz.com/wiki/Echo_VR_Glossary">Echopedia: Glossary</a> · Possession rule: <a href="https://www.uploadvr.com/echo-arenas-latest-update-subtle-changes-everything/">UploadVR</a> · Physics: Echo Arena wiki "Game Physics" (via search snippet).</p>
@@ -353,7 +354,7 @@ const MAPS = [
   { id: 'fortress',  name: 'FORTRESS',  tip: 'Tight sniper goals guarded by fortress walls & wide shields. Out-pass them.', gw: 2.45, tunnels: true,  barrMode: 'std',     barrW: 5.1, lanes: STD_LANES, blocks: mirrorSet([['box', 7.2, 22.8, 5.8, 1.4], ['box', 15, 13, 1.6, 5], ['box', 6, 0, 1.4, 4.5]]) },
   { id: 'pinball',   name: 'PINBALL',   tip: 'Wide open goals, 4 quadrant turbo pads & diamond bumpers everywhere.', gw: 3.15, tunnels: false, barrMode: 'std',     barrW: 3.9, lanes: mkLanes([[-11.5, -5.5, 10, 21], [5.5, 11.5, 10, 21]]), blocks: mirrorSet([['dia', 10, 12, 2.0], ['dia', 16, 24, 1.6], ['dia', 0, 19, 1.9]]) },
 ];
-let MAP = 'classic', mapVer = 1;
+let MAP = null, mapVer = 0;
 let layIdx = 0, BLK = SLICE;
 const layLabel = () => `Layout: ${LAYOUTS[layIdx][1]} (${LAYOUTS[layIdx][2].length} blocks)`;
 // Mid-wing tunnels (real footprint |across| 8.61 to 15.33, |along| under 4.95): inner wall with a force-field window, open at both ends
@@ -402,6 +403,7 @@ function rebuildCourtFields(m) {
 }
 const setMap = (id) => {
   const m = MAPS.find((q) => q.id === id) || MAPS[0];
+  if (MAP === m.id && layIdx === 0 && BLK === m.blocks && GW === m.gw && CFG.tunnels === m.tunnels) return;
   MAP = m.id; layIdx = 0; BLK = m.blocks;
   CFG.tunnels = m.tunnels !== false;
   LANES = m.lanes || STD_LANES;
@@ -3425,10 +3427,10 @@ function onlineRosterUpdate(roster) {
   ONLINE.roster = roster;
   roster.forEach((r, i) => {
     const p = P[i]; if (!p) return;
+    if (p.pid !== r.pid || r.name) p.name = r.name || null;
     p.pid = r.pid;
     p.human = r.pid != null;
     p.me = !ONLINE.spectator && p.human && r.pid === ONLINE.me;
-    p.name = r.name || null;
     if (r.hero) p.hero = r.hero;
     p.kit = r.kit || 0;
     if (r.trail && trailOk(r.trail)) p.trail = r.trail;
@@ -3436,6 +3438,7 @@ function onlineRosterUpdate(roster) {
     if (r.charm && charmOk(r.charm)) p.charm = r.charm;
     if (p.me) meP = p;
   });
+  V3?.syncHeroes();
 }
 function onlineClaimSeat(myPid, roster) {
   if (!ONLINE) return;
@@ -3445,7 +3448,6 @@ function onlineClaimSeat(myPid, roster) {
   onlineRosterUpdate(roster || ONLINE.roster);
   const me = ONLINE.roster.find((r) => r.pid === myPid);
   if (me) PICK = { hero: me.hero, kit: me.kit || 0, trail: trailOk(me.trail) ? me.trail : 'team', stunfx: stunOk(me.stunfx) ? me.stunfx : 'stars', charm: charmOk(me.charm) ? me.charm : 'arrow', titleName: me.titleName || '', titleRar: me.titleRar || '' };
-  if (V3?.rebuild) V3.rebuild();
   cv.focus();
 }
 function onlineIn(d, pid) { // host: something arrived from a player
@@ -3746,13 +3748,14 @@ if (IS_3D) {
   resize();
   const yieldTick = () => new Promise((r) => setTimeout(r, 16));
   const bApi = boot || { step() {}, done() {} };
+  const graphicsStatus = (message) => { const box = $('.graphics-status'); box.querySelector('p').textContent = message; box.hidden = !message; };
   (async () => {
     try {
       bApi.step(0.16, 'Loading 3D engine…');
       const [m, r, f] = await Promise.all([import('./arena3d.js'), import('./reel.js'), import('./frontend.js')]);
       bApi.step(0.24, 'Building Tron arena…');
       await yieldTick();
-      V3 = m.start({ SP, CFG, XS, HW, OUT, CURVE_K, get MENU() { return MENU; }, get SPECTATING() { return !!(ONLINE && ONLINE.spectator); }, get ONLINE() { return ONLINE; }, get PICK() { return PICK; }, get ZN() { return ZN; }, ME, WALLS, GATES, BARR, get FIELDS() { return FIELDS; }, get LANES() { return LANES; }, get mapVer() { return mapVer; }, TW, GY, BUBBLE, BUBBLE_Y, get GW() { return GW; }, get P() { return P; }, get disc() { return disc; }, get G() { return G; }, get BLK() { return BLK; }, get TS() { return TS; }, reelCam: () => (REEL && (MENU || ONLINE?.spectator) ? REEL.cam : null) }, cv.parentElement);
+      V3 = m.start({ SP, CFG, XS, HW, OUT, CURVE_K, get MENU() { return MENU; }, get SPECTATING() { return !!(ONLINE && ONLINE.spectator); }, get ONLINE() { return ONLINE; }, get PICK() { return PICK; }, get ZN() { return ZN; }, ME, WALLS, GATES, BARR, get FIELDS() { return FIELDS; }, get LANES() { return LANES; }, get mapVer() { return mapVer; }, TW, GY, BUBBLE, BUBBLE_Y, get GW() { return GW; }, get P() { return P; }, get disc() { return disc; }, get G() { return G; }, get BLK() { return BLK; }, get TS() { return TS; }, reelCam: () => (REEL && (MENU || ONLINE?.spectator) ? REEL.cam : null) }, cv.parentElement, graphicsStatus);
       window.__v3 = V3; resize(); cv.focus();
       await yieldTick();
       REEL = r.createReel(reelApi); window.__reel = REEL;
@@ -3764,6 +3767,7 @@ if (IS_3D) {
       setTimeout(() => fe?.onReady?.(), 40);
     } catch (e) {
       console.error('3D view failed', e);
+      graphicsStatus('The 3D arena could not start. Check that browser graphics acceleration is enabled, then reload.');
       BOOTING = false;
       bApi.done();
     }

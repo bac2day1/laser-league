@@ -97,7 +97,7 @@ const MAPS = [
   { id: 'fortress',  name: 'FORTRESS',  tip: 'Tight sniper goals guarded by fortress walls & wide shields. Out-pass them.', gw: 2.45, tunnels: true,  barrMode: 'std',     barrW: 5.1, lanes: STD_LANES, blocks: mirrorSet([['box', 7.2, 22.8, 5.8, 1.4], ['box', 15, 13, 1.6, 5], ['box', 6, 0, 1.4, 4.5]]) },
   { id: 'pinball',   name: 'PINBALL',   tip: 'Wide open goals, 4 quadrant turbo pads & diamond bumpers everywhere.', gw: 3.15, tunnels: false, barrMode: 'std',     barrW: 3.9, lanes: mkLanes([[-11.5, -5.5, 10, 21], [5.5, 11.5, 10, 21]]), blocks: mirrorSet([['dia', 10, 12, 2.0], ['dia', 16, 24, 1.6], ['dia', 0, 19, 1.9]]) },
 ];
-let MAP = 'classic', mapVer = 1;
+let MAP = null, mapVer = 0;
 let layIdx = 0, BLK = SLICE;
 const layLabel = () => `Layout: ${LAYOUTS[layIdx][1]} (${LAYOUTS[layIdx][2].length} blocks)`;
 // Mid-wing tunnels (real footprint |across| 8.61 to 15.33, |along| under 4.95): inner wall with a force-field window, open at both ends
@@ -148,6 +148,7 @@ function rebuildCourtFields(m) {
 }
 const setMap = (id) => {
   const m = MAPS.find((q) => q.id === id) || MAPS[0];
+  if (MAP === m.id && layIdx === 0 && BLK === m.blocks && GW === m.gw && CFG.tunnels === m.tunnels) return;
   MAP = m.id; layIdx = 0; BLK = m.blocks;
   CFG.tunnels = m.tunnels !== false;
   LANES = m.lanes || STD_LANES;
@@ -2350,7 +2351,9 @@ function stepSim(dt) {
     if (!ONLINE || ONLINE.role !== 'host' || !d) return null;
     const p = pidMap.get(pid);
     if (d.t === 'in' && p) {
-      p.net.ix = Math.max(-1, Math.min(1, fin(d.ix))); p.net.iy = Math.max(-1, Math.min(1, fin(d.iy)));
+      const ix = Math.max(-1, Math.min(1, fin(d.ix))), iy = Math.max(-1, Math.min(1, fin(d.iy)));
+      const length = Math.max(1, Math.hypot(ix, iy));
+      p.net.ix = ix / length; p.net.iy = iy / length;
       const [ax, ay] = norm(fin(d.ax), fin(d.ay, -1)); p.net.ax = ax; p.net.ay = ay;
       p.net.sp = Math.max(-1, Math.min(1, fin(d.sp)));
     } else if (d.t === 'ev' && p) {
@@ -2369,7 +2372,7 @@ function stepSim(dt) {
     p.human = p.remote = p.me = false; p.net = null; p.charging = false; p.charge = 0; p.throwReq = false; p.boostReq = false; p.pid = null; p.name = null;
     if (p.role !== 'goalie') p.persona = 'flanker';
     if (CFG.skillUp >= 2) applyGod(p);
-    else if (CFG.skillUp >= 0.5) applyLegend(p);
+    else if (CFG.skillUp >= 1) applyLegend(p);
     else applyTier(p);
   }
   function takeOverBot(rosterIdx, pid, pick = {}) {

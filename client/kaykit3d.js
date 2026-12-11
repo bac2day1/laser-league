@@ -429,6 +429,7 @@ export function createHero({ hero, team = 0, kit = 0, scale = 5.4 } = {}) {
   };
   R.dispose = () => {
     disposed = true; A?.dispose(); auraFx?.dispose?.(); auraFx = null;
+    R.rig?.traverse(o => { if (o.isSkinnedMesh) o.skeleton.dispose(); });
     for (const m of mats) {
       if (m.emissiveMap && !info.custom) { m.emissiveMap.dispose(); m.emissiveMap = null; } // free per-instance neon CanvasTexture without touching shared palette cache!
       m.dispose();

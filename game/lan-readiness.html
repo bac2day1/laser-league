@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Disc Arena / Match Night Readiness</title>
+<style>
+:root{color-scheme:light;--bg:#f4f3ed;--paper:#fffefa;--ink:#172b30;--muted:#4b6061;--rule:#c9d1c9;--blue:#006e81;--orange:#9a420e;--soft:#dfefeb}
+:root[data-theme=dark]{color-scheme:dark;--bg:#102023;--paper:#192e31;--ink:#f2f5e9;--muted:#b3c9c6;--rule:#456064;--blue:#73dce3;--orange:#ffb27b;--soft:#223e40}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,sans-serif}
+main{max-width:1080px;margin:auto;padding:clamp(16px,4vw,48px)}header,.line,nav{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.eyebrow,dt,.label{font:700 .77rem/1.4 ui-monospace,monospace;text-transform:uppercase;letter-spacing:.1em}.eyebrow,.label{color:var(--blue)}
+h1,h2,h3,p{margin:0}h1{font-size:clamp(2.4rem,7vw,5.6rem);line-height:1;letter-spacing:-.065em;margin:28px 0 16px}h2{font-size:clamp(1.5rem,3.8vw,2.4rem);line-height:1.15;letter-spacing:-.045em;margin:6px 0 18px}h3{font-size:1.07rem}
+.lede{font-size:1.15rem;max-width:66ch;color:var(--muted)}nav{justify-content:flex-start;border-block:1px solid var(--rule);padding:12px 0;margin-top:24px}
+a{color:var(--blue);text-underline-offset:.2em}nav a{text-decoration:none;font-weight:650}nav a:hover,a:focus-visible{text-decoration:underline}
+button{font:inherit;font-weight:650;cursor:pointer;background:var(--paper);color:var(--ink);border:1px solid var(--rule);padding:7px 14px;border-radius:22px}
+button[aria-pressed=true]{background:var(--ink);color:var(--paper)}:focus-visible{outline:3px solid var(--orange);outline-offset:3px}
+section{margin-top:42px;scroll-margin-top:16px}.grid,.pair{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:12px}.pair{grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr))}
+article,details,.panel{background:var(--paper);border:1px solid var(--rule);border-radius:16px;padding:18px;min-width:0}article p,.note,dd{color:var(--muted)}.metric{display:block;font-size:2.1rem;line-height:1.3;letter-spacing:-.06em}.warn{color:var(--orange)}
+.budget{margin-top:14px}.row{display:grid;grid-template-columns:minmax(90px,1fr) 3fr 72px;gap:9px;align-items:center;font-size:.88rem;margin:.5rem 0}.track{height:12px;background:var(--soft);border-radius:4px;overflow:hidden}.track i{display:block;width:var(--w);height:100%;background:var(--blue)}.track .late{background:var(--orange)}
+details{margin-top:10px}summary{cursor:pointer;font-weight:700}li{margin:.35em 0}ul,ol{padding-left:1.4em}code{overflow-wrap:anywhere}dl{margin:0}dt{margin-top:15px}dd{margin:4px 0}
+.switch{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}.board{background:#102b33;color:#ecf8ee;border-radius:12px;padding:18px;min-height:238px}.board .label{color:#8edddf}.squads{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:12px 0}.squads strong,.squads span{display:block}.squads span{display:flex;justify-content:space-between;gap:5px;border-top:1px solid #446064;padding:3px;font-size:.91rem}.squads small{color:#b9d1d2}.squads strong{color:#80dee2}.squads div+div strong{color:#ffb98a}svg{width:100%;height:auto;max-height:234px;display:block}
+.note{margin:10px 0 0}.pitch-copy{display:grid;align-content:center;gap:9px}footer{margin-top:38px;border-top:1px solid var(--rule);padding-top:10px;color:var(--muted);font-size:.87rem}
+@media(max-width:440px){.board,article,.panel{padding:12px}.row{grid-template-columns:82px 1fr 58px}.squads{gap:7px}.squads span{flex-wrap:wrap}.switch button{padding:6px 10px}}
+</style>
+<main>
+<header><b class="eyebrow">Laser League / Disc Arena</b><button id="theme" type="button" aria-pressed="false">Dark theme</button></header>
+<h1>Match night.</h1>
+<p class="lede">Eight seats work. Native 4K looks promising. Consistent 144 FPS is <strong>not signed off</strong>. Here is what was actually tested, and what friends could see next.</p>
+<nav aria-label="Sections"><a href="#evidence">01 / Evidence</a><a href="#pitch">02 / Party UI pitch</a><a href="#gate">03 / Release gates</a></nav>
+<section id="evidence"><div class="eyebrow">01 / Tested December 11, 2026</div><h2>The scoreboard</h2>
+<div class="grid">
+<article><span class="label">LAN rehearsal</span><strong class="metric">8 + 1</strong><p>Eight local player sockets; a spectator took the departing host's seat. All eight streams stayed in sequence.</p></article>
+<article><span class="label">Eight-seat Ultra</span><strong class="metric">260–283 FPS</strong><p>Two 20-second uncapped runs on an RTX 4080 Laptop GPU: one Chrome client and seven scripted peers. Not monitor output.</p></article>
+<article><span class="label warn">Slow-frame threshold</span><strong class="metric warn">5.5–7.2 ms</strong><p>99th-percentile intervals. One LAN rehearsal passed the 6.94 ms gate; the repeat narrowly missed. No quality settings were lowered.</p></article>
+<article><span class="label">Release content</span><strong class="metric">168 kits</strong><p>69 unique heroes. All 238 referenced model, texture and animation files checked and tracked. Work in progress excluded.</p></article>
+</div>
+<article class="budget"><h3>How long did a frame take?</h3>
+<div class="row"><b>LAN median</b><div class="track"><i style="--w:11.7%"></i></div><b>3.5 ms</b></div>
+<div class="row"><b>144 Hz target</b><div class="track"><i style="--w:23.1%"></i></div><b>6.94 ms</b></div>
+<div class="row"><b>Repeat p99</b><div class="track"><i class="late" style="--w:24%"></i></div><b>7.2 ms</b></div>
+<div class="row"><b>Bots p99</b><div class="track"><i class="late" style="--w:41.3%"></i></div><b>12.4 ms</b></div>
+<p class="note">3840 &times; 2160 actual framebuffer, Classic, Ultra, fresh Chrome profiles. First run: 282.6 FPS, 18 of 5,653 intervals over budget. Repeat: 259.5 FPS, 58 of 5,189 over budget. Worst interval across both: 13.7 ms. No stalls over 50 ms, context losses or render errors in either. Earlier cold-invite runs hit 456–582 ms stalls before the portrait change.</p>
+<p class="note">Separate offline test with seven GOD bots: 180.2 FPS uncapped, p99 12.4 ms. Default browser pacing averaged 60 FPS (p99 24 ms). Neither run measures screen tearing.</p></article>
+<details open><summary>What changed for players</summary><ul>
+<li>The server now requires a seat for every connected player, caps diagonal stick travel and preserves the chosen disc charm. A substitute bot uses the lobby's difficulty.</li>
+<li>A live substitution refreshes the changed hero, outfit, name and personal marker without reloading the other seven.</li>
+<li>Entering a match from an invite no longer requests a new account portrait while the player is on court.</li>
+<li>Same-court rematches reuse the court. Reflections reuse the frame's transforms; a catch no longer changes the number of arena lights. Retired hero rigs release their animation textures.</li>
+<li>On graphics-device loss, a visible status replaces a silent blackout. When the device returns, the arena rebuilds its lighting. No automatic reload or quality downgrade.</li>
+</ul></details>
+<details><summary>Bot and data evidence</summary><p class="note">One seeded 120-second match on each court: eight GOD bots, 120 simulation steps/sec, a serialized snapshot every other step. All courts entered play, scored, showed a report and reset; no non-finite motion samples. This is coverage, not a balance verdict.</p>
+<div class="pair"><dl><dt>Final sample scores (cyan : orange)</dt><dd>Classic 0:3 &middot; Colosseum 0:5 &middot; Ricochet 6:0<br>Hyperlane 6:5 &middot; Fortress 4:0 &middot; Pinball 0:10</dd></dl><dl><dt>Keeper saves, same order</dt><dd>5 / 4 / 3 / 3 / 3 / 2. Simulation p99 ranged from 1.66 to 3.83 ms against an 8.33 ms tick. Worst observed tick: 8.95 ms.</dd></dl></div></details>
+<details><summary>Integrity and operational limits</summary><ul>
+<li>First account setup is restricted to the host PC. Invalid account-store structures do not become an empty arena. Tests used disposable accounts, not live player records.</li>
+<li>Match physics and scores run on the server. Arcade scores still originate in the browser: participation is checked, but scores are not proof of play. Treat those boards as friendly, not ranked.</li>
+<li>No known advisories returned for the 28 public locked dependency versions checked. That does not certify the game or its dependencies as hack-proof.</li>
+<li>Four-second loopback sample: 239 snapshots per player; p99 arrival gap 20.4 ms. Seven other PCs, switch/Wi-Fi jitter, simultaneous cold loads and a long party session remain untested.</li>
+</ul></details></section>
+<section id="pitch"><div class="eyebrow">02 / Concept only &mdash; not in the live game</div><h2>One decision per screen.</h2>
+<div class="switch" aria-label="Choose a pitch"><button data-p="lobby" aria-pressed="true">Party board</button><button data-p="save" aria-pressed="false">Save of the night</button><button data-p="bot" aria-pressed="false">The bot's read</button></div>
+<div class="pair panel">
+<div class="board"><div id="lobby"><div class="label">Room JUNO / Classic / First to 10</div>
+<div class="squads"><div><strong>CYAN</strong><span>Nova <small>HOST</small></span><span>Kit <small>READY</small></span><span>Moss <small>READY</small></span><span>Apex <small>BOT</small></span></div>
+<div><strong>ORANGE</strong><span>Echo <small>READY</small></span><span>Ray <small>READY</small></span><span>Pip <small>READY</small></span><span>Kai <small>BOT</small></span></div></div><b>6 friends ready &middot; 2 bot seats</b></div>
+<div id="diagram" hidden><div class="label" id="caption"></div>
+<svg viewBox="0 0 360 180" role="img" aria-labelledby="courtTitle"><title id="courtTitle">Illustrated play, not a recorded match</title>
+<rect x="10" y="12" width="340" height="156" rx="34" fill="#163943" stroke="#71888c" stroke-width="2"/><path d="M180 12V168 M350 69H335V111H350" fill="none" stroke="#b1cbcb" stroke-width="2"/>
+<path d="M66 132L189 33L307 89" fill="none" stroke="#ffb881" stroke-width="3" stroke-dasharray="7 5"/><circle cx="66" cy="132" r="8" fill="#ffb881"/><circle cx="189" cy="33" r="4" fill="white"/><circle cx="307" cy="89" r="8" fill="#83e9e9"/>
+<g id="outlet"><path d="M307 89L224 133L145 105" fill="none" stroke="#83e9e9" stroke-width="3"/><circle cx="224" cy="133" r="6" fill="#83e9e9"/></g><text x="24" y="42" fill="#fff" font-family="system-ui" font-size="12">BANK ATTEMPT</text><text x="259" y="64" fill="#83e9e9" font-family="system-ui" font-size="12">THE SAVE</text></svg>
+</div></div><div class="pitch-copy" aria-live="polite"><span class="label" id="kicker">Before the match</span><h3 id="pitchTitle">See all eight seats at a glance.</h3><p id="pitchText">Show friends, bots, teams and readiness together. Give the host one primary action: Start match. Put court, bot difficulty and rules behind Match settings.</p><p class="note" id="pitchTest">Playtest: a first-time host can invite a friend and identify the bot seats without coaching.</p></div>
+</div></section>
+<section id="gate"><div class="eyebrow">03 / Before advertising 4K at 144 FPS</div><h2>What would earn a green light?</h2>
+<div class="pair"><article><h3>One real party, measured</h3><ol>
+<li>Eight physical PCs on the intended LAN. Record GPU, browser, refresh rate and wired/Wi-Fi connection for each.</li>
+<li>Run 30 minutes at native 4K Ultra; include cold entry, solar shots, celebrations, map swaps, host departure and rejoin.</li>
+<li>Require p99 frame intervals at or below 6.94 ms, no stalls over 50 ms, no unexplained blackouts or desync. Inspect physical displays for tearing.</li>
+</ol></article><article><h3>Then play without instruments</h3><ul>
+<li>Can a new guest join, choose a side and recognize their own hero without directions?</li>
+<li>Can the keeper explain the save, and the passer name the teammate who made it possible?</li>
+<li>Do losing players ask for a rematch? If not, replay their last possession before making the bots harder.</li>
+</ul></article></div></section>
+<footer>Disc Arena &middot; Readiness review, not a certification. Pitch diagrams and names are illustrative.</footer>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+$('theme').onclick = () => { const dark = document.documentElement.dataset.theme !== 'dark'; document.documentElement.dataset.theme = dark ? 'dark' : 'light'; $('theme').setAttribute('aria-pressed',String(dark)); };
+const pitches = {
+  lobby:['Before the match','See all eight seats at a glance.','Show friends, bots, teams and readiness together. Give the host one primary action: Start match. Put court, bot difficulty and rules behind Match settings.','Playtest: a first-time host can invite a friend and identify the bot seats without coaching.'],
+  save:['After the buzzer','Give the save equal billing.','Freeze the instant the keeper met the bank shot. Show the shooter, keeper and outlet in one short replay. Let friends replay it or rematch; never interrupt live possession.','Playtest: both teams can point to the exact touch that changed the play.'],
+  bot:['Optional replay layer','Show the read, not a difficulty badge.','The keeper covers the rebound, the second defender holds the outlet, and the winger turns the stop into a counter. Label only decisions supported by the recorded match.','Playtest: players can explain why a bot looked clever without feeling that it read their inputs.']
+};
+document.querySelectorAll('[data-p]').forEach(button => button.onclick = () => {
+  const key = button.dataset.p;
+  document.querySelectorAll('[data-p]').forEach(b => b.setAttribute('aria-pressed',String(b===button)));
+  $('lobby').hidden = key !== 'lobby'; $('diagram').hidden = key === 'lobby';
+  $('outlet').style.display = key === 'bot' ? '' : 'none'; $('caption').textContent = key === 'bot' ? 'Coach view / Hold the outlet' : 'Clutch reel / Bank denied';
+  ['kicker','pitchTitle','pitchText','pitchTest'].forEach((id,i)=>$(id).textContent=pitches[key][i]);
+});
+</script>
+</html>

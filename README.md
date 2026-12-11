@@ -2,7 +2,7 @@
 
 **DISC. DIVE. DOMINATE.**
 
-A high-speed, 144Hz-ready **1v1–4v4 3D neon arena disc sport** built for instant browser play — solo against hive-mind **GOD-Mode bots**, or **up to 8 players + 2 spectators** over LAN or Internet on an authoritative **120 Hz Dedicated Server** with **Passkey accounts** and **zero-interruption auto-updates**.
+A high-speed **1v1–4v4 3D neon arena disc sport** targeting 144 Hz — solo against hive-mind **GOD-Mode bots**, or **up to 8 players + 2 spectators** over LAN or Internet on an authoritative **120 Hz Dedicated Server** with **Passkey accounts**. Native 4K/144 is a target, not a hardware guarantee. See the [LAN readiness audit and party UI pitch](./game/lan-readiness.html).
 
 ![Laser League Homepage & Live 3D Arena](./docs/img/home.png)
 
@@ -124,6 +124,8 @@ Browsers only allow Passkeys on `http://localhost` or an **`https://`** address 
 ---
 
 ### Step 4 — Friends Join (Zero Downloads)
+On a new server, **first open `http://localhost:5177` on the server PC** and claim the administrator in Settings → Account. Do this before enabling a public tunnel or reverse proxy. LAN guests can join a match without creating an account.
+
 1. **You (the host):** Open **`http://localhost:5177`** (or your `https://` share link) in Edge/Chrome → click **`PLAY` → `ONLINE` → `CREATE ROOM`**.
 2. **Everyone else:** Open the printed **`http://192.168.x.x:5177/`** *(or `https://...trycloudflare.com`)* link in Chrome, Edge, Safari, or Firefox → click **`PLAY` → `ONLINE`** → click your room, enter the **4-letter Room Code**, or open your **`COPY INVITE`** link!
 
@@ -163,6 +165,14 @@ As long as you started the server with **`npm run server`** or **`npm run share`
 ---
 
 ## 🛠️ LAN Party Troubleshooting (Windows)
+
+**Repeat the checks** from the repository root after installing dependencies:
+
+- `npm run test:lan` — starts a disposable loopback server and exercises eight seats, host migration and a spectator substitution. No live accounts or scores are used.
+- `npm run audit:courts` — checks roster assets and runs two simulated minutes of eight GOD bots on every court.
+- `npm run audit:frames -- http://127.0.0.1:5177 --gate` — with a local server running and Chrome installed, measures 20 seconds of native 4K Ultra in a fresh browser profile. Use `BROWSER_CHANNEL=msedge` for Edge. Add `--uncapped` to measure engine throughput rather than the browser's default frame cadence. The gate fails if the 99th-percentile frame exceeds 6.94 ms or any frame exceeds 50 ms. Neither run measures monitor scanout.
+- To include a real rendered eighth seat in the disposable LAN test, set `$env:LL_FRAME_AUDIT='1'`, run `npm run test:lan`, then `Remove-Item Env:LL_FRAME_AUDIT`. This optional performance gate requires Chrome or Edge and can fail even when all multiplayer correctness checks pass.
+- For an isolated manual rehearsal, set `LL_DATA_DIR` to an empty private directory **outside** the checkout, `LL_BIND_ADDRESS` to `127.0.0.1`, and run `npm start`. Leave them unset for normal LAN hosting.
 
 | Issue | Quick Fix |
 | :--- | :--- |
