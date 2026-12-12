@@ -3,7 +3,7 @@ import { HEROES, HERO_ALIASES, HERO_PACKS, SPECIAL_SKINS } from '../shared/kkros
 import { createStage, createHover, createPeek, portrait, charmPortrait, releasePortraits } from './heroview.js';
 import { TRAILS, STUNS, CHARMS, trailOk, stunOk, charmOk } from './cosmetics.js';
 import { onlineMarkup, mountOnline } from './online.js';
-import { BADGES, PASS_TIERS, TITLES, MAX_TIER, passProgress, loadRecords, setFreePlay, setAdminRole, isUnlocked, isHeroUnlocked, isSkinUnlocked, heroUnlockHint, heroUnlockShort, skinUnlockHint, unlockHint, unlockShort, getNewHeroes, markHeroSeen, recordMatch, hydrateRecords, onRecordsChange, onUnlockCelebration } from './records.js';
+import { BADGES, PASS_TIERS, TITLES, MAX_TIER, passProgress, loadRecords, setFreePlay, setServerUnlocks, hasFreePlay, setAdminRole, isUnlocked, isHeroUnlocked, isSkinUnlocked, heroUnlockHint, heroUnlockShort, skinUnlockHint, unlockHint, unlockShort, getNewHeroes, markHeroSeen, recordMatch, hydrateRecords, onRecordsChange, onUnlockCelebration } from './records.js';
 import { mountMiniGames } from './minigames.js';
 import { mountGamepadNav } from './gamepad-nav.js';
 import { createAccountController } from './account.js';
@@ -390,7 +390,6 @@ export function mountFrontEnd(flow, host, opts = {}) {
             <div class="rec-xp"><span class="rx-tier">TIER 1</span><div class="rx-bar"><i></i></div><small class="rx-num">0 / 400 XP</small></div>
           </div>
           <div class="rec-hr">
-            <button class="rec-fp" data-act="freeplay" hidden title="Admin only: toggle Free Play to preview all cosmetics"><span>ALL UNLOCKED</span></button>
           </div>
         </div>
         <div class="rec-pane" data-rp="pass">
@@ -516,7 +515,7 @@ export function mountFrontEnd(flow, host, opts = {}) {
     // Side tunnels (only on maps that have tunnels!)
     if (mp.tunnels !== false) {
       for (const w of mg.WALLS) { drawPoly(w.poly); g.fillStyle = '#33486e'; g.fill(); }
-      for (const gt of mg.GATES) { drawPoly(gt.poly); g.fillStyle = 'rgba(154,123,255,.55)'; g.fill(); }
+      for (const gt of mg.GATES) { drawPoly(gt.poly); g.strokeStyle = 'rgba(154,123,255,.55)'; g.lineWidth = 2; g.stroke(); }
     }
     // 2-pt bubbles & custom per-map goal width!
     const gw = mp.gw || mg.GW;
@@ -1464,12 +1463,13 @@ export function mountFrontEnd(flow, host, opts = {}) {
     return `<div class="bp-ico" style="background:${sw || '#19e3ff'}">${ico || '★'}</div>`;
   };
   const bpStage = (t) => rewardStage(t.kind, t.id, t.sw, t.ico, 'bp-cv');
-  const hasAllUnlocks = () => Boolean(flow.account?.getState?.()?.member?.allUnlocksGranted);
-  const isAdminMember = () => flow.account?.getState?.()?.member?.role === 'Administrator';
   const enforceUnlockPolicy = () => {
-    setAdminRole(isAdminMember());
+    const accountState = flow.account?.getState?.();
+    if (!accountState?.booted) return false;
+    setAdminRole(accountState.member?.role === 'Administrator');
+    setServerUnlocks(accountState.serverUnlocks);
     const s = loadRecords();
-    const granted = hasAllUnlocks();
+    const granted = Boolean(accountState.member?.allUnlocksGranted);
     if (Boolean(s.freePlay) !== granted) setFreePlay(granted);
     let dirty = false;
     if (!isUnlocked('trail', S.trail)) { S.trail = 'team'; dirty = true; }
@@ -1487,9 +1487,7 @@ export function mountFrontEnd(flow, host, opts = {}) {
   };
   const fillRecords = () => {
     enforceUnlockPolicy();
-    const s = loadRecords(),     pp = passProgress();
-    const fpBtn = $('.rec-fp');
-    if (fpBtn) fpBtn.hidden = true; // Managed cleanly per-user inside Settings -> ADMIN -> Member Roster!
+    const s = loadRecords(), pp = passProgress(), free = hasFreePlay();
     $$('.rx-tier').forEach((el) => { el.textContent = `TIER ${pp.tier}/${pp.maxTier}`; });
     $$('.rx-bar i').forEach((el) => { el.style.width = `${pp.pct}%`; });
     $$('.rx-num').forEach((el) => { el.textContent = pp.tier >= pp.maxTier ? `${pp.xp.toLocaleString()} XP · MAX` : `${pp.into}/${pp.needed} XP`; });
@@ -1497,13 +1495,13 @@ export function mountFrontEnd(flow, host, opts = {}) {
     // Tab 1: 32-Tier Visual Battle Pass Track — live trail/stun canvases, hero-pack & special-skin portrait fans, title plates & the mythic Tier 32 trophy
     const bpGrid = $('.bp-grid');
     bpGrid.innerHTML = PASS_TIERS.map((t) => {
-      const earned = pp.tier >= t.tier, open = earned || s.freePlay, locked = !open;
+      const earned = pp.tier >= t.tier, open = earned || free, locked = !open;
       const next = !earned && t.tier === pp.tier + 1;
       const rar = bpRarity(t);
-      const pill = earned ? '✓ EARNED' : s.freePlay ? 'FREE PLAY' : `🔒 TIER ${t.tier}`;
-      const st = earned ? 'UNLOCKED' : s.freePlay ? 'FREE PLAY · UNLOCKED' : next ? 'NEXT REWARD' : `REACH TIER ${t.tier}`;
+      const pill = earned ? '✓ EARNED' : free ? 'FREE PLAY' : `🔒 TIER ${t.tier}`;
+      const st = earned ? 'UNLOCKED' : free ? 'FREE PLAY · UNLOCKED' : next ? 'NEXT REWARD' : `REACH TIER ${t.tier}`;
       const kindLbl = bpKindLbl(t);
-      return `<div class="bp-card r-${rar}${earned ? ' done' : s.freePlay ? ' free' : ' locked'}${next ? ' next' : ''}" tabindex="0" data-tier="${t.tier}" title="${esc(t.name)}${locked ? ' · ' + esc(unlockHint(t.kind, t.id) || `Battle Pass Tier ${t.tier}`) : ''}">
+      return `<div class="bp-card r-${rar}${earned ? ' done' : free ? ' free' : ' locked'}${next ? ' next' : ''}" tabindex="0" data-tier="${t.tier}" title="${esc(t.name)}${locked ? ' · ' + esc(unlockHint(t.kind, t.id) || `Battle Pass Tier ${t.tier}`) : ''}">
         <div class="bp-top"><span class="bp-t">TIER ${t.tier}</span><span class="bp-rar">${BP_RAR[rar]}</span></div>
         <div class="bp-stage">${bpStage(t)}${next ? '<span class="bp-nx">NEXT UP</span>' : ''}<span class="bp-pill">${pill}</span></div>
         <div class="bp-meta"><b class="bp-nm">${esc(t.name)}</b><small class="bp-st">${esc(kindLbl)} · ${st}</small></div>
@@ -1916,16 +1914,6 @@ export function mountFrontEnd(flow, host, opts = {}) {
     }
     else if (a === 'tolobby') { flow.goHome(); show('setup'); }
     else if (a === 'done') show(lockerFrom);
-    else if (a === 'freeplay') {
-      if (!isAdmin()) return;
-      const fp = setFreePlay(!loadRecords().freePlay);
-      if (!fp) {
-        enforceUnlockPolicy();
-        save(); refresh(); skinChips(); fillTiles(); syncAccountAvatar();
-      }
-      renderHeroGrid(); renderTitleGrid(); syncTitles();
-      fillRecords(); cosRows();
-    }
     else if (a === 'train') { unloadLocker(); enforceUnlockPolicy(); confirmSfx(); flow.startTraining({ hero: S.hero, kit: kitOf(S.hero), trail: S.trail, stunfx: S.stunfx, charm: S.charm, map: S.map, titleName: activeTitleName(), titleRar: activeTitleRar() }); show('play'); }
     else if (a === 'kick' || a === 'again') { unloadLocker(); enforceUnlockPolicy(); confirmSfx(); flow.startMatch({ hero: S.hero, kit: kitOf(S.hero), trail: S.trail, stunfx: S.stunfx, charm: S.charm, map: S.map, matchMode: S.matchMode, target: S.target, timeSec: S.timeSec, teamSize: S.teamSize, skill: S.skill, titleName: activeTitleName(), titleRar: activeTitleRar() }); show('play'); }
   });
@@ -2221,10 +2209,18 @@ export function mountFrontEnd(flow, host, opts = {}) {
         try { localStorage.setItem('ll-name', st.member.name.slice(0, 14)); } catch { /* ignore */ }
         const nmIn = $('.in.nm'); if (nmIn) nmIn.value = st.member.name.slice(0, 14);
       }
-      enforceUnlockPolicy();
+      const changedLoadout = enforceUnlockPolicy();
       refresh(); renderHeroGrid(); renderTitleGrid();
       if (screen === 'pass' || screen === 'records') fillRecords();
-      if (screen === 'locker') { skinChips(); cosRows(); }
+      if (screen === 'locker') {
+        skinChips(); cosRows(); fillTiles(); syncLkBanner();
+        if (changedLoadout && lkTab !== 'stunfx') stage.show(viewId(), shownKit());
+        applyLkFx();
+      }
+      if (changedLoadout) {
+        syncAccountAvatar();
+        if (screen === 'home' && peekAllowed && !watchMode) peek.show(S.hero, kitOf(S.hero));
+      }
       OL?.syncGate?.();
     },
     openSettings: (tab) => flow.openSettings?.(tab),
@@ -2236,7 +2232,6 @@ export function mountFrontEnd(flow, host, opts = {}) {
   account.boot();
 
   setInterval(tick, 100);
-  if (!isHeroUnlocked(S.hero)) { S.hero = DEF.hero; try { localStorage.setItem(KEY, JSON.stringify(S)); } catch { /* ignore */ } }
   renderHeroGrid(); renderTitleGrid();
   refresh(); show(flow.MENU ? 'home' : 'play'); tick();
   // Portraits now render ONLY on demand (when you open Hero Locker or Setup) — never blocking Home or live gameplay after page load!

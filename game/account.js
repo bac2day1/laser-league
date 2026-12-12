@@ -240,7 +240,7 @@ export function createAccountController(opts = {}) {
 
   const state = {
     mode: 'guest', authenticated: false, initialized: false, hasPasskeys: false, member: null, guestId: null, profile: {},
-    mustEnrollPasskey: false, minPasswordLength: 12, booted: false, offline: false,
+    mustEnrollPasskey: false, minPasswordLength: 12, booted: false, offline: false, serverUnlocks: false,
   };
   const ui = {
     tab: 'game', tabRequested: false, editingName: false, roster: null, rosterAt: 0, pollT: 0, secret: null,
@@ -259,7 +259,7 @@ export function createAccountController(opts = {}) {
   const snapshot = () => ({
     mode: state.mode, authenticated: state.authenticated, initialized: state.initialized, hasPasskeys: state.hasPasskeys,
     member: state.member, guestId: state.guestId, profile: state.profile, mustEnrollPasskey: state.mustEnrollPasskey,
-    offline: state.offline, booted: state.booted,
+    offline: state.offline, booted: state.booted, serverUnlocks: state.serverUnlocks,
   });
   const notify = () => { try { opts.onIdentityChange?.(snapshot()); } catch (e) { console.warn('[account] onIdentityChange failed', e); } };
   const collect = () => { try { return opts.collectProfile?.() || null; } catch (e) { console.warn('[account] collectProfile failed', e); return null; } };
@@ -391,6 +391,28 @@ export function createAccountController(opts = {}) {
     dirty = false;
   }
 
+  let unlockVersion = 0, checkingUnlocks = false, unlockCheckFailed = false;
+  function applyServerUnlocks(enabled) {
+    unlockVersion++;
+    if (state.serverUnlocks === enabled) return;
+    state.serverUnlocks = enabled;
+    updateAdminData();
+    notify();
+  }
+  async function checkServerUnlocks() {
+    if (checkingUnlocks || document.hidden || !state.booted) return;
+    checkingUnlocks = true;
+    const version = unlockVersion;
+    try {
+      const { serverUnlocks } = await api('/api/account/server-unlocks');
+      if (typeof serverUnlocks !== 'boolean') throw new ApiError('Missing server unlock status.');
+      unlockCheckFailed = false;
+      if (version === unlockVersion) applyServerUnlocks(serverUnlocks);
+    } catch (e) {
+      if (!unlockCheckFailed) console.warn('[account] could not refresh temporary unlocks', e);
+      unlockCheckFailed = true;
+    } finally { checkingUnlocks = false; }
+  }
   async function refreshStatus({ hydrate = false, reconcile = false } = {}) {
     const s = await api('/api/auth/status');
     if (typeof s.authenticated !== 'boolean') throw new ApiError('Account services are unavailable.');
@@ -398,6 +420,7 @@ export function createAccountController(opts = {}) {
     Object.assign(state, {
       mode: s.mode || (s.authenticated ? 'member' : 'guest'),
       authenticated: s.authenticated,
+      serverUnlocks: s.serverUnlocks === true,
       initialized: !!s.initialized,
       canSetUp: !!s.canSetUp,
       hasPasskeys: !!s.hasPasskeys,
@@ -409,6 +432,7 @@ export function createAccountController(opts = {}) {
       offline: false,
       booted: true,
     });
+    unlockVersion++;
     if ((state.member?.id || null) !== prevId) { ui.roster = null; ui.secret = null; ui.inviteOpen = false; ui.guestMode = null; resetDrawers(); if (panes.admin) delete panes.admin.dataset.built; }
     if (hydrate) await hydrateProfile(state.profile, { reconcile });
     afterStateChange();
@@ -466,7 +490,8 @@ export function createAccountController(opts = {}) {
   }
   const flushProfile = () => (dirty ? pushProfile({ keepalive: true }) : Promise.resolve());
   addEventListener('pagehide', () => { flushProfile(); });
-  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') flushProfile(); });
+  document.addEventListener('visibilitychange', () => { if (document.hidden) flushProfile(); else checkServerUnlocks(); });
+  setInterval(checkServerUnlocks, 5000);
 
   // ───────────────────────── auth flows ─────────────────────────
   async function healUp({ name, label, claimAdmin = false }) {
@@ -942,6 +967,8 @@ export function createAccountController(opts = {}) {
         <div class="ac-grp adm-roster" data-host="roster"></div>
       </section>
       <section class="ac-sec" data-sec="arena">${secHead('ARENA CONTROLS', { aside: '<em class="ac-shn" data-host="rooms"></em>' })}
+        <div class="ac-grp"><div class="ac-line"><div class="ac-idtxt"><b>Unlock everything for everyone</b>${hint('Includes guests and new arrivals. Ends when switched off or the server restarts. Earned rewards stay yours.')}</div>
+          <button type="button" class="ac-btn sm gold" data-ac="arena-unlocks" aria-label="Unlock everything for everyone"></button></div></div>
         <div class="ac-grp"><div class="ac-line adm-ctl">
           <button type="button" class="ac-btn sm danger" data-ac="arena-boards" title="Reset every Skill Arcade high score to the default board">${I.trophy}RESET LEADERBOARDS</button>
           <button type="button" class="ac-btn sm danger" data-ac="arena-rooms" title="End every online lobby and match in progress">${I.door}CLOSE ALL LAN ROOMS</button>
@@ -983,6 +1010,9 @@ export function createAccountController(opts = {}) {
     const el = panes.admin;
     if (!el?.dataset.built) return;
     const r = ui.roster;
+    const unlockBtn = el.querySelector('[data-ac="arena-unlocks"]');
+    unlockBtn.setAttribute('aria-pressed', String(state.serverUnlocks));
+    if (!unlockBtn.dataset.busy) unlockBtn.textContent = state.serverUnlocks ? 'ON' : 'OFF';
     const s = r?.stats || {};
     const tile = (cls, icon, lab, v, sub) => `<div class="adm-tile ${cls}"><span class="adm-tlab">${icon}${lab}</span><b>${v}</b><small>${sub}</small></div>`;
     aHost('tiles').innerHTML = `<div class="adm-tiles">
@@ -1065,6 +1095,7 @@ export function createAccountController(opts = {}) {
     ui.rosterAt = Date.now();
     const meRow = ui.roster.members.find((m) => m.id === state.member?.id);
     if (meRow) state.member = { ...state.member, ...meRow };
+    if (typeof r.serverUnlocks === 'boolean') applyServerUnlocks(r.serverUnlocks);
     updateAdminData();
   }
   async function loadRoster({ quiet = false } = {}) {
@@ -1247,6 +1278,12 @@ export function createAccountController(opts = {}) {
           break;
         }
         case 'adm-refresh': await busy(b, '', () => loadRoster()); break;
+        case 'arena-unlocks': {
+          const enabled = !state.serverUnlocks;
+          await adminAction(b, 'SAVING…', () => api('/api/admin/arena/server-unlocks', { method: 'POST', body: { enabled } }),
+            enabled ? 'Everything is unlocked for this server session.' : 'Server unlocks ended. Personal rewards are unchanged.');
+          break;
+        }
         case 'inv-role': ui.invite.role = b.dataset.role === 'Administrator' ? 'Administrator' : 'Member'; paintInviteRole(); break;
         case 'inv-gen': {
           const inp = b.closest('form').querySelector('[name="password"]');

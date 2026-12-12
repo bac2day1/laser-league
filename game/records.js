@@ -199,12 +199,15 @@ export function setFreePlay(on) {
 
 let adminRole = false;
 export function setAdminRole(on) { adminRole = !!on; }
+let serverUnlocks = false;
+export function setServerUnlocks(on) { serverUnlocks = !!on; }
+export function hasFreePlay() { return serverUnlocks || loadRecords().freePlay; }
 
 export function isUnlocked(kind, id) {
   if (!id) return true;
   if (adminRole && kind === 'title' && id === 'apex') return true;
   const s = loadRecords();
-  if (s.freePlay) return true;
+  if (hasFreePlay()) return true;
   const pt = PASS_TIERS.find((t) => t.kind === kind && t.id === id);
   const req = BADGES.find((b) => b.unlock.k === kind && b.unlock.id === id);
   if (!pt && !req) return true;

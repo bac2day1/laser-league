@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
 import { once } from 'node:events';
+import { createServer } from 'node:http';
 import { randomBytes } from 'node:crypto';
 import { mkdtemp, rm, readFile, readdir, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
@@ -11,6 +12,8 @@ import { setTimeout as sleep } from 'node:timers/promises';
 import WebSocket from 'ws';
 import { createSim } from '../game/sim.js';
 import { createAuthSystem } from '../server/auth.mjs';
+import { sweepFields } from '../game/force-fields.js';
+import { isUnlocked, loadRecords, setFreePlay, setServerUnlocks } from '../game/records.js';
 
 test('eight players share one match, migrate host and promote a spectator', { timeout: process.env.LL_FRAME_AUDIT === '1' ? 240000 : 30000 }, async (t) => {
   const dir = await mkdtemp(join(tmpdir(), 'disc-lan-'));
@@ -135,6 +138,113 @@ test('malformed account data stays intact and cannot reopen first-time setup', a
   assert.throws(() => auth.getAuth({ headers: {} }), { status: 503 });
   assert.equal(await readFile(file, 'utf8'), fixture);
   assert.deepEqual(await readdir(dir), ['auth.json']);
+});
+
+test('server unlocks include guests and late joiners, but never become profile grants', async t => {
+  const dir = await mkdtemp(join(tmpdir(), 'disc-unlocks-'));
+  let auth = createAuthSystem({ dataDir: dir });
+  const server = createServer((req, res) => auth.handle(req, res, new URL(req.url, 'http://localhost')));
+  server.listen(0, '127.0.0.1'); await once(server, 'listening');
+  t.after(async () => { await new Promise(resolve => server.close(resolve)); await rm(dir, { recursive: true, force: true }); });
+  const base = `http://127.0.0.1:${server.address().port}`;
+  const request = (path, cookie, body, method = body ? 'POST' : 'GET') => fetch(base + path, {
+    method, headers: { Cookie: cookie, 'Content-Type': 'application/json' }, body: JSON.stringify(body),
+  });
+  const cookies = r => r.headers.getSetCookie().map(s => s.split(';')[0]).join('; ');
+  let guest = cookies(await request('/api/auth/status', ''));
+  const password = randomBytes(24).toString('base64url');
+  const setup = await request('/api/auth/setup', '', { name: 'Host', password, confirmPassword: password });
+  assert.equal(setup.status, 201);
+  const admin = cookies(setup), id = (await setup.json()).member.id;
+  const toggle = (cookie, enabled) => request('/api/admin/arena/server-unlocks', cookie, { enabled });
+  const status = async cookie => (await request('/api/auth/status', cookie)).json();
+  assert.equal((await toggle(guest, true)).status, 403);
+  assert.equal((await toggle(admin, 'false')).status, 400);
+  assert.equal((await status(guest)).serverUnlocks, false);
+  assert.equal((await request(`/api/auth/members/${id}/unlocks`, admin, { granted: true })).status, 200);
+  assert.equal((await (await toggle(admin, true)).json()).serverUnlocks, true);
+  assert.equal((await status('')).serverUnlocks, true);
+  assert.equal((await (await request('/api/account/server-unlocks', guest)).json()).serverUnlocks, true);
+  const saved = await request('/api/account/profile', guest, { records: { xp: 400, freePlay: true } }, 'PUT');
+  assert.equal(saved.status, 200); guest = cookies(saved);
+  assert.equal((await toggle(admin, false)).status, 200);
+  assert.equal((await status(guest)).serverUnlocks, false);
+  const records = (await status(guest)).profile.records;
+  assert.equal(records.xp, 400); assert.equal(records.freePlay, false);
+  assert.equal((await toggle(admin, true)).status, 200);
+  auth = createAuthSystem({ dataDir: dir });
+  const restarted = await status(admin);
+  assert.equal(restarted.serverUnlocks, false);
+  assert.equal(restarted.member.allUnlocksGranted, true);
+});
+
+test('server free play opens rewards without earning them or replacing a personal grant', t => {
+  t.after(() => { setServerUnlocks(false); setFreePlay(false); });
+  setFreePlay(false);
+  assert.equal(isUnlocked('title', 'sniper'), false);
+  setServerUnlocks(true);
+  assert.equal(isUnlocked('title', 'sniper'), true);
+  assert.equal(loadRecords().freePlay, false);
+  setServerUnlocks(false);
+  assert.equal(isUnlocked('title', 'sniper'), false);
+  setFreePlay(true); setServerUnlocks(true); setServerUnlocks(false);
+  assert.equal(isUnlocked('title', 'sniper'), true);
+});
+
+test('field contact matches the glass in both directions on every court, including side windows', async () => {
+  const sim = createSim(JSON.parse(await readFile(new URL('../game/arena.json', import.meta.url))));
+  const r = sim.SP.dr;
+  for (const map of sim.MAPS) {
+    sim.setMap(map.id);
+    for (const f of sim.FIELDS) {
+      for (const sign of [-1, 1]) {
+        const path = distance => f.alongX ? [f.cx, f.cy + sign * distance] : [f.cx + sign * distance, f.cy];
+        const start = path(3);
+        assert.equal(sweepFields(sim.FIELDS, ...start, ...path(r + 0.001), r), null, `${map.id}: early hit`);
+        const hit = sweepFields(sim.FIELDS, ...start, ...path(-3), r);
+        assert.equal(hit?.b, f, `${map.id}: missed glass`);
+        assert.ok(Math.abs((f.alongX ? hit.py - f.cy : hit.px - f.cx) - sign * r) < 1e-8);
+      }
+    }
+  }
+  sim.setMap('ricochet');
+  const { cy } = sim.BARR[0], edge = 1.85 - 0.25 - 0.04 - r;
+  const throughSlot = x => sweepFields(sim.FIELDS, x, cy - 4, x, cy + 4, r);
+  assert.equal(throughSlot(edge - 0.001), null);
+  const clip = throughSlot(edge + 0.001);
+  assert.equal(clip?.b.key, 'fieldpost');
+  assert.ok(clip.nx < -0.9 && clip.ny < 0, 'glancing the rounded corner should not reverse the shot head-on');
+});
+
+test('a fast loose disc only bounces and ripples at the glass, not within the former padded hitbox', async () => {
+  const contacts = [];
+  const sim = createSim(JSON.parse(await readFile(new URL('../game/arena.json', import.meta.url))), {
+    onSfx: (name, x, y) => { if (name === 'fieldContact') contacts.push([x, y]); },
+  });
+  sim.setMap('hyperlane'); sim.newGame(); sim.G.mode = 'play';
+  const glass = sim.BARR.find(f => f.key === 'midgate'), disc = sim.disc;
+  assert.equal(sim.reelFree(3, glass.cy, sim.SP.pr), true);
+  assert.equal(sim.reelFree(glass.width / 2, glass.cy, sim.SP.pr), false);
+  Object.assign(disc, { x: 3, y: -0.95, vx: 0, vy: 60, frozen: false, holder: null });
+  sim.stepSim(1 / 120);
+  assert.ok(disc.vy > 0 && disc.y < -disc.r); assert.deepEqual(contacts, []);
+  sim.stepSim(1 / 120);
+  assert.ok(disc.vy < 0 && disc.y <= -disc.r);
+  assert.deepEqual(contacts, [[3, 0]]);
+});
+
+test('a player can carry up to the pane, then cross it without taking the disc through', async () => {
+  const sim = createSim(JSON.parse(await readFile(new URL('../game/arena.json', import.meta.url))));
+  sim.TRAIN = { bots: [], nid: 1 }; sim.setMap('hyperlane'); sim.newGame();
+  const p = sim.ME(), d = sim.disc;
+  Object.assign(p, { x: 2, y: -1.5, aimx: 0, aimy: 1, inx: 0, iny: 0 });
+  Object.assign(d, { holder: p, x: p.x, y: p.y + p.r + d.r - 0.05 });
+  sim.stepSim(1 / 120);
+  assert.equal(d.holder, p, '5 cm of visible clearance must not strip the disc');
+  p.iny = 1;
+  for (let i = 0; i < 45; i++) sim.stepSim(1 / 120);
+  assert.ok(p.y > 0, 'the player crossed the glass');
+  assert.equal(d.holder, null); assert.ok(d.y <= -d.r && d.vy < 0);
 });
 
 test('remote stick preserves analog travel and cannot exceed unit length; sub inherits lobby difficulty', async () => {

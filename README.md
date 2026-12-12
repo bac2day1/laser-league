@@ -25,6 +25,7 @@ A high-speed **1v1–4v4 3D neon arena disc sport** targeting 144 Hz — solo ag
   - **Seamless Host Migration:** If the host leaves an active match or lobby, the player who has been in the room the longest automatically becomes Host — and the room closes cleanly once no human players remain.
   - **Mid-Match Bot Takeover & 2 Live Spectator Seats:** Join right into an open bot seat mid-match, or watch live on the sideline broadcast camera until a seat opens up.
 - **🔐 Guest Cookies + Passkey Accounts + Admin Panel:** Guests start playing instantly with saved progress and can upgrade ("heal up") to a **Face ID / Touch ID / Windows Hello Passkey** account in one tap. Admins manage members, unlocks, leaderboards, and live rooms straight from **Settings → ADMIN**.
+  - **Arena Controls → Unlock everything for everyone** opens all locker rewards for current players, guests and new arrivals. Switch it off or restart the server to restore normal locks. Earned rewards, XP and individual admin grants are unchanged.
 - **🎨 Hero Locker, 40-Tier Battle Pass & Skill Arcade:** **63+ playable 3D heroes** (including custom Friends Crew squad), alternate skins, **14 Dive Trails**, **17 Stun FX** *(including an 8-planet Solar System)*, **16 Fresnel-glow Disc Charms**, **Titles**, and **5 Skill Arcade mini-games**.
 
 ---

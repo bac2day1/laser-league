@@ -664,17 +664,17 @@ export function start(sim, host, graphicsStatus = () => {}) {
     disposeGroup(fieldGroup, fieldKeep); fields.length = 0; fieldMirrorHide.length = 0;
     const list = sim.FIELDS || [...BARR, ...GATES];
     for (const f of list) {
-      const hex = !f.t ? VIO : f.t === 'o' ? CB : CA, [x0, y0, x1, y1] = f.bb, h = 3.4, wx = x1 - x0, wz = y1 - y0, alongX = wx >= wz;
-      const W = Math.max(wx, wz) + 0.5, ft = 0.3, fc = 0.55, dep = Math.min(Math.min(wx, wz), 0.45), pane = new THREE.Group();
+      const { width: W, depth: dep, rail: ft, bevel, alongX } = f;
+      const hex = !f.t ? VIO : f.t === 'o' ? CB : CA, h = 3.4, fc = 0.55, pane = new THREE.Group();
       const ix = W / 2 - ft, iy = h / 2 - ft, ic = fc * 0.6, yb = -h / 2;
-      const frame = new THREE.Mesh(new THREE.ExtrudeGeometry(uRing(W / 2, h / 2, fc, ix, iy, ic, yb), { depth: dep, bevelEnabled: true, bevelSize: 0.04, bevelThickness: 0.04, bevelSegments: 1 }).translate(0, 0, -dep / 2), frameMetal); pane.add(frame);
+      const frame = new THREE.Mesh(new THREE.ExtrudeGeometry(uRing(W / 2, h / 2, fc, ix, iy, ic, yb), { depth: dep, bevelEnabled: true, bevelSize: bevel, bevelThickness: bevel, bevelSegments: 1 }).translate(0, 0, -dep / 2), frameMetal); pane.add(frame);
       const lipS = uRing(ix + 0.05, iy + 0.05, ic + 0.04, ix - 0.01, iy - 0.01, ic, yb);
       const lipGeo = mergeGeometries([new THREE.ShapeGeometry(lipS).translate(0, 0, dep / 2 + 0.06), new THREE.ShapeGeometry(lipS).translate(0, 0, -dep / 2 - 0.06)]);
       pane.add(new THREE.Mesh(lipGeo, basic(hex, 1.5)));
       const glass = new THREE.Mesh(new THREE.ShapeGeometry(uGlass(ix, iy, ic, yb)), fieldMat(hex, alongX ? [1, 0] : [0, 1], [ix, iy])); glass.renderOrder = 4; pane.add(glass);
-      pane.position.set((x0 + x1) / 2, h / 2, (y0 + y1) / 2); pane.rotation.y = alongX ? 0 : Math.PI / 2; fieldGroup.add(pane);
+      pane.position.set(f.cx, h / 2, f.cy); pane.rotation.y = alongX ? 0 : Math.PI / 2; fieldGroup.add(pane);
       const pool = new THREE.Mesh(new THREE.PlaneGeometry(W + 0.6, 4.4), poolMat(hex)); pool.rotation.x = -Math.PI / 2; pool.position.y = -h / 2 + 0.035; pool.renderOrder = 3; pane.add(pool); fieldMirrorHide.push(pool);
-      fields.push({ bb: [x0, y0, x1, y1], discIn: false, pIn: new Map() });
+      fields.push({ bb: f.bb, pIn: new Map() });
     }
   };
   buildFields();
@@ -808,7 +808,7 @@ export function start(sim, host, graphicsStatus = () => {}) {
     const bezel = new THREE.Mesh(new THREE.TorusGeometry(0.19, 0.016, 8, 48), plateMat); bezel.rotation.x = Math.PI / 2; bezel.position.y = 0.03 * s; discTilt.add(bezel);
     const core = new THREE.Mesh(new THREE.CircleGeometry(0.185, 40), coreMat); core.rotation.x = -Math.PI / 2 * s; core.position.y = 0.037 * s; discTilt.add(core);
   }
-  discTilt.scale.setScalar(0.9);
+  discTilt.scale.setScalar(SP.dr / (0.42 + 0.042));
   const sbC = document.createElement('canvas'); sbC.width = 1024; sbC.height = 460; const sbX = sbC.getContext('2d'), sbTex = new THREE.CanvasTexture(sbC); sbTex.colorSpace = THREE.SRGBColorSpace; sbTex.anisotropy = 8; let sbKey = '';
   const sbMesh = new THREE.Mesh(new THREE.PlaneGeometry(8.5, 3.82).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: sbTex, transparent: true, opacity: 0.84, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false })); sbMesh.position.y = 0.07; sbMesh.renderOrder = 3; scene.add(sbMesh); mirrorHide.push(sbMesh);
   const drawScoreboard = () => {
@@ -1145,11 +1145,8 @@ export function start(sim, host, graphicsStatus = () => {}) {
       pres[pi++].set(dsc.x, 1.0, dsc.y, 1.0);
       for (const p of sim.P) if (pi < 9) pres[pi++].set(p.x, 1.1, p.y, p.stun > 0 ? 0.2 : 0.55);
       while (pi < 9) pres[pi++].w = 0;
-      const dsp = Math.hypot(dsc.vx, dsc.vy);
       for (const f of fields) {
-        const [x0, y0, x1, y1] = f.bb, e = dsc.r + 0.25, dIn = dsc.x > x0 - e && dsc.x < x1 + e && dsc.y > y0 - e && dsc.y < y1 + e;
-        if (dIn && !f.discIn && dsp > 1) addImpact(dsc.x, 1.0, dsc.y, clamp(0.7 + dsp / 40, 0.7, 1.5));
-        f.discIn = dIn;
+        const [x0, y0, x1, y1] = f.bb;
         for (const p of sim.P) {
           const r = p.r * 0.5, pin = p.x > x0 - r && p.x < x1 + r && p.y > y0 - r && p.y < y1 + r;
           if (pin && !f.pIn.get(p)) addImpact(p.x, 1.1, p.y, 0.55);
@@ -1766,5 +1763,6 @@ export function start(sim, host, graphicsStatus = () => {}) {
     H.lastTrk = k;
   };
   const getGpuStats = () => ({ geometries: renderer.info.memory.geometries, textures: renderer.info.memory.textures, programs: renderer.info.programs?.length || 0, calls: renderer.info.render.calls, triangles: renderer.info.render.triangles });
-  return { render, resize, pick, project, prewarm, syncHeroes, playTrick, stats, getGpuStats, fields, crowd, setQuality, getQuality, setHudMode, getHudMode, setAimStyle, getAimStyle, cheer: (side) => { cheerT = 4; flashSide = side; crowd.burst(side); }, get view() { return view; }, set view(v) { view = v; }, renderer, scene, camera, get heroes() { return heroes; } };
+  const fieldImpact = (x, y, speed) => addImpact(x, 1.0, y, clamp(0.7 + speed / 40, 0.7, 1.5));
+  return { render, resize, pick, project, prewarm, syncHeroes, playTrick, stats, getGpuStats, fields, fieldImpact, crowd, setQuality, getQuality, setHudMode, getHudMode, setAimStyle, getAimStyle, cheer: (side) => { cheerT = 4; flashSide = side; crowd.burst(side); }, get view() { return view; }, set view(v) { view = v; }, renderer, scene, camera, get heroes() { return heroes; } };
 }

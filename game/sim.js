@@ -1,6 +1,7 @@
 // Pure zero-DOM authoritative simulation engine for Laser League Disc Arena.
 // Runs identically in Node.js (serve.mjs dedicated server + Monte Carlo lab) and in the browser (Solo, Training, Home Demo, Client Prediction).
 import { randTrail, randStun, randCharm, trailOk, stunOk, charmOk } from './cosmetics.js';
+import { makeField, courtBarriers, sweepFields } from './force-fields.js';
 
 const NM = { '08': 'Nest', '09': 'Nest', 14: 'Pac-Man', 15: 'Pac-Man', 16: 'Pac-Man', 17: 'Pac-Man', 25: 'Station', 37: 'Satellite', 38: 'Double Diamonds', 39: 'Double Diamonds', 20: 'Bow-Tie', 23: 'Bow-Tie', '04': 'Boot', '05': 'Boot', '01': 'Shoulder', '02': 'Shoulder', 21: 'Cloud', 22: 'Cloud' };
 const nameOf = (id) => NM[id.slice(1)] || '';
@@ -109,7 +110,7 @@ for (const s of [-1, 1]) {
   const xs = (u, v) => [Math.min(u, v), Math.max(u, v)];
   for (const [y0, y1] of [[-TW.half, -TW.win], [TW.win, TW.half]]) { const [x0, x1] = xs(a, b); WALLS.push(rect(x0, y0, x1, y1)); }
   { const [x0, x1] = xs(c, d); WALLS.push(rect(x0, -TW.half, x1, TW.half)); }
-  { const [x0, x1] = xs(a, b); GATES.push(rect(x0, -TW.win, x1, TW.win)); }
+  { const [x0, x1] = xs(a, b); GATES.push(makeField(x0, -TW.win, x1, TW.win, 'gate' + GATES.length)); }
 }
 const BARR_REF = A.barriers.map((b) => { const p = Tb(b.top), bb0 = bbox(p); return { y0: bb0[1], y1: bb0[3], t: b.t }; });
 const BARR_Y = Math.abs((BARR_REF[0].y0 + BARR_REF[0].y1) / 2); // ~28.94 m from centre
@@ -118,33 +119,13 @@ let LANES = STD_LANES;
 let GW = 2.75;
 const POST_W = 1.2, POST_D = 1.3;
 const setGoalW = (w) => { GW = w; POSTS.length = 0; for (const s of [-1, 1]) for (const k of [-1, 1]) { const x0 = k * GW, x1 = k * (GW + POST_W), b = rect(Math.min(x0, x1), s * GY - POST_D / 2, Math.max(x0, x1), s * GY + POST_D / 2); b.key = 'post'; POSTS.push(b); } };
-WALLS.forEach((b, i) => (b.key = 'wall' + i)); GATES.forEach((b, i) => (b.key = 'gate' + i));
+WALLS.forEach((b, i) => (b.key = 'wall' + i));
 function rebuildCourtFields(m) {
   BARR.length = 0; FIELD_POSTS.length = 0; FIELDS.length = 0;
-  const w = m.barrW || 4.6;
-  for (const r of BARR_REF) {
-    if (m.barrMode === 'split') {
-      // Split twin shields: 3.6 m central sniper slot between two angled-defense goal shields!
-      for (const [x0, x1] of [[-w, -1.85], [1.85, w]]) {
-        const b = rect(x0, r.y0, x1, r.y1); b.t = r.t; b.key = 'goalfield' + BARR.length; BARR.push(b);
-      }
-    } else {
-      const b = rect(-w, r.y0, w, r.y1); b.t = r.t; b.key = 'goalfield' + BARR.length; BARR.push(b);
-    }
-  }
-  if (m.barrMode === 'midgate') {
-    // Mid-court neon force-field divider: players sprint straight through center, discs bounce!
-    const mg = rect(-6.5, -0.22, 6.5, 0.22); mg.t = ''; mg.key = 'midgate'; BARR.push(mg);
-  }
-  for (const f of BARR) {
-    const [x0, y0, x1, y1] = f.bb, wx = x1 - x0, wz = y1 - y0, W = Math.max(wx, wz) + 0.5, cx = (x0 + x1) / 2, cy = (y0 + y1) / 2, dep = Math.min(Math.min(wx, wz), 0.45) + 0.08;
-    for (const s of [-1, 1]) {
-      const a = cx + s * (W / 2 + 0.04), b = cx + s * (W / 2 - 0.34);
-      const p = rect(Math.min(a, b), cy - dep / 2, Math.max(a, b), cy + dep / 2); p.key = 'fieldpost'; FIELD_POSTS.push(p);
-    }
-  }
+  BARR.push(...courtBarriers(BARR_REF, m));
   FIELDS.push(...BARR);
   if (m.tunnels !== false) FIELDS.push(...GATES);
+  for (const f of FIELDS) FIELD_POSTS.push(...f.posts);
 }
 const setMap = (id) => {
   const m = MAPS.find((q) => q.id === id) || MAPS[0];
@@ -346,21 +327,27 @@ function solids(list, e, rest, isDisc) {
     if (e.x < b.bb[0] - e.r || e.x > b.bb[2] + e.r || e.y < b.bb[1] - e.r || e.y > b.bb[3] + e.r) continue;
     const h = hitSolid(b.poly, e.x, e.y, e.r); if (!h) continue;
     const s = bounce(e, h, rest); hit = Math.max(hit, s);
-    if (isDisc && e === disc && ST && s > 3) { ST.bounce[b.key] = (ST.bounce[b.key] || 0) + 1; disc.bank++; if (disc.bank === 1 && b.key.startsWith('goalfield') && (disc.kind === 'shot' || disc.kind === 'bank')) ST.fieldShots++; }
+    if (isDisc && e === disc && ST && s > 3) { ST.bounce[b.key] = (ST.bounce[b.key] || 0) + 1; disc.bank++; }
   }
   return hit;
 }
-function collideStatic(e, rest, isDisc) {
-  let hit = 0, h = hitContainer(OUT, e.x, e.y, e.r);
-  if (h) { const s = bounce(e, h, rest); hit = s; if (isDisc && e === disc && ST && s > 3) { ST.bounce.shell = (ST.bounce.shell || 0) + 1; disc.bank++; } }
+function collideStatic(e, rest, isDisc, dt) {
+  let hit = 0;
+  if (isDisc) {
+    const fc = fieldCross(e.x - e.vx * dt, e.y - e.vy * dt, e.x, e.y, e.r);
+    if (fc) {
+      e.x = fc.px; e.y = fc.py;
+      hit = bounce(e, [fc.nx, fc.ny, 0], fc.b.key === 'fieldpost' ? 0.8 : rest);
+      if (e === disc && hit > 1) fieldContact(fc, hit);
+      if (e === disc && ST && hit > 3) { ST.bounce[fc.b.key] = (ST.bounce[fc.b.key] || 0) + 1; disc.bank++; if (disc.bank === 1 && fc.b.key.startsWith('goalfield') && (disc.kind === 'shot' || disc.kind === 'bank')) ST.fieldShots++; }
+    }
+  }
+  const h = hitContainer(OUT, e.x, e.y, e.r);
+  if (h) { const s = bounce(e, h, rest); hit = Math.max(hit, s); if (isDisc && e === disc && ST && s > 3) { ST.bounce.shell = (ST.bounce.shell || 0) + 1; disc.bank++; } }
   hit = Math.max(hit, solids(BLK, e, rest, isDisc));
   if (CFG.tunnels) hit = Math.max(hit, solids(WALLS, e, rest, isDisc));
-  if (isDisc) {
-    hit = Math.max(hit, solids(BARR, e, rest, true));
-    if (CFG.tunnels && CFG.gates) hit = Math.max(hit, solids(GATES, e, rest, true));
-  }
   hit = Math.max(hit, solids(POSTS, e, isDisc ? 0.8 : rest, isDisc));
-  hit = Math.max(hit, solids(FIELD_POSTS, e, isDisc ? 0.8 : rest, isDisc));
+  if (!isDisc) hit = Math.max(hit, solids(FIELD_POSTS, e, rest, false));
   return hit;
 }
 const laneAt = (e) => (CFG.lanes ? LANES.find((L) => e.x > L.x0 && e.x < L.x1 && e.y > L.y0 && e.y < L.y1) : null);
@@ -368,30 +355,14 @@ const inLane = (e) => !!laneAt(e);
 const laneDir = (e) => { const L = laneAt(e); return L ? L.dir : 0; }; // directional purple arrows point toward centre court!
 // force fields block the disc in BOTH directions (in and out) while players phase straight through the glass (the side poles are solid)
 function fieldHit(e) {
-  for (const b of (CFG.tunnels && CFG.gates ? FIELDS : BARR)) {
-    if (e.x < b.bb[0] - e.r || e.x > b.bb[2] + e.r || e.y < b.bb[1] - e.r || e.y > b.bb[3] + e.r) continue;
-    const h = hitSolid(b.poly, e.x, e.y, e.r); if (h) return h;
-  }
-  return null;
+  const hit = fieldCross(e.x, e.y, e.x, e.y, e.r);
+  return hit && [hit.nx, hit.ny];
 }
 // returns the force field (and true near-side normal) if a disc overlaps it or crossed it from (ox, oy) to (nx, ny)
 function fieldCross(ox, oy, nx, ny, r) {
-  const list = CFG.tunnels && CFG.gates ? FIELDS : BARR;
-  for (const b of list) {
-    const [x0, y0, x1, y1] = b.bb, mx = (x0 + x1) / 2, my = (y0 + y1) / 2, horiz = (x1 - x0) >= (y1 - y0);
-    const hit = nx >= x0 - r && nx <= x1 + r && ny >= y0 - r && ny <= y1 + r ? hitSolid(b.poly, nx, ny, r) : null;
-    let crossed = false;
-    if (!hit) {
-      if (horiz) {
-        if ((oy - my) * (ny - my) < 0) { const t = (my - oy) / (ny - oy), cx = ox + (nx - ox) * t; if (cx >= x0 - r && cx <= x1 + r) crossed = true; }
-      } else if ((ox - mx) * (nx - mx) < 0) { const t = (mx - ox) / (nx - ox), cy = oy + (ny - oy) * t; if (cy >= y0 - r && cy <= y1 + r) crossed = true; }
-    }
-    if (!hit && !crossed) continue;
-    if (horiz) { const sy = oy < my ? -1 : 1; return { b, nx: 0, ny: sy, px: nx, py: sy < 0 ? y0 - r - 0.02 : y1 + r + 0.02 }; }
-    const sx = ox < mx ? -1 : 1; return { b, nx: sx, ny: 0, px: sx < 0 ? x0 - r - 0.02 : x1 + r + 0.02, py: ny };
-  }
-  return null;
+  return sweepFields(CFG.tunnels && CFG.gates ? FIELDS : BARR, ox, oy, nx, ny, r);
 }
+function fieldContact(fc, speed) { sfx('fieldContact', fc.px - fc.nx * disc.r, fc.py - fc.ny * disc.r, speed); }
 
 // a dive (empty-handed): a committed leap along the ground that stuns whoever it slams into and reaches farther for a loose disc.
 // a juke (holding the disc): a crisp upright sidestep dash in any direction — keeps the disc safely in hand, no fall/skid, does not stun, longer 4.0 s cooldown.
@@ -453,7 +424,7 @@ function doDropPass(p) {
   disc.holder = null; disc.kind = 'drop'; disc.dropPass = p.team; disc.rcv = null;
   disc.x = sx; disc.y = sy; disc.vx = bx * 2.2; disc.vy = by * 2.2; disc.spin = 0; disc.bank = 0;
   const fc = fieldCross(ox, oy, sx, sy, disc.r);
-  if (fc) { disc.x = fc.px; disc.y = fc.py; disc.vx = fc.nx * 2.4; disc.vy = fc.ny * 2.4; }
+  if (fc) { fieldContact(fc, 2.4); disc.x = fc.px; disc.y = fc.py; disc.vx = fc.nx * 2.4; disc.vy = fc.ny * 2.4; }
   disc.lastTeam = p.team; disc.thrower = p; disc.throwT = 0; disc.fromX = p.x; disc.fromY = p.y; disc.chain = 0; disc.oneTimer = 0; disc.overcharge = 0; p.grabCd = 0.5;
   sfx('throw', p.x, p.y, 0.08); rpThrow(p);
   return true;
@@ -484,6 +455,7 @@ function throwDisc(p) {
   const rawSpin = c >= 0.12 ? (p.spin || 0) : 0;
   disc.spin = Math.abs(rawSpin) >= 0.12 ? Math.max(-1, Math.min(1, rawSpin)) : 0; p.spin = 0;
   const fc = fieldCross(ox, oy, sx, sy, disc.r); // never spawn a thrown disc on the far side of a force field
+  if (fc) fieldContact(fc, sp);
   if (fc) { disc.x = fc.px; disc.y = fc.py; const vn = disc.vx * fc.nx + disc.vy * fc.ny; if (vn < 0) { disc.vx -= (1 + CFG.wallRest) * vn * fc.nx; disc.vy -= (1 + CFG.wallRest) * vn * fc.ny; } disc.spin *= 0.45; disc.bank = 1; sfx('field', disc.x, disc.y); }
   else disc.bank = 0;
   disc.lastTeam = p.team; disc.thrower = p; disc.throwT = 0; disc.fromX = p.x; disc.fromY = p.y; disc.chain = chainN; disc.oneTimer = chainN; disc.overcharge = ov ? 2 : 0; p.grabCd = 0.45;
@@ -765,6 +737,7 @@ function moveDisc(dt) {
     // force fields let the player glide through but block a carried disc in BOTH directions — checked against grabX/grabY too so a rapid hand-off or grab snap can NEVER pull the disc through glass
     const fc = G.mode === 'play' ? (fieldCross(grabX, grabY, disc.x, disc.y, disc.r) || fieldCross(p.x, p.y, disc.x, disc.y, disc.r)) : null;
     if (fc) {
+      fieldContact(fc, Math.hypot(p.vx, p.vy));
       disc.x = fc.px; disc.y = fc.py;
       const vn = disc.vx * fc.nx + disc.vy * fc.ny;
       if (vn < 0) { disc.vx -= (1 + CFG.wallRest) * vn * fc.nx; disc.vy -= (1 + CFG.wallRest) * vn * fc.ny; }
@@ -784,7 +757,7 @@ function moveDisc(dt) {
       applyCurve(disc, sdt);
       const py = disc.y; disc.x += disc.vx * sdt; disc.y += disc.vy * sdt;
       if (G.mode === 'play') for (const s of [-1, 1]) { const gy = s * GY; if ((py - gy) * (disc.y - gy) < 0 && py !== disc.y) { const t = (gy - py) / (disc.y - py), x = disc.x - disc.vx * sdt * (1 - t); if (Math.abs(x) < GW - 0.1) { scoreGoal(s, x); return; } } }
-      maxHit = Math.max(maxHit, collideStatic(disc, disc.overcharge >= 2 ? 0.84 : CFG.wallRest, true));
+      maxHit = Math.max(maxHit, collideStatic(disc, disc.overcharge >= 2 ? 0.84 : CFG.wallRest, true, sdt));
     }
     if (maxHit > 4) { if (disc.overcharge > 1) disc.overcharge = 1; sfx('wall', disc.x, disc.y, maxHit); if (RP) RP.bounces++; }
     if (disc.overcharge && Math.hypot(disc.vx, disc.vy) <= throwSpeed(1)) disc.overcharge = 0;
@@ -1025,7 +998,7 @@ function flightIntoOwnGoal(p, ax, ay, sp, spin = 0) {
       applyCurve(e, sdt);
       const py = e.y; e.x += e.vx * sdt; e.y += e.vy * sdt;
       if (py !== e.y && (py - ownY) * (e.y - ownY) < 0 && Math.abs(e.x - e.vx * sdt * ((e.y - ownY) / (e.y - py))) < GW + 0.15) return true;
-      collideStatic(e, CFG.wallRest, true);
+      collideStatic(e, CFG.wallRest, true, sdt);
     }
     if (!towardOwn) for (const q of mates) if (Math.hypot(q.x + q.vx * t - e.x, q.y + q.vy * t - e.y) < q.r + disc.r + catchR) return false;
     const f = Math.exp(-0.03 * dt); e.vx *= f; e.vy *= f;
@@ -1295,7 +1268,7 @@ function predictCross(iy, dirY, maxT) {
     applyCurve(e, dt);
     const py = e.y; e.x += e.vx * dt; e.y += e.vy * dt;
     if (py !== e.y && (py - iy) * (e.y - iy) <= 0 && e.vy * -dirY > 0) { r = { t: t + dt, x: e.x }; break; }
-    collideStatic(e, CFG.wallRest, true);
+    collideStatic(e, CFG.wallRest, true, dt);
   }
   predictCross.at = G.clock; predictCross.k = iy; predictCross.vx = disc.vx; predictCross.vy = disc.vy; predictCross.r = r; return r;
 }
@@ -1310,7 +1283,7 @@ function goalForecast(ownY, dirY, maxT) {
       applyCurve(e, sdt);
       const py = e.y; e.x += e.vx * sdt; e.y += e.vy * sdt;
       if (py !== e.y && (py - ownY) * (e.y - ownY) < 0) { const f = (ownY - py) / (e.y - py), x = e.x - e.vx * sdt * (1 - f); if (Math.abs(x) < GW + 0.35) { r = { t: t + sdt * (k + 1), x, back: e.vy * dirY > 0 }; break; } }
-      collideStatic(e, CFG.wallRest, true);
+      collideStatic(e, CFG.wallRest, true, sdt);
     }
     const f = Math.exp(-0.03 * dt); e.vx *= f; e.vy *= f;
   }
@@ -1428,7 +1401,7 @@ function simThrow(p, ax, ay, sp, atkY, foes, maxT = 1.65, spin = 0, padScale = 1
         const f = (atkY - py) / (e.y - py), gx = e.x - e.vx * sdt * (1 - f);
         if (Math.abs(gx) < GW - 0.35) return { scored: true, bounces, hitFoe, t: t + sdt * (k + 1), gx };
       }
-      if (collideStatic(e, CFG.wallRest, true) > 1.5) bounces++;
+      if (collideStatic(e, CFG.wallRest, true, sdt) > 1.5) bounces++;
     }
     for (const q of foes) if (Math.hypot(q.x + q.vx * Math.min(t, 0.45) * 0.65 - e.x, q.y + q.vy * Math.min(t, 0.45) * 0.65 - e.y) < q.r + disc.r + (q.role === 'goalie' ? 0.55 : 0.75) * padScale) { hitFoe = true; return { scored: false, bounces, hitFoe, t }; }
     const f = Math.exp(-0.03 * dt); e.vx *= f; e.vy *= f;
@@ -1447,7 +1420,7 @@ function simBankPass(p, bx, by, m, sp, foes) {
   let bounced = false;
   for (let t = 0; t < 1.35; t += dt) {
     const sub = Math.min(3, Math.max(1, Math.ceil(Math.hypot(e.vx, e.vy) * dt / 0.35))), sdt = dt / sub;
-    for (let i = 0; i < sub; i++) { e.x += e.vx * sdt; e.y += e.vy * sdt; if (collideStatic(e, CFG.wallRest, true) > 1.5) bounced = true; }
+    for (let i = 0; i < sub; i++) { e.x += e.vx * sdt; e.y += e.vy * sdt; if (collideStatic(e, CFG.wallRest, true, sdt) > 1.5) bounced = true; }
     for (const q of foes) if (Math.hypot(q.x + q.vx * Math.min(t, 0.5) * 0.65 - e.x, q.y + q.vy * Math.min(t, 0.5) * 0.65 - e.y) < q.r + disc.r + 0.65) return false;
     if (bounced) {
       let mx = m.x + m.vx * t, my = m.y + m.vy * t;
@@ -1958,7 +1931,7 @@ function lgIntercept(p) {
     const e = { x: disc.x, y: disc.y, vx: disc.vx, vy: disc.vy, r: disc.r, spin: disc.spin || 0 }, dtS = 0.05;
     for (let t = dtS; t <= 0.55; t += dtS) {
       applyCurve(e, dtS); e.x += e.vx * dtS; e.y += e.vy * dtS;
-      collideStatic(e, CFG.wallRest, true);
+      collideStatic(e, CFG.wallRest, true, dtS);
       if (!inPoly(e.x, e.y, OUT)) break;
       const d = Math.hypot(e.x - p.x, e.y - p.y), reach = SP.dive * Math.min(t, SP.boostT) + CFG.diveReach + 0.55;
       if (d <= reach && d > 1.5 && d / SP.dive <= t + 0.05) {

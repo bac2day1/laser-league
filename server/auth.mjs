@@ -40,6 +40,7 @@ export function createAuthSystem({ dataDir, arenaAdmin = {} }) {
   const pendingChallenges = new Map();
   const failedAttempts = new Map();
   let cachedStore = null;
+  let serverUnlocks = false;
   let reportedStoreFailure = false;
   let lastFailedAuditAt = 0;
 
@@ -572,6 +573,7 @@ export function createAuthSystem({ dataDir, arenaAdmin = {} }) {
     const live = typeof arenaAdmin.getStats === 'function' ? arenaAdmin.getStats() : {};
     return {
       members: store.members.map(sanitizeMember),
+      serverUnlocks,
       audit: store.audit.slice(0, 50),
       minPasswordLength: MIN_PASSWORD_LENGTH,
       stats: {
@@ -595,6 +597,9 @@ export function createAuthSystem({ dataDir, arenaAdmin = {} }) {
     }
 
     try {
+      if (p === '/api/account/server-unlocks' && method === 'GET') {
+        return sendJson(res, 200, { serverUnlocks });
+      }
       // ---- GET /api/auth/status (boot & guest cookie init — read-only, never writes disk for empty guests)
       if (p === '/api/auth/status' && method === 'GET') {
         const store = loadStore();
@@ -606,6 +611,7 @@ export function createAuthSystem({ dataDir, arenaAdmin = {} }) {
             initialized,
             hasPasskeys,
             authenticated: true,
+            serverUnlocks,
             mode: 'member',
             mustEnrollPasskey: Boolean(auth.member.passwordResetRequired),
             member: sanitizeMember(auth.member),
@@ -618,6 +624,7 @@ export function createAuthSystem({ dataDir, arenaAdmin = {} }) {
           initialized,
           hasPasskeys,
           authenticated: false,
+          serverUnlocks,
           canSetUp: !initialized && localSetup(req),
           mode: 'guest',
           mustEnrollPasskey: false,
@@ -1218,6 +1225,17 @@ export function createAuthSystem({ dataDir, arenaAdmin = {} }) {
         arenaAdmin.onRevokeMember?.(target.id);
         recordAudit(store, 'member-removed', auth.member.name, target.name);
         saveStore(store);
+        return sendJson(res, 200, buildRosterPayload(store));
+      }
+
+      if (p === '/api/admin/arena/server-unlocks' && method === 'POST') {
+        const body = await readJsonBody(req);
+        if (typeof body?.enabled !== 'boolean') return sendJson(res, 400, { error: 'Set enabled to true or false.' });
+        if (serverUnlocks !== body.enabled) {
+          recordAudit(store, 'arena-unlocks', auth.member.name, body.enabled ? 'Enabled temporary unlocks for everyone' : 'Ended temporary server unlocks');
+          saveStore(store);
+          serverUnlocks = body.enabled;
+        }
         return sendJson(res, 200, buildRosterPayload(store));
       }
 
