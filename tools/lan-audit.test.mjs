@@ -261,3 +261,43 @@ test('remote stick preserves analog travel and cannot exceed unit length; sub in
   assert.equal(player.skill, sim.P[2].skill);
   assert.equal(player.lg, sim.P[2].lg);
 });
+
+test('dedicated throws use the charged aim sweep, not a spin value from the client', async () => {
+  const arena = JSON.parse(await readFile(new URL('../game/arena.json', import.meta.url)));
+  function shoot(rate, intervals, { ticks = 60, settle = 0, legacySpin, cancel = false } = {}) {
+    const sim = createSim(arena);
+    sim.startDedicated({ map: 'hyperlane', teamSize: 1, roster: [
+      { pid: 7, team: 'A', slot: 0 }, { pid: 8, team: 'B', slot: 0 },
+    ] });
+    const p = sim.P[0], d = sim.disc, dt = 1 / 120;
+    const tick = () => sim.stepSim(dt);
+    const event = k => sim.applyInput(7, { t: 'ev', k });
+    const aim = a => sim.applyInput(7, { t: 'in', ax: +Math.cos(a).toFixed(3), ay: +Math.sin(a).toFixed(3), sp: legacySpin });
+    sim.G.mode = 'play';
+    Object.assign(p, { x: 2, y: 12, vx: 0, vy: 0 });
+    Object.assign(d, { holder: p, x: p.x, y: p.y });
+    const start = Math.PI - 0.05; // Cross the angle wrap during a rightward sweep.
+    aim(start); tick(); event('down');
+    let sample = 0, next = intervals[0];
+    for (let i = 1; i <= ticks; i++) {
+      if (i === next || i === ticks) {
+        aim(start + rate * i * dt);
+        next += intervals[++sample % intervals.length];
+      }
+      tick();
+    }
+    if (cancel) { event('cancel'); event('down'); }
+    for (let i = 0; i < settle; i++) tick();
+    assert.equal(d.holder, p);
+    event('up'); tick();
+    assert.equal(d.holder, null);
+    return d.spin;
+  }
+  assert.equal(shoot(0, [2], { legacySpin: 0.8 }), 0, 'steady aim from an older client stays straight');
+  const spin = shoot(0.55, [1]);
+  assert.ok(spin > 0.3 && spin < 0.6, 'a gentle sweep produces a partial curve');
+  assert.ok(Math.abs(spin + shoot(-0.55, [2])) < 0.02, 'opposite sweeps bend equally in opposite directions');
+  assert.ok(Math.abs(spin - shoot(0.55, [2, 6, 4], { settle: 24 })) < 0.03, 'uneven input spacing and a short pause preserve the curve');
+  assert.equal(shoot(1.5, [2], { ticks: 8 }), 0, 'a quick tap remains a straight toss');
+  assert.equal(shoot(0.55, [2], { cancel: true, settle: 24 }), 0, 'a cancelled charge does not lend spin to the next throw');
+});

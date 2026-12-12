@@ -2,6 +2,7 @@
 // Runs identically in Node.js (serve.mjs dedicated server + Monte Carlo lab) and in the browser (Solo, Training, Home Demo, Client Prediction).
 import { randTrail, randStun, randCharm, trailOk, stunOk, charmOk } from './cosmetics.js';
 import { makeField, courtBarriers, sweepFields } from './force-fields.js';
+import { acceptAimSample, beginRemoteCharge, updateShotSpin } from './shot-spin.js';
 
 const NM = { '08': 'Nest', '09': 'Nest', 14: 'Pac-Man', 15: 'Pac-Man', 16: 'Pac-Man', 17: 'Pac-Man', 25: 'Station', 37: 'Satellite', 38: 'Double Diamonds', 39: 'Double Diamonds', 20: 'Bow-Tie', 23: 'Bow-Tie', '04': 'Boot', '05': 'Boot', '01': 'Shoulder', '02': 'Shoulder', 21: 'Cloud', 22: 'Cloud' };
 const nameOf = (id) => NM[id.slice(1)] || '';
@@ -597,7 +598,11 @@ function botBlock(p, dt) {
 }
 const humanInput = (p, dt) => onHumanInput(p, dt);
 function controls(p, dt) {
-  if (p.remote) { const n = p.net; p.inx = n.ix; p.iny = n.iy; p.aimx = n.ax; p.aimy = n.ay; p.spin = n.sp || 0; } // a player on another machine: their last stick, aim and curve spin
+  if (p.remote) {
+    const n = p.net; p.inx = n.ix; p.iny = n.iy; p.aimx = n.ax; p.aimy = n.ay;
+    updateShotSpin(p, p.charging && disc.holder === p, dt, !!n.aimSample);
+    n.aimSample = false;
+  }
   else if (p.human && !AUTO) humanInput(p, dt);
   else if (G.mode === 'play') { ai(p, dt); botBlock(p, dt); p.guarding = false; if (disc.holder === p) { guardCarry(p); if (p.throwReq && flightIntoOwnGoal(p, p.aimx, p.aimy, throwSpeed(p.charge), p.spin || 0)) { p.throwReq = false; p.charging = false; p.charge = 0; p.spin = 0; p.pass = null; p.shot = null; p.planT = 0; } } const k = p.guarding ? 1 : 1 - Math.exp(-14 * dt); p.sx = (p.sx || 0) + (p.inx - (p.sx || 0)) * k; p.sy = (p.sy || 0) + (p.iny - (p.sy || 0)) * k; p.inx = p.sx; p.iny = p.sy; } else { p.inx = p.iny = 0; p.sx = p.sy = 0; } // bots ease their stick like a thumb would, except when braking off their own goal line
   if (p.stun > 0 || G.mode !== 'play') { p.charging = false; p.charge = 0; p.throwReq = false; p.boostReq = false; p.blockReq = false; return; }
@@ -2297,7 +2302,7 @@ function stepSim(dt) {
       const role = r.slot === 0 ? 'goalie' : 'striker', isHuman = r.pid != null, isMe = isHuman && r.pid === mePid;
       const p = mkPlayer(r.team, role, r.slot, isHuman);
       p.name = r.name || null; p.hero = r.hero; p.kit = r.kit || 0; p.trail = trailOk(r.trail) ? r.trail : 'team'; p.stunfx = stunOk(r.stunfx) ? r.stunfx : 'stars'; p.charm = charmOk(r.charm) ? r.charm : 'arrow';
-      p.me = isMe; p.remote = isHuman && !isMe; p.pid = r.pid; p.net = p.remote ? { ix: 0, iy: 0, ax: 0, ay: r.team === 'A' ? -1 : 1, sp: 0 } : null;
+      p.me = isMe; p.remote = isHuman && !isMe; p.pid = r.pid; p.net = p.remote ? { ix: 0, iy: 0, ax: 0, ay: r.team === 'A' ? -1 : 1 } : null;
       if (isMe) meP = p; out.push(p);
     }
     return out;
@@ -2327,10 +2332,9 @@ function stepSim(dt) {
       const ix = Math.max(-1, Math.min(1, fin(d.ix))), iy = Math.max(-1, Math.min(1, fin(d.iy)));
       const length = Math.max(1, Math.hypot(ix, iy));
       p.net.ix = ix / length; p.net.iy = iy / length;
-      const [ax, ay] = norm(fin(d.ax), fin(d.ay, -1)); p.net.ax = ax; p.net.ay = ay;
-      p.net.sp = Math.max(-1, Math.min(1, fin(d.sp)));
+      acceptAimSample(p.net, d.ax, d.ay);
     } else if (d.t === 'ev' && p) {
-      if (d.k === 'down') { if (G.mode === 'play' && p.stun <= 0) p.charging = true; }
+      if (d.k === 'down') { if (G.mode === 'play' && p.stun <= 0) beginRemoteCharge(p); }
       else if (d.k === 'up') { if (p.charging) { if (disc.holder === p) p.throwReq = true; else { p.charging = false; p.charge = 0; } } }
       else if (d.k === 'boost') p.boostReq = true;
       else if (d.k === 'block') p.blockReq = true;
@@ -2357,7 +2361,7 @@ function stepSim(dt) {
     if (pick.trail && trailOk(pick.trail)) p.trail = pick.trail;
     if (pick.stunfx && stunOk(pick.stunfx)) p.stunfx = pick.stunfx;
     if (pick.charm && charmOk(pick.charm)) p.charm = pick.charm;
-    p.net = { ix: 0, iy: 0, ax: p.aimx || 0, ay: p.aimy || (p.team === 'A' ? -1 : 1), sp: 0 };
+    p.net = { ix: 0, iy: 0, ax: p.aimx, ay: p.aimy };
     p.charging = false; p.charge = 0; p.throwReq = false; p.boostReq = false;
     pidMap.set(pid, p);
     return true;

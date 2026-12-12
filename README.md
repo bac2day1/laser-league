@@ -21,6 +21,7 @@ A high-speed **1v1–4v4 3D neon arena disc sport** targeting 144 Hz — solo ag
   - **5 Full-Body Idle Disc Tricks + Summon Snap:** Snap your fingers to materialize the disc, then show off **Air Spin**, **Coin Flip**, **Boomerang**, **Waist Orbit**, and **Boot Kick** — with **Left/Right Dominant Hand** support.
 - **🏟️ 6 Bespoke Courts & Flexible Formats:** **Classic**, **Colosseum**, **Ricochet**, **Hyperlane**, **Fortress**, and **Pinball** · **1v1, 2v2, 3v3, or 4v4** · **Score Target** (`5–20 PTS`) or **Timed + Sudden-Death OT** (`2–8 MIN`) · **4 AI Tiers** (`CHILL`, `PRO`, `LEGEND`, `GOD`).
 - **🌐 120 Hz Authoritative Online Server (Built for Friends):**
+  - **Curve shots:** Sweep your mouse or aim stick while charging to bend the disc. Online, the server calculates spin from that aim movement; holding a steady aim produces a straight throw.
   - **1-Click Deep-Link Invites** (`COPY INVITE`) + **4-Letter Auto-Join Room Codes** + Host **Open / Locked** toggle.
   - **Seamless Host Migration:** If the host leaves an active match or lobby, the player who has been in the room the longest automatically becomes Host — and the room closes cleanly once no human players remain.
   - **Mid-Match Bot Takeover & 2 Live Spectator Seats:** Join right into an open bot seat mid-match, or watch live on the sideline broadcast camera until a seat opens up.
