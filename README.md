@@ -269,7 +269,7 @@ The game shows a short "♪ title · artist" note (linked to the song) whenever 
 
 | Song | Artist | Link |
 | :--- | :--- | :--- |
-| Steal the Sun (opens every fresh page load) | [@bac2day1](https://suno.com/@bac2day1) | [Suno](https://suno.com/song/c4a9f7a1-1176-43f1-8553-9d418e2be113) |
+| Steal the Sun | [@bac2day1](https://suno.com/@bac2day1) | [Suno](https://suno.com/song/c4a9f7a1-1176-43f1-8553-9d418e2be113) |
 | Gravity is Optional | [@bac2day1](https://suno.com/@bac2day1) | [Suno](https://suno.com/song/85b12c3c-4b60-4af9-bad8-c9da927276a7) |
 | Full Court Fever | [@bac2day1](https://suno.com/@bac2day1) | [Suno](https://suno.com/song/29153d85-0ba1-421a-b314-36e985633255) |
 | Catch These Hands | [@bac2day1](https://suno.com/@bac2day1) | [Suno](https://suno.com/song/5a380c7b-ee53-480d-9ccb-fea0b566a9d5) |
@@ -281,5 +281,5 @@ The game shows a short "♪ title · artist" note (linked to the song) whenever 
 | Run It Back | [@bac2day1](https://suno.com/@bac2day1) | [Suno](https://suno.com/song/5770a598-afd3-4139-a823-b10804a348ad) |
 | Quell | Namgung Danbi ([@danbi](https://suno.com/@danbi)) | [Suno](https://suno.com/song/9f0a51bf-cf32-4b22-82c6-82bdb6c183bf) |
 | Organic | BewitchingDistortions740 ([@bewitchingdistortions740](https://suno.com/@bewitchingdistortions740)) | [Suno](https://suno.com/song/f35ddfa7-e15d-4c8b-a302-863c1071ea02) |
-| Kawaii House 10 | 레스티나 ([@restina](https://suno.com/@restina)) | [Suno](https://suno.com/song/4c2a351a-6f33-4cfb-8ffa-6379fe70f455) |
+| Kawaii House 10 (opens every fresh page load) | 레스티나 ([@restina](https://suno.com/@restina)) | [Suno](https://suno.com/song/4c2a351a-6f33-4cfb-8ffa-6379fe70f455) |
 
