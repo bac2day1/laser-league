@@ -23,6 +23,6 @@
     "@simplewebauthn/server": "^14.2.0",
     "playwright-core": "^1.65.2",
     "three": "^0.187.0",
-    "ws": "^8.18.0"
+    "ws": "^8.23.2"
   }
 }
