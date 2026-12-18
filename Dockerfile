@@ -1,5 +1,8 @@
 FROM node:22-alpine
 
+LABEL org.opencontainers.image.source="https://github.com/bac2day1/laser-league" \
+      org.opencontainers.image.licenses="AGPL-3.0-or-later"
+
 ENV NODE_ENV=production \
     PORT=5177 \
     LL_DATA_DIR=/data \
