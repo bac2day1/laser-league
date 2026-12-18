@@ -51,6 +51,10 @@ export const onlineMarkup = ({ maps, back, locker, sizeSeg, diffSeg, fmtBox }) =
               <div class="lb-row"><span class="lab">SQUAD</span>${sizeSeg()}</div>
               <div class="lb-row lb-fmt"><span class="lab">FORMAT</span>${fmtBox()}</div>
               <div class="lb-row"><span class="lab">BOTS</span>${diffSeg()}</div>
+              <div class="lb-row"><span class="lab">NETWORK</span><div class="seg" role="group" aria-label="Match network">
+                <button data-ol="network" data-network="web" title="Internet or mixed connections · 30 updates per second">WEB</button>
+                <button data-ol="network" data-network="lan" title="Everyone on the same local network · 60 updates per second">LAN</button>
+              </div></div>
             </div>
             <div class="lb-sum client-only"></div>
           </aside>
@@ -120,6 +124,7 @@ export function mountOnline(ctx) {
   const send = (o) => { if (ws && ws.readyState === 1) ws.send(JSON.stringify(o)); };
   const onlineMode = () => setupEl?.dataset.pm === 'online';
   const cleanCfg = (c = {}) => ({
+    network: c.network === 'lan' ? 'lan' : 'web',
     map: flow.maps.some((m) => m.id === c.map) ? c.map : 'classic',
     matchMode: c.matchMode === 'time' ? 'time' : 'score',
     target: TARGETS.includes(Number(c.target)) ? Number(c.target) : 10,
@@ -127,7 +132,7 @@ export function mountOnline(ctx) {
     teamSize: SIZES.includes(Number(c.teamSize)) ? Number(c.teamSize) : 4,
     skill: fixSkill(c.skill) ?? 0,
   });
-  const cfgNow = () => { const s = S(); return cleanCfg({ map: s.map, matchMode: s.matchMode, target: s.target, timeSec: s.timeSec, teamSize: s.teamSize, skill: s.skill }); };
+  const cfgNow = () => cleanCfg({ ...S(), network: net?.cfg.network });
   const lobbyCfg = () => (net && net.role === 'host' ? cfgNow() : cleanCfg(net?.cfg));
   const lvOf = (c) => LEVELS.find((l) => l.id === c.skill) || LEVELS[1];
   const mapName = (c) => (flow.maps.find((m) => m.id === c.map) || flow.maps[0] || { name: 'CLASSIC' }).name;
@@ -175,7 +180,7 @@ export function mountOnline(ctx) {
     const ok = signedIn(), hb = $('[data-ol=host]', setupEl), sub = $('.pm-sub', setupEl), tab = $('.pm-tab[data-pm=online]', setupEl), note = $('.ol-guest', setupEl);
     setupEl.classList.toggle('guest', !ok);
     if (hb) { hb.disabled = !ok; hb.title = ok ? 'Create a room and open the lobby' : '🔒 Sign in with a Passkey account to host your own game'; }
-    if (sub) sub.textContent = ok ? 'MULTIPLAYER · LAN' : '🔒 SIGN IN TO HOST';
+    if (sub) sub.textContent = ok ? 'WEB · LAN' : '🔒 SIGN IN TO HOST';
     if (tab) tab.title = ok ? 'Host or join online games' : 'Guests can join games · sign in with a Passkey to host';
     if (note) note.hidden = ok;
     syncName();
@@ -312,8 +317,9 @@ export function mountOnline(ctx) {
     net.inMatch = true; net.roster = roster;
     if (spectator) { net.spectator = true; net.me = -1; }
     const watching = !!net.spectator, c = cleanCfg(cfg);
+    net.cfg = c;
     // the dedicated server runs authoritative physics & AI: EVERY player (even the room host) runs as a thin high-FPS client with frame-0 prediction
-    flow.startOnline({ role: 'client', leader: net.role === 'host', spectator: watching, me: watching ? -1 : net.me, roster, map: c.map, matchMode: c.matchMode, target: c.target, timeSec: c.timeSec, teamSize: c.teamSize, skill: c.skill, up: (d) => send({ t: 'srvIn', d }), leave: leaveNet });
+    flow.startOnline({ role: 'client', leader: net.role === 'host', spectator: watching, me: watching ? -1 : net.me, roster, ...c, up: (d) => send({ t: 'srvIn', d }), leave: leaveNet });
     show('play'); syncSpec();
     if (watching) toast(`Watching ${net.name || 'the match'} — a seat opens up when a player leaves.`);
     else if (net.midJoin) { net.midJoin = false; toast(`You joined ${net.name || 'the match'} live — taking over a bot seat!`); }
@@ -512,8 +518,15 @@ export function mountOnline(ctx) {
     need('.lb-court-nm', L).textContent = mapName(cfg);
     need('.lb-line', L).textContent = `${ts}v${ts} · ${fmtLabel(cfg)} · ${lv.name} BOTS`;
     const ov = find('.lb-court .map-ov', L); if (ov) ctx.drawMapPreview?.(cfg.map, ov);
-    if (!isHost) {
+    if (isHost) {
+      for (const btn of $$('[data-network]', L)) {
+        const selected = btn.dataset.network === cfg.network;
+        btn.classList.toggle('on', selected);
+        btn.setAttribute('aria-pressed', String(selected));
+      }
+    } else {
       need('.lb-sum', L).innerHTML = `
+        <div class="ls-r"><small>NETWORK</small><b>${cfg.network.toUpperCase()}</b></div>
         <div class="ls-r"><small>SQUAD</small><b>${ts}v${ts}</b></div>
         <div class="ls-r"><small>FORMAT</small><b>${cfg.matchMode === 'time' ? `⏱️ ${mmss(cfg.timeSec)} TIMED` : `🏆 FIRST TO ${cfg.target}`}</b>${cfg.matchMode === 'time' ? '<em>Sudden-Death OT if tied</em>' : ''}</div>
         <div class="ls-r"><small>BOTS</small><b class="df-ink df-${lv.tone}">${lv.name}</b><em>${esc(lv.tag)}</em></div>
@@ -615,6 +628,10 @@ export function mountOnline(ctx) {
     else if (a === 'team') { if (!net) return; if (net.role === 'host') { setTeam(net.me, t.dataset.team); bcast(); } else send({ t: 'up', d: { t: 'team', team: t.dataset.team } }); }
     else if (a === 'kick') send({ t: 'kick', id: Number(t.dataset.pid) });
     else if (a === 'lock') toggleLock();
+    else if (a === 'network' && net?.role === 'host' && !net.inMatch) {
+      net.cfg.network = t.dataset.network;
+      bcast();
+    }
     else if (a === 'list') { if (net && net.role === 'host') { net.listed = !net.listed; bcast(); toast(net.listed ? 'Room is listed in the public games list.' : 'Room is private — only players with the code can join.'); } }
     else if (a === 'ready') toggleReady();
     else if (a === 'start') kickOff();

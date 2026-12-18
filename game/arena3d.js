@@ -1,4 +1,4 @@
-// 3D view of the Vyro Disc League arena. The sim stays in index.html; this file only reads it (P, disc, G, blocks, walls...) and draws it.
+// 3D view of the Vyro Disc League arena. The sim stays in docs/index.html; this file only reads it (P, disc, G, blocks, walls...) and draws it.
 // World mapping: three X = sim x, three Z = sim y, three Y = up. Team A (cyan) sits at +Z, nearest the camera.
 import * as THREE from 'three';
 import { Reflector } from 'three/examples/jsm/objects/Reflector.js';
@@ -12,7 +12,10 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { createHero, TEAM_STYLE } from '../client/kaykit3d.js';
 import { createCrowd } from './crowd3d.js';
+import { addAfterburnFrame, createWrap, paintBoard, prepareDisc, SURGE_SECONDS } from './goalwrap.js';
 import { createFX, makeStun, makeCharm, STUNS, CHARMS } from './fx.js';
+
+const [matchDisc] = await Promise.all([prepareDisc(), document.fonts.load('700 40px Rajdhani')]);
 
 /* the three team colours are balanced to the same perceived brightness so cyan can't out-glow orange or violet */
 const eqHex = (h, T = 0.36) => { const c = new THREE.Color(h); c.multiplyScalar(Math.min(1.3, T / (0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b))); return c.getHex(); };
@@ -681,17 +684,17 @@ export function start(sim, host, graphicsStatus = () => {}) {
 
   // ------------------------------------------------------------ goals: posts, crossbar, net, mouth glow, scoring beam
   const gridTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'); g.strokeStyle = '#fff'; g.lineWidth = 3; g.strokeRect(0, 0, 64, 64); const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(5, 3); return t; })();
-  const beams = [], membranes = [], pulses = [], lintels = [];
+  const beams = [], membranes = [], pulses = [];
+  const wraps = ['orange', 'cyan'].map(team => createWrap('afterburn', tronEnv, team, matchDisc));
+  const board = document.createElement('canvas'); board.width = 1024; board.height = 212;
+  const boardTexture = new THREE.CanvasTexture(board); boardTexture.colorSpace = THREE.SRGBColorSpace; boardTexture.anisotropy = 8;
+  let boardKey = '';
   const drawLintels = () => {
     const sa = sim.G.score.A, sb = sim.G.score.B, ck = Math.floor(sim.G.clock), key = sa + ':' + sb + ':' + ck;
-    for (const L of lintels) {
-      if (key === L.key) continue; L.key = key;
-      const x = L.lc.getContext('2d'), ca = '#12b8e6', cb = '#ff8a1f'; x.clearRect(0, 0, 1024, 212); x.fillStyle = '#070d18'; x.fillRect(0, 0, 1024, 212); x.textBaseline = 'middle'; x.textAlign = 'center';
-      x.font = '700 30px Fredoka, sans-serif'; x.fillStyle = ca; x.fillText('CYAN', 205, 34); x.fillStyle = cb; x.fillText('ORANGE', 819, 34);
-      x.font = '700 132px Fredoka, sans-serif'; x.shadowBlur = 22; x.shadowColor = ca; x.fillStyle = ca; x.fillText(String(sa), 205, 128); x.shadowColor = cb; x.fillStyle = cb; x.fillText(String(sb), 819, 128); x.shadowBlur = 0;
-      x.font = '600 76px Fredoka, sans-serif'; x.fillStyle = '#9fb3d4'; x.fillText(Math.floor(ck / 60) + ':' + String(ck % 60).padStart(2, '0'), 512, 120);
-      L.ltex.needsUpdate = true;
-    }
+    if (key === boardKey) return;
+    paintBoard(board, sa, sb, Math.floor(ck / 60) + ':' + String(ck % 60).padStart(2, '0'), 'afterburn');
+    boardTexture.needsUpdate = true;
+    boardKey = key;
   };
   const goalMem = (hex, GW, MH) => new THREE.ShaderMaterial({
     // a goal is a dark open doorway: a deep void that darkens what is behind it, team light only on the rim and spiralling inward
@@ -733,36 +736,22 @@ export function start(sim, host, graphicsStatus = () => {}) {
   });
   const goalGroup = new THREE.Group(); scene.add(goalGroup);
   const fadeSets = [], footMat = new THREE.MeshStandardMaterial({ color: 0x4a5e92, roughness: 0.28, metalness: 0.85, envMap: tronEnv });
-  const MH = 3.95, PW = 1.2, PH = 4.0; // the goal mouth is as tall as the posts, so the score board sits right on top of the opening
-  const goalKeep = new Set([footMat]);
+  const MH = 3.95, PW = 1.2;
+  const goalKeep = new Set([footMat, ...wraps.map(w => w.material)]);
   const buildGoals = () => {
-    disposeGroup(goalGroup, goalKeep); fadeSets.length = 0; beams.length = 0; membranes.length = 0; pulses.length = 0; lintels.length = 0; goalMirrorHide.length = 0;
+    disposeGroup(goalGroup, goalKeep); fadeSets.length = 0; beams.length = 0; membranes.length = 0; pulses.length = 0; goalMirrorHide.length = 0;
     const allFootGeos = [];
     for (const s of [-1, 1]) {
-      const hex = s < 0 ? CB : CA, gy = s * GY, GW = sim.GW, lit = tint(hex, 2.2, 1.7), postMat = solid(0x2a3a66, 0x0c1222, { roughness: 0.34, metalness: 0.7 }), lintelMat = solid(0x1b2547, 0x080c18, { roughness: 0.4, metalness: 0.6 }), cx = GW + PW / 2;
-      const postGeos = [], litGeos = [], ringGeos = [];
+      const hex = s < 0 ? CB : CA, gy = s * GY, GW = sim.GW, lit = tint(hex, 2.2, 1.7), cx = GW + PW / 2;
+      const wrap = wraps[s < 0 ? 0 : 1], ringGeos = [];
+      const boardFace = new THREE.MeshBasicMaterial({ map: boardTexture, toneMapped: false });
+      addAfterburnFrame(goalGroup, wrap, boardFace, lit, GW, gy);
+      fadeSets.push({ s, v: 1, lit, wrap, mats: [wrap.material, lit, boardFace] });
       for (const x of [-cx, cx]) {
-        postGeos.push(new RoundedBoxGeometry(PW, PH, 1.3, 3, 0.14).translate(x, PH / 2, gy));
-        for (const z of [0.67, -0.67]) litGeos.push(new THREE.BoxGeometry(0.14, 3.3, 0.05).translate(x, PH / 2, gy + z));
-        for (const dx of [0.62, -0.62]) litGeos.push(new THREE.BoxGeometry(0.05, 3.3, 0.14).translate(x + dx, PH / 2, gy));
         allFootGeos.push(new RoundedBoxGeometry(1.5, 0.22, 1.6, 2, 0.08).translate(x, 0.11, gy));
         ringGeos.push(new THREE.RingGeometry(0.95, 1.05, 36).rotateX(-Math.PI / 2).translate(x, 0.06, gy));
       }
-      const postsMesh = new THREE.Mesh(mergeGeometries(postGeos), postMat); postsMesh.castShadow = true; goalGroup.add(postsMesh);
       const frMesh = new THREE.Mesh(mergeGeometries(ringGeos), addMat(hex, 0.7, 1.6)); goalGroup.add(frMesh); goalMirrorHide.push(frMesh);
-      {
-        const lc = document.createElement('canvas'); lc.width = 1024; lc.height = 212; const ltex = new THREE.CanvasTexture(lc); ltex.colorSpace = THREE.SRGBColorSpace; ltex.anisotropy = 8;
-        const body = new THREE.Mesh(new RoundedBoxGeometry(GW * 2 + 2.4, 1.9, 1.3, 3, 0.1), lintelMat); body.position.set(0, 4.95, gy); body.castShadow = true; goalGroup.add(body);
-        const face = new THREE.MeshBasicMaterial({ map: ltex, toneMapped: false }); face.userData.ownMap = true; fadeSets.push({ s, v: 1, mats: [postMat, lintelMat, face, lit] });
-        const faceGeos = [];
-        for (const f of [1, -1]) {
-          const fg = new THREE.PlaneGeometry(GW * 2 + 2, 1.55); if (f < 0) fg.rotateY(Math.PI); fg.translate(0, 4.95, gy + f * 0.66); faceGeos.push(fg);
-          litGeos.push(new THREE.BoxGeometry(GW * 2 + 2.2, 0.07, 0.07).translate(0, 3.98, gy + f * 0.65));
-        }
-        goalGroup.add(new THREE.Mesh(mergeGeometries(faceGeos), face));
-        goalGroup.add(new THREE.Mesh(mergeGeometries(litGeos), lit));
-        lintels.push({ lc, ltex, key: '' });
-      }
       const mouth = new THREE.Mesh(new THREE.PlaneGeometry(GW * 2, MH), goalMem(hex, GW, MH)); mouth.position.set(0, MH / 2, gy); mouth.renderOrder = 5; goalGroup.add(mouth); membranes.push(mouth);
       const lane = new THREE.Mesh(new THREE.PlaneGeometry(GW * 2 + 2, 10.4).rotateX(-Math.PI / 2), laneMat(hex, gy, GW)); lane.position.set(0, 0.055, gy); lane.renderOrder = 4; goalGroup.add(lane); goalMirrorHide.push(lane);
       const pulseGeo = mergeGeometries([
@@ -837,8 +826,10 @@ export function start(sim, host, graphicsStatus = () => {}) {
   const buildRayWalls = () => {
     rayWalls.length = 0;
     const add = (poly, h, k) => { for (let i = 0; i < poly.length; i++) { const a = poly[i], b = poly[(i + 1) % poly.length]; rayWalls.push([a[0], a[1], b[0], b[1], h, k]); } };
-    add(OUT, WALL_H, 0.96); WALLS.forEach((w) => add(w.poly, 3.3, 0.94)); sim.BLK.forEach((b) => add(b.poly, BLOCK_H + 0.2, 0.94));
-    for (const f of [...BARR, ...GATES]) add(f.poly, 3.4, 0.6); // force-field glass: throws back less than metal
+    add(OUT, WALL_H, 0.96);
+    if (CFG.tunnels) WALLS.forEach((w) => add(w.poly, 3.3, 0.94));
+    sim.BLK.forEach((b) => add(b.poly, BLOCK_H + 0.2, 0.94));
+    for (const f of sim.FIELDS) add(f.poly, 3.4, 0.6); // force-field glass: throws back less than metal
   };
   // nearest real surface along the ray: a wall edge (only if the beam is at or below the wall's top where it arrives), else null; beams sail over a monolith but not over a tunnel wall
   const castRay = (ox, oy, dx, dy, y, s) => {
@@ -852,7 +843,7 @@ export function start(sim, host, graphicsStatus = () => {}) {
   };
   // the tunnel roofs are real glass lids at ROOF_H over each side lane: a beam crossing that height inside a lane bounces off it
   const roofHit = (ox, oy, dx, dy, y, s) => {
-    if (Math.abs(s) < 1e-4) return 1e9;
+    if (!CFG.tunnels || Math.abs(s) < 1e-4) return 1e9;
     const tt = (ROOF_H - y) / s; if (tt <= 0.01) return 1e9;
     const px = ox + dx * tt, pz = oy + dy * tt;
     for (const sg of [-1, 1]) { const x0 = sg > 0 ? TW.in + TW.thick : -TW.out, x1 = x0 + TW.out - TW.in - TW.thick; if (px >= x0 && px <= x1 && Math.abs(pz) <= TW.half) return tt; }
@@ -1128,6 +1119,7 @@ export function start(sim, host, graphicsStatus = () => {}) {
   const stats = { ms: 0, avg: 0 };
   const hazeC = new THREE.Color(0xffffff), hazeD = new THREE.Color(0xffffff);
   let warmed = false, scoreSum = 0, boomT = 9, flashT = 0, cheerT = 0, excite = 0.12, flashSide = 0, lastT = 0, waveT = 9, lastDiscY = 0, zoneEv = 0, zoneT = 9, zoneC = [0, 0];
+  let wrapStart = -Infinity, wrapSide = 0;
   // the home-zone warning: while an opponent loiters in a guarded area its dashed line burns hot and fills with the countdown
   const zoneRings = ['A', 'B'].map((T) => { const m = new THREE.Mesh(new THREE.RingGeometry(sim.BUBBLE - 0.2, sim.BUBBLE + 0.2, 96), new THREE.MeshBasicMaterial({ color: 0xff5a30, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide })); m.rotation.x = -Math.PI / 2; m.position.set(0, 0.07, T === 'A' ? sim.BUBBLE_Y : -sim.BUBBLE_Y); m.visible = false; scene.add(m); return m; });
   const trailV = new THREE.Vector3(), wakeV = new THREE.Vector3(), wakeOn = /[?&]wake\b/.test(location.search); // the screen ripple is opt-in (?wake): its fast wobble read as flicker on every hard throw
@@ -1256,7 +1248,7 @@ export function start(sim, host, graphicsStatus = () => {}) {
       const arcY = dive ? diveArcY : juke ? Math.sin(Math.PI * jukePhase) * 0.82 : 0;
       if (juke && !H.wasJuke) { FX.burst('hit', p.x, p.y, 10, 1.25); puffBurst(p.x, p.y, -p.dvx, -p.dvy, 7, 2.8, p.team); }
       H.wasJuke = juke;
-      const slip = (p.slipT || 0) > 0;
+      const slip = G.mode === 'play' && p.slipT > 0;
       if (slip && !H.wasSlip) { FX.burst('hit', p.x, p.y, 10, 1.1); puffBurst(p.x, p.y, p.vx * 0.25, p.vy * 0.25, 6, 2.2, p.team); }
       H.wasSlip = slip;
       // goal party: nobody steers any more, everybody dances (a new routine every ~1.5 s, scorers bigger with hops and twirls)
@@ -1634,7 +1626,19 @@ export function start(sim, host, graphicsStatus = () => {}) {
     }
 
     // goal flash
-    const sum = G.score.A + G.score.B; if (sum !== scoreSum) { if (sum > scoreSum && G.mode === 'goal') { flashT = 1.6; partyTot = (sim.MENU ? 5.4 : partyDur) + (G.rep ? REPORT_LEN : 0); partyT = partyTot; partyFresh = true; partyFire = Boolean(disc.overcharge || render._wasOV); dropPend = true; boomT = -BOOM_AT; flashSide = G.msg.startsWith('CYAN') ? 0 : 1; } scoreSum = sum; }
+    const sum = G.score.A + G.score.B;
+    if (sum !== scoreSum) {
+      if (sum > scoreSum && G.mode === 'goal') {
+        wrapStart = t; wrapSide = G.next;
+        flashT = 1.6; partyTot = (sim.MENU ? 5.4 : partyDur) + (G.rep ? REPORT_LEN : 0); partyT = partyTot; partyFresh = true; partyFire = Boolean(disc.overcharge || render._wasOV); dropPend = true; boomT = -BOOM_AT; flashSide = G.next < 0 ? 0 : 1;
+      } else wrapStart = -Infinity;
+      scoreSum = sum;
+    }
+    for (const { s, wrap, lit } of fadeSets) {
+      const surge = s === wrapSide ? clamp(1 - (t - wrapStart) / SURGE_SECONDS, 0, 1) : 0;
+      wrap.setSurge(surge);
+      if (surge) lit.color.multiplyScalar(1 + surge * 1.6);
+    }
     beams.forEach((b, i) => { const on = false; b.visible = on; if (on) { b.material.opacity = Math.min(0.8, flashT * 0.7); b.scale.set(1 + (1.6 - flashT) * 0.3, 1, 1 + (1.6 - flashT) * 0.3); } });
     flashT = Math.max(0, flashT - dt); cheerT = Math.max(0, cheerT - dt); if (DBG_CHEER) { cheerT = 4; flashSide = 0; }
     membranes.forEach((m, i) => { m.material.uniforms.uFlash.value = i === flashSide ? 0.5 * Math.max(0, flashT) / 1.6 : 0; });

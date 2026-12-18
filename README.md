@@ -8,7 +8,7 @@
 
 **Steal the Sun.** Chain three quick passes to ignite a Solar Comet. Catch one as the keeper and send it straight back for a full-court three.
 
-**Vyro Disc League (VDL)** is a **1v1–4v4 3D arena disc sport**. Play solo against bots or bring **8 players and 2 spectators** together over LAN or the Internet. The dedicated server runs at 120 Hz and supports passkey accounts. Native 4K/144 is a target, not a hardware guarantee. See the [LAN readiness audit and party UI pitch](./game/lan-readiness.html).
+**Vyro Disc League (VDL)** is a **1v1–4v4 3D arena disc sport**. Play solo against bots or bring **8 players and 2 spectators** together over LAN or the Internet. The dedicated server runs at 120 Hz and supports passkey accounts. Native 4K/144 is a target, not a hardware guarantee. See the [LAN readiness audit and party UI pitch](./docs/lan-readiness.html).
 
 ![Vyro Disc League home menu and live arena](./docs/img/home.png)
 
@@ -18,6 +18,7 @@
 
 - **⚡ High-Speed Disc Combat & 5 Pro Gameplay Tricks**
   - **Airborne Parabolic Dives:** Launch horizontally through the air with custom dive trails ribboning behind you, then arc cleanly back down onto the court.
+  - **Afterburn goals:** Team-colour wraps frame a live, double-sided scoreboard. A goal sends a surge of light up the frame the disc crossed.
   - **Fiery Solar Shots & Burning Goals:** Release a max-charge throw inside the glowing pulse (or chain 3+ quick one-timer passes) to launch a blazing **Solar Comet** — if it scores while on fire, the disc stays spinning ablaze inside the goal as yellow, orange, and red laser beams light up the stadium!
   - **1-Button Contextual Tricks (`Right-Click` / `E` / `Shift` or `B` / `X` on Controller):**
     - **Fake-Pump Cancel** *(while charging)* — bait goalies and defenders, then keep your dribble.
@@ -25,8 +26,10 @@
     - **Goalie Perfect-Catch Counter-Launch** *(catch an enemy fiery shot inside your 2-pt box)* — absorb its exact fiery speed into a free blazing Solar return shot!
     - **Counter-Juke & Dive-Catch Boosts** — sidestep lunges for a grippy speed surge and extra tackler stun.
   - **5 Full-Body Idle Disc Tricks + Summon Snap:** Snap your fingers to materialize the disc, then show off **Air Spin**, **Coin Flip**, **Boomerang**, **Waist Orbit**, and **Boot Kick** — with **Left/Right Dominant Hand** support.
-- **🏟️ 6 Bespoke Courts & Flexible Formats:** **Classic**, **Colosseum**, **Ricochet**, **Hyperlane**, **Fortress**, and **Pinball** · **1v1, 2v2, 3v3, or 4v4** · **Score Target** (`5–20 PTS`) or **Timed + Sudden-Death OT** (`2–8 MIN`) · **4 AI Tiers** (`CHILL`, `PRO`, `LEGEND`, `GOD`).
+- **🏟️ 6 Bespoke Courts & Flexible Formats:** **Classic**, **Colosseum**, **Ricochet**, **Hyperlane**, **Horizon**, and **Pinball** · **1v1, 2v2, 3v3, or 4v4** · **Score Target** (`5–20 PTS`) or **Timed + Sudden-Death OT** (`2–8 MIN`) · **4 AI Tiers** (`CHILL`, `PRO`, `LEGEND`, `GOD`).
+  - **Horizon:** Two standard goals and a clear court. No obstacles, shields, tunnels or boost pads. Replaces [Fortress](./docs/archive/fortress.json).
 - **🌐 120 Hz Authoritative Online Server (Built for Friends):**
+  - **Host → Lobby → Network:** Use **Web** (default, 30 updates/sec) for internet or mixed groups. Choose **LAN** (60 updates/sec) when everyone connects directly to the local server. Both keep the same physics and send button presses immediately.
   - **Curve shots:** Sweep your mouse or aim stick while charging to bend the disc. Online, the server calculates spin from that aim movement; holding a steady aim produces a straight throw.
   - **1-Click Deep-Link Invites** (`COPY INVITE`) + **4-Letter Auto-Join Room Codes** + Host **Open / Locked** toggle.
   - **Seamless Host Migration:** If the host leaves an active match or lobby, the player who has been in the room the longest automatically becomes Host — and the room closes cleanly once no human players remain.
@@ -232,9 +235,11 @@ As long as you started the server with **`npm run server`** or **`npm run share`
 | `LL_DATA_DIR` | `./data` | Folder for accounts, scores and boards (must be outside the checkout) |
 | `PUBLIC_ORIGIN` | *(auto)* | Lock WebAuthn passkeys to your fixed `https://domain.com` origin |
 | `WEBAUTHN_UV` | `preferred` | Set to `required` to force biometric/PIN verification on every passkey sign-in |
-| `TICK_HZ` / `SNAP_HZ` | `120` / `60` | Authoritative physics tick rate & steady-state snapshot broadcast rate |
+| `TICK_HZ` / `SNAP_HZ` | `120` / `60` | Server physics rate / LAN update rate (capped by physics). Web rooms use 30 updates/sec. |
 
 ### Custom Arena Music
+The homepage starts with **Kawaii House 10**, then crossfades through the shuffled soundtrack. If your browser blocks autoplay, tap Play music, click the page, or press a key. Watch mode isn't required.
+
 Drop any `.mp3`, `.ogg`, `.wav`, or `.m4a` files into `assets/audio/music/` — they automatically join the in-game music player!
 
 ---

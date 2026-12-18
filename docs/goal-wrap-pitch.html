@@ -37,13 +37,14 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .go { border: 0; border-radius: 999px; padding: 7px 18px; background: var(--gold); color: #1d1300; font-weight: 700; font-size: 16px; letter-spacing: .06em; }
 .go:hover { filter: brightness(1.08); }
 main { max-width: 1500px; margin: 0 auto; padding: 16px 20px 50px; }
-.lead { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); gap: 14px; margin-bottom: 14px; }
-.panel { background: var(--panel); border: 2px solid var(--line); border-radius: var(--radius); box-shadow: var(--lift); padding: 14px 18px 16px; }
-.panel h2 { margin: 0 0 6px; font: 700 14px Fredoka, sans-serif; letter-spacing: .09em; text-transform: uppercase; color: var(--mut); }
-.panel ul { margin: 0; padding-left: 20px; }
-.panel li { margin: 2px 0; font-size: 17.5px; }
-.panel li::marker { color: var(--gold); }
-.grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 560px), 1fr)); gap: 16px; }
+.choices { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 16px; }
+.choices button[aria-pressed="true"] { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+.choices #compare { margin-left: auto; }
+.grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(320px, .65fr); align-items: start; gap: 16px; }
+.grid.compare { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.card { grid-column: 1; grid-row: 1; }
+.compare .card#c-kit { grid-column: 2; }
+.grid:not(.compare) .card.now, body.solo .card { grid-column: 1 / -1; }
 .card { background: var(--panel); border: 2px solid var(--line); border-radius: 22px; box-shadow: var(--lift); padding: 14px; display: flex; flex-direction: column; gap: 10px; position: relative; overflow: hidden; }
 .card::before { content: ''; position: absolute; inset: 0 0 auto 0; height: 4px; background: linear-gradient(90deg, var(--gold), transparent 80%); }
 .card[hidden] { display: none; }
@@ -59,31 +60,46 @@ main { max-width: 1500px; margin: 0 auto; padding: 16px 20px 50px; }
 .fav[aria-pressed="true"] { background: var(--gold); border-color: var(--gold); color: #1d1300; }
 .stage { position: relative; border-radius: 14px; overflow: hidden; background: #05070f; border: 2px solid var(--line); touch-action: none; cursor: grab; }
 .stage:active { cursor: grabbing; }
-.stage canvas { display: block; width: 100%; aspect-ratio: 16 / 10; }
+.stage canvas { display: block; width: 100%; height: auto; }
 .stage .state { position: absolute; left: 8px; top: 8px; font: 700 13px Fredoka, sans-serif; letter-spacing: .08em; padding: 3px 11px; border-radius: 999px; background: rgba(5,8,16,.78); color: #fff; }
 .stage .state i { font-style: normal; color: var(--gold); }
 .ctl { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
 .pill { border: 2px solid var(--line); background: var(--panel); border-radius: 999px; padding: 4px 14px; font-weight: 700; font-size: 15px; letter-spacing: .05em; }
 .pill:hover { border-color: var(--gold); }
 .pill.play { background: var(--gold); border-color: var(--gold); color: #1d1300; }
-.see { margin: 0; padding-left: 20px; display: grid; gap: 2px; }
-.see li::marker { color: var(--gold); }
-.see b { color: var(--goldtxt); }
 .err { display: none; margin-bottom: 14px; padding: 14px; background: var(--cut); color: #fff; border-radius: 12px; font-weight: 700; }
-.hint { margin: 0 2px 12px; color: var(--mut); font-size: 15px; }
-.sec { margin: 26px 0 12px; font: 700 20px Fredoka, sans-serif; }
-.sheets { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 560px), 1fr)); gap: 16px; }
-.sheet { background: var(--panel); border: 2px solid var(--line); border-radius: 18px; padding: 14px; box-shadow: var(--lift); }
-.sheet h3 { margin: 0 0 10px; font: 700 18px Fredoka, sans-serif; }
-.sheet .row { display: flex; gap: 12px; align-items: flex-start; }
-.sheet canvas { display: block; border-radius: 6px; border: 1px solid var(--line); background: #000; }
-.sheet .posts { display: flex; gap: 10px; flex: none; }
-.sheet .posts canvas { height: 300px; width: auto; }
-.sheet .bar { flex: 1; min-width: 0; }
-.sheet .bar canvas { width: 100%; height: auto; margin-bottom: 8px; }
-.sheet small { color: var(--mut); font-size: 13px; letter-spacing: .06em; text-transform: uppercase; }
-body.solo .lead, body.solo .hint, body.solo .see, body.solo .top, body.solo .sec, body.solo .sheets { display: none; }
-body.solo .stage canvas { aspect-ratio: 16 / 9; }
+.hint { color: var(--mut); font-size: 15px; }
+.sheet { grid-column: 2; grid-row: 1; background: var(--panel); border: 2px solid var(--line); border-radius: var(--radius); padding: 14px; box-shadow: var(--lift); }
+.sheet h2 { margin: 0; font: 700 20px Fredoka, sans-serif; }
+.sheet .ctl { justify-content: space-between; }
+.sheet canvas { display: block; border-radius: 6px; width: 100%; height: auto; }
+.sheet small { display: block; margin: 12px 0 5px; color: var(--mut); font-size: 13px; letter-spacing: .1em; text-transform: uppercase; }
+.prints { display: grid; grid-template-columns: 1fr 1fr 1.08fr 4.95fr; gap: 2%; }
+.bars canvas + canvas { margin-top: 4%; }
+dialog { width: min(900px, 94vw); max-height: 94vh; padding: 0; border: 0; border-radius: var(--radius); color: var(--ink); background: var(--panel); }
+dialog::backdrop { background: #04070edb; }
+dialog .ctl { position: sticky; top: 0; background: var(--panel); padding: 8px 0; }
+body:has(dialog[open]) { overflow: hidden; }
+.compare .sheet, body.solo .choices, body.solo .top, body.solo .sheet { display: none; }
+@media (min-width: 851px) and (max-width: 1320px) {
+  .top-in { gap: 12px; }
+  .seg button { padding-inline: 9px; }
+  .grp > span { display: none; }
+}
+@media (max-width: 850px) {
+  .grid, .grid.compare { display: flex; flex-direction: column; align-items: stretch; }
+  .top { position: static; }
+  .choices #compare { margin-left: 0; }
+  .compare #c-kit { order: 1; }
+}
+@media (max-width: 540px) {
+  main, .top-in { padding: 10px; }
+  .top-in { gap: 8px; }
+  .card, .sheet { padding: 10px; }
+  .num, .grp > span { display: none; }
+  .c-head h2 { font-size: 20px; }
+  .seg button, .pill { padding-inline: 9px; }
+}
 </style>
 </head>
 <body>
@@ -96,23 +112,32 @@ body.solo .stage canvas { aspect-ratio: 16 / 9; }
 </div></header>
 <main>
   <div class="err" id="err" role="alert"></div>
-  <div class="lead">
-    <div class="panel"><h2>What changed from your note</h2><ul>
-      <li><b>No attachments.</b> Posts and the top bar are <b>printed</b> with real VDL artwork, like a team kit.</li>
-      <li>Force field, portal and aura are <b>untouched</b>.</li>
-      <li>The <b>scoreboard is redesigned</b> to match the wrap.</li>
-      <li>Still most of the time. A goal sends a <b>wave of light up the frame</b>.</li>
-    </ul></div>
-    <div class="panel"><h2>How to look</h2><ul>
-      <li><b>Score a goal</b> or leave <b>Auto-loop</b> on.</li>
-      <li>Drag a goal to turn it. Flip Cyan / Orange up top.</li>
-      <li>Heart your favourite. The scoreboard is now framed by the wrap.</li>
-    </ul></div>
+  <div class="choices" role="group" aria-label="Goal designs">
+    <button class="pill" id="compare" aria-pressed="false">Compare with Team Kit</button>
   </div>
-  <p class="hint">Card 0 is today's goal. Cards 1 and 2 are the new wraps on the same goal. Force field, portal, floor lane, pulses and net are unchanged. The artwork is shown flat underneath.</p>
-  <div class="grid" id="grid"></div>
-  <h2 class="sec">The artwork, flat</h2>
-  <div class="sheets" id="sheets"></div>
+  <div class="grid" id="grid">
+    <aside class="sheet" id="sheet">
+      <div class="ctl"><h2>Solar Cup · Season 01</h2><button class="pill" id="expand" aria-expanded="false">Enlarge</button></div>
+      <div id="campaign">
+        <small>Arena billboard</small>
+        <canvas data-print="billboard" aria-label="Steal the Sun arena billboard"></canvas>
+        <small>Match ticket</small>
+        <canvas data-print="ticket" aria-label="Team courtside ticket"></canvas>
+      </div>
+      <small>Left · Right · Side · Top bar &amp; score</small>
+      <div class="prints">
+        <canvas data-s="postFront" aria-label="Left post"></canvas>
+        <canvas data-s="postRight" aria-label="Right post"></canvas>
+        <canvas data-s="postSide" aria-label="Post side"></canvas>
+        <div class="bars">
+          <canvas data-s="barFront" aria-label="Top bar"></canvas>
+          <canvas data-s="board" aria-label="Scoreboard"></canvas>
+          <canvas data-s="barTop" aria-label="Top of frame"></canvas>
+        </div>
+      </div>
+    </aside>
+  </div>
+  <dialog id="artwork" aria-label="Solar Cup artwork"></dialog>
 </main>
 <script type="module">
 import * as THREE from 'three';
@@ -122,12 +147,12 @@ import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPa
 import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { createWrap, paintBoard, SURFACES, SIZES } from './goalwrap.js';
+import { addAfterburnFrame, createWrap, paintBoard, paintCampaign, prepareDisc, SURGE_SECONDS } from '/game/goalwrap.js';
 
 const $ = (s, r = document) => r.querySelector(s);
-const solo = new URLSearchParams(location.search).get('solo'); if (solo) document.body.classList.add('solo');
+const qp = new URLSearchParams(location.search);
 const err = $('#err');
-const fail = (m) => { err.style.display = 'block'; err.textContent = 'This page needs WebGL, and it could not start: ' + m; };
+const fail = (m) => { err.style.display = 'block'; err.textContent = 'Could not start the goal preview: ' + m; };
 const ui = (() => { try { return JSON.parse(localStorage.getItem('ll-goal-wrap-ui') || '{}'); } catch { return {}; } })();
 const saveUi = () => { try { localStorage.setItem('ll-goal-wrap-ui', JSON.stringify(ui)); } catch {} };
 ui.favs = ui.favs || [];
@@ -136,10 +161,14 @@ const eqHex = (h, T = 0.36) => { const c = new THREE.Color(h); c.multiplyScalar(
 const TEAMS = { cyan: eqHex(0x19e3ff), orange: eqHex(0xff8a1f) };
 const GW = 2.75, PW = 1.2, PH = 4.0, MH = 3.95;
 const CONCEPTS = [
-  { key: 'now', n: '0', name: 'Today', promise: 'The current goal: dull blue posts and a plain bar.', see: ['One flat dark-blue colour', 'Thin team-colour strips at the corners'] },
-  { key: 'kit', n: '1', name: 'Team Kit', promise: 'Like a pro team strip: the real VYRO lockup reads up each post, a team-colour lower third with the team name, gold hairlines.', see: ['<b>VYRO DISC LEAGUE</b> logo up the post, Solar Cut crest on top', 'Team-colour band + name at the foot of each post', 'Bar: crest and VDL mark either side, tagline, branded scoreboard', 'A goal: every ink flares and light climbs the frame'] },
-  { key: 'flare', n: '2', name: 'Solar Flare', promise: 'Hero key-art: a giant Solar Cut glows through the post on a warm dusk gradient, with a gold slash.', see: ['Huge gold split-ring and a gold slash on each post', 'Team name on a dark lower third', 'Bar: big logo, team name, gold sponsor strip, branded scoreboard', 'A goal: the whole kit surges'] },
+  { key: 'afterburn', n: 'A', name: 'Afterburn', promise: 'One Vyro wordmark opposite the match disc.', campaign: true },
+  { key: 'first', n: 'B', name: 'First Light', promise: 'Two pearl posts. One badge above the clock.', campaign: true },
+  { key: 'kit', n: '1', name: 'Team Kit', promise: 'Original navy kit with crests and twin wordmarks.' },
+  { key: 'flare', n: '2', name: 'Solar Flare', promise: 'Original warm finish with gold crests and racing stripes.' },
+  { key: 'now', n: '0', name: 'Original', promise: 'The previous in-game design, without a wrap.' },
 ];
+const solo = CONCEPTS.find(c => c.key === qp.get('solo'));
+if (solo) document.body.classList.add('solo');
 const BOARD_CLOCK = '2:41';
 
 // ---- a neon studio for the metal to reflect (same idea as the game)
@@ -196,7 +225,7 @@ function drawBoard(canvas, a, b) {
 }
 
 // ---- one goal in its own little scene
-function buildCard(concept, env) {
+function buildCard(concept, env, team, image, score) {
   const scene = new THREE.Scene(); scene.background = new THREE.Color(0x060a15); scene.fog = new THREE.Fog(0x060a15, 22, 52); scene.environment = env; scene.environmentIntensity = 0.9;
   scene.add(new THREE.HemisphereLight(0x9fb4ff, 0x1a2036, 0.5));
   const key = new THREE.DirectionalLight(0xffffff, 1.1); key.position.set(-6, 10, 12); scene.add(key);
@@ -210,10 +239,11 @@ function buildCard(concept, env) {
   const faceTex = document.createElement('canvas'); faceTex.width = 1024; faceTex.height = 212; const ftex = new THREE.CanvasTexture(faceTex); ftex.colorSpace = THREE.SRGBColorSpace; ftex.anisotropy = 8;
   const face = new THREE.MeshBasicMaterial({ map: ftex, toneMapped: false });
   const cx = GW + PW / 2, postGeos = [], litGeos = [], footGeos = [], ringGeos = [];
-  const wrap = wrapped ? createWrap(THREE, concept.key, env) : null;
+  const wrap = wrapped ? createWrap(concept.key, env, team, image, true) : null;
+  const afterburn = concept.key === 'afterburn';
   for (const x of [-cx, cx]) {
-    if (wrapped) { const pm = new THREE.Mesh(new RoundedBoxGeometry(PW, PH, 1.3, 3, 0.14), wrap.postMats()); pm.position.set(x, PH / 2, 0); G.add(pm); }
-    else {
+    if (wrapped && !afterburn) postGeos.push(wrap.post(new RoundedBoxGeometry(PW, PH, 1.3, 3, 0.14), x > 0).translate(x, PH / 2, 0));
+    if (!wrapped) {
       postGeos.push(new RoundedBoxGeometry(PW, PH, 1.3, 3, 0.14).translate(x, PH / 2, 0));
       for (const z of [0.67, -0.67]) litGeos.push(new THREE.BoxGeometry(0.14, 3.3, 0.05).translate(x, PH / 2, z));
       for (const dx of [0.62, -0.62]) litGeos.push(new THREE.BoxGeometry(0.05, 3.3, 0.14).translate(x + dx, PH / 2, 0));
@@ -221,12 +251,22 @@ function buildCard(concept, env) {
     footGeos.push(new RoundedBoxGeometry(1.5, 0.22, 1.6, 2, 0.08).translate(x, 0.11, 0));
     ringGeos.push(new THREE.RingGeometry(0.95, 1.05, 36).rotateX(-Math.PI / 2).translate(x, 0.06, 0));
   }
-  if (!wrapped) G.add(new THREE.Mesh(mergeGeometries(postGeos), postMat));
-  const body = new THREE.Mesh(new RoundedBoxGeometry(GW * 2 + 2.4, 1.9, 1.3, 3, 0.1), wrapped ? wrap.barMats() : lintelMat); body.position.set(0, 4.95, 0); G.add(body);
-  // the board sits inside the wrapped frame window; today it fills the bar edge to edge
-  const fw = wrapped ? 4.62 : GW * 2 + 2, fh = wrapped ? 0.955 : 1.55, faceGeos = [];
-  for (const f of [1, -1]) { const fg = new THREE.PlaneGeometry(fw, fh); if (f < 0) fg.rotateY(Math.PI); fg.translate(0, 4.95, f * 0.66); faceGeos.push(fg); litGeos.push(new THREE.BoxGeometry(GW * 2 + 2.2, 0.07, 0.07).translate(0, 3.98, f * 0.65)); }
-  G.add(new THREE.Mesh(mergeGeometries(faceGeos), face)); G.add(new THREE.Mesh(mergeGeometries(litGeos), litMat)); G.add(new THREE.Mesh(mergeGeometries(footGeos), footMat));
+  if (afterburn) addAfterburnFrame(G, wrap, face, litMat, GW, 0);
+  else {
+    G.add(new THREE.Mesh(mergeGeometries(postGeos), wrap?.material || postMat));
+    const bar = new RoundedBoxGeometry(GW * 2 + 2.4, 1.9, 1.3, 3, 0.1);
+    if (wrap) wrap.bar(bar);
+    const body = new THREE.Mesh(bar, wrap?.material || lintelMat); body.position.set(0, 4.95, 0); G.add(body);
+    const fw = concept.campaign ? 5.95 : wrapped ? 4.62 : GW * 2 + 2;
+    const fh = concept.campaign ? 1.38 : wrapped ? 0.955 : 1.55, faceGeos = [];
+    for (const f of [1, -1]) {
+      const fg = new THREE.PlaneGeometry(fw, fh); if (f < 0) fg.rotateY(Math.PI);
+      fg.translate(0, 4.95, f * 0.66); faceGeos.push(fg);
+      litGeos.push(new THREE.BoxGeometry(GW * 2 + 2.2, 0.07, 0.07).translate(0, 3.98, f * 0.65));
+    }
+    G.add(new THREE.Mesh(mergeGeometries(faceGeos), face), new THREE.Mesh(mergeGeometries(litGeos), litMat));
+  }
+  G.add(new THREE.Mesh(mergeGeometries(footGeos), footMat));
   const ringMat = new THREE.MeshBasicMaterial({ color: 0xffffff, toneMapped: false, transparent: true, opacity: 0.7, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide });
   G.add(new THREE.Mesh(mergeGeometries(ringGeos), ringMat));
   // the four travelling frames that suck toward the goal line, copied from the game
@@ -246,84 +286,151 @@ function buildCard(concept, env) {
   const disc = new THREE.Mesh(new THREE.CylinderGeometry(0.4, 0.4, 0.1, 40), new THREE.MeshBasicMaterial({ color: new THREE.Color(1, 0.74, 0.2).multiplyScalar(1.5), toneMapped: false })); G.add(disc);
 
   const camera = new THREE.PerspectiveCamera(36, 16 / 10, 0.1, 120);
-  const S = { scene, camera, concept, wrap, pulses, ringMat, team: '', surge: 0, score: [1, 1], yaw: 0, pitch: 0, disc, mouth, lane, nm, litMat, face, faceTex, ftex, el: null, last: -1 };
+  const S = { scene, camera, concept, wrap, pulses, team: '', disc, mouth, lane, litMat, faceTex };
   S.setTeam = (name) => {
-    if (S.team === name) return; S.team = name; const hex = TEAMS[name], other = name === 'cyan' ? 'orange' : 'cyan';
+    if (S.team === name) return;
+    if (wrap && S.team) wrap.setTeam(name);
+    S.team = name; const hex = TEAMS[name];
     mouth.material.uniforms.uC.value.set(hex); lane.material.uniforms.uC.value.set(hex); nm.color.set(hex).multiplyScalar(0.9); litMat.color.set(hex).multiplyScalar(2.2);
     ringMat.color.set(hex).multiplyScalar(1.6); for (const p of pulses) p.userData.m.color.set(hex).multiplyScalar(1.2);
-    if (wrap) wrap.setTeam(name); S.other = other; S.paintBoard();
+    S.paintBoard();
   };
-  S.paintBoard = () => { if (wrapped) paintBoard(faceTex, S.score[0], S.score[1], BOARD_CLOCK, concept.key); else drawBoard(faceTex, S.score[0], S.score[1]); ftex.needsUpdate = true; };
-  S.fire = () => { S.surge = 1; S.t0 = performance.now(); const i = S.team === 'cyan' ? 1 : 0; S.score[i]++; S.paintBoard(); };
+  S.paintBoard = () => { if (wrapped) paintBoard(faceTex, score[0], score[1], BOARD_CLOCK, concept.key); else drawBoard(faceTex, score[0], score[1]); ftex.needsUpdate = true; };
   return S;
 }
 
-const VIEWS = { game: { d: 16.5, h: 7.4, look: 2.5, fov: 36 }, front: { d: 15.5, h: 2.9, look: 2.9, fov: 34 }, close: { d: 9.5, h: 3.6, look: 3.4, fov: 38 } };
+const VIEWS = { game: { d: 13.8, h: 7.4, look: 2.5, fov: 36 }, front: { d: 12.5, h: 2.9, look: 2.9, fov: 34 }, close: { d: 10.4, h: 3.6, look: 2.95, fov: 38 } };
 function place(S, view, yaw, pitch) {
-  const V = VIEWS[view], a = yaw + (view === 'game' ? 0.0 : 0), p = Math.max(-0.35, Math.min(0.5, pitch));
+  const V = VIEWS[view], a = yaw, p = Math.max(-0.35, Math.min(0.5, pitch));
   const cy = V.h + p * V.d * 0.9, r = V.d * Math.cos(p * 0.4);
   S.camera.position.set(Math.sin(a) * r, cy, Math.cos(a) * r); S.camera.fov = V.fov; S.camera.updateProjectionMatrix(); S.camera.lookAt(0, V.look, 0);
 }
 
 async function main() {
-  await Promise.all(['700 40px Rajdhani', '700 40px Fredoka'].map((f) => document.fonts.load(f)));
+  const [image] = await Promise.all([prepareDisc(), document.fonts.load('700 40px Rajdhani'), document.fonts.load('700 40px Fredoka')]);
   const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false, preserveDrawingBuffer: false });
   renderer.setPixelRatio(1); renderer.toneMapping = THREE.NeutralToneMapping; renderer.toneMappingExposure = 1;
-  const W = 880, H = 550; renderer.setSize(W, H);
+  const W = 1120, H = 700; renderer.setSize(W, H);
   const env = bakeEnv(renderer);
   const composer = new EffectComposer(renderer); const rp = new RenderPass(new THREE.Scene(), new THREE.PerspectiveCamera()); composer.addPass(rp);
   composer.addPass(new UnrealBloomPass(new THREE.Vector2(W, H), 0.5, 0.42, 0.9)); composer.addPass(new OutputPass()); composer.setSize(W, H);
 
-  const grid = $('#grid'), cards = [];
-  let team = 'cyan', view = 'game', auto = ui.auto !== false;
-  const hp = new URLSearchParams(location.search).get('hold'), HOLD = hp === null ? null : Number(hp); if (HOLD !== null) auto = false;
-  for (const c of CONCEPTS) {
+  const grid = $('#grid'), cards = [], compare = $('#compare'), score = [1, 1];
+  const sheet = $('#sheet'), expand = $('#expand'), artwork = $('#artwork');
+  expand.onclick = () => {
+    if (artwork.open) return artwork.close();
+    artwork.append(sheet);
+    expand.textContent = 'Close';
+    expand.setAttribute('aria-expanded', true);
+    artwork.showModal();
+  };
+  artwork.onclose = () => {
+    grid.prepend(sheet);
+    expand.textContent = 'Enlarge';
+    expand.setAttribute('aria-expanded', false);
+    expand.focus({ preventScroll: true });
+  };
+  artwork.onclick = e => { if (e.target === artwork) artwork.close(); };
+  let team = qp.get('team') === 'orange' ? 'orange' : 'cyan', view = 'game', auto = ui.auto !== false;
+  let active, comparing = false, yaw = 0, pitch = 0, fired = -Infinity;
+  const hp = qp.get('hold'), HOLD = hp === null ? null : Number(hp);
+  if (HOLD !== null) auto = false;
+
+  function cardFor(c) {
+    const existing = cards.find(s => s.concept === c);
+    if (existing) return existing;
     const el = document.createElement('article'); el.className = 'card' + (c.key === 'now' ? ' now' : ''); el.id = 'c-' + c.key;
     el.innerHTML = `<div class="c-head"><div class="num">${c.n}</div><div class="t"><h2>${c.name}</h2><p>${c.promise}</p></div>${c.key === 'now' ? '' : '<button class="fav" aria-pressed="false">♡ Favourite</button>'}</div>
       <div class="stage"><canvas width="${W}" height="${H}"></canvas><div class="state">IDLE</div></div>
-      <div class="ctl"><button class="pill play">Score a goal</button></div>
-      <ul class="see">${c.see.map((s) => `<li>${s}</li>`).join('')}</ul>`;
-    grid.appendChild(el); if (solo && solo !== c.key) el.hidden = true;
-    const S = buildCard(c, env); S.el = el; S.cv = $('canvas', el); S.cx = S.cv.getContext('2d'); S.state = $('.state', el); S.vis = true; S.yaw = 0; S.pitch = 0;
-    new IntersectionObserver((e) => { S.vis = e[0].isIntersecting; }).observe(el);
-    $('.play', el).onclick = () => S.fire();
+      <div class="ctl"><button class="pill play">Score a goal</button><span class="hint">Drag to turn · Double-click to reset</span></div>`;
+    grid.appendChild(el);
+    const S = buildCard(c, env, team, image, score);
+    S.el = el; S.cv = $('canvas', el); S.cx = S.cv.getContext('2d'); S.state = $('.state', el);
+    $('.play', el).onclick = fire;
     const fav = $('.fav', el); if (fav) { const sync = () => { const on = ui.favs.includes(c.key); fav.setAttribute('aria-pressed', on); fav.textContent = on ? '♥ Favourite' : '♡ Favourite'; el.classList.toggle('pick', on); }; fav.onclick = () => { ui.favs = ui.favs.includes(c.key) ? ui.favs.filter((k) => k !== c.key) : [...ui.favs, c.key]; saveUi(); sync(); }; sync(); }
     const st = $('.stage', el); let drag = null;
-    st.onpointerdown = (e) => { drag = [e.clientX, e.clientY, S.yaw, S.pitch]; st.setPointerCapture(e.pointerId); };
-    st.onpointermove = (e) => { if (!drag) return; S.yaw = drag[2] - (e.clientX - drag[0]) * 0.006; S.pitch = drag[3] + (e.clientY - drag[1]) * 0.004; };
-    st.onpointerup = st.ondblclick = (e) => { if (e.type === 'dblclick') { S.yaw = 0; S.pitch = 0; } drag = null; };
+    st.onpointerdown = (e) => { drag = [e.clientX, e.clientY, yaw, pitch]; st.setPointerCapture(e.pointerId); };
+    st.onpointermove = (e) => { if (!drag) return; yaw = drag[2] - (e.clientX - drag[0]) * 0.006; pitch = drag[3] + (e.clientY - drag[1]) * 0.004; };
+    st.onlostpointercapture = () => { drag = null; };
+    st.ondblclick = () => { yaw = pitch = 0; };
     cards.push(S);
+    return S;
   }
-  const sheets = $('#sheets'), sheetOf = [];
-  for (const S of cards) if (S.wrap) {
-    const d = document.createElement('div'); d.className = 'sheet'; d.innerHTML = `<h3>${S.concept.n} · ${S.concept.name}</h3><div class="row"><div class="posts"><canvas data-s="postFront"></canvas><canvas data-s="postSide"></canvas></div><div class="bar"><small>Top bar (front)</small><canvas data-s="barFront"></canvas><small>Scoreboard</small><canvas data-s="board" width="1024" height="212"></canvas></div></div>`;
-    sheets.appendChild(d); sheetOf.push([S, d]); if (solo) d.hidden = true;
+  function copyPrint(canvas, src) {
+    canvas.width = src.width; canvas.height = src.height;
+    canvas.getContext('2d').drawImage(src, 0, 0);
   }
-  const refreshSheets = () => { for (const [S, d] of sheetOf) for (const c of d.querySelectorAll('canvas')) {
-    const k = c.dataset.s;
-    if (k === 'board') paintBoard(c, S.score[0], S.score[1], BOARD_CLOCK, S.concept.key);
-    else { c.width = SIZES[k][0]; c.height = SIZES[k][1]; c.getContext('2d').drawImage(S.wrap.art[k], 0, 0); } } };
-  const setTeam = (t) => { team = t; for (const b of $('#team').children) b.setAttribute('aria-pressed', b.dataset.v === t); for (const S of cards) S.setTeam(t); refreshSheets(); };
-  const setView = (v) => { view = v; for (const b of $('#view').children) b.setAttribute('aria-pressed', b.dataset.v === v); for (const S of cards) { S.yaw = 0; S.pitch = 0; } };
+  function refreshSheet() {
+    sheet.hidden = !active.wrap;
+    if (!active.wrap || comparing || solo) return;
+    $('#campaign').hidden = !active.concept.campaign;
+    if (active.concept.campaign) {
+      for (const cv of document.querySelectorAll('[data-print]')) paintCampaign(cv, active.concept.key, team, image);
+    }
+    const art = active.wrap.art;
+    for (const cv of document.querySelectorAll('[data-s]')) {
+      const k = cv.dataset.s;
+      copyPrint(cv, k === 'board' ? active.faceTex : k === 'postRight' && !art.postRight ? art.postFront : art[k]);
+    }
+  }
+  function show(concept) {
+    active = cardFor(concept);
+    compare.hidden = concept.key === 'kit';
+    if (compare.hidden) comparing = false;
+    if (comparing) cardFor(CONCEPTS.find(c => c.key === 'kit'));
+    compare.setAttribute('aria-pressed', comparing);
+    compare.textContent = comparing ? 'Show artwork' : 'Compare with Team Kit';
+    grid.classList.toggle('compare', comparing);
+    for (const b of document.querySelectorAll('[data-design]')) b.setAttribute('aria-pressed', b.dataset.design === concept.key);
+    for (const S of cards) {
+      S.el.hidden = S !== active && !(comparing && S.concept.key === 'kit');
+      if (!S.el.hidden) S.setTeam(team);
+    }
+    refreshSheet();
+  }
+  for (const concept of CONCEPTS) {
+    const button = document.createElement('button');
+    button.className = 'pill'; button.textContent = concept.name; button.dataset.design = concept.key;
+    button.onclick = () => show(concept);
+    compare.before(button);
+  }
+  compare.onclick = () => { comparing = !comparing; show(active.concept); };
+  const setTeam = (t) => {
+    team = t;
+    for (const b of $('#team').children) b.setAttribute('aria-pressed', b.dataset.v === t);
+    show(active.concept);
+  };
+  const setView = (v) => { view = v; for (const b of $('#view').children) b.setAttribute('aria-pressed', b.dataset.v === v); yaw = pitch = 0; };
+  function fire() {
+    fired = performance.now();
+    score[team === 'cyan' ? 1 : 0]++;
+    for (const S of cards) S.paintBoard();
+    if (active.wrap && !comparing && !solo) copyPrint($('[data-s="board"]'), active.faceTex);
+  }
   $('#team').onclick = (e) => e.target.dataset.v && setTeam(e.target.dataset.v);
   $('#view').onclick = (e) => e.target.dataset.v && setView(e.target.dataset.v);
-  $('#scoreAll').onclick = () => cards.forEach((S) => S.fire());
+  $('#scoreAll').onclick = fire;
   const autoBtn = $('#auto'); autoBtn.setAttribute('aria-pressed', auto); autoBtn.onclick = () => { auto = !auto; ui.auto = auto; saveUi(); autoBtn.setAttribute('aria-pressed', auto); };
   const themeBtn = $('#theme'), applyTheme = () => { const d = ui.theme === 'dark'; document.documentElement.dataset.theme = d ? 'dark' : 'light'; themeBtn.textContent = d ? 'Light page' : 'Dark page'; };
   themeBtn.onclick = () => { ui.theme = ui.theme === 'dark' ? 'light' : 'dark'; saveUi(); applyTheme(); }; applyTheme();
-  const qp = new URLSearchParams(location.search); setTeam(qp.get('team') === 'orange' ? 'orange' : 'cyan'); if (VIEWS[qp.get('view')]) setView(qp.get('view'));
+  active = cardFor(solo || CONCEPTS.find(c => c.key === qp.get('design')) || CONCEPTS[0]);
+  setTeam(team);
+  if (Object.hasOwn(VIEWS, qp.get('view'))) setView(qp.get('view'));
 
-  let lastAuto = performance.now();
+  const started = performance.now();
   const loop = (now) => {
     requestAnimationFrame(loop);
     if (document.hidden) return;
-    if (auto && now - lastAuto > 5200) { lastAuto = now; cards.forEach((S) => S.fire()); }
+    if (auto && now - Math.max(started, fired) > 5200) fire();
     const t = now / 1000;
+    const age = HOLD === null ? THREE.MathUtils.clamp((now - fired) / (1000 * SURGE_SECONDS), 0, 1) : 1 - HOLD;
     for (const S of cards) {
-      if (!S.vis) continue;
-      let age = S.surge > 0 ? (now - S.t0) / 2600 : 1; S.surge = Math.max(0, 1 - age);
-      if (HOLD !== null) { S.surge = HOLD; age = 1 - HOLD; } // ?hold=0.5 freezes the goal surge for review
-      S.state.innerHTML = S.surge > 0 ? 'GOAL <i>▲</i>' : 'IDLE';
+      if (S.el.hidden) continue;
+      S.surge = 1 - age;
+      if (S.scoring !== (S.surge > 0)) {
+        S.scoring = S.surge > 0;
+        S.state.innerHTML = S.scoring ? 'GOAL <i>▲</i>' : 'IDLE';
+      }
       if (S.wrap) S.wrap.setSurge(S.surge);
       for (const g of S.pulses) { const { dir, off, m } = g.userData, ph = (t * 0.45 + off) % 1; g.position.z = dir * (dir < 0 ? 0.2 + (1 - ph) * 3 : 0.3 + (1 - ph) * 6.5); m.opacity = Math.sin(ph * Math.PI) * 0.17; }
       S.mouth.material.uniforms.uFlash.value = 0.5 * S.surge; S.mouth.material.uniforms.uT.value = t; S.lane.material.uniforms.uT.value = t;
@@ -331,12 +438,12 @@ async function main() {
       // the disc rests in front of the goal; on a goal it is sucked in through the doorway
       const k = S.surge > 0 ? Math.min(1, age / 0.18) : 0;
       S.disc.position.set(0, 0.7 + (1 - k) * Math.sin(t * 1.4) * 0.06, 4.5 - k * 4.5); S.disc.rotation.y = t * 2; S.disc.visible = age < 0.22 || S.surge === 0;
-      place(S, view, S.yaw, S.pitch);
+      place(S, view, yaw, pitch);
       rp.scene = S.scene; rp.camera = S.camera; composer.render();
       S.cx.drawImage(renderer.domElement, 0, 0, S.cv.width, S.cv.height);
     }
   };
-  requestAnimationFrame(loop);
+  loop(started);
   window.__wrapPitch = { cards, setTeam, setView };
 }
 try { await main(); } catch (e) { console.error(e); fail(e && e.message ? e.message : String(e)); }

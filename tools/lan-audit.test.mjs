@@ -19,7 +19,7 @@ test('eight players share one match, migrate host and promote a spectator', { ti
   const dir = await mkdtemp(join(tmpdir(), 'disc-lan-'));
   const child = spawn(process.execPath, ['serve.mjs'], {
     cwd: new URL('../', import.meta.url), stdio: ['ignore', 'pipe', 'inherit'],
-    env: { ...process.env, PORT: '0', LL_BIND_ADDRESS: '127.0.0.1', LL_DATA_DIR: dir, AUTO_UPDATE: '0', PUBLIC_ORIGIN: '', TRUST_PROXY: '0' },
+    env: { ...process.env, PORT: '0', LL_BIND_ADDRESS: '127.0.0.1', LL_DATA_DIR: dir, AUTO_UPDATE: '0', PUBLIC_ORIGIN: '', TRUST_PROXY: '0', TICK_HZ: '120', SNAP_HZ: '60' },
   });
   const clients = [], exit = once(child, 'exit');
   t.after(async () => {
@@ -33,6 +33,21 @@ test('eight players share one match, migrate host and promote a spectator', { ti
     if (port) { base = `http://127.0.0.1:${port}`; break; }
   }
   assert.ok(base, 'server did not start');
+  await t.test('game bookmarks and docs URLs serve the same pages without publishing the archive', async () => {
+    for (const name of ['index', 'audit-report', 'charms-direction', 'charms-lighting-lab', 'goal-wrap-pitch', 'goals-pitch', 'lan-readiness', 'pitches']) {
+      const page = await readFile(new URL(`../docs/${name}.html`, import.meta.url), 'utf8');
+      for (const dir of ['game', 'docs']) {
+        const url = `${base}/${dir}/${name}.html`;
+        const res = await fetch(url);
+        assert.equal(res.status, 200, url);
+        assert.equal(await res.text(), page, url);
+      }
+    }
+    const game = await fetch(base + '/game/?view=3d');
+    assert.match(await game.text(), /\/game\/arena3d\.js/);
+    assert.equal((await fetch(base + '/docs/assets/kk/anims.glb', { method: 'HEAD' })).status, 200);
+    assert.equal((await fetch(base + '/docs/archive/props.html')).status, 404);
+  });
   const arena = await fetch(base + '/game/arena.json');
   assert.equal(arena.status, 200); assert.equal((await arena.json()).goals.length, 2);
   const password = randomBytes(24).toString('base64url');
@@ -66,9 +81,23 @@ test('eight players share one match, migrate host and promote a spectator', { ti
   for (let i = 1; i < 8; i++) ids.push((await request(await connect(), { t: 'join', code }, 'joined')).id);
   const roster = ids.map((pid, i) => ({ pid, slot: i % 4, team: i < 4 ? 'A' : 'B', hero: 'knight', charm: 'diamond' }));
   await request(host, { t: 'srvStart', cfg, roster: roster.slice(1) }, 'err');
+  await t.test('new rooms default to Web and broadcast 30 updates per second', async () => {
+    const begin = await request(host, { t: 'srvStart', cfg, roster }, 'srvBegin');
+    assert.equal(begin.cfg.network, 'web');
+    const first = (await next(host, 'srvSnap')).d;
+    let last;
+    do { last = (await next(host, 'srvSnap')).d; } while (last.n - first.n < 24);
+    const hz = (last.n - first.n) / (last.g[6] - first.g[6]);
+    assert.ok(Math.abs(hz - 30) < 3, `Web: ${hz} updates/sec`);
+    await request(host, { t: 'srvLobby' }, 'srvLobby');
+  });
   const begins = Promise.all(clients.map(ws => next(ws, 'srvBegin')));
-  send(host, { t: 'srvStart', cfg, roster });
-  for (const m of await begins) assert.deepEqual(m.roster.map(s => [s.pid, s.charm]), ids.map(pid => [pid, 'diamond']));
+  send(host, { t: 'srvStart', cfg: { ...cfg, network: 'lan', map: 'horizon' }, roster });
+  for (const m of await begins) {
+    assert.equal(m.cfg.network, 'lan');
+    assert.equal(m.cfg.map, 'horizon');
+    assert.deepEqual(m.roster.map(s => [s.pid, s.charm]), ids.map(pid => [pid, 'diamond']));
+  }
   const seats = clients.slice(), samples = seats.map(() => []);
   const positions = seats.map(() => new Set());
   seats.forEach((ws, i) => ws.on('message', buf => {
@@ -76,13 +105,17 @@ test('eight players share one match, migrate host and promote a spectator', { ti
     if (m.t !== 'srvSnap' || m.d.t !== 's') return;
     assert.equal(m.d.p.length, 8);
     positions[i].add(m.d.p[i].slice(0, 2).join(','));
-    samples[i].push([m.d.n, performance.now()]);
+    samples[i].push([m.d.n, performance.now(), m.d.g[6]]);
   }));
   const input = setInterval(() => seats.forEach((ws, i) => send(ws, { t: 'srvIn', d: { t: 'in', ix: 0, iy: i < 4 ? -1 : 1, ax: 0, ay: -1 } })), 1000 / 60);
   try { await sleep(4000); } finally { clearInterval(input); }
   for (const [i, rows] of samples.entries()) {
     assert.ok(rows.length > 0 && positions[i].size > 1, 'seat did not receive movement');
     assert.ok(rows.slice(1).every(([n], j) => n === rows[j][0] + 1), 'gap in local snapshot stream');
+    // Three 60 Hz intervals fit the centisecond clock exactly. The median ignores coalesced catch-up ticks.
+    const spans = rows.slice(3).map((row, i) => row[2] - rows[i][2]).sort((a, b) => a - b);
+    const hz = 3 / spans[Math.floor(spans.length / 2)];
+    assert.ok(Math.abs(hz - 60) < 6, `LAN: ${hz} updates/sec`);
   }
   const gaps = samples.flatMap(rows => rows.slice(1).map(([, time], i) => time - rows[i][1])).sort((a, b) => a - b);
   t.diagnostic(`4s loopback: snapshots/seat ${samples.map(s => s.length)}; p99 arrival gap ${gaps[Math.ceil(gaps.length * .99) - 1].toFixed(1)} ms`);
@@ -90,7 +123,9 @@ test('eight players share one match, migrate host and promote a spectator', { ti
   await request(watcher, { t: 'join', code }, 'spectating');
   const promoted = next(seats[1], 'hostPromoted'), open = next(watcher, 'seatOpen');
   host.close();
-  assert.equal((await promoted).hostPid, ids[1]);
+  const promotion = await promoted;
+  assert.equal(promotion.hostPid, ids[1]);
+  assert.equal(promotion.cfg.network, 'lan');
   assert.equal((await open).freeSeats, 1);
   const claimed = await request(watcher, { t: 'claimSeat', pick: { name: 'Sub', charm: 'heart' } }, 'seatClaimed');
   assert.equal(claimed.roster.find(s => s.pid === claimed.id)?.charm, 'heart');
@@ -120,13 +155,30 @@ test('rematch keeps the court; switching maps or resetting a custom goal rebuild
   const first = sim.mapVer;
   sim.setMap('classic');
   assert.equal(sim.mapVer, first);
-  sim.setMap('fortress');
-  assert.equal(sim.MAP, 'fortress');
+  sim.setMap('horizon');
+  assert.equal(sim.MAP, 'horizon');
   assert.notEqual(sim.mapVer, first);
   const width = sim.GW;
   sim.setGoalW(width + 1);
-  sim.setMap('fortress');
+  sim.setMap('horizon');
   assert.equal(sim.GW, width);
+});
+
+test('Horizon clears the court and allows a direct shot through the former shield', async () => {
+  const sim = createSim(JSON.parse(await readFile(new URL('../game/arena.json', import.meta.url))));
+  sim.TRAIN = { bots: [], nid: 1 };
+  sim.setMap('horizon'); sim.newGame();
+  assert.equal(sim.CFG.tunnels, false);
+  assert.equal(sim.BLK.length + sim.FIELDS.length + sim.FIELD_POSTS.length + sim.LANES.length, 0);
+  assert.equal(sim.POSTS.length, 4);
+  Object.assign(sim.disc, { holder: null, x: sim.GW + 0.5, y: -33, vx: 0, vy: -48 });
+  for (let i = 0; i < 10; i++) sim.stepSim(1 / 120);
+  assert.ok(sim.disc.vy > 0, 'shot should bounce off the goalpost');
+  Object.assign(sim.disc, { holder: null, x: 0, y: 0, vx: 0, vy: -48, fromX: 0, fromY: 0, lastTeam: 'A' });
+  for (let i = 0; i < 120 && sim.G.mode === 'play'; i++) sim.stepSim(1 / 120);
+  assert.equal(sim.G.score.A, 3);
+  sim.setMap('classic');
+  assert.ok(sim.FIELDS.length && sim.BLK.length && sim.LANES.length && sim.CFG.tunnels);
 });
 
 test('malformed account data stays intact and cannot reopen first-time setup', async t => {
@@ -260,6 +312,26 @@ test('remote stick preserves analog travel and cannot exceed unit length; sub in
   sim.dropPlayer(7);
   assert.equal(player.skill, sim.P[2].skill);
   assert.equal(player.lg, sim.P[2].lg);
+});
+
+test('online defenders recover from a juke and never carry the stumble into the next round', async () => {
+  const sim = createSim(JSON.parse(await readFile(new URL('../game/arena.json', import.meta.url))));
+  sim.startDedicated({ map: 'classic', teamSize: 1, roster: [
+    { pid: 7, team: 'A', slot: 0 }, { pid: 8, team: 'B', slot: 0 },
+  ] });
+  const [carrier, defender] = sim.P;
+  sim.G.mode = 'play';
+  Object.assign(carrier, { x: 1, y: 12 });
+  Object.assign(defender, { x: 4, y: 12 });
+  Object.assign(sim.disc, { holder: carrier, x: 1, y: 11 });
+  sim.doBoost(carrier);
+  const remaining = () => sim.snapOut().p[1][24];
+  assert.ok(remaining() > 0);
+  for (let i = 0; i < 120; i++) sim.stepSim(1 / 120);
+  assert.equal(remaining(), 0);
+  defender.slipT = 0.5;
+  sim.resetRound(1);
+  assert.equal(remaining(), 0);
 });
 
 test('dedicated throws use the charged aim sweep, not a spin value from the client', async () => {

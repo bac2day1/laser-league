@@ -158,7 +158,7 @@ if (new URLSearchParams(location.search).get('view') === '3d') {
   document.body.classList.add('v3d');
   document.documentElement.style.overflow = 'hidden';
   document.documentElement.dataset.theme = 'dark';
-  window.__bootReady = import('./bootgame.js').then(({ mountBootGame }) => {
+  window.__bootReady = import('/game/bootgame.js').then(({ mountBootGame }) => {
     const boot = mountBootGame(document.body);
     window.__boot = boot;
     return boot.whenMoving().then(() => boot);
@@ -250,15 +250,15 @@ if (new URLSearchParams(location.search).get('view') === '3d') {
 </div>
 
 <script type="module">
-import { makeField, courtBarriers, sweepFields } from './force-fields.js';
-import { acceptAimSample, beginRemoteCharge, updateShotSpin } from './shot-spin.js';
+import { makeField, courtBarriers, sweepFields } from '/game/force-fields.js';
+import { acceptAimSample, beginRemoteCharge, updateShotSpin } from '/game/shot-spin.js';
 const IS_3D = new URLSearchParams(location.search).get('view') === '3d';
 const boot = IS_3D && window.__bootReady ? await window.__bootReady : null;
 if (boot) boot.step(0.10, 'Loading arena data…');
 const [{ createAudio }, { randTrail, randStun, randCharm, trailOk, stunOk, charmOk }, A] = await Promise.all([
-  import('./audio.js'),
-  import('./cosmetics.js'),
-  fetch('./arena.json').then((r) => r.json()),
+  import('/game/audio.js'),
+  import('/game/cosmetics.js'),
+  fetch('/game/arena.json').then((r) => r.json()),
 ]);
 const $ = (s) => document.querySelector(s);
 const NM = { '08': 'Nest', '09': 'Nest', 14: 'Pac-Man', 15: 'Pac-Man', 16: 'Pac-Man', 17: 'Pac-Man', 25: 'Station', 37: 'Satellite', 38: 'Double Diamonds', 39: 'Double Diamonds', 20: 'Bow-Tie', 23: 'Bow-Tie', '04': 'Boot', '05': 'Boot', '01': 'Shoulder', '02': 'Shoulder', 21: 'Cloud', 22: 'Cloud' };
@@ -369,7 +369,7 @@ const MAPS = [
   { id: 'colosseum', name: 'COLOSSEUM', tip: 'Esports showcase. Wider goals, open sidelines, dual wing turbo highways.', gw: 3.25, tunnels: false, barrMode: 'std',     barrW: 3.9, lanes: mkLanes([[-15.5, -9.5, 7, 24], [9.5, 15.5, 7, 24]]), blocks: mirrorSet([['dia', 8.2, 11, 2.1], ['box', 12.8, 24, 2.1, 2.1]]) },
   { id: 'ricochet',  name: 'RICOCHET',  tip: 'Split goal shields open a center sniper slot; 32° wing walls feed bank shots.', gw: 2.75, tunnels: true,  barrMode: 'split',   barrW: 6.4, lanes: STD_LANES, blocks: mirrorSet([['rot', 13.0, 18.5, 5.2, 1.3, 0.55], ['rot', 14.5, 6.5, 4.4, 1.2, -0.45]]) },
   { id: 'hyperlane', name: 'HYPERLANE', tip: 'Mid-court force-field divider + outer turbo expressways. Pure wing speed!', gw: 3.0,  tunnels: false, barrMode: 'midgate', barrW: 4.4, lanes: mkLanes([[-18.5, -13.0, 5, 27], [13.0, 18.5, 5, 27]]), blocks: mirrorSet([['box', 9.0, 16, 2.0, 3.6], ['dia', 11.5, 26, 1.7]]) },
-  { id: 'fortress',  name: 'FORTRESS',  tip: 'Tight sniper goals guarded by fortress walls & wide shields. Out-pass them.', gw: 2.45, tunnels: true,  barrMode: 'std',     barrW: 5.1, lanes: STD_LANES, blocks: mirrorSet([['box', 7.2, 22.8, 5.8, 1.4], ['box', 15, 13, 1.6, 5], ['box', 6, 0, 1.4, 4.5]]) },
+  { id: 'horizon',   name: 'HORIZON',   tip: 'Two goals. No cover. Lead a teammate into space or go for three.', gw: 2.75, tunnels: false, barrMode: 'none', lanes: [], blocks: [] },
   { id: 'pinball',   name: 'PINBALL',   tip: 'Wide open goals, 4 quadrant turbo pads & diamond bumpers everywhere.', gw: 3.15, tunnels: false, barrMode: 'std',     barrW: 3.9, lanes: mkLanes([[-11.5, -5.5, 10, 21], [5.5, 11.5, 10, 21]]), blocks: mirrorSet([['dia', 10, 12, 2.0], ['dia', 16, 24, 1.6], ['dia', 0, 19, 1.9]]) },
 ];
 let MAP = null, mapVer = 0;
@@ -533,7 +533,12 @@ const playEvent = (name, x, y, v) => {
   else if (audio && (!MENU || WATCHING)) audio.play(name, x, y, v);
 };
 const sfx = (name, x, y, v) => { if (ONLINE && ONLINE.role === 'host' && ONLINE.ev.length < 60) ONLINE.ev.push([name, Math.round(x * 10) / 10, Math.round(y * 10) / 10, v == null ? 0 : Math.round(v * 100) / 100]); playEvent(name, x, y, v); };
-function wakeAudio() { if (!audio) audio = window.__audio = createAudio(); audio.unlock(); }
+function getAudio() { return audio || (audio = window.__audio = createAudio()); }
+function wakeAudio() { getAudio().unlock(); }
+function startHomeMusic() {
+  const a = getAudio(), s = a.settings;
+  if (!a.ready && !s.muted && s.musOn && s.musVol >= 0.01) a.unlock();
+}
 
 function mkPlayer(team, role, slot, human) {
   return { team, role, slot, human, trail: human ? PICK.trail : randTrail(), stunfx: human ? PICK.stunfx : randStun(), charm: human ? (charmOk(PICK.charm) ? PICK.charm : 'arrow') : randCharm(), stunFx: null, x: 0, y: 0, vx: 0, vy: 0, r: SP.pr, inx: 0, iny: 0, aimx: 0, aimy: -1, spin: 0, boostReq: false, boostCd: 0, boostT: 0, recT: 0, dvx: 0, dvy: -1, persona: null, lock: null, pushT: 0, stun: 0, imm: 0, blockT: 0, blockCd: 0, blockReq: false, threatT: 0, react: (0.12 + Math.random() * 0.18) * (1 - Math.min(CFG.skillUp, 0.5)), skill: Math.min(1, 0.5 + Math.random() * 0.45 + CFG.skillUp), skillRoll: true, aggr: 0.3 + Math.random() * 0.5, dodgePref: Math.random() < 0.85, lg: false, ramWait: 0, windT: 0, windV: null, ramGo: true, chaseGo: true, holdT: 0, planT: 0, pass: null, spot: null, spotT: 0, shootSet: false, grabCd: 0, charging: false, charge: 0, chargeGoal: 0.7, throwReq: false, shootDelay: 0, noise: 0 };
@@ -552,6 +557,7 @@ function spawnOf(p) { if (TRAIN) return p.human ? [0, 24] : p.role === 'goalie' 
 function resetPlayers() {
   P.forEach((p) => {
     const down = p.team === 'A'; // A (cyan) starts at the bottom
+    p.slipT = p.jukeT = p.jukePenalty = 0;
     [p.x, p.y] = spawnOf(p); p.vx = p.vy = 0; p.stun = 0; p.imm = 0; p.lock = null; p.pushT = 0; p.blockT = 0; p.blockCd = 0; p.blockReq = false; p.threatT = 0; p.boostCd = 0; p.boostT = 0; p.recT = 0; p.grabCd = 0; p.charging = false; p.charge = 0; p.throwReq = false; p.shootDelay = 0.4 + Math.random() * 0.6; p.aimx = 0; p.aimy = down ? -1 : 1;
   });
 }
@@ -758,6 +764,10 @@ function doBoost(p) {
       const d = Math.hypot(q.x - p.x, q.y - p.y);
       if (d < 5.0) {
         const rushing = q.boostT > 0 || q.windT > 0;
+        if (ONLINE?.role === 'client') {
+          if (rushing) brokeClutch = true;
+          continue; // Predict the carrier only. The server owns each defender's stumble and recovery.
+        }
         if (rushing) {
           brokeClutch = true;
           q.jukePenalty = Math.max(q.jukePenalty || 0, 0.65); // whiffed tackler eats a longer floor recovery skid!
@@ -1558,7 +1568,7 @@ const diveCrossesOwnGoal = (p, ax, ay, ownY) => {
 function guardCarry(p) {
   const ownY = p.team === 'A' ? GY : -GY, sg = Math.sign(ownY), front = (y) => (ownY - y) * sg; // positive = in front of own goal line, negative = behind it in the back pocket
   // never walk or swing a carried disc into the back of your own goal force field (it strips the disc straight back toward your own goal)
-  if (Math.sign(p.y) === sg && Math.abs(p.y) > BARR_Y - 0.1 && Math.abs(p.y) < BARR_Y + 2.6 && Math.abs(p.x) < 5.8 && (p.iny * sg < 0 || p.vy * sg < -1 || p.aimy * sg < -0.35)) {
+  if (BARR.length && Math.sign(p.y) === sg && Math.abs(p.y) > BARR_Y - 0.1 && Math.abs(p.y) < BARR_Y + 2.6 && Math.abs(p.x) < 5.8 && (p.iny * sg < 0 || p.vy * sg < -1 || p.aimy * sg < -0.35)) {
     const side = p.x < 0 ? -1 : 1;
     p.inx = side; p.iny = sg * 0.25; p.guarding = true;
     if (p.aimy * sg < -0.2 && Math.abs(p.y) < BARR_Y + 1.45) { p.aimx = side; p.aimy = 0; p.charging = false; p.charge = 0; p.throwReq = false; }
@@ -2499,7 +2509,7 @@ function drive(p, foes, atkY, dirY) {
   // Smooth attacking force-field flank: approaching the enemy barrier head-on? Immediately whip wide around the cleaner pole at full speed (zero stutter!)
   const atkBarrY = Math.sign(atkY) * BARR_Y;
   const approachingAtkField = Math.sign(p.y) === Math.sign(atkY) && (atkBarrY - p.y) * dirY > -1.5 && (atkBarrY - p.y) * dirY < 9.5 && Math.abs(p.x) < 5.6;
-  if (approachingAtkField) {
+  if (BARR.length && approachingAtkField) {
     const scoreFlank = (s) => {
       const fx = s * 7.6, fy = atkBarrY + dirY * 1.4;
       let mf = 12; for (const q of foes) mf = Math.min(mf, Math.hypot(q.x + q.vx * 0.35 - fx, q.y + q.vy * 0.35 - fy));
@@ -2538,7 +2548,7 @@ function drive(p, foes, atkY, dirY) {
   }
   p.driveT = near < 6 ? 0.18 + Math.random() * 0.14 : 0.42 + Math.random() * 0.3;
   if (best) { p.drive = [best.px, best.py]; p.driveSign = Math.sign(best.a); steer(p, best.px, best.py, 9.5); }
-  else if (Math.abs(p.y) > BARR_Y - 1.5 && Math.abs(p.x) < 6.2) { const side = p.x < 0 ? -1 : 1; p.drive = null; steer(p, side * 7, p.y, 9.5); }
+  else if (BARR.length && Math.abs(p.y) > BARR_Y - 1.5 && Math.abs(p.x) < 6.2) { const side = p.x < 0 ? -1 : 1; p.drive = null; steer(p, side * 7, p.y, 9.5); }
   else if (nearF) { const [ux, uy] = norm(p.x - nearF.x, p.y - nearF.y); p.drive = null; steer(p, p.x + ux * 5, p.y + uy * 5, 9.5); }
   else { p.drive = null; steer(p, p.x * 0.4, atkY - dirY * 13, 8.5); }
 }
@@ -2559,6 +2569,7 @@ function exitBarrier(p, ownY, dirY, foes, stayInBox = false) {
     const pt = [side * (GW + POST_W + 1.5), sg * Math.max(GY + 1.6, Math.abs(p.y))];
     return stayInBox ? clampGoalieInBox(pt[0], pt[1], ownY) : pt;
   }
+  if (!BARR.length) return clampGoalieInBox(p.x, sg * (GY - 5), ownY);
   if (stayInBox) {
     // (±6.3, sg * (BARR_Y + 1.8)) is 8.7 m from bubble center (2.3 m safely INSIDE the 11 m immunity box!) AND 1.4 m clear outside the force-field pole!
     return clampGoalieInBox(side * 6.3, sg * (BARR_Y + 1.8), ownY);
@@ -2590,7 +2601,7 @@ function holderAI(p, dt, atkY, dirY) {
   const shotOpen = !!p.shot && (p.shot.bank ? p.shot.len < 32 : dGoal < (p.god ? 30 : lgp ? (p.shot.score > 4.5 || p.chain >= 1 ? 28 : 24) : 22));
   const danger = foes.some((q) => (q.windT > 0 && q.windV === p) || (q.boostT > 0 && Math.hypot(q.x - p.x, q.y - p.y) < 6.4) || (q.boostCd <= 0 && q.ramWait <= 0 && Math.hypot(q.x - p.x, q.y - p.y) < CFG.dangerR));
   const canDodge = CFG.dodge && !CFG.diveDrop && p.boostCd <= 0 && p.dodgePref; // a carrier who can still dive without dropping the disc sidesteps a rush instead of giving the disc away
-  const behindOwn = Math.sign(p.y) === Math.sign(ownY) && Math.abs(p.y) > BARR_Y - 1.5 && Math.abs(p.x) < 6.0;
+  const behindOwn = Math.sign(p.y) === Math.sign(ownY) && Math.abs(p.y) > (BARR.length ? BARR_Y - 1.5 : GY) && Math.abs(p.x) < 6.0;
   const hotOneTimer = G.clock - (p.oneTimerAt || -9) < 0.45 && LG(p, 'shoot');
   // GOD GOALIE FREE SOLAR COUNTER-LAUNCH: if we just Perfect-Caught an enemy fiery shot inside our 2-pt box, immediately look for a blistering 70 m/s full-court Solar snipe or laser outlet pass!
   if (p.god && goalie && p.freeSolar && inZone(p, p.team)) {
@@ -2871,7 +2882,7 @@ function draw(t) {
   for (let y = -40; y <= 40; y += 4) { ctx.beginPath(); ctx.moveTo(-HW - 1, y); ctx.lineTo(HW + 1, y); ctx.stroke(); }
   ctx.strokeStyle = dk ? '#7fa0d055' : '#6f8cc066'; ctx.lineWidth = lw(2); ctx.beginPath(); ctx.moveTo(-HW - 1, 0); ctx.lineTo(HW + 1, 0); ctx.stroke(); ctx.beginPath(); ctx.arc(0, 0, 4.5, 0, 7); ctx.stroke();
   // tunnel floors (the lane between the wall and the shell)
-  for (const s of [-1, 1]) {
+  if (CFG.tunnels) for (const s of [-1, 1]) {
     const x0 = s > 0 ? TW.in + TW.thick : -TW.out, w = TW.out - TW.in - TW.thick;
     ctx.fillStyle = dk ? '#0d1320' : '#dce5f3'; ctx.fillRect(x0, -TW.half, w, TW.half * 2);
     ctx.fillStyle = dk ? '#ffffff12' : '#5d7fb81c';
@@ -2898,7 +2909,7 @@ function draw(t) {
     ctx.save(); ctx.translate((b.bb[0] + b.bb[2]) / 2, (b.bb[1] + b.bb[3]) / 2); ctx.scale(0.62, 0.62); ctx.translate(-(b.bb[0] + b.bb[2]) / 2, -(b.bb[1] + b.bb[3]) / 2); poly(ctx, b.poly); ctx.fillStyle = col + '40'; ctx.fill(); ctx.restore();
   }
   // tunnel walls
-  for (const w of WALLS) {
+  if (CFG.tunnels) for (const w of WALLS) {
     ctx.save(); ctx.translate(0.22, 0.34); poly(ctx, w.poly); ctx.fillStyle = dk ? '#00000066' : '#1d243322'; ctx.fill(); ctx.restore();
     poly(ctx, w.poly); ctx.fillStyle = dk ? '#3a4660' : '#4a5468'; ctx.fill(); ctx.lineWidth = lw(2); ctx.strokeStyle = dk ? '#8fa6d0' : '#9db0d4'; ctx.stroke();
   }
@@ -3377,7 +3388,7 @@ function hud(dk) {
 
 
 // ---------------------------------------------------------------- online play: the host runs the whole match and streams it 30 times a second; everyone else sends their stick, aim and button presses and draws what comes back
-const NET_DT = 1 / 60, r2 = (v) => Math.round(v * 100) / 100, fin = (v, d = 0) => (Number.isFinite(v) ? v : d);
+const r2 = (v) => Math.round(v * 100) / 100, fin = (v, d = 0) => (Number.isFinite(v) ? v : d);
 function onlineRoster() { // one entry per seat: { team, slot, pid (null = bot), name, hero, kit, trail, stunfx, charm }; slot 0 is the goalie; the order is the same on every machine
   const O = ONLINE; meP = null;
   return O.roster.map((r) => {
@@ -3400,6 +3411,7 @@ function startOnline(o) {
   const savedLefty = () => { try { return localStorage.getItem('ll-hand') === 'left'; } catch { return false; } };
   PICK = { hero: me.hero, kit: me.kit || 0, trail: trailOk(me.trail) ? me.trail : 'team', stunfx: stunOk(me.stunfx) ? me.stunfx : 'stars', charm: charmOk(me.charm) ? me.charm : 'arrow', titleName: me.titleName || '', titleRar: me.titleRar || '', lefty: savedLefty() };
   ONLINE = { role: o.role, leader: !!o.leader, spectator: spec, me: spec ? -1 : o.me, roster: o.roster, tx: o.tx || (() => {}), up: o.up || (() => {}), leave: o.leave, ev: [], evq: [], n: 0, acc: 0, pend: null, dn: null, rx: performance.now(), ping: 0, inT: 0, inKey: '', sentRep: undefined };
+  ONLINE.snapDt = 1 / (o.network === 'lan' ? 60 : 30);
   keys.clear(); newGame(); cv.focus();
 }
 function onlineRosterUpdate(roster) {
@@ -3456,14 +3468,14 @@ function snapOut() {
   const O = ONLINE, s = {
     t: 's', n: ++O.n, g: [G.mode, r2(G.t), G.score.A, G.score.B, G.msg, r2(G.msgT), r2(G.clock), r2(G.discPop || 0), G.next == null ? null : G.next, r2(G.rt || 0)],
     d: [r2(disc.x), r2(disc.y), r2(disc.vx), r2(disc.vy), P.indexOf(disc.holder), disc.lastTeam, disc.frozen ? 1 : 0, r2(disc.spin || 0), disc.oneTimer ? 1 : 0],
-    p: P.map((p) => [r2(p.x), r2(p.y), r2(p.vx), r2(p.vy), r2(p.aimx), r2(p.aimy), r2(p.stun), r2(p.imm), r2(p.boostT), r2(p.boostCd), r2(p.recT), r2(p.recMax || 0), r2(p.blockT), r2(p.charge), p.charging ? 1 : 0, r2(p.tpT || 0), p.stunFx, p.lock, r2(p.dvx), r2(p.dvy), r2(p.jukeT || 0)]),
+    p: P.map((p) => [r2(p.x), r2(p.y), r2(p.vx), r2(p.vy), r2(p.aimx), r2(p.aimy), r2(p.stun), r2(p.imm), r2(p.boostT), r2(p.boostCd), r2(p.recT), r2(p.recMax || 0), r2(p.blockT), r2(p.charge), p.charging ? 1 : 0, r2(p.tpT || 0), p.stunFx, p.lock, r2(p.dvx), r2(p.dvy), r2(p.jukeT || 0), r2(p.overT || 0), G.clock - (p.oneTimerAt || -9) < 0.48 ? Math.max(1, p.chainCount || 1) : 0, p.freeSolar ? 1 : 0, r2(p.slipT || 0)]),
     z: [r2(ZN.A.t), ZN.A.lock ? 1 : 0, r2(ZN.B.t), ZN.B.lock ? 1 : 0, ZN.ev.id, ZN.ev.T], m: [MT.pass.A, MT.pass.B, MT.steal.A, MT.steal.B, MT.long.A, MT.long.B], e: O.ev.splice(0),
   };
   if (G.rep !== O.sentRep) { O.sentRep = G.rep; s.rep = G.rep && JSON.stringify(G.rep).length < 40000 ? G.rep : null; }
   return s;
 }
 function hostTick(dt) {
-  const O = ONLINE; O.acc += dt; if (O.acc < NET_DT) return; O.acc = Math.min(O.acc - NET_DT, NET_DT);
+  const O = ONLINE; O.acc += dt; if (O.acc < O.snapDt) return; O.acc = Math.min(O.acc - O.snapDt, O.snapDt);
   O.tx(snapOut());
 }
 function applySnap(s, now) { // client: take on the host's latest picture of the match
@@ -3494,6 +3506,7 @@ function applySnap(s, now) { // client: take on the host's latest picture of the
     p.stunFx = a[16]; p.lock = a[17]; p.dvx = a[18]; p.dvy = a[19]; p.recMax = a[11];
     if (a[22] > 0) { p.oneTimerAt = G.clock; p.chainCount = a[22]; } else if (a.length > 22) { p.oneTimerAt = -9; p.chainCount = 0; }
     if (a.length > 23) p.freeSolar = !!a[23];
+    n.slipT = a[24] || 0;
   });
   const z = s.z; ZN.A.t = z[0]; ZN.A.lock = !!z[1]; ZN.B.t = z[2]; ZN.B.lock = !!z[3]; if (z[4] !== ZN.ev.id) ZN.ev = { id: z[4], T: z[5] };
   const m = s.m; MT.pass.A = m[0]; MT.pass.B = m[1]; MT.steal.A = m[2]; MT.steal.B = m[3]; MT.long.A = m[4]; MT.long.B = m[5]; if (m.length >= 12) { MT.stun.A = m[6]; MT.stun.B = m[7]; MT.longest.A = m[8]; MT.longest.B = m[9]; MT.fastest.A = m[10]; MT.fastest.B = m[11]; }
@@ -3511,12 +3524,15 @@ function clientStep(dt) {
   const O = ONLINE, now = performance.now(), me = O.spectator ? null : meP;
   if (O.pend) { const s = O.pend; O.pend = null; applySnap(s, now); }
   if (REEL && O.spectator) REEL.update(dt);
-  if (me) { // 60 Hz client input + instant local prediction for zero-lag movement & dive feel on LAN!
+  if (me) {
     const wantBoost = me.boostReq;
     me.boostReq = false; humanInput(me, dt);
     if (wantBoost && G.mode === 'play') doBoost(me);
     const m = { t: 'in', ix: r2(me.inx), iy: r2(me.iny), ax: Math.round(me.aimx * 1000) / 1000, ay: Math.round(me.aimy * 1000) / 1000 }, key = `${m.ix},${m.iy},${m.ax},${m.ay}`;
-    O.inT += dt; if ((key !== O.inKey && O.inT >= 0.008) || O.inT >= 0.18) { O.inKey = key; O.inT = 0; O.up(m); }
+    // Sample changing aim twice per world update. Button presses still go out immediately.
+    const inputDt = O.snapDt / 2;
+    O.inT += dt;
+    if ((key !== O.inKey && O.inT >= inputDt) || O.inT >= 0.18) { O.inKey = key; O.inT %= inputDt; O.up(m); }
     // run local movement physics on frame 0 so WASD & dives respond immediately, then gently reconcile with host truth below
     if (G.mode === 'play') {
       const sub = 2, h = dt / sub;
@@ -3526,6 +3542,7 @@ function clientStep(dt) {
   for (const p of P) {
     const n = p.net; if (!n || n.t == null) continue;
     const raw = (now - n.t) / 1000, age = Math.min(raw, 0.04), tx = n.x + n.vx * age, ty = n.y + n.vy * age;
+    p.slipT = G.mode === 'play' ? Math.max(0, n.slipT - raw) : 0;
     if (p.me) {
       // smooth authoritative reconciliation: ignore tiny prediction drift (< 0.08 m), gently correct medium drift, snap on teleports/resets
       const err = Math.hypot(tx - p.x, ty - p.y);
@@ -3597,7 +3614,8 @@ addEventListener('resize', () => { resize(); if (!document.body.classList.contai
 const flow = window.__flow = { maps: MAPS.map(({ id, name, tip, gw, tunnels, barrMode, barrW, lanes, blocks }) => ({ id, name, tip, gw, tunnels, barrMode, barrW, lanes, blocks })), mapGeo: { OUT, BARR, LANES, WALLS, GATES, GY, HW, GW, BUBBLE, BUBBLE_Y, TW }, get MT() { return MT; }, get P() { return P; }, get MAP() { return MAP; }, get MENU() { return MENU; }, get G() { return G; }, get CFG() { return CFG; }, get PICK() { return PICK; }, get audio() { return audio; }, get TRAIN() { return TRAIN; }, setArenaPaused(v) { ARENA_PAUSED = !!v; }, setWatching(v) { WATCHING = !!v; }, startTraining(o) { ARENA_PAUSED = false; ONLINE = null; meP = null; MENU = false; PAUSED = false; setMap(o.map || 'classic'); PICK = { hero: o.hero, kit: o.kit, trail: trailOk(o.trail) ? o.trail : 'team', stunfx: stunOk(o.stunfx) ? o.stunfx : 'stars', charm: charmOk(o.charm) ? o.charm : 'arrow', titleName: o.titleName || '', titleRar: o.titleRar || '', lefty: (() => { try { return localStorage.getItem('ll-hand') === 'left'; } catch { return false; } })() }; CFG.target = 0; CFG.skillUp = 0; TRAIN = { bots: [], nid: 1 }; newGame(); cv.focus(); }, train: { summon: trainDisc, trick: trainTrick, fireSolar: trainFireSolar, add: (o) => trainAdd(o), set: trainSet, remove: trainRemove, clear() { if (!TRAIN) return; for (const b of [...TRAIN.bots]) trainRemove(b.id); }, preset(kind) { if (!TRAIN) return; for (const b of [...TRAIN.bots]) trainRemove(b.id); if (kind === 'goalie') { trainAdd({ role: 'goalie', lvl: 'legend', team: 'B' }); } else if (kind === 'juke') { trainAdd({ role: 'presser', lvl: 'pro', team: 'B' }); trainAdd({ role: 'presser', lvl: 'regular', team: 'B' }); } else if (kind === 'shootout') { trainAdd({ role: 'goalie', lvl: 'legend', team: 'B' }); trainAdd({ role: 'shadow', lvl: 'pro', team: 'B' }); } else if (kind === 'scrimmage') { trainAdd({ role: 'goalie', lvl: 'pro', team: 'A' }); trainAdd({ role: 'presser', lvl: 'pro', team: 'A' }); trainAdd({ role: 'goalie', lvl: 'pro', team: 'B' }); trainAdd({ role: 'presser', lvl: 'pro', team: 'B' }); trainAdd({ role: 'shadow', lvl: 'pro', team: 'B' }); } trainDisc(); }, setMap(id) { if (!TRAIN || id === MAP) return; setMap(id); newGame(); }, get bots() { return TRAIN ? TRAIN.bots : []; } }, startMatch(o) { ARENA_PAUSED = false; ONLINE = null; meP = null; MENU = false; PAUSED = false; TRAIN = null; setMap(o.map); PICK = { hero: o.hero, kit: o.kit, trail: trailOk(o.trail) ? o.trail : 'team', stunfx: stunOk(o.stunfx) ? o.stunfx : 'stars', charm: charmOk(o.charm) ? o.charm : 'arrow', titleName: o.titleName || '', titleRar: o.titleRar || '', lefty: (() => { try { return localStorage.getItem('ll-hand') === 'left'; } catch { return false; } })() }; CFG.matchMode = o.matchMode === 'time' ? 'time' : 'score'; CFG.target = Number(o.target) || 10; CFG.timeSec = Number(o.timeSec) || 180; CFG.teamSize = Math.max(1, Math.min(4, Number(o.teamSize) | 0 || 4)); CFG.skillUp = o.skill; newGame(); cv.focus(); }, goHome(keepNet) { ARENA_PAUSED = false; if (ONLINE) { const l = ONLINE.leave; ONLINE = null; meP = null; if (!keepNet && l) l(); } MENU = true; PAUSED = false; TRAIN = null; setMap('classic'); CFG.matchMode = 'score'; CFG.target = 0; CFG.teamSize = 4; CFG.skillUp = 0; keys.clear(); newGame(); }, restart() { ARENA_PAUSED = false; newGame(); cv.focus(); }, wake: wakeAudio, ME, get ONLINE() { return ONLINE; }, startOnline, onlineIn, onlineDrop, onlineFromHost, onlineRosterUpdate, onlineClaimSeat };
 { // settings: a gear button opens a pause card (sound and music switches + levels, resume, restart, leave); any first click, tap or key press also unlocks the browser's audio and starts the music
   const ICON = { gear: '<svg viewBox="0 0 24 24"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg>', vol: '<svg viewBox="0 0 24 24"><path d="M11 5 6 9H2v6h4l5 4V5z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M19 5a10 10 0 0 1 0 14"/></svg>', note: '<svg viewBox="0 0 24 24"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>', gfx: '<svg viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="14" rx="2"/><path d="M8 21h8M12 18v3"/></svg>', hud: '<svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 15h18M7 18h3M14 18h3"/></svg>', aim: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="1.5"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/></svg>', hand: '<svg viewBox="0 0 24 24"><path d="M18 11V6a2 2 0 0 0-4 0M14 10V4a2 2 0 0 0-4 0v2M10 10.5V6a2 2 0 0 0-4 0v8"/><path d="M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-5.99-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.82L7 15"/></svg>', pad: '<svg viewBox="0 0 24 24"><path d="M6 11h4M8 9v4M15 12h.01M18 10h.01"/><path d="M17.32 5H6.68a4 4 0 0 0-3.978 3.59c-.006.052-.01.101-.017.152C2.604 9.416 2 14.456 2 16a3 3 0 0 0 3 3c1 0 1.5-.5 2-1l1.414-1.414A2 2 0 0 1 9.828 16h4.344a2 2 0 0 1 1.414.586L17 18c.5.5 1 1 2 1a3 3 0 0 0 3-3c0-1.545-.604-6.584-.685-7.258-.007-.05-.011-.1-.017-.151A4 4 0 0 0 17.32 5z"/></svg>', x: '<svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg>' };
-  const A = () => audio || (audio = window.__audio = createAudio());
+  const A = getAudio;
+  if (IS_3D) A(); // Show saved levels even before the browser permits playback.
   const stage = cv.parentElement, gear = document.createElement('button'); gear.className = 'snd'; gear.title = 'Settings'; gear.setAttribute('aria-label', 'Settings'); gear.innerHTML = ICON.gear;
   const ov = document.createElement('div'); ov.className = 'setov'; ov.hidden = true;
   const ROWS = [{ on: 'sfxOn', vol: 'sfxVol', name: 'SOUND', icon: ICON.vol }, { on: 'musOn', vol: 'musVol', name: 'MUSIC', icon: ICON.note }];
@@ -3683,6 +3701,7 @@ const flow = window.__flow = { maps: MAPS.map(({ id, name, tip, gw, tunnels, bar
         if (typeof gs.audio.sfxVol === 'number') a.setting('sfxVol', gs.audio.sfxVol);
         if (typeof gs.audio.musVol === 'number') a.setting('musVol', gs.audio.musVol);
       }
+      if (IS_3D && !BOOTING && MENU) startHomeMusic();
     }
     if (gs.gfx) { if (V3?.setQuality) V3.setQuality(gs.gfx); else try { localStorage.setItem('ll-gfx', gs.gfx); } catch { /* ignore */ } }
     if (gs.hud) { if (V3?.setHudMode) V3.setHudMode(gs.hud); else try { localStorage.setItem('ll-hud', gs.hud); } catch { /* ignore */ } }
@@ -3709,8 +3728,12 @@ const flow = window.__flow = { maps: MAPS.map(({ id, name, tip, gw, tunnels, bar
   addEventListener('keydown', (e) => { if (e.key === 'Escape' && ov.hidden && (V3 || document.activeElement === cv) && !flow.back?.()) open(true, 'game'); });
   flow.openSettings = (tab) => open(true, tab || 'game');
   flow.toggleSettings = () => open(ov.hidden, 'game');
-  const first = () => { wakeAudio(); };
-  for (const ev of ['pointerdown', 'keydown']) addEventListener(ev, first, { capture: true });
+  const first = (e) => {
+    // The play button handles its own click so resuming on pointerdown can't turn it into Mute.
+    if (audio?.music.blocked && e.target.closest?.('[data-act="wmus"]')) return;
+    wakeAudio();
+  };
+  for (const ev of ['pointerdown', 'touchend', 'keydown']) addEventListener(ev, first, { capture: true });
 }
 newGame(); resize(); if (!IS_3D) drawExplorer(); document.fonts?.load('700 20px Rajdhani'); document.fonts?.load('600 20px Rajdhani');
 $('#lay').textContent = layLabel();
@@ -3752,7 +3775,7 @@ if (IS_3D) {
   (async () => {
     try {
       bApi.step(0.16, 'Loading 3D engine…');
-      const [m, r, f] = await Promise.all([import('./arena3d.js'), import('./reel.js'), import('./frontend.js')]);
+      const [m, r, f] = await Promise.all([import('/game/arena3d.js'), import('/game/reel.js'), import('/game/frontend.js')]);
       bApi.step(0.24, 'Building VDL arena…');
       await yieldTick();
       V3 = m.start({ SP, CFG, XS, HW, OUT, CURVE_K, get MENU() { return MENU; }, get SPECTATING() { return !!(ONLINE && ONLINE.spectator); }, get ONLINE() { return ONLINE; }, get PICK() { return PICK; }, get ZN() { return ZN; }, ME, WALLS, GATES, BARR, get FIELDS() { return FIELDS; }, get LANES() { return LANES; }, get mapVer() { return mapVer; }, TW, GY, BUBBLE, BUBBLE_Y, get GW() { return GW; }, get P() { return P; }, get disc() { return disc; }, get G() { return G; }, get BLK() { return BLK; }, get TS() { return TS; }, reelCam: () => (REEL && (MENU || ONLINE?.spectator) ? REEL.cam : null) }, cv.parentElement, graphicsStatus);
@@ -3765,6 +3788,7 @@ if (IS_3D) {
       BOOTING = false;
       bApi.done();
       setTimeout(() => fe?.onReady?.(), 40);
+      if (MENU && (window.AudioContext || window.webkitAudioContext)) startHomeMusic();
     } catch (e) {
       console.error('3D view failed', e);
       graphicsStatus('The 3D arena could not start. Check that browser graphics acceleration is enabled, then reload.');

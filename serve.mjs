@@ -1,6 +1,6 @@
 // Dedicated Vyro Disc League Web + Authoritative Game Server.
 //   node serve.mjs                 ->  http://localhost:5177/
-// Friends on the same Wi-Fi/LAN (or remote server) connect as thin high-FPS clients; all 60 Hz match physics & God-Mode AI run authoritatively here on the server!
+// Match physics & AI run on the server independently of each room's network update rate.
 import http from 'node:http';
 import fs from 'node:fs';
 import os from 'node:os';
@@ -27,9 +27,14 @@ const SEC_HDRS = {
   'Referrer-Policy': 'no-referrer',
   'Content-Security-Policy': "default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self' ws: wss: blob: data:; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; frame-ancestors 'none'",
 };
+const publicPages = new Set([
+  'index.html', 'audit-report.html', 'charms-direction.html', 'charms-lighting-lab.html',
+  'goal-wrap-pitch.html', 'goals-pitch.html', 'lan-readiness.html', 'pitches.html',
+]);
 // Case-insensitive allowlist: NEVER serve server sim, runtime score files, dotfiles, or private Hero Foundry assets/manifests
 const open = (p) => {
   const l = p.toLowerCase();
+  if (l.startsWith('/docs/')) return publicPages.has(l.slice('/docs/'.length));
   if (l.startsWith('/assets/hero-foundry/')) return false;
   if (l === '/game/minigame-scores.json' || l === '/game/sim.js') return false;
   return /^\/(game|assets|client|shared)\//.test(l) || l.startsWith('/node_modules/three/');
@@ -170,7 +175,7 @@ const publicRooms = () => [...rooms.values()].filter((r) => r.listed).map((r) =>
     state: r.sim ? 'IN MATCH' : 'LOBBY',
     locked: Boolean(r.locked),
     canJoin: players < r.max || (Boolean(r.sim) && spectators < MAX_SPEC),
-    cfg: r.cfg || { map: 'classic', matchMode: 'score', target: 10, timeSec: 180, skill: 0, teamSize: 4 },
+    cfg: r.cfg || sanitizeCfg(),
     createdAt: r.createdAt || Date.now(),
   };
 });
@@ -194,7 +199,7 @@ function broadcastSnap(r, raw) {
 }
 const TICK_HZ = Math.min(120, Math.max(30, Number(process.env.TICK_HZ) || 120));
 const SNAP_HZ = Math.min(TICK_HZ, Math.max(30, Number(process.env.SNAP_HZ) || 60));
-const VALID_MAPS = new Set(['classic', 'colosseum', 'ricochet', 'hyperlane', 'fortress', 'pinball']);
+const VALID_MAPS = new Set(['classic', 'colosseum', 'ricochet', 'hyperlane', 'horizon', 'pinball']);
 const sanitizeRoster = (raw, room, teamSize) => {
   if (!Array.isArray(raw) || raw.length !== teamSize * 2) return null;
   const seats = new Set(), remaining = new Set([room.host.pid, ...room.peers.keys()]);
@@ -210,6 +215,7 @@ const sanitizeRoster = (raw, room, teamSize) => {
   return remaining.size ? null : out;
 };
 const sanitizeCfg = (raw = {}) => ({
+  network: raw.network === 'lan' ? 'lan' : 'web',
   map: VALID_MAPS.has(raw.map) ? raw.map : 'classic',
   matchMode: raw.matchMode === 'time' ? 'time' : 'score',
   target: [5, 10, 15, 20, 30].includes(numberOf(raw.target)) ? Number(raw.target) : 10,
@@ -218,7 +224,7 @@ const sanitizeCfg = (raw = {}) => ({
   skill: [-0.35, 0, 0.5, 1, 2].includes(numberOf(raw.skill)) ? Number(raw.skill) : 0,
 });
 function startRoomMatch(r, rawRoster, rawCfg) {
-  const cfg = sanitizeCfg(rawCfg || r.cfg || {});
+  const cfg = sanitizeCfg({ ...r.cfg, ...rawCfg });
   const roster = sanitizeRoster(rawRoster, r, cfg.teamSize);
   if (!roster) { send(r.host, { t: 'err', msg: 'Seats changed. Check both teams and start again.' }); return; }
   r.cfg = cfg;
@@ -230,7 +236,7 @@ function startRoomMatch(r, rawRoster, rawCfg) {
   broadcastAll(r, JSON.stringify({ t: 'srvBegin', roster, cfg }));
   let last = performance.now(), acc = 0, snapAcc = 0, wantSnap = false;
   const STEP = 1 / TICK_HZ;
-  const SNAP_DT = 1 / SNAP_HZ;
+  const SNAP_DT = 1 / (cfg.network === 'lan' ? SNAP_HZ : 30);
   const tickMs = Math.max(4, Math.floor(1000 / TICK_HZ));
   // Event-triggered inputs flag the very next authoritative tick (~8ms) for an instant snapshot without out-of-band physics drift
   r.pushNow = () => { if (r.sim) wantSnap = true; };
@@ -416,8 +422,10 @@ const server = http.createServer(async (req, res) => {
   if (url.pathname === '/api/minigames') return json(res, { boards: mgAllBoards(), counts: mgCounts() });
   let p; try { p = decodeURIComponent(url.pathname); } catch { res.writeHead(400, SEC_HDRS).end('bad request'); return; }
   if (p.includes('\0') || p.includes('\\')) { res.writeHead(404, SEC_HDRS).end('not found'); return; }
-  p = p.replace(/^\/game\/(assets\/)/, '/$1'); // game pages reuse the repo-level assets folder
+  p = p.replace(/^\/(?:game|docs)\/(assets\/)/, '/$1'); // shared hero loader uses page-relative assets
   if (p.endsWith('/')) p += 'index.html';
+  // Keep game launches, invitations and existing preview bookmarks on their original URLs.
+  if (p.startsWith('/game/') && publicPages.has(p.slice('/game/'.length))) p = '/docs/' + p.slice('/game/'.length);
   let file = path.resolve(root, '.' + p);
   const rel = path.relative(root, file).replace(/\\/g, '/');
   const norm = '/' + rel;

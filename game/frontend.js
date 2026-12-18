@@ -255,7 +255,7 @@ export function mountFrontEnd(flow, host, opts = {}) {
           <h2>PLAY ARENA</h2>
           <div class="pm-tabs" role="tablist" aria-label="Play mode">
             <button class="pm-tab on" data-pm="solo" role="tab" aria-selected="true">${ICON.play}<span class="pm-tx"><b>OFFLINE</b><small>SOLO VS BOTS</small></span></button>
-            <button class="pm-tab" data-pm="online" role="tab" aria-selected="false">${ICON.globe}<span class="pm-tx"><b>ONLINE</b><small class="pm-sub">MULTIPLAYER · LAN</small></span><em class="pm-dot" hidden>0</em></button>
+            <button class="pm-tab" data-pm="online" role="tab" aria-selected="false">${ICON.globe}<span class="pm-tx"><b>ONLINE</b><small class="pm-sub">WEB · LAN</small></span><em class="pm-dot" hidden>0</em></button>
           </div>
         </header>
 
@@ -515,9 +515,8 @@ export function mountFrontEnd(flow, host, opts = {}) {
       g.strokeStyle = col; g.lineWidth = 3.5;
       g.beginPath(); g.moveTo(tx(s * mg.GY), ty(-gw)); g.lineTo(tx(s * mg.GY), ty(gw)); g.stroke();
     }
-    // Custom per-map force fields (standard, split twin shields, or mid-court divider gate!)
     const bw = mp.barrW || 4.6;
-    for (const s of [-1, 1]) {
+    if (mp.barrMode !== 'none') for (const s of [-1, 1]) {
       const col = s < 0 ? '#ff8a1fcc' : '#19e3ffcc', yB = s * 28.94;
       g.strokeStyle = col; g.lineWidth = 2.6;
       if (mp.barrMode === 'split') {
@@ -547,10 +546,12 @@ export function mountFrontEnd(flow, host, opts = {}) {
     const muted = Boolean(a?.muted);
     for (const [k, btn, on, vol, ic, nm] of [['sfx', wSfxBtn, !muted && st.sfxOn !== false, st.sfxVol, [ICON.sfxOn, ICON.sfxOff], 'sound effects'], ['mus', wMusBtn, !muted && st.musOn !== false, st.musVol, [ICON.musOn, ICON.musOff], 'music']]) {
       const live = on && vol >= 0.01;
-      btn.innerHTML = live ? ic[0] : ic[1];
-      btn.setAttribute('aria-pressed', live ? 'true' : 'false');
+      const pending = k === 'mus' && live && a?.music.blocked;
+      btn.innerHTML = pending ? ICON.play : live ? ic[0] : ic[1];
+      btn.setAttribute('aria-pressed', live && !pending ? 'true' : 'false');
       btn.classList.toggle('off', !live);
-      btn.title = on ? `Mute ${nm}` : `Turn on ${nm}`;
+      btn.title = pending ? 'Play music' : live ? `Mute ${nm}` : `Turn on ${nm}`;
+      btn.setAttribute('aria-label', btn.title);
       const v = Math.round((vol ?? 0.75) * 100), rg = $(`[data-vol="${k}"]`);
       if (rg && Number(rg.value) !== v) rg.value = v;
       if (rg) { rg.style.setProperty('--p', v + '%'); rg.closest('.fe-vol').classList.toggle('off', !live); const p = rg.nextElementSibling; if (p) p.textContent = v; }
@@ -1553,7 +1554,7 @@ export function mountFrontEnd(flow, host, opts = {}) {
     $$('.hn').forEach((e) => { e.textContent = h.name.toUpperCase(); });
     const lkNm = $('.lk-nm'); if (lkNm) lkNm.textContent = lkName();
     syncTitles();
-    $$('.seg').forEach((sg) => { const k = sg.dataset.k; $$('button', sg).forEach((b) => b.classList.toggle('on', String(S[k]) === b.dataset.v)); });
+    $$('.seg[data-k]').forEach((sg) => { const k = sg.dataset.k; $$('button', sg).forEach((b) => b.classList.toggle('on', String(S[k]) === b.dataset.v)); });
     markChips();
     $$('.fmt-box').forEach((el) => { el.dataset.mm = S.matchMode; });
     const curMp = flow.maps.find((m) => m.id === S.map);
@@ -1563,7 +1564,7 @@ export function mountFrontEnd(flow, host, opts = {}) {
       const traits = {
         goal: curMp.gw >= 3.0 ? 'WIDE' : curMp.gw <= 2.55 ? 'TIGHT' : 'STD',
         tunnels: curMp.tunnels === false ? 'OPEN' : 'ON',
-        shield: curMp.barrMode === 'split' ? 'SPLIT' : curMp.barrMode === 'midgate' ? 'MIDGATE' : curMp.barrW >= 5 ? 'WIDE' : 'STD',
+        shield: curMp.barrMode === 'none' ? 'NONE' : curMp.barrMode === 'split' ? 'SPLIT' : curMp.barrMode === 'midgate' ? 'MIDGATE' : curMp.barrW >= 5 ? 'WIDE' : 'STD',
       };
       $$('.setup .trait').forEach((el) => { const b = $('b', el); if (b && traits[el.dataset.t]) b.textContent = traits[el.dataset.t]; });
     }
@@ -1851,7 +1852,10 @@ export function mountFrontEnd(flow, host, opts = {}) {
   });
   root.addEventListener('change', (e) => { if (e.target.closest?.('input[data-vol]')) { flow.account?.syncProfile?.(); if (e.target.dataset.vol === 'sfx') blip(); } });
   root.addEventListener('click', (e) => {
-    const t = e.target.closest('button'); if (!t || !root.contains(t) || t.dataset.ol) return; wake();
+    const t = e.target.closest('button'); if (!t || !root.contains(t) || t.dataset.ol) return;
+    const playMusic = t === wMusBtn && flow.audio?.music.blocked && flow.audio.settings.musOn && flow.audio.settings.musVol >= 0.01;
+    wake();
+    if (playMusic) return;
     if (t.dataset.pm) { blip(0.35); setPlayMode(t.dataset.pm); return; }
     if (t.dataset.lktab) { blip(0.35); setLkTab(t.dataset.lktab); return; }
     if (t.dataset.rtab) { blip(0.35); setRecTab(t.dataset.rtab); return; }

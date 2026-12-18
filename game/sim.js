@@ -96,7 +96,7 @@ const MAPS = [
   { id: 'colosseum', name: 'COLOSSEUM', tip: 'Esports showcase. Wider goals, open sidelines, dual wing turbo highways.', gw: 3.25, tunnels: false, barrMode: 'std',     barrW: 3.9, lanes: mkLanes([[-15.5, -9.5, 7, 24], [9.5, 15.5, 7, 24]]), blocks: mirrorSet([['dia', 8.2, 11, 2.1], ['box', 12.8, 24, 2.1, 2.1]]) },
   { id: 'ricochet',  name: 'RICOCHET',  tip: 'Split goal shields open a center sniper slot; 32° wing walls feed bank shots.', gw: 2.75, tunnels: true,  barrMode: 'split',   barrW: 6.4, lanes: STD_LANES, blocks: mirrorSet([['rot', 13.0, 18.5, 5.2, 1.3, 0.55], ['rot', 14.5, 6.5, 4.4, 1.2, -0.45]]) },
   { id: 'hyperlane', name: 'HYPERLANE', tip: 'Mid-court force-field divider + outer turbo expressways. Pure wing speed!', gw: 3.0,  tunnels: false, barrMode: 'midgate', barrW: 4.4, lanes: mkLanes([[-18.5, -13.0, 5, 27], [13.0, 18.5, 5, 27]]), blocks: mirrorSet([['box', 9.0, 16, 2.0, 3.6], ['dia', 11.5, 26, 1.7]]) },
-  { id: 'fortress',  name: 'FORTRESS',  tip: 'Tight sniper goals guarded by fortress walls & wide shields. Out-pass them.', gw: 2.45, tunnels: true,  barrMode: 'std',     barrW: 5.1, lanes: STD_LANES, blocks: mirrorSet([['box', 7.2, 22.8, 5.8, 1.4], ['box', 15, 13, 1.6, 5], ['box', 6, 0, 1.4, 4.5]]) },
+  { id: 'horizon',   name: 'HORIZON',   tip: 'Two goals. No cover. Lead a teammate into space or go for three.', gw: 2.75, tunnels: false, barrMode: 'none', lanes: [], blocks: [] },
   { id: 'pinball',   name: 'PINBALL',   tip: 'Wide open goals, 4 quadrant turbo pads & diamond bumpers everywhere.', gw: 3.15, tunnels: false, barrMode: 'std',     barrW: 3.9, lanes: mkLanes([[-11.5, -5.5, 10, 21], [5.5, 11.5, 10, 21]]), blocks: mirrorSet([['dia', 10, 12, 2.0], ['dia', 16, 24, 1.6], ['dia', 0, 19, 1.9]]) },
 ];
 let MAP = null, mapVer = 0;
@@ -203,6 +203,7 @@ function spawnOf(p) { if (TRAIN) return p.human ? [0, 24] : p.role === 'goalie' 
 function resetPlayers() {
   P.forEach((p) => {
     const down = p.team === 'A'; // A (cyan) starts at the bottom
+    p.slipT = p.jukeT = p.jukePenalty = 0;
     [p.x, p.y] = spawnOf(p); p.vx = p.vy = 0; p.stun = 0; p.imm = 0; p.lock = null; p.pushT = 0; p.blockT = 0; p.blockCd = 0; p.blockReq = false; p.threatT = 0; p.boostCd = 0; p.boostT = 0; p.recT = 0; p.grabCd = 0; p.charging = false; p.charge = 0; p.throwReq = false; p.shootDelay = 0.4 + Math.random() * 0.6; p.aimx = 0; p.aimy = down ? -1 : 1;
   });
 }
@@ -1025,7 +1026,7 @@ const diveCrossesOwnGoal = (p, ax, ay, ownY) => {
 function guardCarry(p) {
   const ownY = p.team === 'A' ? GY : -GY, sg = Math.sign(ownY), front = (y) => (ownY - y) * sg; // positive = in front of own goal line, negative = behind it in the back pocket
   // never walk or swing a carried disc into the back of your own goal force field (it strips the disc straight back toward your own goal)
-  if (Math.sign(p.y) === sg && Math.abs(p.y) > BARR_Y - 0.1 && Math.abs(p.y) < BARR_Y + 2.6 && Math.abs(p.x) < 5.8 && (p.iny * sg < 0 || p.vy * sg < -1 || p.aimy * sg < -0.35)) {
+  if (BARR.length && Math.sign(p.y) === sg && Math.abs(p.y) > BARR_Y - 0.1 && Math.abs(p.y) < BARR_Y + 2.6 && Math.abs(p.x) < 5.8 && (p.iny * sg < 0 || p.vy * sg < -1 || p.aimy * sg < -0.35)) {
     const side = p.x < 0 ? -1 : 1;
     p.inx = side; p.iny = sg * 0.25; p.guarding = true;
     if (p.aimy * sg < -0.2 && Math.abs(p.y) < BARR_Y + 1.45) { p.aimx = side; p.aimy = 0; p.charging = false; p.charge = 0; p.throwReq = false; }
@@ -1966,7 +1967,7 @@ function drive(p, foes, atkY, dirY) {
   // Smooth attacking force-field flank: approaching the enemy barrier head-on? Immediately whip wide around the cleaner pole at full speed (zero stutter!)
   const atkBarrY = Math.sign(atkY) * BARR_Y;
   const approachingAtkField = Math.sign(p.y) === Math.sign(atkY) && (atkBarrY - p.y) * dirY > -1.5 && (atkBarrY - p.y) * dirY < 9.5 && Math.abs(p.x) < 5.6;
-  if (approachingAtkField) {
+  if (BARR.length && approachingAtkField) {
     const scoreFlank = (s) => {
       const fx = s * 7.6, fy = atkBarrY + dirY * 1.4;
       let mf = 12; for (const q of foes) mf = Math.min(mf, Math.hypot(q.x + q.vx * 0.35 - fx, q.y + q.vy * 0.35 - fy));
@@ -2005,7 +2006,7 @@ function drive(p, foes, atkY, dirY) {
   }
   p.driveT = near < 6 ? 0.18 + Math.random() * 0.14 : 0.42 + Math.random() * 0.3;
   if (best) { p.drive = [best.px, best.py]; p.driveSign = Math.sign(best.a); steer(p, best.px, best.py, 9.5); }
-  else if (Math.abs(p.y) > BARR_Y - 1.5 && Math.abs(p.x) < 6.2) { const side = p.x < 0 ? -1 : 1; p.drive = null; steer(p, side * 7, p.y, 9.5); }
+  else if (BARR.length && Math.abs(p.y) > BARR_Y - 1.5 && Math.abs(p.x) < 6.2) { const side = p.x < 0 ? -1 : 1; p.drive = null; steer(p, side * 7, p.y, 9.5); }
   else if (nearF) { const [ux, uy] = norm(p.x - nearF.x, p.y - nearF.y); p.drive = null; steer(p, p.x + ux * 5, p.y + uy * 5, 9.5); }
   else { p.drive = null; steer(p, p.x * 0.4, atkY - dirY * 13, 8.5); }
 }
@@ -2026,6 +2027,7 @@ function exitBarrier(p, ownY, dirY, foes, stayInBox = false) {
     const pt = [side * (GW + POST_W + 1.5), sg * Math.max(GY + 1.6, Math.abs(p.y))];
     return stayInBox ? clampGoalieInBox(pt[0], pt[1], ownY) : pt;
   }
+  if (!BARR.length) return clampGoalieInBox(p.x, sg * (GY - 5), ownY);
   if (stayInBox) {
     return clampGoalieInBox(side * 6.3, sg * (BARR_Y + 1.8), ownY);
   }
@@ -2056,7 +2058,7 @@ function holderAI(p, dt, atkY, dirY) {
   const shotOpen = !!p.shot && (p.shot.bank ? p.shot.len < 32 : dGoal < (p.god ? 30 : lgp ? (p.shot.score > 4.5 || p.chain >= 1 ? 28 : 24) : 22));
   const danger = foes.some((q) => (q.windT > 0 && q.windV === p) || (q.boostT > 0 && Math.hypot(q.x - p.x, q.y - p.y) < 6.4) || (q.boostCd <= 0 && q.ramWait <= 0 && Math.hypot(q.x - p.x, q.y - p.y) < CFG.dangerR));
   const canDodge = CFG.dodge && !CFG.diveDrop && p.boostCd <= 0 && p.dodgePref;
-  const behindOwn = Math.sign(p.y) === Math.sign(ownY) && Math.abs(p.y) > BARR_Y - 1.5 && Math.abs(p.x) < 6.0;
+  const behindOwn = Math.sign(p.y) === Math.sign(ownY) && Math.abs(p.y) > (BARR.length ? BARR_Y - 1.5 : GY) && Math.abs(p.x) < 6.0;
   const hotOneTimer = G.clock - (p.oneTimerAt || -9) < 0.45 && LG(p, 'shoot');
   // GOD GOALIE FREE SOLAR COUNTER-LAUNCH: if we just Perfect-Caught an enemy fiery shot inside our 2-pt box, immediately look for a blistering 70 m/s full-court Solar snipe or laser outlet pass!
   if (p.god && goalie && p.freeSolar && inZone(p, p.team)) {
@@ -2370,7 +2372,7 @@ function stepSim(dt) {
     const O = ONLINE, s = {
       t: 's', n: ++O.n, g: [G.mode, r2(G.t), G.score.A, G.score.B, G.msg, r2(G.msgT), r2(G.clock), r2(G.discPop || 0), G.next == null ? null : G.next, r2(G.rt || 0), r2(G.rem || 0), G.ot ? 1 : 0],
       d: [r2(disc.x), r2(disc.y), r2(disc.vx), r2(disc.vy), P.indexOf(disc.holder), disc.lastTeam, disc.frozen ? 1 : 0, r2(disc.spin || 0), disc.oneTimer ? 1 : 0, disc.overcharge || 0],
-      p: P.map((p) => [r2(p.x), r2(p.y), r2(p.vx), r2(p.vy), r2(p.aimx), r2(p.aimy), r2(p.stun), r2(p.imm), r2(p.boostT), r2(p.boostCd), r2(p.recT), r2(p.recMax || 0), r2(p.blockT), r2(p.charge), p.charging ? 1 : 0, r2(p.tpT || 0), p.stunFx, p.lock, r2(p.dvx), r2(p.dvy), r2(p.jukeT || 0), r2(p.overT || 0), G.clock - (p.oneTimerAt || -9) < 0.48 ? Math.max(1, p.chainCount || 1) : 0, p.freeSolar ? 1 : 0]),
+      p: P.map((p) => [r2(p.x), r2(p.y), r2(p.vx), r2(p.vy), r2(p.aimx), r2(p.aimy), r2(p.stun), r2(p.imm), r2(p.boostT), r2(p.boostCd), r2(p.recT), r2(p.recMax || 0), r2(p.blockT), r2(p.charge), p.charging ? 1 : 0, r2(p.tpT || 0), p.stunFx, p.lock, r2(p.dvx), r2(p.dvy), r2(p.jukeT || 0), r2(p.overT || 0), G.clock - (p.oneTimerAt || -9) < 0.48 ? Math.max(1, p.chainCount || 1) : 0, p.freeSolar ? 1 : 0, r2(p.slipT || 0)]),
       z: [r2(ZN.A.t), ZN.A.lock ? 1 : 0, r2(ZN.B.t), ZN.B.lock ? 1 : 0, ZN.ev.id, ZN.ev.T],
       m: [MT.pass.A, MT.pass.B, MT.steal.A, MT.steal.B, MT.long.A, MT.long.B, MT.stun.A, MT.stun.B, MT.longest.A, MT.longest.B, MT.fastest.A, MT.fastest.B, MT.save.A, MT.save.B, MT.block.A, MT.block.B, r2(MT.poss.A), r2(MT.poss.B), r2(MT.dur)],
       ps: P.map((p) => { const q = ensurePStat(p); return [q.pts, q.goals, q.ast, q.passes, q.steals, q.saves, q.blocks, q.stuns, q.jukes, q.longs, q.fastest, q.longest]; }),

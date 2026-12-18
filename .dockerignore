@@ -6,6 +6,7 @@
 !shared/
 !client/
 !game/
+!docs/*.html
 !assets/
 assets/hero-foundry/
 game/minigame-scores.json

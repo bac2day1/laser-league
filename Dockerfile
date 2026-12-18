@@ -17,6 +17,7 @@ COPY server ./server
 COPY shared ./shared
 COPY client ./client
 COPY game ./game
+COPY docs/*.html ./docs/
 COPY assets ./assets
 
 # Accounts, scores and friend boards live here; mount a volume to keep them across updates

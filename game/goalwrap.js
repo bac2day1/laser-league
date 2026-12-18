@@ -2,9 +2,30 @@
 // Each surface has a colour print and a matching "glow" print (only the lit inks). The glow print is the emissive map, so gold, white and team inks read as backlit vinyl.
 // Still most of the time. On a goal surge goes 1 -> 0: every ink flares and a light band climbs the frame.
 
+import * as THREE from 'three';
+import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+
 const GOLD = '#ffbf32', RAD = Math.PI / 180, sk = (d) => Math.tan(d * RAD);
 export const TEAM_INK = { cyan: { name: 'CYAN', hex: '#19e3ff' }, orange: { name: 'ORANGE', hex: '#ff8a1f' } };
-export const WRAP_DIRS = { kit: 'Team Kit', flare: 'Solar Flare' };
+const NAVY = '#080e1c', PEARL = '#eef4ff';
+const disc = new Image();
+disc.src = '/assets/brand/match-disc.jpg';
+
+// Feather the edge of the Solar Cup poster crop in the plane of the tilted disc.
+export async function prepareDisc() {
+  await disc.decode();
+  const cv = document.createElement('canvas');
+  cv.width = disc.width; cv.height = disc.height;
+  const x = cv.getContext('2d');
+  x.drawImage(disc, 0, 0);
+  x.translate(429, 310); x.rotate(-20 * RAD); x.scale(388, 190);
+  const mask = x.createRadialGradient(0, 0, 0, 0, 0, 1.15);
+  mask.addColorStop(0.88, '#fff'); mask.addColorStop(1, 'transparent');
+  x.globalCompositeOperation = 'destination-in';
+  x.fillStyle = mask; x.fillRect(-2, -3, 4, 6);
+  return cv;
+}
 
 // brand artwork, taken straight from assets/brand/*.svg so the logo is always the real one
 const RING = 'M-69 -4C-67 -37 -40 -57 1 -57Q57 -57 68 -16L26 -13Q19 -26 0 -26Q-21 -26 -26 -8ZM69 4C67 37 40 57 -1 57Q-57 57 -68 16L-26 13Q-19 26 0 26Q21 26 26 8Z';
@@ -48,13 +69,151 @@ function text(x, str, cx, cy, size, c, { skew = -12, spacing = 0, fit = 0 } = {}
 }
 const slashes = (x, X, Y, h, c, n = 3, gap = 0.62, w = 0.28) => { for (let i = 0; i < n; i++) para(x, X + i * h * gap * 0.5, Y, h * w, h, h * 0.21, c); };
 
-const SIZES = { postFront: [360, 1200], postSide: [390, 1200], postTop: [390, 360], barFront: [2370, 570], barSide: [390, 570], barTop: [2370, 390] };
-const SURFACES = Object.keys(SIZES);
+// Pack each team's prints into one colour and one glow texture, not 18 draws per frame.
+const TILES = {
+  postFront: [10, 10, 360, 1200], postRight: [390, 10, 360, 1200],
+  postLeftBack: [770, 10, 360, 1200], postRightBack: [1150, 10, 360, 1200],
+  postSide: [1530, 10, 390, 1200], postLeftSide: [1940, 10, 390, 1200],
+  postTop: [2350, 10, 390, 360], barSide: [2350, 390, 390, 570],
+  barFront: [10, 1230, 2370, 570], barTop: [10, 1820, 2370, 390], barBottom: [10, 2230, 2370, 390],
+};
+const PRINT_W = 2750, PRINT_H = 2630;
+export const SURGE_SECONDS = 2.6;
+
+// The campaign headline is set to the width of the print, like a trackside banner.
+function headline(x, copy, cx, cy, width, height, colour) {
+  x.save();
+  x.font = '700 200px Rajdhani';
+  const m = x.measureText(copy);
+  x.translate(cx, cy); x.transform(1, 0, -0.18, 1, 0, 0);
+  x.scale(width / m.width, height / m.actualBoundingBoxAscent);
+  x.fillStyle = colour; x.fillText(copy, -m.width / 2, m.actualBoundingBoxAscent / 2);
+  x.restore();
+}
+
+function flight(x, image, ink, cx, cy, width, vertical = false) {
+  x.save(); x.translate(cx, cy); x.scale(width / 870, width / 870);
+  const glow = x.createRadialGradient(0, 0, 70, 0, 0, 520);
+  glow.addColorStop(0, '#ff91009c'); glow.addColorStop(1, '#ff700000');
+  x.fillStyle = glow; x.fillRect(-520, -520, 1040, 1040);
+  x.save(); x.rotate((vertical ? -61 : -6) * RAD);
+  for (let i = 0; i < 15; i++) {
+    const y = i * 21 - 135;
+    const beam = x.createLinearGradient(-1480, 0, -120, 0);
+    beam.addColorStop(0, ink + '00'); beam.addColorStop(0.55, i < 8 ? ink : GOLD);
+    beam.addColorStop(1, '#fff8d6');
+    x.beginPath(); x.moveTo(-1660, 210 + y * 2.6);
+    x.bezierCurveTo(-1000, 700 + y, -610, 310 + y, 0, y);
+    x.strokeStyle = beam; x.lineWidth = i === 7 ? 36 : i % 4 === 0 ? 14 : 3; x.stroke();
+  }
+  x.restore(); x.rotate((vertical ? -13 : -6) * RAD);
+  x.drawImage(image, -429, -310); x.restore();
+}
+
+// A 3:1 arena billboard and a perforated match ticket share the printed goal's inks.
+export function paintCampaign(cv, dir, teamKey, image) {
+  const x = cv.getContext('2d'), { name, hex } = TEAM_INK[teamKey];
+  const light = dir === 'first', fg = light ? NAVY : PEARL;
+  const ticket = cv.dataset.print === 'ticket';
+  cv.width = 1440; cv.height = ticket ? 360 : 480;
+  x.fillStyle = light ? PEARL : NAVY; x.fillRect(0, 0, cv.width, cv.height);
+  if (!ticket) {
+    if (light) {
+      para(x, 876, 0, 650, 480, 98, hex);
+      headline(x, 'STEAL', 335, 153, 498, 150, fg);
+      headline(x, 'THE SUN.', 422, 324, 702, 150, fg);
+      x.save(); x.translate(1186, 236); x.rotate(-0.32); x.drawImage(image, -451, -322, 902, 644); x.restore();
+      vdl(x, 818, 112, 1.15, NAVY);
+    } else {
+      flight(x, image, hex, 1084, 230, 790);
+      lockup(x, 361, 206, 1.04);
+      text(x, 'STEAL THE SUN.', 322, 363, 62, GOLD, { spacing: 10 });
+    }
+    text(x, 'SOLAR CUP    /    SEASON 01', 243, 43, 27, fg, { spacing: 4, skew: 0 });
+    para(x, 66, 436, 80, 8, 5, light ? GOLD : hex);
+    return;
+  }
+  para(x, -74, 0, 382, 360, 74, hex);
+  headline(x, name, 170, 167, 259, 86, NAVY);
+  text(x, 'SUPPORTER', 166, 259, 28, NAVY, { spacing: 5 });
+  text(x, 'SOLAR CUP    /    01', 566, 66, 30, fg, { spacing: 5 });
+  headline(x, 'COURTSIDE', 719, 177, 608, 122, fg);
+  text(x, 'GATE  04       ROW  07       SEAT  12', 705, 298, 33, fg, { spacing: 4 });
+  x.fillStyle = light ? NAVY : '#19253e'; x.fillRect(1100, 0, 340, 360);
+  x.setLineDash([8, 9]); x.strokeStyle = '#7987a4'; x.lineWidth = 3;
+  x.beginPath(); x.moveTo(1100, 0); x.lineTo(1100, 360); x.stroke(); x.setLineDash([]);
+  vdl(x, 1270, 95, 1.4);
+  x.fillStyle = PEARL;
+  for (let i = 0; i < 47; i++) x.fillRect(1154 + i * 5, 201, 1 + (i * i % 7) % 4, 74);
+  text(x, 'SC01 / 04-07-12', 1270, 312, 23, GOLD, { skew: 0, spacing: 4 });
+  x.globalCompositeOperation = 'destination-out';
+  for (const y of [0, 360]) { x.beginPath(); x.arc(1100, y, 24, 0, Math.PI * 2); x.fill(); }
+}
+
+function campaignPrint(x, surface, dir, team, glow, image) {
+  const { width: w, height: h } = x.canvas, ink = team.hex;
+  const light = dir === 'first', dark = glow ? '#000' : NAVY;
+  const paper = light ? (glow ? '#8392ab' : PEARL) : dark;
+  x.fillStyle = paper; x.fillRect(0, 0, w, h);
+  if (surface.startsWith('post') && surface !== 'postTop') {
+    const right = surface === 'postRight' || surface === 'postLeftBack';
+    const side = surface === 'postSide' || surface === 'postLeftSide';
+    const leftPost = surface === 'postFront' || surface === 'postLeftBack' || surface === 'postLeftSide';
+    if (!light && right) {
+      flight(x, image, ink, 184, 265, 393, true);
+    } else {
+      x.save(); x.translate(w / 2, 461); x.rotate(-Math.PI / 2);
+      if (side) {
+        text(x, 'SOLAR CUP   /   SEASON 01', 0, 0, 46, light ? dark : PEARL, { spacing: 7 });
+        const lowerEnd = light ? -390 : -320;
+        para(x, lowerEnd, 78, 390 - lowerEnd, 6, 3, GOLD);
+      } else if (light) {
+        headline(x, right ? 'THE SUN.' : 'STEAL', 0, 0, 706, 206, dark);
+      } else {
+        lockup(x, 0, -8, 1.17);
+      }
+      x.restore();
+    }
+    // Mirror only the footer, alternating its slope on the side faces to join each corner.
+    const [left, rightEdge] = !light && (side !== leftPost) ? [840, 906] : [906, 840];
+    poly(x, [[0, left], [w, rightEdge], [w, h], [0, h]], ink);
+    poly(x, [[0, left - 31], [w, rightEdge - 31], [w, rightEdge - 16], [0, left - 16]], GOLD);
+    if (side) slashes(x, w / 2 - 81, 960, 125, dark, 3, 0.84, 0.23);
+    else headline(x, team.name, w / 2, 1006, 268, 90, dark);
+    return;
+  }
+  const capTop = 270, capBottom = 140;
+  if (surface === 'barFront') {
+    for (const flip of [false, true]) {
+      x.save();
+      if (flip) { x.translate(w, 0); x.scale(-1, 1); }
+      poly(x, [[0, 0], [capTop, 0], [capBottom, h], [0, h]], ink);
+      para(x, capBottom + 33, 0, 20, h, capTop - capBottom, GOLD);
+      x.restore();
+      slashes(x, flip ? w - 165 : 40, 230, 99, dark, 3, 0.86, 0.2);
+    }
+    return;
+  }
+  if (surface === 'barTop' || surface === 'barBottom') {
+    const cap = light ? 148 : surface === 'barTop' ? capTop : capBottom;
+    text(x, light ? 'VYRO DISC LEAGUE' : 'STEAL THE SUN.', w / 2, h / 2, 198, light ? dark : PEARL, { spacing: 27, fit: Math.min(1890, w - 2 * cap - 100) });
+    x.fillStyle = ink;
+    for (const left of [0, w - cap]) x.fillRect(left, 0, cap, h);
+  } else {
+    const endCap = surface === 'barSide' && dir === 'afterburn';
+    if (endCap) { x.fillStyle = ink; x.fillRect(0, 0, w, h); }
+    slashes(x, w / 2 - 96, h / 2 - 77, 154, light || endCap ? dark : GOLD, 3, 0.82, 0.22);
+  }
+}
 
 // mode 'color' paints the whole print; 'glow' paints only the lit inks onto black
-function paint(surface, dir, team, mode) {
-  const [W, H] = SIZES[surface], cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+function paint(surface, dir, team, mode, image) {
+  const [, , W, H] = TILES[surface], cv = document.createElement('canvas'); cv.width = W; cv.height = H;
   const x = cv.getContext('2d'), C = mode === 'color', warm = dir === 'flare';
+  if (dir === 'afterburn' || dir === 'first') {
+    campaignPrint(x, surface, dir, team, !C, image);
+    return cv;
+  }
   x.fillStyle = '#000'; x.fillRect(0, 0, W, H);
   if (C) { // printed body: deep navy, fine skewed hairlines
     const g = x.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#0f1832'); g.addColorStop(1, warm ? '#2a1409' : '#070b16'); x.fillStyle = g; x.fillRect(0, 0, W, H);
@@ -119,6 +278,32 @@ function paint(surface, dir, team, mode) {
 export function paintBoard(cv, a, b, clock, dir = 'kit') {
   const x = cv.getContext('2d'), warm = dir === 'flare', ca = '#19e3ff', cb = '#ff8a1f';
   x.clearRect(0, 0, 1024, 212);
+  if (dir === 'afterburn' || dir === 'first') {
+    x.fillStyle = NAVY; x.fillRect(0, 0, 1024, 212);
+    for (const [name, score, colour, cx] of [['CYAN', a, ca, 180], ['ORANGE', b, cb, 844]]) {
+      const panel = x.createLinearGradient(0, 0, 0, 212);
+      panel.addColorStop(0, colour + '10'); panel.addColorStop(1, colour + '52');
+      para(x, cx - 192, 0, 344, 212, 40, panel);
+      para(x, cx - 192, 204, 344, 8, 2, colour);
+      text(x, name, cx, 36, 41, colour, { spacing: 8 });
+      const digits = String(score);
+      headline(x, digits, cx - 6, 125, Math.min(282, digits.length * 95), 114, PEARL);
+    }
+    if (dir === 'first') vdl(x, 512, 48, 0.78);
+    else text(x, 'SOLAR CUP', 512, 53, 32, GOLD, { spacing: 5 });
+    text(x, clock, 512, 134, 110, PEARL, { fit: 264 });
+    if (dir === 'afterburn') {
+      // Reveal the gold trim beneath both corners without stretching the score graphics.
+      x.save();
+      x.globalCompositeOperation = 'destination-out';
+      for (const edge of [0, cv.width]) {
+        const inset = edge === 0 ? 19 : -19;
+        poly(x, [[edge, 0], [edge + inset, 0], [edge, 74]], '#fff');
+      }
+      x.restore();
+    }
+    return;
+  }
   const g = x.createLinearGradient(0, 0, 0, 212); g.addColorStop(0, '#0d1530'); g.addColorStop(1, warm ? '#2a1409' : '#050913'); x.fillStyle = g; x.fillRect(0, 0, 1024, 212);
   x.strokeStyle = 'rgba(255,255,255,.035)'; x.lineWidth = 2; for (let i = -212; i < 1024; i += 14) { x.beginPath(); x.moveTo(i, 212); x.lineTo(i + 212 * sk(12), 0); x.stroke(); }
   para(x, 0, 0, 1024, 5, 0, GOLD); para(x, 0, 207, 1024, 5, 0, GOLD);
@@ -136,15 +321,26 @@ export function paintBoard(cv, a, b, clock, dir = 'kit') {
 }
 
 // Materials: print = colour map, glow = emissive map. uSurge flares the inks and runs a light band up the frame.
-export function createWrap(THREE, dir, env, teamKey = 'cyan') {
-  const surge = { value: 0 }, mats = {}, tex = {}, art = {};
+export function createWrap(dir, env, teamKey, image, preview = false) {
+  const surge = { value: 0 }, art = {};
+  const surfaces = ['postFront', 'postSide', 'postTop', 'barFront', 'barSide', 'barTop'];
+  if (dir === 'afterburn' || dir === 'first') surfaces.push('postRight');
+  if (dir === 'afterburn') surfaces.push('barBottom', 'postLeftBack', 'postRightBack', 'postLeftSide');
+  const atlas = () => {
+    const canvas = document.createElement('canvas');
+    canvas.width = PRINT_W / 2; canvas.height = PRINT_H / 2;
+    const tex = new THREE.CanvasTexture(canvas);
+    tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8;
+    return tex;
+  };
   const mk = (map, glow) => {
     const m = new THREE.MeshStandardMaterial({ color: '#ffffff', map, emissive: '#ffffff', emissiveMap: glow, emissiveIntensity: 0.38, roughness: 0.4, metalness: 0.5, envMap: env, envMapIntensity: 0.75 });
     m.onBeforeCompile = (sh) => {
       sh.uniforms.uSurge = surge;
       sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying float vWy;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvWy = (modelMatrix * vec4(position, 1.0)).y;');
       sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vWy; uniform float uSurge;').replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
-        float sAge = 1.0 - uSurge, sw = exp(-pow((vWy - (sAge * 9.5 - 1.5)) / 0.7, 2.0)) * step(0.001, uSurge);
+        float sAge = 1.0 - uSurge, dist = (vWy - (sAge * 9.5 - 1.5)) / 0.7;
+        float sw = exp(-dist * dist) * step(0.001, uSurge);
         float lum = dot(totalEmissiveRadiance, vec3(0.333));
         totalEmissiveRadiance *= 1.0 + uSurge * uSurge * 4.5 + sw * 6.0;
         totalEmissiveRadiance += vec3(1.0, 0.86, 0.55) * sw * (0.05 + lum * 1.2);`);
@@ -152,24 +348,60 @@ export function createWrap(THREE, dir, env, teamKey = 'cyan') {
     m.customProgramCacheKey = () => 'goalwrap-print';
     return m;
   };
+  const material = mk(atlas(), atlas());
   const draw = (key) => {
-    const t = TEAM_INK[key];
-    for (const s of SURFACES) {
-      const c = paint(s, dir, t, 'color'), g = paint(s, dir, t, 'glow'); art[s] = c;
-      if (!tex[s]) {
-        const tc = new THREE.CanvasTexture(c), tg = new THREE.CanvasTexture(g);
-        for (const q of [tc, tg]) { q.colorSpace = THREE.SRGBColorSpace; q.anisotropy = 8; }
-        tex[s] = { c: tc, g: tg }; mats[s] = mk(tc, tg);
-      } else { tex[s].c.image = c; tex[s].g.image = g; tex[s].c.needsUpdate = tex[s].g.needsUpdate = true; }
+    for (const [mode, texture] of [['color', material.map], ['glow', material.emissiveMap]]) {
+      const ctx = texture.image.getContext('2d');
+      ctx.setTransform(0.5, 0, 0, 0.5, 0, 0);
+      for (const surface of surfaces) {
+        const [x, y, w, h] = TILES[surface];
+        const print = paint(surface, dir, TEAM_INK[key], mode, image);
+        if (preview && mode === 'color') art[surface] = print;
+        // Bleed past the edges so distant mip levels don't leave dark seams.
+        ctx.drawImage(print, x - 10, y - 10, w + 20, h + 20);
+        ctx.drawImage(print, x, y, w, h);
+      }
+      texture.needsUpdate = true;
     }
   };
   draw(teamKey);
-  // BoxGeometry material order: +x, -x, +y, -y, +z, -z
+  function mapFaces(geometry, faces) {
+    const uv = geometry.attributes.uv;
+    for (const { start, count, materialIndex } of geometry.groups) {
+      const [x, y, w, h] = TILES[faces[materialIndex]];
+      for (let i = start; i < start + count; i++) {
+        uv.setXY(i, (x + uv.getX(i) * w) / PRINT_W, 1 - (y + (1 - uv.getY(i)) * h) / PRINT_H);
+      }
+    }
+    geometry.clearGroups();
+    return geometry;
+  }
   return {
-    postMats: () => [mats.postSide, mats.postSide, mats.postTop, mats.postTop, mats.postFront, mats.postFront],
-    barMats: () => [mats.barSide, mats.barSide, mats.barTop, mats.barTop, mats.barFront, mats.barFront],
-    setTeam: draw, setSurge: (v) => { surge.value = v; }, art, mats,
-    dispose: () => { for (const s of SURFACES) { tex[s].c.dispose(); tex[s].g.dispose(); mats[s].dispose(); } },
+    material, art, setTeam: draw, setSurge: (v) => { surge.value = v; },
+    post: (geometry, right) => {
+      const side = !right && dir === 'afterburn' ? 'postLeftSide' : 'postSide';
+      const rightFace = surfaces.includes('postRight') ? 'postRight' : 'postFront';
+      const back = dir === 'afterburn' ? (right ? 'postRightBack' : 'postLeftBack') : (right ? 'postFront' : rightFace);
+      return mapFaces(geometry, [side, side, 'postTop', 'postTop', right ? rightFace : 'postFront', back]);
+    },
+    bar: geometry => mapFaces(geometry, ['barSide', 'barSide', 'barTop', dir === 'afterburn' ? 'barBottom' : 'barTop', 'barFront', 'barFront']),
   };
 }
-export { SURFACES, SIZES };
+
+export function addAfterburnFrame(group, wrap, face, lit, goalWidth, z) {
+  const half = goalWidth + 1.2, parts = [], screens = [], lights = [];
+  for (const sign of [-1, 1]) {
+    const post = new RoundedBoxGeometry(1.2, 4, 1.3, 3, 0.14);
+    parts.push(wrap.post(post, sign > 0).translate(sign * (goalWidth + 0.6), 2, z));
+    const screen = new THREE.PlaneGeometry(5.95 * half / 3.95, 1.38);
+    if (sign < 0) screen.rotateY(Math.PI);
+    screens.push(screen.translate(0, 4.95, z + sign * 0.66));
+    lights.push(new THREE.BoxGeometry(half * 2 - 0.07, 0.07, 0.07).translate(0, 3.98, z + sign * 0.65));
+    lights.push(new THREE.BoxGeometry(0.07, 0.07, 1.37).translate(sign * half, 3.98, z));
+  }
+  parts.push(wrap.bar(new RoundedBoxGeometry(half * 2, 1.9, 1.3, 3, 0.1)).translate(0, 4.95, z));
+  const frame = new THREE.Mesh(mergeGeometries(parts), wrap.material);
+  frame.castShadow = true;
+  face.alphaTest = 0.5;
+  group.add(frame, new THREE.Mesh(mergeGeometries(screens), face), new THREE.Mesh(mergeGeometries(lights), lit));
+}

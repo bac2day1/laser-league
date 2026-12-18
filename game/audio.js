@@ -174,7 +174,14 @@ export function createAudio() {
 
   // ---------------------------------------------------------------- setup
   function unlock() {
-    if (ctx) { if (ctx.state === 'suspended') ctx.resume(); return; }
+    if (ctx) {
+      if (ctx.state === 'suspended') ctx.resume().catch(e => console.warn('Audio resume failed', e));
+      if (mf.blocked && musicEnabled()) {
+        const tr = mf.nxt || mf.cur;
+        if (tr?.el.paused) playTrack(tr);
+      }
+      return;
+    }
     ctx = new (window.AudioContext || window.webkitAudioContext)({ latencyHint: 'interactive' });
     noiseBuf = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate); { const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; }
     master = gainNode(S.muted ? 0 : S.vol, ctx.destination);
@@ -203,6 +210,8 @@ export function createAudio() {
     padFilter = ctx.createBiquadFilter(); padFilter.type = 'lowpass'; padFilter.frequency.value = 900; padFilter.connect(L.pad);
     nextStep = ctx.currentTime + 0.12;
     fileBus = gainNode(0, comp); mf.timer = setInterval(fileTick, 200);
+    ctx.addEventListener('statechange', fileTick);
+    if (ctx.state === 'suspended') { mf.blocked = true; announceChange(); }
     loadSfxPack();
     loadList().then(() => { syncSynthTimer(); fileTick(); });
     play('start');
@@ -217,7 +226,8 @@ export function createAudio() {
   // Every audio file in assets/audio/music plays in a shuffled loop with no repeats until all have played. Each song fades out while the next
   // fades in (equal-power), so the music never stops. New files are picked up each time a song starts; with no files the synthesised music plays instead.
   const XF = 6;
-  const mf = { list: [], bag: [], cur: null, nxt: null, last: '', busy: false, off: 0, fails: 0, retryAt: 0, timer: 0, credits: null, now: null };
+  const mf = { list: [], bag: [], cur: null, nxt: null, last: '', busy: false, blocked: false, off: 0, fails: 0, retryAt: 0, timer: 0, credits: null, now: null };
+  const musicEnabled = () => !S.muted && S.musOn && S.musVol >= 0.01;
   const fileMode = () => mf.list.length > 0;
   // assets/audio/music/credits.json maps a file name to { title, by, tool, url } so the game can credit each song when it starts
   const trackInfo = (url) => {
@@ -254,29 +264,46 @@ export function createAudio() {
     try { tr.el.pause(); tr.el.removeAttribute('src'); tr.el.load(); tr.src.disconnect(); tr.g.disconnect(); } catch { /* already gone */ }
   }
   const curve = (fn) => Float32Array.from({ length: 48 }, (_, i) => fn(i / 47));
+  function playTrack(tr) {
+    tr.el.play().catch(e => {
+      if (tr.dead || e.name === 'AbortError') return;
+      if (e.name === 'NotAllowedError') { mf.blocked = true; announceChange(); }
+      else console.warn('Music playback failed', e);
+    });
+  }
   async function advance() {
     if (mf.busy || !fileMode()) return; mf.busy = true;
     try {
-      await loadList(); const url = pickTrack(); if (!url || !ctx) return;
+      if (mf.opened) await loadList();
+      if (!musicEnabled() || !fileMode()) return;
+      const url = pickTrack();
       const el = new Audio(); el.preload = 'auto'; el.src = url;
       const tr = { el, url, dead: false, src: ctx.createMediaElementSource(el), g: gainNode(0), fadeEnd: 0 }; tr.src.connect(tr.g); tr.g.connect(fileBus);
       const t = ctx.currentTime, old = mf.cur, dur = old ? Math.max(0.5, Math.min(XF, (old.el.duration || XF) - old.el.currentTime)) : 1.5;
       tr.g.gain.setValueCurveAtTime(curve((x) => Math.sin(x * Math.PI / 2)), t, dur);
       if (old) { old.g.gain.cancelScheduledValues(t); old.g.gain.setValueCurveAtTime(curve((x) => Math.cos(x * Math.PI / 2)), t, dur); tr.fadeEnd = t + dur; mf.nxt = tr; } else mf.cur = tr;
-      el.onplaying = () => { mf.fails = 0; if (!tr.announced) { tr.announced = true; announce(url); } };
+      el.onplaying = () => {
+        mf.fails = 0;
+        if (mf.blocked) { mf.blocked = false; announceChange(); }
+        if (!tr.announced) { tr.announced = true; announce(url); }
+      };
       el.onended = () => { if (mf.cur === tr) { killTrack(tr); mf.cur = null; } };
       el.onerror = () => { mf.fails++; mf.retryAt = ctx.currentTime + Math.min(30, mf.fails * 2); if (mf.nxt === tr) { mf.nxt = null; if (old && !old.dead) { old.g.gain.cancelScheduledValues(ctx.currentTime); old.g.gain.value = 1; } } else if (mf.cur === tr) mf.cur = null; killTrack(tr); };
-      mf.last = url; el.play().catch(() => { /* retried by the timer */ });
+      mf.last = url;
+      if (ctx.state === 'running') playTrack(tr);
     } finally { mf.busy = false; }
   }
   function fileTick() {
     if (!ctx || !fileBus) return;
-    const now = ctx.currentTime, want = fileMode() && !S.muted && S.musOn && S.musVol >= 0.01 && ctx.state === 'running';
+    // Prepare the opener even when autoplay is blocked, so the gesture can play it synchronously.
+    if (fileMode() && musicEnabled() && !mf.opened) advance();
+    const now = ctx.currentTime, want = fileMode() && musicEnabled() && ctx.state === 'running';
     fileBus.gain.setTargetAtTime(want ? 0.8 * S.musVol * (1 - 0.45 * smooth(0, 0.7, st.duck)) : 0, now, 0.12);
     const live = [mf.cur, mf.nxt].filter(Boolean);
     if (!want) { if (!mf.off) mf.off = now; else if (now - mf.off > 0.7) for (const tr of live) if (!tr.el.paused) tr.el.pause(); return; }
     if (mf.off) mf.off = 0;
-    for (const tr of live) if (tr.el.paused && !tr.el.ended) tr.el.play().catch(() => { /* waits for a click */ });
+    if (mf.blocked) return;
+    for (const tr of live) if (tr.el.paused && !tr.el.ended) playTrack(tr);
     if (mf.nxt && now >= mf.nxt.fadeEnd) { killTrack(mf.cur); mf.cur = mf.nxt; mf.nxt = null; }
     else if (!mf.cur && !mf.nxt && now >= mf.retryAt) advance();
     else if (mf.cur && !mf.nxt && Number.isFinite(mf.cur.el.duration) && mf.cur.el.duration - mf.cur.el.currentTime <= XF && now >= mf.retryAt) advance();

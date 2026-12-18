@@ -25,6 +25,7 @@ export function makeField(x0, y0, x1, y1, key, t = '') {
 }
 
 export function courtBarriers(refs, map) {
+  if (map.barrMode === 'none') return [];
   const w = map.barrW || 4.6, fields = [];
   for (const { y0, y1, t } of refs) {
     const spans = map.barrMode === 'split' ? [[-w, -1.85], [1.85, w]] : [[-w, w]];
