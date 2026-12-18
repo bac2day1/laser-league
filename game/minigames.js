@@ -1,4 +1,4 @@
-// Laser League — Mini-Games Skill Arcade Hub + Live LAN Leaderboards!
+// Vyro Disc League — Mini-Games Skill Arcade Hub + Live LAN Leaderboards!
 // 5 core-skill mini-games: DISC GOLF (Shooting), DRONE PASS (Passing), JUKE RUSH (Juking), CHAIN BLITZ (Chain Shots), KEEPER WALL (Goaltending).
 
 import { recordLabResult } from './records.js';
@@ -450,7 +450,7 @@ export function mountMiniGames(host, { onClose, getPlayerName, setPlayerName } =
         <div class="mh-all">
           <div class="mh-badge" style="--ac:#ffd23f">OVERALL STANDINGS</div>
           <h3>ARCADE CROWN LEADERBOARD</h3>
-          <p>Combined best scores across all 5 Laser League skill games. Pick any game on the left to practice &amp; climb the friend board!</p>
+          <p>Combined best scores across all 5 Vyro Disc League skill games. Pick any game on the left to practice &amp; climb the friend board!</p>
         </div>`;
       bTitleEl.textContent = '👑 COMBINED FRIEND STANDINGS';
       const agg = new Map();

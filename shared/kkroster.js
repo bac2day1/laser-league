@@ -86,7 +86,7 @@ export const HERO_ALIASES = {
 
 // Hero & Skin Packs unlocked together via Battle Pass tiers or Achievements.
 export const HERO_PACKS = {
-  'pack-ll':        { name: 'LASER LEAGUE SQUAD', heroes: ['blaze', 'pulse', 'shade', 'striker', 'titan', 'volt'], allSkins: true },
+  'pack-ll':        { name: 'VDL SQUAD', heroes: ['blaze', 'pulse', 'shade', 'striker', 'titan', 'volt'], allSkins: true },
   'pack-holiday':   { name: 'HOLIDAY CREW',       heroes: ['helper-a', 'santa', 'helper-b'], allSkins: true },
   'pack-skeletons': { name: 'SKELETON CREW',      heroes: ['skeleton-mage', 'skeleton-minion', 'skeleton-golem', 'skeleton-rogue', 'skeleton-warrior'], allSkins: true },
   'pack-monster':   { name: 'MONSTER COSTUMES',   heroes: ['monster'], allSkins: true, lineup: [['monster', 0], ['monster', 4], ['monster', 5]] },

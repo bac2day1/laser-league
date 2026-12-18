@@ -1,4 +1,4 @@
-// Laser League Account, Guest Cookie, WebAuthn Passkey & Admin System
+// Vyro Disc League Account, Guest Cookie, WebAuthn Passkey & Admin System
 // Follows the Yosemite auth architecture (scrypt backup/temp passwords, @simplewebauthn/server passkeys,
 // HttpOnly SameSite=Lax sessions, mandatory passkey onboarding for invited members, full admin roster & audit log),
 // extended with seamless Guest Cookie persistence and one-tap Guest -> Passkey Account "heal-up".
@@ -730,7 +730,7 @@ export function createAuthSystem({ dataDir, arenaAdmin = {} }) {
         const tempUserId = 'usr-' + crypto.randomBytes(6).toString('hex');
         const { origin, rpID } = getOriginAndRpId(req);
         const options = await generateRegistrationOptions({
-          rpName: 'Laser League — Disc Arena',
+          rpName: 'Vyro Disc League',
           rpID,
           userID: Buffer.from(tempUserId, 'utf8'),
           userName: name,
@@ -980,7 +980,7 @@ export function createAuthSystem({ dataDir, arenaAdmin = {} }) {
         const { origin, rpID } = getOriginAndRpId(req);
         const member = auth.member;
         const options = await generateRegistrationOptions({
-          rpName: 'Laser League — Disc Arena',
+          rpName: 'Vyro Disc League',
           rpID,
           userID: Buffer.from(member.id, 'utf8'),
           userName: member.name,

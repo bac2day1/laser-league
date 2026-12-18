@@ -1,4 +1,4 @@
-// 3D view of the Echo Disc arena. The sim stays in index.html; this file only reads it (P, disc, G, blocks, walls...) and draws it.
+// 3D view of the Vyro Disc League arena. The sim stays in index.html; this file only reads it (P, disc, G, blocks, walls...) and draws it.
 // World mapping: three X = sim x, three Z = sim y, three Y = up. Team A (cyan) sits at +Z, nearest the camera.
 import * as THREE from 'three';
 import { Reflector } from 'three/examples/jsm/objects/Reflector.js';
@@ -811,6 +811,10 @@ export function start(sim, host, graphicsStatus = () => {}) {
   discTilt.scale.setScalar(SP.dr / (0.42 + 0.042));
   const sbC = document.createElement('canvas'); sbC.width = 1024; sbC.height = 460; const sbX = sbC.getContext('2d'), sbTex = new THREE.CanvasTexture(sbC); sbTex.colorSpace = THREE.SRGBColorSpace; sbTex.anisotropy = 8; let sbKey = '';
   const sbMesh = new THREE.Mesh(new THREE.PlaneGeometry(8.5, 3.82).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: sbTex, transparent: true, opacity: 0.84, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false })); sbMesh.position.y = 0.07; sbMesh.renderOrder = 3; scene.add(sbMesh); mirrorHide.push(sbMesh);
+  const leagueMark = new Image();
+  leagueMark.onload = () => { sbKey = ''; };
+  leagueMark.onerror = () => console.warn('Could not load the VDL court mark');
+  leagueMark.src = '/assets/brand/vdl.svg';
   const drawScoreboard = () => {
     const sc = sim.G.score, timed = sim.CFG?.matchMode === 'time' && !sim.MENU && !sim.TRAIN;
     const ck = timed ? Math.max(0, Math.ceil(sim.G.rem ?? 0)) : Math.floor(sim.G.clock);
@@ -818,7 +822,9 @@ export function start(sim, host, graphicsStatus = () => {}) {
     const key = `${sc.A}:${sc.B}:${clkStr}`; if (key === sbKey) return; sbKey = key;
     const x = sbX; x.clearRect(0, 0, 1024, 460); x.textAlign = 'center'; x.textBaseline = 'middle';
     x.font = '700 250px Fredoka, sans-serif'; x.shadowBlur = 34; x.shadowColor = '#12b8e6'; x.fillStyle = '#7fe6ff'; x.fillText(sc.A, 220, 152); x.shadowColor = '#ff8a1f'; x.fillStyle = '#ffc07a'; x.fillText(sc.B, 804, 152);
-    x.shadowBlur = 0; x.fillStyle = '#9fb3d4'; x.fillRect(472, 150, 80, 12);
+    x.shadowBlur = 0;
+    if (leagueMark.naturalWidth) x.drawImage(leagueMark, 402, 94, 220, 116);
+    else { x.fillStyle = '#9fb3d4'; x.fillRect(472, 150, 80, 12); }
     x.font = '700 112px Fredoka, sans-serif'; x.shadowBlur = 16; x.shadowColor = timed && sim.G.ot ? '#ff5a36' : '#5ea8ff'; x.fillStyle = timed && sim.G.ot ? '#ffd66b' : '#d2e2ff'; x.fillText(clkStr, 512, 362);
     sbTex.needsUpdate = true;
   };

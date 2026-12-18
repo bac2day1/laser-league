@@ -1,4 +1,4 @@
-// Dedicated Laser League Web + Authoritative Game Server.
+// Dedicated Vyro Disc League Web + Authoritative Game Server.
 //   node serve.mjs                 ->  http://localhost:5177/
 // Friends on the same Wi-Fi/LAN (or remote server) connect as thin high-FPS clients; all 60 Hz match physics & God-Mode AI run authoritatively here on the server!
 import http from 'node:http';
@@ -723,7 +723,7 @@ if (AUTO_UPDATE) {
 
 server.listen(PORT, process.env.LL_BIND_ADDRESS || '0.0.0.0', () => {
   PORT = server.address().port;
-  console.log(`Laser League server on http://localhost:${PORT}/`);
+  console.log(`Vyro Disc League server on http://localhost:${PORT}/`);
   if (!process.env.LL_BIND_ADDRESS || process.env.LL_BIND_ADDRESS === '0.0.0.0') for (const ip of lanIps()) console.log(`  friends on your network: http://${ip}:${PORT}/`);
   if (AUTO_UPDATE) console.log(`  auto-update: ON (checking GitHub every ${Math.round(UPDATE_CHECK_MS / 1000)}s; restarts only when idle)`);
 });

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Laser League · Morning Pitch Deck</title>
+<title>Vyro Disc League · Morning Pitch Deck</title>
 <link rel="icon" href="data:,">
 <script>(function(){try{var t=localStorage.getItem('ll-pitch-theme');document.documentElement.dataset.theme=t==='dark'?'dark':'light';}catch(e){document.documentElement.dataset.theme='light';}})();</script>
 <style>
@@ -266,9 +266,9 @@ footer{color:var(--muted);font-size:13px;text-align:center;padding:30px 0 10px}
 <header class="top" id="top">
   <div class="wrap">
     <div class="row">
-      <div class="brand"><div class="mark" aria-hidden="true"></div><h1>LASER LEAGUE <span>·</span> MORNING PITCH DECK</h1></div>
+      <div class="brand"><div class="mark" aria-hidden="true"></div><h1>VYRO DISC LEAGUE <span>·</span> MORNING PITCH DECK</h1></div>
       <button class="tbtn" id="themeBtn" type="button" aria-label="Toggle light or dark mode">☾ DARK</button>
-      <a class="play" href="./?view=3d">PLAY LASER LEAGUE →</a>
+      <a class="play" href="./?view=3d">PLAY VYRO DISC LEAGUE →</a>
     </div>
     <nav class="row" id="jump" aria-label="Jump to pitch"></nav>
     <div class="row" id="filters" role="group" aria-label="Filter pitches"><span class="lbl">SHOW</span></div>
@@ -304,7 +304,7 @@ footer{color:var(--muted);font-size:13px;text-align:center;padding:30px 0 10px}
     <summary>✂ IDEAS WE CUT (10) <small>— what didn't make the deck, and why</small><span class="chev">▼</span></summary>
     <div class="cut-grid" id="cutGrid"></div>
   </details>
-  <footer>Laser League · Morning Pitch Deck · Your picks are saved on this device.</footer>
+  <footer>Vyro Disc League · Morning Pitch Deck · Your picks are saved on this device.</footer>
 </main>
 
 <div class="dock" id="dock">
@@ -490,7 +490,7 @@ function picksText(){
   const line=p=>{const d=dec(p.id);return `• ${d.star?'★ ':''}${p.num} ${p.name} — "${p.tag}" [${CATS[p.cat].label} · ${p.effort==='quick'?'Quick prototype':'Season headline'}]`+(d.note&&d.note.trim()?`\n    Note: ${d.note.trim()}`:'');};
   const grp=(v,t)=>{const l=PITCHES.filter(p=>dec(p.id).verdict===v);return l.length?`\n${t} (${l.length})\n`+l.map(line).join('\n')+'\n':'';};
   const c=k=>PITCHES.filter(p=>dec(p.id).verdict===k).length, s=PITCHES.filter(p=>dec(p.id).star).length;
-  let out=`LASER LEAGUE · MORNING PITCH PICKS — ${day}\n${c('green')} Greenlit · ${c('proto')} Prototype · ${s} Starred · ${c('park')} Parked\n`;
+  let out=`VYRO DISC LEAGUE · MORNING PITCH PICKS — ${day}\n${c('green')} Greenlit · ${c('proto')} Prototype · ${s} Starred · ${c('park')} Parked\n`;
   out+=grp('green','✅ GREENLIGHT')+grp('proto','🧪 PROTOTYPE')+grp('park','🅿 PARK');
   const und=PITCHES.filter(p=>!dec(p.id).verdict&&(dec(p.id).star||(dec(p.id).note||'').trim()));
   if(und.length)out+=`\n★ SHORTLISTED, NO VERDICT YET\n`+und.map(line).join('\n')+'\n';

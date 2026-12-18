@@ -21,7 +21,7 @@ export const PASS_TIERS = [
   { tier: 4,  kind: 'trail',  id: 'ember',          name: 'FIRE TRAIL',         ico: '🔥', sw: 'linear-gradient(135deg,#ff3b00,#ffd23f)' },
   { tier: 5,  kind: 'charm',  id: 'bowarrow',       name: 'BOW ARROW CHARM',    ico: '🏹', sw: 'linear-gradient(135deg,#19e3ff,#0ea5e9)' },
   { tier: 6,  kind: 'skin',   id: 'alt-1',          name: 'ALT SKINS · SET 1',  ico: '🎨', sw: 'linear-gradient(135deg,#19e3ff,#9a7bff)' },
-  { tier: 7,  kind: 'pack',   id: 'pack-ll',        name: 'LASER LEAGUE SQUAD', ico: '⚡', sw: 'linear-gradient(135deg,#19e3ff,#ff8a1f)' },
+  { tier: 7,  kind: 'pack',   id: 'pack-ll',        name: HERO_PACKS['pack-ll'].name, ico: '⚡', sw: 'linear-gradient(135deg,#19e3ff,#ff8a1f)' },
   { tier: 8,  kind: 'trail',  id: 'frost',          name: 'FROST TRAIL',        ico: '❄️', sw: 'linear-gradient(135deg,#3aa0ff,#c4f4ff)' },
   { tier: 9,  kind: 'skin',   id: 'skin-wolf',      name: 'WOLF FORM SKINS',    ico: '🐺', sw: 'linear-gradient(135deg,#8b5cf6,#38bdf8)' },
   { tier: 10, kind: 'charm',  id: 'cactus',         name: 'CACTUS CHARM',       ico: '🌵', sw: 'linear-gradient(135deg,#19e3ff,#38bdf8)' },
@@ -60,7 +60,7 @@ export const PASS_TIERS = [
 export const MAX_TIER = PASS_TIERS.length;
 
 export const BADGES = [
-  { id: 'firstMatch', name: 'FIRST MATCH',      desc: 'Finish your very first full match',   xp: 250, goal: 1,   val: (s) => s.matches,            unlock: { k: 'pack',   id: 'pack-ll',        label: 'LASER LEAGUE SQUAD' } },
+  { id: 'firstMatch', name: 'FIRST MATCH',      desc: 'Finish your very first full match',   xp: 250, goal: 1,   val: (s) => s.matches,            unlock: { k: 'pack',   id: 'pack-ll',        label: HERO_PACKS['pack-ll'].name } },
   { id: 'firstWin',   name: 'FIRST VICTORY',    desc: 'Win a match',                         xp: 200, goal: 1,   val: (s) => s.wins,               unlock: { k: 'trail',  id: 'solar',          label: 'SOLAR trail' } },
   { id: 'teamSpirit', name: 'TEAM SPIRIT',      desc: 'Complete 15 career passes',           xp: 220, goal: 15,  val: (s) => s.totPasses || 0,     unlock: { k: 'pack',   id: 'pack-holiday',   label: 'HOLIDAY CREW' } },
   { id: 'boneCrush',  name: 'BONE CRUSHER',     desc: 'Land 8 career dive stuns',            xp: 240, goal: 8,   val: (s) => s.totStuns || 0,      unlock: { k: 'pack',   id: 'pack-skeletons', label: 'SKELETON CREW' } },
@@ -232,7 +232,7 @@ export function isSkinUnlocked(heroObj, kit) {
   const k = Number(kit) || 0;
   const pid = heroPackOf(heroObj.id);
   if (pid) {
-    // Pack heroes (Phantom Spectrum, Elemental Golems, Monster Costumes, Skeletons, Holiday, Laser League Squad):
+    // Pack heroes (Phantom Spectrum, Elemental Golems, Monster Costumes, Skeletons, Holiday, VDL Squad):
     // unlocking the pack grants the hero AND all of that pack's skins together!
     if (!isUnlocked('pack', pid)) return false;
     if (HERO_PACKS[pid]?.allSkins) return true;

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Laser League · Disc Holder Charms · Art Direction Studio</title>
+<title>Vyro Disc League · Disc Holder Charms · Art Direction Studio</title>
 <link rel="icon" href="data:,">
 <script>try { const u = JSON.parse(localStorage.getItem('ll-charm-dir1-ui') || '{}'); if (u.theme === 'dark') document.documentElement.dataset.theme = 'dark'; } catch {}</script>
 <script type="importmap">
@@ -176,7 +176,7 @@ body.modal-open .top, body.modal-open .controls { z-index: 1; }
 
 <header class="top" id="top">
   <div class="top-in">
-    <div class="brand"><b>◎</b><div><h1>Disc Holder Charms</h1><small>Laser League · Art Direction Studio</small></div></div>
+    <div class="brand"><b>◎</b><div><h1>Disc Holder Charms</h1><small>Vyro Disc League · Art Direction Studio</small></div></div>
     <div class="seg" id="themeSeg" role="group" aria-label="Theme"><button data-theme="light" class="on">☀ LIGHT</button><button data-theme="dark">☾ DARK</button></div>
   </div>
 </header>
@@ -371,7 +371,7 @@ for (const { c, stage } of cards) {
 $('#copy').addEventListener('click', async () => {
   const names = (v) => CHARMS.filter((c) => picks.verdicts[c.id] === v);
   const line = (c) => `- ${c.name}${picks.notes[c.id] ? ' — ' + picks.notes[c.id] : ''}`;
-  const out = [`LASER LEAGUE · DISC HOLDER CHARMS — MY PICKS (previewed in ${TEAMS[ui.team].name} TEAM)`];
+  const out = [`VYRO DISC LEAGUE · DISC HOLDER CHARMS — MY PICKS (previewed in ${TEAMS[ui.team].name} TEAM)`];
   for (const [v, t] of VERDICTS) { const list = names(v); if (list.length) out.push('', `${t.toUpperCase()} (${list.length})`, ...list.map(line)); }
   const rest = CHARMS.filter((c) => !picks.verdicts[c.id]);
   if (rest.length) out.push('', `UNDECIDED (${rest.length})`, ...rest.map(line));

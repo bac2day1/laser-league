@@ -1,4 +1,4 @@
-// Laser League Auto-Updating Server Supervisor + 1-Command HTTPS Passkey Share!
+// Vyro Disc League Auto-Updating Server Supervisor + 1-Command HTTPS Passkey Share!
 //   npm run server          -> Starts server with automatic GitHub updates & idle restarts
 //   npm run share           -> Same + automatic free HTTPS tunnel (Cloudflare Quick Tunnel) so Passkeys work for friends anywhere!
 import { spawn, execFileSync } from 'node:child_process';
@@ -52,7 +52,7 @@ function startTunnel() {
       printedUrl = true;
       console.log('');
       console.log('====================================================================');
-      console.log('  LASER LEAGUE IS LIVE WITH HTTPS + PASSKEYS!');
+      console.log('  VYRO DISC LEAGUE IS LIVE WITH HTTPS + PASSKEYS!');
       console.log(`  Share this link with friends:  ${m[0]}`);
       console.log('  Face ID, Touch ID & Windows Hello Passkeys work out of the box!');
       console.log('====================================================================');
@@ -88,7 +88,7 @@ function startServer() {
     if (stopping) return;
     if (code === RESTART_EXIT_CODE) {
       quickCrashCount = 0;
-      console.log('[supervisor] Restarting Laser League with freshly pulled code...');
+      console.log('[supervisor] Restarting Vyro Disc League with freshly pulled code...');
       setTimeout(startServer, 500);
       return;
     }
@@ -103,7 +103,7 @@ function startServer() {
 function shutdown() {
   if (stopping) return;
   stopping = true;
-  console.log('\n[supervisor] Shutting down Laser League...');
+  console.log('\n[supervisor] Shutting down Vyro Disc League...');
   if (tunnel) try { tunnel.kill(); } catch { /* ignore */ }
   if (child) try { child.kill(); } catch { /* ignore */ }
   setTimeout(() => process.exit(0), 600);

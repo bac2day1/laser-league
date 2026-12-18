@@ -3,7 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Laser League — Disc Arena</title>
+<title>Vyro Disc League — Steal the Sun</title>
+<meta name="description" content="Steal the Sun. Play Vyro Disc League, a 1v1–4v4 neon disc sport with diving saves, bank shots and blazing Solar Comets.">
+<link rel="icon" type="image/svg+xml" href="/assets/brand/solar-cut.svg">
+<link rel="preload" as="image" href="/assets/brand/vyro-disc-league.svg">
 <script type="importmap">
 { "imports": { "three": "/node_modules/three/build/three.module.js", "three/examples/jsm/": "/node_modules/three/examples/jsm/" } }
 </script>
@@ -131,15 +134,19 @@ body.v3d .perf-chip em { color: #5f6f8e; font-style: normal; }
 #ll-boot canvas.boot-cv { position: absolute; inset: 0; width: 100%; height: 100%; padding: 0; border: 0; border-radius: 0; background: transparent; cursor: grab; touch-action: none; }
 #ll-boot canvas.boot-cv.grab { cursor: grabbing; }
 #ll-boot .boot-ui { position: relative; z-index: 2; pointer-events: none; display: flex; flex-direction: column; align-items: center; gap: 14px; padding: 24px 36px; border-radius: 24px; background: #081122cc; border: 2px solid #23385c; backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); box-shadow: 0 20px 60px #000a, 0 0 36px #19e3ff22; min-width: min(360px, 84vw); }
-#ll-boot .boot-title { font-family: Rajdhani, system-ui, sans-serif; font-weight: 700; font-size: clamp(28px, 4.4vw, 48px); letter-spacing: .22em; color: #eaf2ff; text-shadow: 0 0 18px #19e3ff99; margin-right: -.22em; }
+#ll-boot .boot-title { width: min(390px, 64vw, 53vh); height: auto; }
+#ll-boot .boot-tag { font: 700 clamp(13px, 2.1vh, 20px) Rajdhani, sans-serif; color: #ffbf32; letter-spacing: .33em; padding-left: .33em; }
 #ll-boot .boot-bar { width: 100%; height: 10px; border-radius: 999px; background: #12203b; border: 1.5px solid #263d66; overflow: hidden; }
-#ll-boot .boot-fill { height: 100%; width: 8%; border-radius: 999px; background: linear-gradient(90deg, #19e3ff, #9a7bff, #ff8a1f); box-shadow: 0 0 14px #19e3ffaa; transition: width .22s ease; }
+#ll-boot .boot-fill { height: 100%; width: 8%; border-radius: 999px; background: linear-gradient(90deg, #ff8a1f, #ffbf32, #fff0b0); box-shadow: 0 0 14px #ffbf32aa; transition: width .22s ease; }
 #ll-boot .boot-sub { font-family: Rajdhani, system-ui, sans-serif; font-weight: 700; font-size: 14px; letter-spacing: .16em; text-transform: uppercase; color: #9fb8df; }
 #ll-boot .boot-tip { font-family: Rajdhani, system-ui, sans-serif; font-weight: 600; font-size: 13px; letter-spacing: .14em; text-transform: uppercase; color: #7fa0cc; }
 #ll-boot .boot-meta { display: flex; align-items: center; gap: 14px; font-family: Rajdhani, system-ui, sans-serif; font-weight: 700; font-size: 13px; letter-spacing: .16em; text-transform: uppercase; color: #ffd23f; }
-#ll-boot .boot-go { pointer-events: auto; margin-top: 4px; padding: 10px 28px; border-radius: 999px; border: 2px solid #19e3ff; background: #19e3ff; color: #06121c; font-family: Rajdhani, system-ui, sans-serif; font-weight: 700; font-size: 16px; letter-spacing: .16em; text-transform: uppercase; cursor: pointer; box-shadow: 0 0 22px #19e3ff66; opacity: 0; transform: translateY(6px); pointer-events: none; transition: opacity .25s, transform .25s, background .15s; }
+#ll-boot .boot-go { margin-top: 4px; padding: 10px 28px; border-radius: 999px; border: 2px solid #ffda7a; background: #ffbf32; color: #06121c; font-family: Rajdhani, system-ui, sans-serif; font-weight: 700; font-size: 16px; letter-spacing: .16em; text-transform: uppercase; cursor: pointer; box-shadow: 0 0 22px #ffbf3244; opacity: 0; transform: translateY(6px); pointer-events: none; transition: opacity .25s, transform .25s, background .15s; }
 #ll-boot .boot-go.show { opacity: 1; transform: none; pointer-events: auto; }
-#ll-boot .boot-go:hover { background: #6df2ff; }
+#ll-boot .boot-go:hover { background: #ffe195; }
+@media (max-height: 480px), (max-width: 480px) {
+  #ll-boot .boot-ui { gap: 7px; padding: 12px; width: min(92vw, 360px); text-align: center; }
+}
 @media (max-width: 640px) { .row { grid-template-columns: 1fr; } .row > div:first-child { border-right: 0; padding-bottom: 0; } }
 </style>
 </head>
@@ -158,7 +165,7 @@ if (new URLSearchParams(location.search).get('view') === '3d') {
 </script>
 <div class="wrap">
 <header>
-  <div><h1>Disc Arena: Playable proof</h1><p class="sub">Real map numbers, real rules, then a 2D top/bottom version you can play right here.</p></div>
+  <div><h1>Vyro Disc League: Playable proof</h1><p class="sub">Real map numbers, real rules, then a 2D top/bottom version you can play right here.</p></div>
   <button id="theme">Dark page</button>
 </header>
 
@@ -206,7 +213,7 @@ if (new URLSearchParams(location.search).get('view') === '3d') {
 <div class="stage"><canvas id="ex"></canvas><div id="tip"></div></div>
 <p class="sub">Orange end left, cyan end right, like the game. Lighter blocks float higher. Dashed circles are the 3-point bubbles.</p>
 
-<h2>3. How Disc League becomes 2D</h2>
+<h2>3. How Vyro Disc League becomes 2D</h2>
 <div class="table">
   <div class="row head"><div>Converting 3D examples into 2D</div><div>Our Disc arena (2D, top/bottom)</div></div>
   <div class="row"><div>80 × 32 m shell, floating blocks you fly over and under</div><div>Same footprint turned to run top/bottom. Echo is 3D, so we <b>slice at the middle plane</b>: only blocks that cross the middle height stay as obstacles (20 of 71), so lanes and sight lines stay open, and nothing sits in front of the goal force field <span class="tag d">IN PROOF</span></div></div>
@@ -3605,7 +3612,7 @@ const flow = window.__flow = { maps: MAPS.map(({ id, name, tip, gw, tunnels, bar
     + `<div class="setline"><div class="lab"><b>${ICON.hand}</b><span>DOMINANT HAND<small>Throwing hand &amp; disc tricks</small></span></div><div class="setseg sethand" role="group" aria-label="Dominant hand"><button data-hand="right">RIGHT</button><button data-hand="left">LEFT</button></div></div>`
     + `<div class="setline"><div class="lab"><b>${ICON.pad}</b>CONTROLLER<em class="gp-pill" data-gpst>READY</em></div><div class="setseg setpad" role="group" aria-label="Controller layout"><button data-gp="0">STANDARD</button><button data-gp="1">SWAP HANDS</button></div><div class="gp-hint" data-gphint></div></div>`
     + '</div></section>'
-    + `<section class="setabout" aria-label="About"><div class="setnow" data-now></div><div>Free software · <a href="https://github.com/bac2day1/laser-league" target="_blank" rel="noopener">Source code</a> · <a href="https://github.com/bac2day1/laser-league/blob/main/LICENSE" target="_blank" rel="noopener">AGPL-3.0</a></div></section>`
+    + `<section class="setabout" aria-label="About"><div class="setnow" data-now></div><div>Vyro Disc League · Free software · <a href="https://github.com/bac2day1/laser-league" target="_blank" rel="noopener">Source code</a> · <a href="https://github.com/bac2day1/laser-league/blob/main/LICENSE" target="_blank" rel="noopener">AGPL-3.0</a></div></section>`
     + '<div class="setbtns"><button class="on" data-a="resume">RESUME</button><button data-a="restart">RESTART MATCH</button><button data-a="leave">LEAVE MATCH</button></div></div>';
   stage.append(gear, ov);
   flow.setOv = ov;
@@ -3741,7 +3748,7 @@ if (IS_3D) {
     try {
       bApi.step(0.16, 'Loading 3D engine…');
       const [m, r, f] = await Promise.all([import('./arena3d.js'), import('./reel.js'), import('./frontend.js')]);
-      bApi.step(0.24, 'Building Tron arena…');
+      bApi.step(0.24, 'Building VDL arena…');
       await yieldTick();
       V3 = m.start({ SP, CFG, XS, HW, OUT, CURVE_K, get MENU() { return MENU; }, get SPECTATING() { return !!(ONLINE && ONLINE.spectator); }, get ONLINE() { return ONLINE; }, get PICK() { return PICK; }, get ZN() { return ZN; }, ME, WALLS, GATES, BARR, get FIELDS() { return FIELDS; }, get LANES() { return LANES; }, get mapVer() { return mapVer; }, TW, GY, BUBBLE, BUBBLE_Y, get GW() { return GW; }, get P() { return P; }, get disc() { return disc; }, get G() { return G; }, get BLK() { return BLK; }, get TS() { return TS; }, reelCam: () => (REEL && (MENU || ONLINE?.spectator) ? REEL.cam : null) }, cv.parentElement, graphicsStatus);
       window.__v3 = V3; resize(); cv.focus();

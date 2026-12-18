@@ -8,7 +8,8 @@ export function mountBootGame(parent = document.body) {
   el.innerHTML = `
     <canvas class="boot-cv"></canvas>
     <div class="boot-ui">
-      <div class="boot-title">LASER LEAGUE</div>
+      <img class="boot-title" src="/assets/brand/vyro-disc-league.svg" width="586" height="166" alt="Vyro Disc League">
+      <div class="boot-tag">STEAL THE SUN.</div>
       <div class="boot-bar"><div class="boot-fill"></div></div>
       <div class="boot-sub">Warming up disc…</div>
       <div class="boot-tip">Click, drag &amp; throw the disc to bounce!</div>

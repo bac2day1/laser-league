@@ -1,4 +1,4 @@
-// Installs Hero Foundry characters & skins into Laser League's live runtime roster!
+// Installs Hero Foundry characters & skins into Vyro Disc League's live runtime roster!
 // Any time you polish a hero or add a new skin later, re-run this command and refresh the game:
 //   node tools/hero-foundry/install.mjs --all
 //   node tools/hero-foundry/install.mjs --only saint,sparkles
@@ -32,9 +32,9 @@ if (!dryRun) fs.mkdirSync(DST_DIR, { recursive: true });
 const ver = Date.now();
 const entries = [];
 
-// Order Friends Crew first, then Laser League Squad, so your custom crew sits right at the top of the Hero Locker!
+// Order Friends Crew first, then VDL Squad, so your custom crew sits right at the top of the Hero Locker!
 const orderCol = (c) => (c === 'friends-crew' ? 0 : c === 'laser-league' ? 1 : c === 'hero-isle' ? 2 : 3);
-const packLabel = (c) => (c === 'friends-crew' ? 'Friends Crew' : c === 'hero-isle' ? 'Hero Isle' : 'Laser League');
+const packLabel = (c) => (c === 'friends-crew' ? 'Friends Crew' : c === 'hero-isle' ? 'Hero Isle' : 'Vyro Disc League');
 eligible.sort((a, b) => orderCol(a.collection) - orderCol(b.collection));
 
 for (const h of eligible) {

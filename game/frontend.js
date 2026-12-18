@@ -11,7 +11,7 @@ import { createAccountController } from './account.js';
 const KEY = 'll-fe1';
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const byName = (a, b) => a.name.localeCompare(b.name, 'en', { numeric: true });
-// Hero Locker order: the featured Friends Crew squad first, then EVERY other hero (Laser League customs + KayKit) strictly A–Z.
+// Hero Locker order: the featured Friends Crew squad first, then EVERY other hero (VDL customs + KayKit) strictly A–Z.
 const FRIENDS = HEROES.filter((h) => h.pack === 'Friends Crew').sort(byName);
 const REST = HEROES.filter((h) => h.pack !== 'Friends Crew').sort(byName);
 const POOL = [...FRIENDS, ...REST];
@@ -77,22 +77,6 @@ const ICON = {
   pass: '<svg class="bp-ico-svg" viewBox="0 0 24 24" aria-hidden="true"><defs><linearGradient id="bpGrad" x1="0" y1="0" x2="24" y2="24" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="#ffd23f"/><stop offset="48%" stop-color="#ff4fd8"/><stop offset="100%" stop-color="#19e3ff"/></linearGradient><linearGradient id="bpStar" x1="12" y1="5" x2="12" y2="18" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="#fff6b8"/><stop offset="100%" stop-color="#ffd23f"/></linearGradient></defs><path d="M12 2.2 20.2 5.6v5.7c0 5.1-3.5 9.3-8.2 10.6-4.7-1.3-8.2-5.5-8.2-10.6V5.6L12 2.2Z" fill="url(#bpGrad)" fill-opacity=".26" stroke="url(#bpGrad)" stroke-width="1.9" stroke-linejoin="round"/><path d="m12 6.4 1.48 3 3.32.48-2.4 2.34.56 3.3L12 13.96l-2.96 1.56.56-3.3-2.4-2.34 3.32-.48L12 6.4Z" fill="url(#bpStar)" stroke="#fff7cc" stroke-width=".6" stroke-linejoin="round"/></svg>',
   arcade: '<svg viewBox="0 0 24 24"><rect x="3" y="8" width="18" height="12" rx="3"/><path d="M8 14h4M10 12v4M15.5 13h.01M17.5 15h.01M12 8V4"/><circle cx="12" cy="3.5" r="1.5"/></svg>',
 };
-
-// The title: one clean glowing line of wide, flat, monoline capitals in the Tron Legacy manner (the A has no crossbar). Every letter is a single stroke on a 40 x 56 grid.
-const GLYPH = {
-  L: 'M4 3V53H37',
-  A: 'M3 53V14L15 3H25L37 14V53',
-  S: 'M37 3H7L3 7V23L7 28H33L37 32V48L33 53H3',
-  E: 'M37 3H3V53H37M3 28H31',
-  R: 'M3 53V3H33L37 7V24L33 28H3M20 28L37 53',
-  G: 'M37 3H7L3 7V49L7 53H33L37 49V30H21',
-  U: 'M3 3V49L7 53H33L37 49V3',
-};
-function wordmark() {
-  const row = (word, x0, cls) => [...word].map((c, i) => `<path class="${cls}" pathLength="1" style="animation-delay:${(x0 + i * 52) / 900}s" transform="translate(${x0 + i * 52} 0)" d="${GLYPH[c]}"/>`).join('');
-  const a = row('LASER', 0, 'l1'), b = row('LEAGUE', 296, 'l2');
-  return `<svg class="wm" viewBox="-6 -6 620 82" aria-label="Laser League"><g class="w1">${a}</g><g class="w2">${b}</g><rect class="bar" x="0" y="66" width="608" height="3"/></svg>`;
-}
 
 const load = (maps = []) => { try { const s = { ...DEF, ...JSON.parse(localStorage.getItem(KEY) || '{}') }; s.kits = s.kits && typeof s.kits === 'object' ? { ...s.kits } : {}; s.hero = migrateHero(s.hero, s.kits); if (!POOL.some((h) => h.id === s.hero)) s.hero = DEF.hero; if (typeof s.title !== 'string' || !TITLES.some((t) => t.id === s.title)) s.title = DEF.title; s.skill = fixSkill(s.skill) ?? 0; if (!TARGETS.includes(s.target)) s.target = 10; if (s.matchMode !== 'time') s.matchMode = 'score'; if (!TIMES.includes(s.timeSec)) s.timeSec = 180; if (!SIZES.includes(s.teamSize)) s.teamSize = 4; if (!maps.some((m) => m.id === s.map)) s.map = 'classic'; delete s.dance; delete s.aura; if (!trailOk(s.trail)) s.trail = 'team'; if (!stunOk(s.stunfx)) s.stunfx = 'stars'; if (!charmOk(s.charm)) s.charm = 'arrow'; const kits = {}; for (const h of POOL) { const k = Number(s.kits?.[h.id]); if (k > 0 && k < (h.skins || 1)) kits[h.id] = k; } s.kits = kits; delete s.kit; return s; } catch { return { ...DEF }; } };
 const hero = (id) => HEROES.find((h) => h.id === id);
@@ -239,7 +223,10 @@ export function mountFrontEnd(flow, host, opts = {}) {
     <div class="fe-livebar" hidden><div class="fe-live"><i></i><span>LIVE</span><b class="la">0</b><em>–</em><b class="lb">0</b></div><button class="fe-wbtn" data-act="wsfx" hidden aria-pressed="true" aria-label="Toggle sound effects" title="Sound effects">${ICON.sfxOn}</button><button class="fe-wbtn" data-act="wmus" hidden aria-pressed="true" aria-label="Toggle music" title="Music">${ICON.musOn}</button><button class="fe-watch" data-act="watch" aria-pressed="false" aria-label="Watch live match" title="Watch live match">${ICON.eye}</button></div>
 
     <section class="scr home" data-n="home">
-      <div class="logo">${wordmark()}<div class="sub"><canvas class="sub-disc-cv" width="128" height="44" aria-hidden="true"></canvas>DISC. DIVE. DOMINATE.</div></div>
+      <div class="logo">
+        <img class="wm" src="/assets/brand/vyro-disc-league.svg" width="586" height="166" alt="Vyro Disc League">
+        <div class="sub"><canvas class="sub-disc-cv" width="128" height="44" aria-hidden="true"></canvas>STEAL THE SUN.</div>
+      </div>
       <div class="home-util">
         <button class="hu-btn" data-go="how">${ICON.book}<span>HOW TO PLAY</span></button>
       </div>
@@ -730,7 +717,10 @@ export function mountFrontEnd(flow, host, opts = {}) {
       refreshHowControls();
       cancelAnimationFrame(howRaf); howRaf = requestAnimationFrame(drawHowDiagrams);
     } else cancelAnimationFrame(howRaf);
-    if (s === 'setup') refresh();
+    if (s === 'setup') {
+      $('.setup .pa').scrollTop = 0;
+      refresh();
+    }
     if (s === 'play') ulClear(); else ulPump();
     syncArenaPause();
     OL?.onShow(s);

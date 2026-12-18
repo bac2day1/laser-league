@@ -201,4 +201,4 @@ function loop() {
 }
 loop();
 
-server.listen(PORT, () => console.log(`Laser League server on http://localhost:${PORT}`));
+server.listen(PORT, () => console.log(`Vyro Disc League server on http://localhost:${PORT}`));

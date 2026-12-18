@@ -726,8 +726,8 @@ function showTitle() {
   const root = el('div', 's-title');
   const col = el('div', 'title-col');
   col.append(
-    el('div', 'logo', `<svg class="emblem" viewBox="0 0 100 100" aria-hidden="true"><circle class="er" cx="50" cy="50" r="33"/><g class="espin"><line x1="50" y1="50" x2="92" y2="50" stroke="#2f7bff"/><line x1="50" y1="50" x2="29" y2="86.4" stroke="#ff4a3d"/><line x1="50" y1="50" x2="29" y2="13.6" stroke="#ffe14a"/></g><circle class="ec" cx="50" cy="50" r="13"/><circle cx="50" cy="50" r="5" fill="currentColor"/></svg><span class="l1">LASER</span><span class="l2">LEAGUE</span><i class="beam"></i>`),
-    tx('p', 'tagline', 'Two teams. One arena. Stay out of the beams.'),
+    el('div', 'logo', '<img src="/assets/brand/vyro-disc-league.svg" width="586" height="166" style="max-width:100%;height:auto" alt="Vyro Disc League">'),
+    tx('p', 'tagline', 'Steal the Sun.'),
   );
   const list = el('div', 'tlist'); list.dataset.nav = 'v';
   const cl = classById(S.loadout.cls);

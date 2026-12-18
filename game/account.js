@@ -1,4 +1,4 @@
-// Laser League — Disc Arena: Account control center.
+// Vyro Disc League: Account control center.
 // Guest cookie profiles, one-tap Guest -> Passkey "heal-up", passkey / password sign-in, mandatory passkey onboarding for
 // invited members, and the Administrator console (live telemetry, invites, roster, arena controls, audit log).
 // Everything lives inside the Settings card (GAME / ACCOUNT / ADMIN tabs) plus a Home account pill, in-app dialogs and toasts.
@@ -1040,7 +1040,7 @@ export function createAccountController(opts = {}) {
       <div class="ac-code"><code>${esc(sec.password)}</code><button type="button" class="ac-btn xs" data-ac="copy" data-copy="${esc(sec.password)}">${I.copy}COPY PASSWORD</button><button type="button" class="ac-btn xs emer" data-ac="copy-invite">${I.copy}COPY INVITE</button></div>
     </div>`;
   }
-  const inviteMessage = (sec) => `Hey ${sec.name}! You're invited to Laser League — Disc Arena.\n\n1. Open ${location.origin}${location.pathname}\n2. Go to Settings → Account → Sign In\n3. Enter this one-time password: ${sec.password}\n${sec.role === 'Administrator' && !sec.requirePasskey ? '' : '4. Create your passkey (Face ID, Touch ID, Windows Hello, or a security key) and you’re in!\n'}`;
+  const inviteMessage = (sec) => `Hey ${sec.name}! You're invited to Vyro Disc League.\n\n1. Open ${location.origin}${location.pathname}\n2. Go to Settings → Account → Sign In\n3. Enter this one-time password: ${sec.password}\n${sec.role === 'Administrator' && !sec.requirePasskey ? '' : '4. Create your passkey (Face ID, Touch ID, Windows Hello, or a security key) and you’re in!\n'}`;
 
   function rosterHtml(members) {
     if (!members.length) return `<div class="ac-line ac-empty">${I.users}<span>No accounts yet · invite your first player</span></div>`;

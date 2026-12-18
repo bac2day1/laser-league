@@ -1,14 +1,16 @@
-# ⚡ LASER LEAGUE — DISC ARENA
+# Vyro Disc League
 
-**DISC. DIVE. DOMINATE.**
+![Vyro Disc League — Steal the Sun.](./docs/img/solar-cut.jpg)
 
 [![CI](https://github.com/bac2day1/laser-league/actions/workflows/ci.yml/badge.svg)](https://github.com/bac2day1/laser-league/actions/workflows/ci.yml)
 [![License: AGPL v3](https://img.shields.io/badge/license-AGPL--3.0-blue.svg)](./LICENSE)
 ![Node.js 20+](https://img.shields.io/badge/node-20%2B-339933.svg)
 
-A high-speed **1v1–4v4 3D neon arena disc sport** targeting 144 Hz — solo against hive-mind **GOD-Mode bots**, or **up to 8 players + 2 spectators** over LAN or Internet on an authoritative **120 Hz Dedicated Server** with **Passkey accounts**. Native 4K/144 is a target, not a hardware guarantee. See the [LAN readiness audit and party UI pitch](./game/lan-readiness.html).
+**Steal the Sun.** Chain three quick passes to ignite a Solar Comet. Catch one as the keeper and send it straight back for a full-court three.
 
-![Laser League Homepage & Live 3D Arena](./docs/img/home.png)
+**Vyro Disc League (VDL)** is a **1v1–4v4 3D arena disc sport**. Play solo against bots or bring **8 players and 2 spectators** together over LAN or the Internet. The dedicated server runs at 120 Hz and supports passkey accounts. Native 4K/144 is a target, not a hardware guarantee. See the [LAN readiness audit and party UI pitch](./game/lan-readiness.html).
+
+![Vyro Disc League home menu and live arena](./docs/img/home.png)
 
 ---
 
@@ -78,7 +80,7 @@ cd laser-league
 npm install
 ```
 
-This creates a **`laser-league`** folder on your Desktop and installs the server's packages (~15 seconds).
+The repository and folder are still named **`laser-league`**. Existing players can keep their installation, accounts and progress.
 
 ---
 
@@ -93,7 +95,7 @@ npm run server
 - **Windows Firewall popup (first launch):** Check **Private networks** and click **Allow access**.
 - Look in PowerShell for your printed LAN address:
   ```text
-  Laser League server on http://localhost:5177/
+  Vyro Disc League server on http://localhost:5177/
     friends on your network: http://192.168.1.42:5177/
     auto-update: ON (checking GitHub every 60s; restarts only when idle)
   ```
@@ -115,7 +117,7 @@ Browsers only allow Passkeys on `http://localhost` or an **`https://`** address 
 3. PowerShell starts the same auto-updating server **AND** prints a live HTTPS link for everyone:
    ```text
    ====================================================================
-     LASER LEAGUE IS LIVE WITH HTTPS + PASSKEYS!
+     VYRO DISC LEAGUE IS LIVE WITH HTTPS + PASSKEYS!
      Share this link with friends:  https://bright-nova-arena.trycloudflare.com
      Face ID, Touch ID & Windows Hello Passkeys work out of the box!
    ====================================================================
@@ -155,7 +157,7 @@ As long as you started the server with **`npm run server`** or **`npm run share`
    - Restarts itself on the newest version in under 1 second:
      ```text
      [auto-update] Update complete! Restarting server cleanly...
-     [supervisor] Restarting Laser League with freshly pulled code...
+     [supervisor] Restarting Vyro Disc League with freshly pulled code...
      ```
 4. **Friends grab the new content:** Once you see `Update complete!`, everyone just refreshes their browser (`F5` for gameplay/UI updates, or **`Ctrl + Shift + R`** if an existing 3D model or sound was replaced).
 
@@ -184,7 +186,7 @@ As long as you started the server with **`npm run server`** or **`npm run share`
 | Issue | Quick Fix |
 | :--- | :--- |
 | **`'node'` or `'git'` is not recognized** | Close PowerShell and open a **new** PowerShell window (required once after installing). |
-| **Friends can't open `http://192.168.x.x:5177/`** | 1) Confirm everyone is on the **same Wi-Fi** (not a "Guest" Wi-Fi).<br>2) In Windows **Settings → Network & internet → Wi-Fi**, set the network profile to **Private**.<br>3) Run PowerShell **as Administrator** once and paste:<br>`New-NetFirewallRule -DisplayName "Laser League Server" -Direction Inbound -Protocol TCP -LocalPort 5177 -Action Allow` |
+| **Friends can't open `http://192.168.x.x:5177/`** | 1) Confirm everyone is on the **same Wi-Fi** (not a "Guest" Wi-Fi).<br>2) In Windows **Settings → Network & internet → Wi-Fi**, set the network profile to **Private**.<br>3) Run PowerShell **as Administrator** once and paste:<br>`New-NetFirewallRule -DisplayName "Vyro Disc League Server" -Direction Inbound -Protocol TCP -LocalPort 5177 -Action Allow` |
 | **Multiple `friends on your network` IPs printed** | Share the `192.168.x.x` or `10.x.x.x` address (extra lines are usually VPN or virtual adapters). |
 | **Pushed to GitHub, don't see it yet** | Check the PowerShell window: wait up to 60s for `[auto-update] Update complete!`, make sure nobody is sitting in an open lobby, then have friends press **`Ctrl + Shift + R`**. |
 | **Passkeys unavailable on a friend's PC** | Normal on plain `http://192.168.x.x` — friends can play as **Guest** (progress still saves!) or with a backup password, or you can switch to **`npm run share`** for HTTPS Passkeys. |
@@ -243,7 +245,7 @@ Drop any `.mp3`, `.ogg`, `.wav`, or `.m4a` files into `assets/audio/music/` — 
 
 ## 📜 License & Credits
 
-Laser League is free software under the **[GNU Affero General Public License v3.0 or later](./LICENSE)** (`AGPL-3.0-or-later`).
+Vyro Disc League is free software under the **[GNU Affero General Public License v3.0 or later](./LICENSE)** (`AGPL-3.0-or-later`).
 
 If you run a modified version as a network service, the AGPL requires you to offer your players the source of your changes — publishing your fork on GitHub and linking it from your server is enough.
 

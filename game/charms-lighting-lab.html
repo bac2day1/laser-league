@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Laser League · Charm Lighting Lab · Producer Workbench</title>
+<title>Vyro Disc League · Charm Lighting Lab · Producer Workbench</title>
 <link rel="icon" href="data:,">
 <script>try { if (JSON.parse(localStorage.getItem('ll-charm-lab-ui') || '{}').theme === 'dark') document.documentElement.dataset.theme = 'dark'; } catch {}</script>
 <script type="importmap">
@@ -148,7 +148,7 @@ button { cursor: pointer; }
 <body>
 <div class="app">
   <header class="top">
-    <div class="brand"><b>✦</b><div><h1>Charm Lighting Lab</h1><small>Laser League · Producer Workbench</small></div></div>
+    <div class="brand"><b>✦</b><div><h1>Charm Lighting Lab</h1><small>Vyro Disc League · Producer Workbench</small></div></div>
     <div class="note"><i></i>COURT VIEW STAYS DARK · LIKE A REAL MATCH</div>
     <div class="seg" id="themeSeg" role="group" aria-label="Page theme"><button data-theme="light" class="on">☀ LIGHT</button><button data-theme="dark">☾ DARK</button></div>
   </header>
@@ -643,7 +643,7 @@ $('#copy').addEventListener('click', async () => {
   const json = { charm: c.id, team: ui.team, camera: ui.cam, meIcon: ui.me, preset: p?.name ?? 'Custom',
     settings: { emissiveIntensity: +S.glow.toFixed(2), saturation: +S.sat.toFixed(2), hotCorePercent: Math.round(S.core), shadowContrast: +S.shadow.toFixed(1), rimHalo: +S.rim.toFixed(2), bloomStrength: +S.bloom.toFixed(2), carrierLightIntensity: +S.light.toFixed(1), beamOpacity: +S.beam.toFixed(2), charmScale: +S.scale.toFixed(2) } };
   const text = [
-    'LASER LEAGUE · CHARM LIGHTING RECIPE',
+    'VYRO DISC LEAGUE · CHARM LIGHTING RECIPE',
     `Charm: ${c.name} · Team view: ${TEAM_MODES[ui.team]} · Camera: ${CAMS[ui.cam]} · ME icon: ${ui.me ? 'ON' : 'OFF'}`,
     `Look: ${p?.name ?? 'Custom'}`, '',
     ...all.map((it) => `${it.label.padEnd(16)} ${it.fmt(S[it.k])}`), '',

@@ -1,9 +1,9 @@
 {
-  "name": "laser-league",
+  "name": "vyro-disc-league",
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "Laser League Disc Arena: 3D web disc sport for up to 4v4 players with bots and online play.",
+  "description": "Vyro Disc League: 3D web disc sport for up to 4v4 players with bots and online play.",
   "license": "AGPL-3.0-or-later",
   "engines": { "node": ">=20" },
   "author": "bac2day1",
