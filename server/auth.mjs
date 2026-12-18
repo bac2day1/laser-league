@@ -27,7 +27,16 @@ const RATE_WINDOW_MS = 15 * 60 * 1000;
 const MAX_FAILED_ATTEMPTS = 10;
 const MAX_SIGNUPS_PER_WINDOW = 30;
 const MAX_BODY_BYTES = 128 * 1024;
-const TRUST_PROXY = process.env.TRUST_PROXY === '1';
+// TRUST_PROXY=1 trusts a loopback proxy; TRUST_PROXY=private also trusts private-network peers (a reverse proxy on another host or Docker bridge)
+const TRUST_PROXY_MODE = process.env.TRUST_PROXY || '0';
+const TRUST_PROXY = TRUST_PROXY_MODE === '1' || TRUST_PROXY_MODE === 'private';
+const SETUP_FROM_LAN = process.env.LL_SETUP_FROM_LAN === '1';
+const isPrivateAddr = (addr) => {
+  const ip = String(addr || '').replace(/^::ffff:/, '');
+  if (ip === '127.0.0.1' || ip === '::1' || ip.startsWith('10.') || ip.startsWith('192.168.')) return true;
+  const m = /^172\.(\d+)\./.exec(ip);
+  return Boolean(m && Number(m[1]) >= 16 && Number(m[1]) <= 31);
+};
 const PUBLIC_ORIGIN = (process.env.PUBLIC_ORIGIN || '').trim().replace(/\/+$/, '');
 const ENV_RP_ID = (process.env.WEBAUTHN_RP_ID || '').trim().toLowerCase();
 const REQUIRE_UV = process.env.WEBAUTHN_UV === 'required';
@@ -47,9 +56,13 @@ export function createAuthSystem({ dataDir, arenaAdmin = {} }) {
 
   const ensureDir = () => fs.mkdirSync(dataDir, { recursive: true });
   const emptyStore = () => ({ members: [], guests: {}, sessions: [], audit: [] });
-  const localSetup = (req) => ['127.0.0.1', '::1', '::ffff:127.0.0.1'].includes(req.socket?.remoteAddress)
-    && /^(localhost|127\.0\.0\.1|\[::1\])(:\d+)?$/i.test(req.headers.host || '')
-    && !['forwarded', 'x-forwarded-for', 'x-forwarded-host', 'x-forwarded-proto', 'cf-connecting-ip'].some((k) => k in req.headers);
+  const localSetup = (req) => {
+    if (['forwarded', 'x-forwarded-for', 'x-forwarded-host', 'x-forwarded-proto', 'cf-connecting-ip'].some((k) => k in req.headers)) return false;
+    // LL_SETUP_FROM_LAN lets a container's admin be claimed from the home network (its loopback is unreachable); proxied/public requests still carry forwarding headers
+    if (SETUP_FROM_LAN) return isPrivateAddr(req.socket?.remoteAddress);
+    return ['127.0.0.1', '::1', '::ffff:127.0.0.1'].includes(req.socket?.remoteAddress)
+      && /^(localhost|127\.0\.0\.1|\[::1\])(:\d+)?$/i.test(req.headers.host || '');
+  };
   const setupHint = 'Open localhost on the server PC to set up the first account before inviting friends.';
 
   function loadStore() {
@@ -155,6 +168,7 @@ export function createAuthSystem({ dataDir, arenaAdmin = {} }) {
   function isTrustedProxy(req) {
     if (!TRUST_PROXY) return false;
     const addr = String(req.socket?.remoteAddress || '');
+    if (TRUST_PROXY_MODE === 'private') return isPrivateAddr(addr);
     return addr === '127.0.0.1' || addr === '::1' || addr === '::ffff:127.0.0.1';
   }
 

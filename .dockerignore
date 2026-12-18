@@ -1,0 +1,11 @@
+*
+!package.json
+!package-lock.json
+!serve.mjs
+!server/
+!shared/
+!client/
+!game/
+!assets/
+assets/hero-foundry/
+game/minigame-scores.json

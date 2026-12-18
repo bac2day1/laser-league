@@ -198,6 +198,8 @@ As long as you started the server with **`npm run server`** or **`npm run share`
 > ```
 > *(Mac / Linux: `TRUST_PROXY=1 PUBLIC_ORIGIN=https://play.yourdomain.com npm run server`)*
 
+> **Running in Docker?** Every push to `main` builds `ghcr.io/bac2day1/laser-league:latest` ([docker.yml](./.github/workflows/docker.yml)). Run it with a volume on `/data` and `TRUST_PROXY=private`, `PUBLIC_ORIGIN`, `WEBAUTHN_RP_ID`. A container's loopback isn't reachable, so also set `LL_SETUP_FROM_LAN=1` and claim the admin from your home network (`http://<server-ip>:5177`) *before* publishing the proxy host. Add the label `com.centurylinklabs.watchtower.enable=true` and Watchtower will pull each new image automatically.
+
 ---
 
 ## 🎮 Controls (Mouse/Keyboard & Controller)
@@ -225,7 +227,9 @@ As long as you started the server with **`npm run server`** or **`npm run share`
 | `PORT` | `5177` | Port the web + game server listens on |
 | `AUTO_UPDATE` | `1` *(via `npm run server`)* | Automatically checks GitHub & restarts when idle (`0` disables) |
 | `UPDATE_CHECK_SEC` | `60` | How often (in seconds) to check GitHub for updates |
-| `TRUST_PROXY` | `0` *(`1` via `npm run share`)* | Trust loopback HTTPS reverse proxy headers (`cloudflared`, Caddy, Nginx) |
+| `TRUST_PROXY` | `0` *(`1` via `npm run share`)* | Trust loopback HTTPS reverse proxy headers (`cloudflared`, Caddy, Nginx); `private` also trusts proxies on private-network addresses (Docker) |
+| `LL_SETUP_FROM_LAN` | `0` | Allow the first-admin claim from a private-network address (no proxy headers), for Docker installs |
+| `LL_DATA_DIR` | `./data` | Folder for accounts, scores and boards (must be outside the checkout) |
 | `PUBLIC_ORIGIN` | *(auto)* | Lock WebAuthn passkeys to your fixed `https://domain.com` origin |
 | `WEBAUTHN_UV` | `preferred` | Set to `required` to force biometric/PIN verification on every passkey sign-in |
 | `TICK_HZ` / `SNAP_HZ` | `120` / `60` | Authoritative physics tick rate & steady-state snapshot broadcast rate |
