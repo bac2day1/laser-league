@@ -263,8 +263,6 @@ All soundtrack songs were made by the author with [Suno](https://suno.com). The 
 
 | Song | Link |
 | :--- | :--- |
-| Disc Arena Mix 1 | — |
-| [Disc Arena Mix 2](https://suno.com/song/21f55fc4-7957-4f57-b53a-e6bfcc901bc8) | Suno |
 | Kawaii House 10 | — |
 | [Organic](https://suno.com/song/f35ddfa7-e15d-4c8b-a302-863c1071ea02) | Suno |
 | Quell | — |
