@@ -382,9 +382,10 @@ export function createAuthSystem({ dataDir, arenaAdmin = {} }) {
       if (s.audio && typeof s.audio === 'object') {
         out.settings.audio = {
           sfxOn: Boolean(s.audio.sfxOn ?? true),
-          sfxVol: Math.max(0, Math.min(1, Number(s.audio.sfxVol ?? 1) || 0)),
+          sfxVol: Math.max(0, Math.min(1, Number(s.audio.sfxVol ?? 0.75) || 0)),
+          sfxTouched: Boolean(s.audio.sfxTouched),
           musOn: Boolean(s.audio.musOn ?? true),
-          musVol: Math.max(0, Math.min(1, Number(s.audio.musVol ?? 1) || 0)),
+          musVol: Math.max(0, Math.min(1, Number(s.audio.musVol ?? 0.75) || 0)),
         };
       }
       if (['comp', 'high', 'ultra'].includes(s.gfx)) out.settings.gfx = s.gfx;

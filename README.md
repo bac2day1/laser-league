@@ -260,16 +260,16 @@ Third-party material:
 | Hero, prop and animation models (`assets/kk/`) | [KayKit](https://kaylousberg.com) by Kay Lousberg | CC0 1.0 |
 | Fredoka / Rajdhani fonts (`assets/fonts/`) | Fredoka Project Authors / Indian Type Foundry | SIL OFL 1.1 ([Fredoka](./assets/fonts/Fredoka-OFL.txt), [Rajdhani](./assets/fonts/Rajdhani-OFL.txt)) |
 | [three.js](https://threejs.org), [ws](https://github.com/websockets/ws), [SimpleWebAuthn](https://simplewebauthn.dev), [Playwright](https://playwright.dev) | npm | MIT / MIT / MIT / Apache-2.0 |
-| Arena soundtrack (`assets/audio/music/`) | Original tracks made by the author with [Suno](https://suno.com) — see [Music credits](#music-credits) | Included for use in this game; not covered by the AGPL grant |
-| Sound effects | Synthesized in code (`game/audio.js`) | AGPL, like the rest of the code |
+| Arena soundtrack (`assets/audio/music/`) | Songs by the Suno creators credited in [Music credits](#music-credits) | Not covered by the AGPL grant; rights stay with the creators |
+| Sound effects | Synthesized in code (`game/audio.js`) and studio samples (`assets/audio/sfx/`) | AGPL, like the rest of the code |
 
 ### Music credits
 
-All soundtrack songs were made by the author with [Suno](https://suno.com). The game shows a short "♪ title · made with Suno" note whenever a song starts, and lists the current song in Settings. Titles, artist and links live in [`assets/audio/music/credits.json`](./assets/audio/music/credits.json).
+The game shows a short "♪ title · artist" note (linked to the song) whenever a song starts, and lists the current song in Settings. Titles, artists and links live in [`assets/audio/music/credits.json`](./assets/audio/music/credits.json).
 
-| Song | Link |
-| :--- | :--- |
-| Kawaii House 10 | — |
-| [Organic](https://suno.com/song/f35ddfa7-e15d-4c8b-a302-863c1071ea02) | Suno |
-| Quell | — |
+| Song | Artist | Link |
+| :--- | :--- | :--- |
+| Quell | Namgung Danbi ([@danbi](https://suno.com/@danbi)) | [Suno](https://suno.com/song/9f0a51bf-cf32-4b22-82c6-82bdb6c183bf) |
+| Organic | BewitchingDistortions740 ([@bewitchingdistortions740](https://suno.com/@bewitchingdistortions740)) | [Suno](https://suno.com/song/f35ddfa7-e15d-4c8b-a302-863c1071ea02) |
+| Kawaii House 10 | 레스티나 ([@restina](https://suno.com/@restina)) | [Suno](https://suno.com/song/4c2a351a-6f33-4cfb-8ffa-6379fe70f455) |
 

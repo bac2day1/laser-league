@@ -82,7 +82,7 @@ const load = (maps = []) => { try { const s = { ...DEF, ...JSON.parse(localStora
 const hero = (id) => HEROES.find((h) => h.id === id);
 const skinLabel = (h, k) => h.skinNames?.[k] || (k ? 'ALT ' + k : 'ORIGINAL');
 const titleOf = (id) => TITLES.find((t) => t.id === id);
-// 'TIER 3 · OR BONE CRUSHER' -> 'BATTLE PASS TIER 3 · OR BONE CRUSHER'
+// 'TIER 3' -> 'BATTLE PASS TIER 3'; achievement names pass through unchanged
 const passShort = (s) => (/^TIER\b/.test(s || '') ? `BATTLE PASS ${s}` : s || 'LOCKED');
 
 // The training lab dock: 1-click drill presets, instant disc summon, 3x2 court picker, active bot chips & collapsible custom bot builder.
@@ -220,7 +220,7 @@ export function mountFrontEnd(flow, host, opts = {}) {
   root.innerHTML = `
     <div class="fe-fade"></div><div class="fe-vig"></div><div class="fe-scrim"></div>
     <canvas class="fe-hero"></canvas>
-    <div class="fe-livebar" hidden><div class="fe-live"><i></i><span>LIVE</span><b class="la">0</b><em>–</em><b class="lb">0</b></div><button class="fe-wbtn" data-act="wsfx" hidden aria-pressed="true" aria-label="Toggle sound effects" title="Sound effects">${ICON.sfxOn}</button><button class="fe-wbtn" data-act="wmus" hidden aria-pressed="true" aria-label="Toggle music" title="Music">${ICON.musOn}</button><button class="fe-watch" data-act="watch" aria-pressed="false" aria-label="Watch live match" title="Watch live match">${ICON.eye}</button></div>
+    <div class="fe-livebar" hidden><div class="fe-live"><i></i><span>LIVE</span><b class="la">0</b><em>–</em><b class="lb">0</b></div><div class="fe-vol" data-k="sfx"><button class="fe-wbtn" data-act="wsfx" aria-pressed="false" aria-label="Toggle sound effects" title="Sound effects">${ICON.sfxOff}</button><div class="fe-vpop"><input class="fe-vr" type="range" min="0" max="100" step="1" value="75" data-vol="sfx" aria-label="Sound effects volume"><span class="fe-vpct">75</span></div></div><div class="fe-vol" data-k="mus"><button class="fe-wbtn" data-act="wmus" aria-pressed="true" aria-label="Toggle music" title="Music">${ICON.musOn}</button><div class="fe-vpop"><input class="fe-vr" type="range" min="0" max="100" step="1" value="75" data-vol="mus" aria-label="Music volume"><span class="fe-vpct">75</span></div></div><button class="fe-watch" data-act="watch" aria-pressed="false" aria-label="Watch live match" title="Hide menu and watch live match">${ICON.eye}</button></div>
 
     <section class="scr home" data-n="home">
       <div class="logo">
@@ -539,33 +539,36 @@ export function mountFrontEnd(flow, host, opts = {}) {
     }
   };
   const L = { A: $('.fe-live .la'), B: $('.fe-live .lb') }, watchBtn = $('.fe-watch'), wSfxBtn = $('[data-act="wsfx"]'), wMusBtn = $('[data-act="wmus"]');
-  let watchMode = false;
+  let watchMode = false, arcadeOpen = false;
+  // Effects are quiet on the menus; they come on by themselves in a match, in the arcade and in Watch mode (unless the player chose otherwise)
+  const autoSfx = () => { try { flow.audio?.setSfxAuto?.(screen === 'play' || watchMode || arcadeOpen); } catch { /* audio is optional */ } };
   const syncWatchAudio = () => {
-    const a = flow.audio, st = a?.settings || { sfxOn: true, musOn: true };
+    const a = flow.audio, st = a?.settings || { sfxOn: false, musOn: true, sfxVol: 0.75, musVol: 0.75 };
     const muted = Boolean(a?.muted);
-    const sfxOn = !muted && st.sfxOn !== false;
-    const musOn = !muted && st.musOn !== false;
-    wSfxBtn.innerHTML = sfxOn ? ICON.sfxOn : ICON.sfxOff;
-    wSfxBtn.setAttribute('aria-pressed', sfxOn ? 'true' : 'false');
-    wSfxBtn.classList.toggle('off', !sfxOn);
-    wSfxBtn.title = sfxOn ? 'Mute sound effects' : 'Enable sound effects';
-    wMusBtn.innerHTML = musOn ? ICON.musOn : ICON.musOff;
-    wMusBtn.setAttribute('aria-pressed', musOn ? 'true' : 'false');
-    wMusBtn.classList.toggle('off', !musOn);
-    wMusBtn.title = musOn ? 'Mute music' : 'Enable music';
+    for (const [k, btn, on, vol, ic, nm] of [['sfx', wSfxBtn, !muted && st.sfxOn !== false, st.sfxVol, [ICON.sfxOn, ICON.sfxOff], 'sound effects'], ['mus', wMusBtn, !muted && st.musOn !== false, st.musVol, [ICON.musOn, ICON.musOff], 'music']]) {
+      const live = on && vol >= 0.01;
+      btn.innerHTML = live ? ic[0] : ic[1];
+      btn.setAttribute('aria-pressed', live ? 'true' : 'false');
+      btn.classList.toggle('off', !live);
+      btn.title = on ? `Mute ${nm}` : `Turn on ${nm}`;
+      const v = Math.round((vol ?? 0.75) * 100), rg = $(`[data-vol="${k}"]`);
+      if (rg && Number(rg.value) !== v) rg.value = v;
+      if (rg) { rg.style.setProperty('--p', v + '%'); rg.closest('.fe-vol').classList.toggle('off', !live); const p = rg.nextElementSibling; if (p) p.textContent = v; }
+    }
   };
+  window.addEventListener('ll-audio', syncWatchAudio);
   const setWatch = (on) => {
     watchMode = !!on && screen === 'home';
     root.classList.toggle('watch', watchMode);
     flow.setWatching?.(watchMode);
-    wSfxBtn.hidden = !watchMode;
-    wMusBtn.hidden = !watchMode;
-    if (watchMode) { flow.wake?.(); syncWatchAudio(); peek.stop(); }
-    else if (screen === 'home') { peek.start(); peek.show(S.hero, kitOf(S.hero)); }
+    if (watchMode) { flow.wake?.(); peek.stop(); }
+    autoSfx();
+    if (!watchMode && screen === 'home') { peek.start(); peek.show(S.hero, kitOf(S.hero)); }
+    syncWatchAudio();
     watchBtn.setAttribute('aria-pressed', watchMode ? 'true' : 'false');
     watchBtn.innerHTML = watchMode ? ICON.eyeOff : ICON.eye;
     watchBtn.setAttribute('aria-label', watchMode ? 'Show menu' : 'Watch live match');
-    watchBtn.title = watchMode ? 'Show menu' : 'Watch live match';
+    watchBtn.title = watchMode ? 'Show menu' : 'Hide menu and watch live match';
   };
   // ---------------------------------------------------------------- state -> screen
   let screen = '', finT = 0, lockerFrom = 'home', OL = null, playMode = 'solo';
@@ -722,6 +725,8 @@ export function mountFrontEnd(flow, host, opts = {}) {
       refresh();
     }
     if (s === 'play') ulClear(); else ulPump();
+    autoSfx();
+    syncWatchAudio();
     syncArenaPause();
     OL?.onShow(s);
     requestAnimationFrame(() => { const f = $('.scr.on .b.big') || $('.scr.on button'); if (s !== 'play' && f) f.focus({ preventScroll: true }); });
@@ -1348,7 +1353,6 @@ export function mountFrontEnd(flow, host, opts = {}) {
   const cosUnlockShort = (k, id) => {
     const pt = PASS_TIERS.find((t) => t.kind === k && t.id === id);
     const req = BADGES.find((b) => b.unlock.k === k && b.unlock.id === id);
-    if (pt && req) return `TIER ${pt.tier} · OR ${req.name}`;
     if (pt) return `BATTLE PASS TIER ${pt.tier}`;
     return req ? `${req.name} · ${req.desc}` : 'LOCKED';
   };
@@ -1534,7 +1538,7 @@ export function mountFrontEnd(flow, host, opts = {}) {
         <div class="rb-t"><b>${done ? '✓' : '◇'} ${b.name}</b><span>+${b.xp} XP</span></div>
         <small>${b.desc}</small>
         <div class="rb-bar"><i style="width:${pct}%"></i></div>
-        <em>${b.unlock.label} · ${done ? 'DONE' : `${curV}/${b.goal}`}</em>
+        <em>🎁 ${b.unlock.label} · ${done ? 'DONE' : `${curV}/${b.goal}`}</em>
       </div>`;
     }).join('');
 
@@ -1835,6 +1839,17 @@ export function mountFrontEnd(flow, host, opts = {}) {
   onUnlockCelebration((items) => celebrateUnlocks(items));
 
   // ---------------------------------------------------------------- clicks
+  root.addEventListener('input', (e) => {
+    const rg = e.target.closest?.('input[data-vol]'); if (!rg) return;
+    flow.wake?.();
+    const au = flow.audio; if (!au) return;
+    const k = rg.dataset.vol, v = Number(rg.value) / 100;
+    if (au.muted && v > 0) au.setMuted(false);
+    au.setting(k + 'Vol', v);
+    if (v > 0 && !au.settings[k + 'On']) au.setting(k + 'On', true);
+    syncWatchAudio();
+  });
+  root.addEventListener('change', (e) => { if (e.target.closest?.('input[data-vol]')) { flow.account?.syncProfile?.(); if (e.target.dataset.vol === 'sfx') blip(); } });
   root.addEventListener('click', (e) => {
     const t = e.target.closest('button'); if (!t || !root.contains(t) || t.dataset.ol) return; wake();
     if (t.dataset.pm) { blip(0.35); setPlayMode(t.dataset.pm); return; }
@@ -1882,23 +1897,15 @@ export function mountFrontEnd(flow, host, opts = {}) {
     if (a === 'settings') flow.openSettings?.();
     else if (a === 'minigames') openArcade();
     else if (a === 'watch') setWatch(!watchMode);
-    else if (a === 'wsfx') {
+    else if (a === 'wsfx' || a === 'wmus') {
       flow.wake?.();
       const au = flow.audio;
       if (au) {
         if (au.muted) au.setMuted(false);
-        au.setting('sfxOn', !au.settings.sfxOn);
-      }
-      syncWatchAudio();
-    }
-    else if (a === 'wmus') {
-      flow.wake?.();
-      const au = flow.audio;
-      if (au) {
-        if (au.muted) au.setMuted(false);
-        const next = !au.settings.musOn;
-        au.setting('musOn', next);
-        if (next && au.music?.list?.().length) au.music.play?.(); else if (!next) au.music?.pause?.();
+        const k = a === 'wsfx' ? 'sfx' : 'mus', onK = k + 'On', volK = k + 'Vol', st = au.settings;
+        const live = st[onK] && st[volK] >= 0.01;
+        if (!live && st[volK] < 0.01) au.setting(volK, 0.75);
+        au.setting(onK, !live);
       }
       syncWatchAudio();
     }
@@ -2122,11 +2129,11 @@ export function mountFrontEnd(flow, host, opts = {}) {
   mountGamepadNav(flow);
   OL = mountOnline({ flow, root, host, $, $$, S: () => S, kitOf, show, save, refresh, LEVELS, TARGETS, TIMES, SIZES, fixSkill, fmtLabel, drawMapPreview, titleName: activeTitleName, titleRar: activeTitleRar });
   const MG = mountMiniGames(host, {
-    onClose: () => { flow.setArenaPaused?.(false); if (screen === 'records') fillRecords(); },
+    onClose: () => { arcadeOpen = false; autoSfx(); flow.setArenaPaused?.(false); if (screen === 'records') fillRecords(); },
     getPlayerName: () => localStorage.getItem('ll-name') || 'PLAYER',
     setPlayerName: (nm) => { try { localStorage.setItem('ll-name', nm); } catch { /* ignore */ } flow.account?.syncProfile?.(); },
   });
-  const openArcade = (id) => { unloadLocker(); flow.setArenaPaused?.(true); MG.open(id || null); };
+  const openArcade = (id) => { unloadLocker(); flow.setArenaPaused?.(true); arcadeOpen = true; flow.wake?.(); autoSfx(); MG.open(id || null); };
   window.__openMiniGames = openArcade;
   const mgDot = $('.mg-dot'), olDot = $('.ol-dot'), pmDot = $('.pm-dot');
   setInterval(() => {

@@ -118,7 +118,9 @@ body.fe-on .snd { display: none; }
 .setabout a:hover { text-decoration: underline; }
 .setabout .setnow { color: #c9d8f2; }
 .musicnote { position: fixed; left: 16px; bottom: 16px; z-index: 9999; max-width: min(360px, 80vw); padding: 9px 14px; border-radius: 14px; border: 1px solid #26324a; background: #0b1220d9; backdrop-filter: blur(8px); color: #eaf2ff; font-size: 13px; font-weight: 700; letter-spacing: .06em; line-height: 1.35; pointer-events: none; opacity: 0; transform: translateY(6px); transition: opacity .5s, transform .5s; }
-.musicnote.on { opacity: 1; transform: none; }
+.musicnote.on { opacity: 1; transform: none; pointer-events: auto; }
+.musicnote a, .setnow a { color: inherit; text-decoration: none; }
+.musicnote a:hover, .setnow a:hover { text-decoration: underline; }
 .musicnote small { display: block; font-size: 11px; font-weight: 600; color: #7f93b5; letter-spacing: .1em; }
 body.v3d .snd { bottom: auto; top: calc(14px * var(--u, 1)); right: calc(var(--mm, 120px) * var(--u, 1)); transform: scale(var(--u, 1)); transform-origin: top right; }
 body.v3d #game { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; border-radius: 0; background: transparent; }
@@ -3619,12 +3621,13 @@ const flow = window.__flow = { maps: MAPS.map(({ id, name, tip, gw, tunnels, bar
   { // credit each song when it starts (a short toast) and keep the current one listed in Settings
     const note = document.createElement('div'); note.className = 'musicnote'; note.setAttribute('role', 'status'); document.body.append(note);
     const nowEl = ov.querySelector('[data-now]');
-    const line = (m) => `♪ ${m.title}${m.by ? ` · ${m.by}` : ''}${m.tool ? ` · made with ${m.tool}` : ''}`;
+    const line = (m) => `♪ ${m.title}${m.by ? ` · ${m.by}` : ''}`;
     let hideT = 0;
     window.addEventListener('ll-music', (e) => {
       const m = e.detail || {}; if (!m.title) return;
-      if (nowEl) nowEl.textContent = 'NOW PLAYING  ' + line(m);
-      note.replaceChildren(document.createTextNode(line(m)));
+      const credit = (txt) => { if (!m.url) return document.createTextNode(txt); const a = document.createElement('a'); a.href = m.url; a.target = '_blank'; a.rel = 'noopener'; a.textContent = txt; return a; };
+      if (nowEl) nowEl.replaceChildren(document.createTextNode('NOW PLAYING  '), credit(line(m)));
+      note.replaceChildren(credit(line(m)));
       note.classList.add('on'); clearTimeout(hideT); hideT = setTimeout(() => note.classList.remove('on'), 6000);
     });
   }
@@ -3668,13 +3671,13 @@ const flow = window.__flow = { maps: MAPS.map(({ id, name, tip, gw, tunnels, bar
   };
   flow.getGameSettings = () => {
     const S = A().settings;
-    return { audio: { sfxOn: S.sfxOn, sfxVol: S.sfxVol, musOn: S.musOn, musVol: S.musVol }, gfx: getGfx(), hud: getHud(), aim: getAim(), gpSwap: GP.swap };
+    return { audio: { sfxOn: S.sfxOn, sfxVol: S.sfxVol, sfxTouched: S.sfxTouched, musOn: S.musOn, musVol: S.musVol }, gfx: getGfx(), hud: getHud(), aim: getAim(), gpSwap: GP.swap };
   };
   flow.applyGameSettings = (gs) => {
     if (!gs || typeof gs !== 'object') return;
     if (gs.audio && typeof gs.audio === 'object') {
       const a = A();
-      if (typeof gs.audio.sfxOn === 'boolean') a.setting('sfxOn', gs.audio.sfxOn);
+      if (typeof gs.audio.sfxOn === 'boolean' && gs.audio.sfxTouched === true) a.setting('sfxOn', gs.audio.sfxOn);
       if (typeof gs.audio.sfxVol === 'number') a.setting('sfxVol', gs.audio.sfxVol);
       if (typeof gs.audio.musOn === 'boolean') a.setting('musOn', gs.audio.musOn);
       if (typeof gs.audio.musVol === 'number') a.setting('musVol', gs.audio.musVol);

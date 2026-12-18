@@ -8,10 +8,25 @@ export const TITLES = [
   { id: '',           name: 'NO TITLE',       rar: 'base',   sub: 'Hide your player title' },
   { id: 'rookie',     name: 'ARENA ROOKIE',   rar: 'rare',   sub: 'Starter title · Always unlocked' },
   { id: 'runner',     name: 'DISC RUNNER',    rar: 'rare',   sub: 'Starter title · Always unlocked' },
-  { id: 'breaker',    name: 'ANKLE BREAKER',  rar: 'epic',   sub: 'Battle Pass Tier 18 · or Wrecking Ball' },
-  { id: 'sniper',     name: 'SOLAR SNIPER',   rar: 'legend', sub: 'Battle Pass Tier 33 · or Solar Comet' },
-  { id: 'godslayer',  name: 'KINGSLAYER',     rar: 'legend', sub: 'Defeat GOD-Mode Bots' },
+  { id: 'breaker',    name: 'ANKLE BREAKER',  rar: 'epic',   sub: 'Battle Pass Tier 18' },
+  { id: 'sniper',     name: 'SOLAR SNIPER',   rar: 'legend', sub: 'Battle Pass Tier 33' },
   { id: 'apex',       name: 'DISC CHAMPION',  rar: 'legend', sub: 'Season 1 Max Tier 40 Legendary Title' },
+  // Achievement titles (the Battle Pass never gives these)
+  { id: 'fresh',      name: 'FRESH DISC',     rar: 'rare',   sub: 'Achievement · Finish your first match' },
+  { id: 'deadeye',    name: 'DEADEYE',        rar: 'epic',   sub: 'Achievement · Score from 30+ m out' },
+  { id: 'rocketeer',  name: 'ROCKETEER',      rar: 'epic',   sub: 'Achievement · Fire a 52+ m/s shot' },
+  { id: 'army',       name: 'ONE-DISC ARMY',  rar: 'epic',   sub: 'Achievement · 15+ points yourself in one match' },
+  { id: 'wrecker',    name: 'WRECKING BALL',  rar: 'epic',   sub: 'Achievement · 7+ dive stuns in one match' },
+  { id: 'crusher',    name: 'BONE CRUSHER',   rar: 'epic',   sub: 'Achievement · 150 career dive stuns' },
+  { id: 'maestro',    name: 'MAESTRO',        rar: 'epic',   sub: 'Achievement · 15+ passes in one match' },
+  { id: 'guardian',   name: 'GUARDIAN',       rar: 'epic',   sub: 'Achievement · 6+ saves in one match' },
+  { id: 'cheeky',     name: 'CHEEKY',         rar: 'epic',   sub: 'Achievement · 6+ jukes in one match' },
+  { id: 'wall',       name: 'THE WALL',       rar: 'legend', sub: 'Achievement · Shut out the other team' },
+  { id: 'pleaser',    name: 'CROWD PLEASER',  rar: 'epic',   sub: 'Achievement · Win 25 matches' },
+  { id: 'centurion',  name: 'CENTURION',      rar: 'epic',   sub: 'Achievement · 500 career points' },
+  { id: 'arcadeace',  name: 'ARCADE ACE',     rar: 'epic',   sub: 'Achievement · 2,500+ in 9-Hole Disc Golf' },
+  { id: 'godslayer',  name: 'KINGSLAYER',     rar: 'legend', sub: 'Achievement · Beat GOD-Mode bots' },
+  { id: 'dynasty',    name: 'DYNASTY',        rar: 'legend', sub: 'Achievement · Win 100 matches' },
 ];
 
 export const PASS_TIERS = [
@@ -60,47 +75,34 @@ export const PASS_TIERS = [
 export const MAX_TIER = PASS_TIERS.length;
 
 export const BADGES = [
-  { id: 'firstMatch', name: 'FIRST MATCH',      desc: 'Finish your very first full match',   xp: 250, goal: 1,   val: (s) => s.matches,            unlock: { k: 'pack',   id: 'pack-ll',        label: HERO_PACKS['pack-ll'].name } },
-  { id: 'firstWin',   name: 'FIRST VICTORY',    desc: 'Win a match',                         xp: 200, goal: 1,   val: (s) => s.wins,               unlock: { k: 'trail',  id: 'solar',          label: 'SOLAR trail' } },
-  { id: 'teamSpirit', name: 'TEAM SPIRIT',      desc: 'Complete 15 career passes',           xp: 220, goal: 15,  val: (s) => s.totPasses || 0,     unlock: { k: 'pack',   id: 'pack-holiday',   label: 'HOLIDAY CREW' } },
-  { id: 'boneCrush',  name: 'BONE CRUSHER',     desc: 'Land 8 career dive stuns',            xp: 240, goal: 8,   val: (s) => s.totStuns || 0,      unlock: { k: 'pack',   id: 'pack-skeletons', label: 'SKELETON CREW' } },
-  { id: 'fullMoon',   name: 'FULL MOON',        desc: 'Win 2 matches in a row',              xp: 260, goal: 2,   val: (s) => s.bestStreak,         unlock: { k: 'skin',   id: 'skin-wolf',      label: 'WOLF FORM skins' } },
-  { id: 'airborne',   name: 'AIRBORNE',         desc: 'Fire a 45+ m/s rocket throw',         xp: 260, goal: 45,  val: (s) => s.fastestShot,        unlock: { k: 'skin',   id: 'skin-flight',    label: 'FLIGHT MODE skin' } },
-  { id: 'nightShift', name: 'NIGHT SHIFT',      desc: 'Land 3+ stuns in one match',          xp: 260, goal: 3,   val: (s) => s.bestStuns,          unlock: { k: 'skin',   id: 'skin-creepy',    label: 'CREEPY ANIMATRONIC' } },
-  { id: 'trickTreat', name: 'TRICK OR TREAT',   desc: 'Drain 3+ career 3-pointers',          xp: 280, goal: 3,   val: (s) => s.totLongs || 0,      unlock: { k: 'pack',   id: 'pack-monster',   label: 'MONSTER COSTUMES' } },
-  { id: 'ancientRel', name: 'ANCIENT RELIC',    desc: 'Play on 3 different courts',          xp: 280, goal: 3,   val: (s) => s.mapsPlayed.length,  unlock: { k: 'skin',   id: 'skin-4gtn',      label: '4GTN FORGOTTEN' } },
-  { id: 'forceNat',   name: 'FIRE STARTER',     desc: 'Win 5 total matches',                 xp: 320, goal: 5,   val: (s) => s.wins,               unlock: { k: 'trail',  id: 'ember',          label: 'FIRE trail' } },
-  { id: 'ghostMach',  name: 'GHOST IN MACHINE', desc: 'Defeat Legend or GOD bots',           xp: 400, goal: 1,   val: (s) => s.badges.includes('ghostMach') ? 1 : 0, unlock: { k: 'pack', id: 'pack-phantom', label: 'PHANTOM SPECTRUM' } },
-  { id: 'hatTrick',   name: 'HAT TRICK',        desc: 'Score 10+ pts in one match',          xp: 200, goal: 10,  val: (s) => s.bestPts,            unlock: { k: 'stunfx', id: 'pizzas',         label: 'PIZZA stun' } },
-  { id: 'sniper',     name: 'LONG-RANGE SNIPER',desc: 'Score a 3-pointer from 22+ m',        xp: 250, goal: 22,  val: (s) => Math.floor(s.longestGoal), unlock: { k: 'stunfx', id: 'diamonds', label: 'GEMS stun' } },
-  { id: 'rocket',     name: 'ROCKET SCIENTIST', desc: 'Fire a 38+ m/s chain shot or rocket', xp: 250, goal: 38,  val: (s) => s.fastestShot,        unlock: { k: 'stunfx', id: 'ufos',           label: 'UFOS stun' } },
-  { id: 'sweetTooth', name: 'SWEET TOOTH',      desc: 'Score 40 career points',              xp: 240, goal: 40,  val: (s) => s.totPts || 0,        unlock: { k: 'stunfx', id: 'donuts',         label: 'DONUTS stun' } },
-  { id: 'solarComet', name: 'SOLAR COMET',      desc: 'Unleash a 60+ m/s Fiery Overcharge',  xp: 300, goal: 60,  val: (s) => s.fastestShot,        unlock: { k: 'title',  id: 'sniper',         label: 'SOLAR SNIPER title' } },
-  { id: 'wrecker',    name: 'WRECKING BALL',    desc: 'Land 4+ dive stuns in one match',     xp: 250, goal: 4,   val: (s) => s.bestStuns,          unlock: { k: 'title',  id: 'breaker',        label: 'ANKLE BREAKER title' } },
-  { id: 'trotter',    name: 'GLOBETROTTER',     desc: 'Complete 12+ team passes in a match', xp: 250, goal: 12,  val: (s) => s.bestPasses,         unlock: { k: 'stunfx', id: 'birds',          label: 'BIRDS stun' } },
-  { id: 'streak3',    name: 'UNSTOPPABLE',      desc: 'Win 3 matches in a row',              xp: 300, goal: 3,   val: (s) => s.bestStreak,         unlock: { k: 'trail',  id: 'galaxy',         label: 'NOVA trail' } },
-  { id: 'explorer',   name: 'COURT EXPLORER',   desc: 'Play on 3 different courts',          xp: 200, goal: 3,   val: (s) => s.mapsPlayed.length,  unlock: { k: 'trail',  id: 'matrix',         label: 'CYBER trail' } },
-  { id: 'allCourts',  name: 'WORLD TOUR',       desc: 'Play on all 6 bespoke courts',        xp: 350, goal: 6,   val: (s) => s.mapsPlayed.length,  unlock: { k: 'trail',  id: 'rainbow',        label: 'RAINBOW trail' } },
-  { id: 'legend',     name: 'LEGEND SLAYER',    desc: 'Defeat Legend bots',                  xp: 350, goal: 1,   val: (s) => s.badges.includes('legend') ? 1 : 0, unlock: { k: 'stunfx', id: 'ghosts',   label: 'GHOSTS stun' } },
-  { id: 'godSlayer',  name: 'KINGSLAYER',       desc: 'Defeat GOD-Mode hive-mind bots',      xp: 500, goal: 1,   val: (s) => s.badges.includes('godSlayer') ? 1 : 0, unlock: { k: 'title', id: 'godslayer', label: 'KINGSLAYER title' } },
-  { id: 'centurion',  name: 'CENTURION',        desc: 'Score 100 career points',             xp: 300, goal: 100, val: (s) => s.totPts || 0,        unlock: { k: 'skin',   id: 'alt-1',          label: 'ALT SKINS' } },
-  { id: 'sharpshoot', name: 'SHARPSHOOTER',     desc: 'Drain 10 career 3-pointers',          xp: 300, goal: 10,  val: (s) => s.totLongs || 0,      unlock: { k: 'trail',  id: 'frost',          label: 'FROST trail' } },
-  { id: 'arcadePro',  name: 'ARCADE ACE',       desc: 'Score 2,500+ in 9-Hole Disc Golf',    xp: 250, goal: 2500,val: (s) => s.labBest9 || 0,      unlock: { k: 'stunfx', id: 'hearts',         label: 'HEARTS stun' } },
-  { id: 'veteran',    name: 'ARENA VETERAN',    desc: 'Complete 10 full matches',            xp: 300, goal: 10,  val: (s) => s.matches,            unlock: { k: 'stunfx', id: 'planets',        label: 'PLANETS stun' } },
-  // Disc Holder Charm Achievements (Normal / Epic / Legendary)
-  { id: 'bullsEye',   name: 'BULLSEYE',         desc: 'Drain 5 career 3-pointers',           xp: 220, goal: 5,   val: (s) => s.totLongs || 0,      unlock: { k: 'charm',  id: 'bowarrow',       label: 'BOW ARROW charm' } },
-  { id: 'desertFox',  name: 'DESERT FOX',       desc: 'Complete 5 full matches',             xp: 220, goal: 5,   val: (s) => s.matches,            unlock: { k: 'charm',  id: 'cactus',         label: 'CACTUS charm' } },
-  { id: 'seaKing',    name: 'POSEIDON',         desc: 'Complete 30 career passes',           xp: 240, goal: 30,  val: (s) => s.totPasses || 0,     unlock: { k: 'charm',  id: 'trident',        label: 'TRIDENT charm' } },
-  { id: 'fanFav',     name: 'FAN FAVORITE',     desc: 'Win 3 total matches',                 xp: 250, goal: 3,   val: (s) => s.wins,               unlock: { k: 'charm',  id: 'heart',          label: 'HEART charm' } },
-  { id: 'superStar',  name: 'SUPERSTAR',        desc: 'Score 50 career points',              xp: 260, goal: 50,  val: (s) => s.totPts || 0,        unlock: { k: 'charm',  id: 'star',           label: 'SPARKLING STAR charm' } },
-  { id: 'royalty',    name: 'ROYALTY',          desc: 'Score 8+ personal pts in one match',  xp: 280, goal: 8,   val: (s) => s.bestPts || 0,       unlock: { k: 'charm',  id: 'crown',          label: 'CROWN charm' } },
-  { id: 'diamHands',  name: 'DIAMOND HANDS',    desc: 'Complete 8+ personal passes in a match', xp: 280, goal: 8, val: (s) => s.bestPasses || 0,   unlock: { k: 'charm',  id: 'gem',            label: 'SPARKLE GEM charm' } },
-  { id: 'highVolt',   name: 'HIGH VOLTAGE',     desc: 'Fire a 42+ m/s personal rocket',      xp: 300, goal: 42,  val: (s) => s.fastestShot || 0,   unlock: { k: 'charm',  id: 'bolt',           label: 'LIGHTNING charm' } },
-  { id: 'aroundWld',  name: 'AROUND THE WORLD', desc: 'Play on 4 different bespoke courts',  xp: 320, goal: 4,   val: (s) => s.mapsPlayed.length,  unlock: { k: 'charm',  id: 'earth',          label: 'EARTH charm' } },
-  { id: 'guardian',   name: 'GUARDIAN ANGEL',   desc: 'Make 3+ saves in a single match',     xp: 350, goal: 3,   val: (s) => s.bestSaves || 0,     unlock: { k: 'charm',  id: 'angel',          label: 'WINGED HALO charm' } },
-  { id: 'pyro',       name: 'PLAYING WITH FIRE',desc: 'Score a Solar Overcharge goal',       xp: 380, goal: 1,   val: (s) => s.ovGoals || 0,       unlock: { k: 'charm',  id: 'fire',           label: 'FIRE charm' } },
-  { id: 'cheeky',     name: 'CHEEKY',           desc: 'Land 4+ ankle-break jukes in a match',xp: 400, goal: 4,   val: (s) => s.bestJukes || 0,     unlock: { k: 'charm',  id: 'poo',            label: 'POO charm' } },
+  // Achievements only unlock things the Battle Pass never gives (their own titles, stun FX and trails), and only "play a match" is easy.
+  // Ids changed whenever a goal changed, so nobody is credited for the old, easier version.
+  { id: 'firstMatch', name: 'FIRST MATCH',      desc: 'Finish your very first full match',    xp: 50,  goal: 1,   val: (s) => s.matches,                 unlock: { k: 'title',  id: 'fresh',     label: 'FRESH DISC title' } },
+  { id: 'sharp75',    name: 'SHARPSHOOTER',     desc: 'Drain 75 career 3-pointers',           xp: 120, goal: 75,  val: (s) => s.totLongs || 0,           unlock: { k: 'stunfx', id: 'bolts',     label: 'BOLTS stun' } },
+  { id: 'triple4',    name: 'TRIPLE THREAT',    desc: 'Drain 4 three-pointers in one match',  xp: 150, goal: 4,   val: (s) => s.bestLongs || 0,          unlock: { k: 'trail',  id: 'void',      label: 'VOID trail' } },
+  { id: 'sniper30',   name: 'LONG-RANGE SNIPER',desc: 'Score a goal from 30+ m out',          xp: 150, goal: 30,  val: (s) => Math.floor(s.longestGoal), unlock: { k: 'title',  id: 'deadeye',   label: 'DEADEYE title' } },
+  { id: 'rocket52',   name: 'ROCKET SCIENTIST', desc: 'Fire a 52+ m/s shot',                  xp: 120, goal: 52,  val: (s) => s.fastestShot || 0,        unlock: { k: 'title',  id: 'rocketeer', label: 'ROCKETEER title' } },
+  { id: 'comet68',    name: 'SOLAR COMET',      desc: 'Unleash a 68+ m/s Solar Overcharge',   xp: 180, goal: 68,  val: (s) => s.fastestShot || 0,        unlock: { k: 'trail',  id: 'confetti',  label: 'CONFETTI trail' } },
+  { id: 'army15',     name: 'ONE-DISC ARMY',    desc: 'Score 15+ points yourself in one match', xp: 150, goal: 15, val: (s) => s.bestPts || 0,           unlock: { k: 'title',  id: 'army',      label: 'ONE-DISC ARMY title' } },
+  { id: 'wreck7',     name: 'WRECKING BALL',    desc: 'Land 7+ dive stuns in one match',      xp: 150, goal: 7,   val: (s) => s.bestStuns || 0,          unlock: { k: 'title',  id: 'wrecker',   label: 'WRECKING BALL title' } },
+  { id: 'bones150',   name: 'BONE CRUSHER',     desc: 'Land 150 career dive stuns',           xp: 150, goal: 150, val: (s) => s.totStuns || 0,           unlock: { k: 'title',  id: 'crusher',   label: 'BONE CRUSHER title' } },
+  { id: 'pass15',     name: 'GLOBETROTTER',     desc: 'Complete 15+ passes in one match',     xp: 150, goal: 15,  val: (s) => s.bestPasses || 0,         unlock: { k: 'title',  id: 'maestro',   label: 'MAESTRO title' } },
+  { id: 'spirit400',  name: 'TEAM SPIRIT',      desc: 'Complete 400 career passes',           xp: 120, goal: 400, val: (s) => s.totPasses || 0,          unlock: { k: 'stunfx', id: 'donuts',    label: 'DONUTS stun' } },
+  { id: 'saves6',     name: 'GUARDIAN ANGEL',   desc: 'Make 6+ saves in a single match',      xp: 150, goal: 6,   val: (s) => s.bestSaves || 0,          unlock: { k: 'title',  id: 'guardian',  label: 'GUARDIAN title' } },
+  { id: 'pyro5',      name: 'PLAYING WITH FIRE',desc: 'Score 5 Solar Overcharge goals',       xp: 150, goal: 5,   val: (s) => s.ovGoals || 0,            unlock: { k: 'stunfx', id: 'flames',    label: 'FLAMES stun' } },
+  { id: 'cheeky6',    name: 'CHEEKY',           desc: 'Land 6+ ankle-break jukes in a match', xp: 150, goal: 6,   val: (s) => s.bestJukes || 0,          unlock: { k: 'title',  id: 'cheeky',    label: 'CHEEKY title' } },
+  { id: 'shutout',    name: 'CLEAN SHEET',      desc: 'Win a 10+ point match without conceding', xp: 180, goal: 1, val: (s) => s.badges.includes('shutout') ? 1 : 0, unlock: { k: 'title', id: 'wall', label: 'THE WALL title' } },
+  { id: 'streak6',    name: 'UNSTOPPABLE',      desc: 'Win 6 matches in a row',               xp: 250, goal: 6,   val: (s) => s.bestStreak,              unlock: { k: 'trail',  id: 'galaxy',    label: 'NOVA trail' } },
+  { id: 'legend',     name: 'LEGEND SLAYER',    desc: 'Win a match against LEGEND bots',      xp: 200, goal: 1,   val: (s) => s.badges.includes('legend') ? 1 : 0, unlock: { k: 'stunfx', id: 'ghosts',   label: 'GHOSTS stun' } },
+  { id: 'godSlayer',  name: 'KINGSLAYER',       desc: 'Win a match against GOD-Mode hive-mind bots', xp: 400, goal: 1, val: (s) => s.badges.includes('godSlayer') ? 1 : 0, unlock: { k: 'title', id: 'godslayer', label: 'KINGSLAYER title' } },
+  { id: 'wins25',     name: 'CROWD PLEASER',    desc: 'Win 25 matches',                       xp: 150, goal: 25,  val: (s) => s.wins,                    unlock: { k: 'title',  id: 'pleaser',   label: 'CROWD PLEASER title' } },
+  { id: 'wins100',    name: 'DYNASTY',          desc: 'Win 100 matches',                      xp: 300, goal: 100, val: (s) => s.wins,                    unlock: { k: 'title',  id: 'dynasty',   label: 'DYNASTY title' } },
+  { id: 'vet50',      name: 'ARENA VETERAN',    desc: 'Complete 50 full matches',             xp: 150, goal: 50,  val: (s) => s.matches,                 unlock: { k: 'stunfx', id: 'planets',   label: 'PLANETS stun' } },
+  { id: 'pts500',     name: 'CENTURION',        desc: 'Score 500 career points',              xp: 150, goal: 500, val: (s) => s.totPts || 0,             unlock: { k: 'title',  id: 'centurion', label: 'CENTURION title' } },
+  { id: 'arcadePro',  name: 'ARCADE ACE',       desc: 'Score 2,500+ in 9-Hole Disc Golf',     xp: 150, goal: 2500,val: (s) => s.labBest9 || 0,           unlock: { k: 'title',  id: 'arcadeace', label: 'ARCADE ACE title' } },
 ];
+const BADGE_IDS = new Set(BADGES.map((b) => b.id));
+const knownBadges = (arr) => (Array.isArray(arr) ? arr.filter((id) => BADGE_IDS.has(id)) : []);
 
 const BLANK = () => ({
   matches: 0, wins: 0, streak: 0, bestStreak: 0,
@@ -123,7 +125,7 @@ export function loadRecords() {
       mapCounts: raw.mapCounts && typeof raw.mapCounts === 'object' ? raw.mapCounts : {},
       heroCounts: raw.heroCounts && typeof raw.heroCounts === 'object' ? raw.heroCounts : {},
       mapsPlayed: Array.isArray(raw.mapsPlayed) ? raw.mapsPlayed : [],
-      badges: Array.isArray(raw.badges) ? raw.badges : [],
+      badges: knownBadges(raw.badges),
       newHeroes: Array.isArray(raw.newHeroes) ? raw.newHeroes : [],
       history: Array.isArray(raw.history) ? raw.history : [],
     } : BLANK();
@@ -177,7 +179,7 @@ export function hydrateRecords(remote) {
     mapCounts: mergeMap(cur.mapCounts, remote.mapCounts),
     heroCounts: mergeMap(cur.heroCounts, remote.heroCounts),
     mapsPlayed: [...new Set([...(cur.mapsPlayed || []), ...(remote.mapsPlayed || [])])],
-    badges: [...new Set([...(cur.badges || []), ...(remote.badges || [])])],
+    badges: knownBadges([...new Set([...(cur.badges || []), ...(remote.badges || [])])]),
     newHeroes: [...new Set([...(cur.newHeroes || []), ...(remote.newHeroes || [])])],
     freePlay: remote.freePlay !== undefined ? Boolean(remote.freePlay) : cur.freePlay,
     history: [...histMap.values()].sort((a, b) => (b.at || 0) - (a.at || 0)).slice(0, 30),
@@ -211,8 +213,8 @@ export function isUnlocked(kind, id) {
   const pt = PASS_TIERS.find((t) => t.kind === kind && t.id === id);
   const req = BADGES.find((b) => b.unlock.k === kind && b.unlock.id === id);
   if (!pt && !req) return true;
-  if (pt && passProgress().tier >= pt.tier) return true;
-  return !!(req && s.badges.includes(req.id));
+  if (pt) return passProgress().tier >= pt.tier;
+  return s.badges.includes(req.id);
 }
 
 export function heroPackOf(heroId) {
@@ -247,7 +249,6 @@ export function isSkinUnlocked(heroObj, kit) {
 export function unlockHint(kind, id) {
   const pt = PASS_TIERS.find((t) => t.kind === kind && t.id === id);
   const req = BADGES.find((b) => b.unlock.k === kind && b.unlock.id === id);
-  if (pt && req) return `Battle Pass Tier ${pt.tier} or ${req.name} (${req.desc})`;
   if (pt) return `Battle Pass Tier ${pt.tier}`;
   return req ? `${req.name}: ${req.desc}` : '';
 }
@@ -255,7 +256,6 @@ export function unlockHint(kind, id) {
 export function unlockShort(kind, id) {
   const pt = PASS_TIERS.find((t) => t.kind === kind && t.id === id);
   const req = BADGES.find((b) => b.unlock.k === kind && b.unlock.id === id);
-  if (pt && req) return `TIER ${pt.tier} · OR ${req.name}`;
   if (pt) return `TIER ${pt.tier}`;
   return req ? req.name : 'LOCKED';
 }
@@ -324,7 +324,8 @@ export function recordMatch(m) {
   if (m.mapName || m.map) { const mk = m.mapName || m.map; s.mapCounts[mk] = (s.mapCounts[mk] || 0) + 1; }
   if (m.hero) { s.heroCounts[m.hero] = (s.heroCounts[m.hero] || 0) + 1; }
 
-  let gainedXp = 120 + (m.won ? 180 : 0) + (m.pts || 0) * 12 + (m.passes || 0) * 10 + (m.stuns || 0) * 18 + (m.longs || 0) * 25;
+  // About 80 XP per match (≈5 matches per tier); achievements are the bonus on top.
+  let gainedXp = 35 + (m.won ? 30 : 0) + (m.pts || 0) * 2 + (m.passes || 0) + (m.stuns || 0) * 3 + (m.longs || 0) * 4;
 
   if (m.won) {
     s.wins++; s.streak++;
@@ -373,44 +374,28 @@ export function recordMatch(m) {
     if (b) { newBadges.push(b); gainedXp += b.xp || 200; }
   };
   award('firstMatch', s.matches >= 1);
-  award('firstWin',   m.won);
-  award('teamSpirit', (s.totPasses || 0) >= 15);
-  award('boneCrush',  (s.totStuns || 0) >= 8);
-  award('fullMoon',   s.bestStreak >= 2);
-  award('airborne',   (s.fastestShot || 0) >= 45);
-  award('nightShift', (s.bestStuns || 0) >= 3);
-  award('trickTreat', (s.totLongs || 0) >= 3);
-  award('ancientRel', s.mapsPlayed.length >= 3);
-  award('forceNat',   s.wins >= 5);
-  award('ghostMach',  m.won && (m.skill || 0) >= 0.5);
-  award('hatTrick',   (m.pts || 0) >= 10);
-  award('sniper',     (m.longestGoal || 0) >= 22);
-  award('rocket',     (m.fastestShot || 0) >= 38);
-  award('sweetTooth', s.totPts >= 40);
-  award('solarComet', (m.fastestShot || 0) >= 60);
-  award('wrecker',    (m.stuns || 0) >= 4);
-  award('trotter',    (m.passes || 0) >= 12);
-  award('streak3',    s.bestStreak >= 3);
-  award('explorer',   s.mapsPlayed.length >= 3);
-  award('allCourts',  s.mapsPlayed.length >= 6);
+  award('sharp75',    (s.totLongs || 0) >= 75);
+  award('triple4',    (s.bestLongs || 0) >= 4);
+  award('sniper30',   (s.longestGoal || 0) >= 30);
+  award('rocket52',   (s.fastestShot || 0) >= 52);
+  award('comet68',    (s.fastestShot || 0) >= 68);
+  award('army15',     (s.bestPts || 0) >= 15);
+  award('wreck7',     (s.bestStuns || 0) >= 7);
+  award('bones150',   (s.totStuns || 0) >= 150);
+  award('pass15',     (s.bestPasses || 0) >= 15);
+  award('spirit400',  (s.totPasses || 0) >= 400);
+  award('saves6',     (s.bestSaves || 0) >= 6);
+  award('pyro5',      (s.ovGoals || 0) >= 5);
+  award('cheeky6',    (s.bestJukes || 0) >= 6);
+  award('shutout',    m.won && (m.oppPts || 0) === 0 && (m.pts || 0) >= 10);
+  award('streak6',    s.bestStreak >= 6);
   award('legend',     m.won && (m.skill || 0) >= 0.5);
   award('godSlayer',  m.won && (m.skill || 0) >= 2);
-  award('centurion',  s.totPts >= 100);
-  award('sharpshoot', s.totLongs >= 10);
+  award('wins25',     s.wins >= 25);
+  award('wins100',    s.wins >= 100);
+  award('vet50',      s.matches >= 50);
+  award('pts500',     (s.totPts || 0) >= 500);
   award('arcadePro',  (s.labBest9 || 0) >= 2500);
-  award('veteran',    s.matches >= 10);
-  award('bullsEye',   (s.totLongs || 0) >= 5);
-  award('desertFox',  s.matches >= 5);
-  award('seaKing',    (s.totPasses || 0) >= 30);
-  award('fanFav',     s.wins >= 3);
-  award('superStar',  (s.totPts || 0) >= 50);
-  award('royalty',    (s.bestPts || 0) >= 8);
-  award('diamHands',  (s.bestPasses || 0) >= 8);
-  award('highVolt',   (s.fastestShot || 0) >= 42);
-  award('aroundWld',  s.mapsPlayed.length >= 4);
-  award('guardian',   (s.bestSaves || 0) >= 3);
-  award('pyro',       (s.ovGoals || 0) >= 1);
-  award('cheeky',     (s.bestJukes || 0) >= 4);
 
   s.xp = (s.xp || 0) + gainedXp;
   const nextProg = passProgress();
@@ -440,10 +425,10 @@ export function recordLabResult({ score9 = 0, golds = 0, droneCombo = 0 } = {}) 
   const prevTier = passProgress().tier;
   const prevHeroes = collectUnlockedHeroIds();
   let newBest9 = false, newBestDrone = false, gotArcadeBadge = false;
-  if (score9 > (s.labBest9 || 0)) { s.labBest9 = score9; newBest9 = true; s.xp = (s.xp || 0) + 150; }
+  if (score9 > (s.labBest9 || 0)) { s.labBest9 = score9; newBest9 = true; s.xp = (s.xp || 0) + 40; }
   if (golds > (s.labGolds || 0)) s.labGolds = golds;
-  if (droneCombo > (s.labDroneCombo || 0)) { s.labDroneCombo = droneCombo; newBestDrone = true; s.xp = (s.xp || 0) + 100; }
-  if (s.labBest9 >= 2500 && !s.badges.includes('arcadePro')) { s.badges.push('arcadePro'); s.xp = (s.xp || 0) + 250; gotArcadeBadge = true; }
+  if (droneCombo > (s.labDroneCombo || 0)) { s.labDroneCombo = droneCombo; newBestDrone = true; s.xp = (s.xp || 0) + 30; }
+  if (s.labBest9 >= 2500 && !s.badges.includes('arcadePro')) { s.badges.push('arcadePro'); s.xp = (s.xp || 0) + (BADGES.find((x) => x.id === 'arcadePro')?.xp || 0); gotArcadeBadge = true; }
   const nextTier = passProgress().tier;
   const newTiers = PASS_TIERS.filter((t) => t.tier > prevTier && t.tier <= nextTier);
   const unlocks = newTiers.map((t) => ({ source: 'pass', tier: t.tier, kind: t.kind, id: t.id, name: t.name }));

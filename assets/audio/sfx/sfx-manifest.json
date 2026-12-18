@@ -16,7 +16,7 @@
       "slotId": "goal_horn",
       "name": "Goal Celebration Horn & Impact",
       "type": "single",
-      "file": "goal.mp3",
+      "file": "goal2.mp3",
       "gain": 1,
       "loop": false
     },

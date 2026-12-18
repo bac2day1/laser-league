@@ -16,14 +16,8 @@ function activeScope() {
   if (dlg && isVisible(dlg)) return { root: dlg, kind: 'dlg' };
   const setOv = document.querySelector('.setov:not([hidden])');
   if (setOv && isVisible(setOv)) return { root: setOv, kind: 'settings' };
-  const mgOv = document.querySelector('.mg-ov:not([hidden])');
-  if (mgOv && isVisible(mgOv)) {
-    const over = mgOv.querySelector('.mg-over:not([hidden])');
-    if (over && isVisible(over)) return { root: over, kind: 'mg-over' };
-    const hub = mgOv.querySelector('.mg-hub:not([hidden])');
-    if (hub && isVisible(hub)) return { root: hub, kind: 'mg-hub' };
-    return null; // actively playing a Skill Arcade mini-game -> minigames.js owns controller input
-  }
+  // The arcade owns one continuous input stream across menus, gameplay and results.
+  if (document.querySelector('.mg-wrap:not([hidden])')) return null;
   const trPanel = document.querySelector('.fe-tr:not([hidden])');
   if (trPanel && isVisible(trPanel)) return { root: trPanel, kind: 'train' };
   const fe = document.querySelector('.fe');
@@ -56,7 +50,7 @@ function getFocusable(scope) {
   return list;
 }
 
-function moveSpatial(list, cur, dx, dy) {
+export function moveSpatial(list, cur, dx, dy) {
   if (!list.length) return null;
   if (!cur || !list.includes(cur)) return list[0];
   const cr = cur.getBoundingClientRect();
@@ -93,7 +87,7 @@ function moveSpatial(list, cur, dx, dy) {
   return cur;
 }
 
-function activeGamepad() {
+export function activeGamepad() {
   const list = navigator.getGamepads?.();
   if (!list) return null;
   let fb = null;
@@ -125,14 +119,6 @@ function triggerBack(scope, flow) {
   if (scope.kind === 'settings') {
     const close = scope.root.querySelector('.setx, [data-a="resume"]');
     if (close) close.click();
-    return;
-  }
-  if (scope.kind === 'mg-over') {
-    scope.root.querySelector('[data-a="hub"]')?.click();
-    return;
-  }
-  if (scope.kind === 'mg-hub') {
-    scope.root.querySelector('[data-a="close"]')?.click();
     return;
   }
   if (scope.kind === 'train') {
@@ -238,7 +224,7 @@ export function mountGamepadNav(flow) {
 
     // Smooth right-stick scrolling inside scrollable cards (Hero Locker, Battle Pass, Records, Settings)
     if (Math.abs(ry) > 0.25) {
-      const scroller = scope.root.querySelector('.grid, .rec-pane:not([hidden]), .set-body, .mg-hub, .fx-grid, .title-grid');
+      const scroller = scope.root.querySelector('.grid, .rec-pane:not([hidden]), .set-body, .fx-grid, .title-grid');
       if (scroller && scroller.scrollHeight > scroller.clientHeight + 4) {
         scroller.scrollTop += Math.sign(ry) * Math.pow(Math.abs(ry), 1.4) * 680 * dt;
       }
