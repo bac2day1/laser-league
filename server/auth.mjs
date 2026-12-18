@@ -173,7 +173,8 @@ export function createAuthSystem({ dataDir, arenaAdmin = {} }) {
   }
 
   function getOriginAndRpId(req) {
-    if (PUBLIC_ORIGIN) {
+    // Direct LAN visits (no proxy headers) use their own http address so the origin check and non-Secure cookies work there too
+    if (PUBLIC_ORIGIN && !(SETUP_FROM_LAN && localSetup(req))) {
       try {
         const u = new URL(PUBLIC_ORIGIN);
         return { origin: u.origin, rpID: ENV_RP_ID || u.hostname.toLowerCase(), isHttps: u.protocol === 'https:' };
