@@ -18,8 +18,10 @@ export function createAudio() {
   const L = {}; // music layer gains
   // Sound effects and music each have their own switch and level (0..1), remembered between visits.
   // Sound effects start off (quiet menus) and are switched on automatically in matches until the player flips the switch themselves (sfxTouched).
-  const S = { muted: false, vol: 0.9, sfxOn: false, sfxVol: 0.75, musOn: true, musVol: 0.75, sfxTouched: false };
-  try { if (localStorage.getItem('ll-mute2') === '1') S.sfxOn = S.musOn = false; const o = JSON.parse(localStorage.getItem('ll-audio3') || '{}'); for (const k of Object.keys(S)) if (k in o && typeof o[k] === typeof S[k] && k !== 'muted') S[k] = o[k]; if (!S.sfxTouched) S.sfxOn = false; } catch { /* storage may be blocked */ }
+  // Both volumes start at 20% until the player moves a slider (volTouched); after that their own levels are saved and synced to the profile.
+  const DEF_VOL = 0.2;
+  const S = { muted: false, vol: 0.9, sfxOn: false, sfxVol: DEF_VOL, musOn: true, musVol: DEF_VOL, sfxTouched: false, volTouched: false };
+  try { if (localStorage.getItem('ll-mute2') === '1') S.sfxOn = S.musOn = false; const o = JSON.parse(localStorage.getItem('ll-audio3') || '{}'); for (const k of Object.keys(S)) if (k in o && typeof o[k] === typeof S[k] && k !== 'muted') S[k] = o[k]; if (!S.sfxTouched) S.sfxOn = false; if (!S.volTouched) S.sfxVol = S.musVol = DEF_VOL; } catch { /* storage may be blocked */ }
   const st = { intensity: 0.3, heat: 0, redzone: 0, lx: 0, ly: 0, duck: 0, goalRoarT: 0 };
   let voices = 0, nextStep = 0, stepN = 0, timer = 0, lastLayerSet = 0, padFilter;
   const lastPlay = {};
@@ -568,7 +570,7 @@ export function createAudio() {
   // the app switches effects on for matches / watch mode without touching the player's own choice
   const announceChange = () => { try { window.dispatchEvent(new Event('ll-audio')); } catch { /* no window events */ } };
   function setSfxAuto(on) { if (S.sfxTouched || S.sfxOn === !!on) return; S.sfxOn = !!on; lastLayerSet = 0; announceChange(); }
-  function setting(k, v) { if (!(k in S) || k === 'muted' || typeof v !== typeof S[k]) return; S[k] = v; if (k === 'sfxOn') S.sfxTouched = true; try { localStorage.setItem('ll-audio3', JSON.stringify(S)); } catch { /* ignore */ } lastLayerSet = 0; announceChange(); } // lastLayerSet = 0 re-applies the levels on the very next frame
+  function setting(k, v) { if (!(k in S) || k === 'muted' || typeof v !== typeof S[k]) return; S[k] = v; if (k === 'sfxOn') S.sfxTouched = true; if (k === 'sfxVol' || k === 'musVol') S.volTouched = true; try { localStorage.setItem('ll-audio3', JSON.stringify(S)); } catch { /* ignore */ } lastLayerSet = 0; announceChange(); } // lastLayerSet = 0 re-applies the levels on the very next frame
   // peak and RMS of what is actually leaving the speakers (diagnostics)
   function level() { if (!meter) return { peak: 0, rms: 0 }; const d = new Float32Array(meter.fftSize); meter.getFloatTimeDomainData(d); let pk = 0, sq = 0; for (const v of d) { pk = Math.max(pk, Math.abs(v)); sq += v * v; } return { peak: pk, rms: Math.sqrt(sq / d.length) }; }
   return { unlock, play, update, setMuted, setting, setSfxAuto, get settings() { return { ...S }; }, get music() { return mf; }, get pack() { return pack; }, level, get muted() { return S.muted; }, get ready() { return !!ctx; }, get running() { return !!ctx && ctx.state === 'running'; }, get intensity() { return st.intensity; }, get ctx() { return ctx; }, get layers() { return L; } };

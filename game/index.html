@@ -3671,16 +3671,18 @@ const flow = window.__flow = { maps: MAPS.map(({ id, name, tip, gw, tunnels, bar
   };
   flow.getGameSettings = () => {
     const S = A().settings;
-    return { audio: { sfxOn: S.sfxOn, sfxVol: S.sfxVol, sfxTouched: S.sfxTouched, musOn: S.musOn, musVol: S.musVol }, gfx: getGfx(), hud: getHud(), aim: getAim(), gpSwap: GP.swap };
+    return { audio: { sfxOn: S.sfxOn, sfxVol: S.sfxVol, sfxTouched: S.sfxTouched, musOn: S.musOn, musVol: S.musVol, volTouched: S.volTouched }, gfx: getGfx(), hud: getHud(), aim: getAim(), gpSwap: GP.swap };
   };
   flow.applyGameSettings = (gs) => {
     if (!gs || typeof gs !== 'object') return;
     if (gs.audio && typeof gs.audio === 'object') {
       const a = A();
       if (typeof gs.audio.sfxOn === 'boolean' && gs.audio.sfxTouched === true) a.setting('sfxOn', gs.audio.sfxOn);
-      if (typeof gs.audio.sfxVol === 'number') a.setting('sfxVol', gs.audio.sfxVol);
       if (typeof gs.audio.musOn === 'boolean') a.setting('musOn', gs.audio.musOn);
-      if (typeof gs.audio.musVol === 'number') a.setting('musVol', gs.audio.musVol);
+      if (gs.audio.volTouched === true) { // profiles saved before the 20% default only count once the player has moved a slider
+        if (typeof gs.audio.sfxVol === 'number') a.setting('sfxVol', gs.audio.sfxVol);
+        if (typeof gs.audio.musVol === 'number') a.setting('musVol', gs.audio.musVol);
+      }
     }
     if (gs.gfx) { if (V3?.setQuality) V3.setQuality(gs.gfx); else try { localStorage.setItem('ll-gfx', gs.gfx); } catch { /* ignore */ } }
     if (gs.hud) { if (V3?.setHudMode) V3.setHudMode(gs.hud); else try { localStorage.setItem('ll-hud', gs.hud); } catch { /* ignore */ } }

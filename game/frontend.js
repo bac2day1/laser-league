@@ -543,7 +543,7 @@ export function mountFrontEnd(flow, host, opts = {}) {
   // Effects are quiet on the menus; they come on by themselves in a match, in the arcade and in Watch mode (unless the player chose otherwise)
   const autoSfx = () => { try { flow.audio?.setSfxAuto?.(screen === 'play' || watchMode || arcadeOpen); } catch { /* audio is optional */ } };
   const syncWatchAudio = () => {
-    const a = flow.audio, st = a?.settings || { sfxOn: false, musOn: true, sfxVol: 0.75, musVol: 0.75 };
+    const a = flow.audio, st = a?.settings || { sfxOn: false, musOn: true, sfxVol: 0.2, musVol: 0.2 };
     const muted = Boolean(a?.muted);
     for (const [k, btn, on, vol, ic, nm] of [['sfx', wSfxBtn, !muted && st.sfxOn !== false, st.sfxVol, [ICON.sfxOn, ICON.sfxOff], 'sound effects'], ['mus', wMusBtn, !muted && st.musOn !== false, st.musVol, [ICON.musOn, ICON.musOff], 'music']]) {
       const live = on && vol >= 0.01;
@@ -1904,7 +1904,7 @@ export function mountFrontEnd(flow, host, opts = {}) {
         if (au.muted) au.setMuted(false);
         const k = a === 'wsfx' ? 'sfx' : 'mus', onK = k + 'On', volK = k + 'Vol', st = au.settings;
         const live = st[onK] && st[volK] >= 0.01;
-        if (!live && st[volK] < 0.01) au.setting(volK, 0.75);
+        if (!live && st[volK] < 0.01) au.setting(volK, 0.2);
         au.setting(onK, !live);
       }
       syncWatchAudio();
