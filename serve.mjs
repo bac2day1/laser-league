@@ -409,7 +409,7 @@ const server = http.createServer(async (req, res) => {
   let url; try { url = new URL(req.url || '/', 'http://x'); } catch { res.writeHead(400, SEC_HDRS).end('bad request'); return; }
   if (url.pathname === '/' || url.pathname === '/index.html' || url.pathname === '/pitch/echo-research/index.html') { res.writeHead(302, { ...SEC_HDRS, Location: '/game/?view=3d' }).end(); return; }
   if (await authSys.handle(req, res, url)) return;
-  if (url.pathname === '/api/lan') return json(res, { ips: isLanClient(req.socket?.remoteAddress) ? lanIps() : [], port: PORT });
+  if (url.pathname === '/api/lan') return json(res, { ips: isLanClient(authSys.clientIp(req)) ? lanIps() : [], port: PORT });
   if (url.pathname === '/api/ping') return json(res, { ok: true, t: Date.now() });
   if (url.pathname === '/api/rooms') return json(res, publicRooms());
   if (url.pathname === '/api/music') return json(res, musicList()); // drop a file into assets/audio/music and it joins the playlist
@@ -460,7 +460,7 @@ const wss = new WebSocketServer({
   server, path: '/ws', maxPayload: 32 * 1024, perMessageDeflate: false,
   verifyClient(info) {
     if (wss.clients.size >= MAX_CLIENTS) return false;
-    const ip = String(info.req?.socket?.remoteAddress || 'local');
+    const ip = String(authSys.clientIp(info.req) || 'local');
     if ((ipConns.get(ip) || 0) >= MAX_PER_IP) return false;
     const orig = info.origin;
     if (!orig) return isLanClient(ip);
@@ -469,7 +469,7 @@ const wss = new WebSocketServer({
 });
 wss.on('connection', (ws, req) => {
   try { req?.socket?.setNoDelay?.(true); ws._socket?.setNoDelay?.(true); } catch { /* ignore */ }
-  const ip = String(req?.socket?.remoteAddress || 'local');
+  const ip = String(authSys.clientIp(req) || 'local');
   ws.ip = ip;
   ipConns.set(ip, (ipConns.get(ip) || 0) + 1);
   ws.cookieHeader = String(req?.headers?.cookie || '');
@@ -676,11 +676,11 @@ async function tryApplyUpdate() {
     console.log(`[auto-update] Server is idle — pulling latest updates from origin/${branch}...`);
     await runCmd('git', ['pull', '--ff-only', 'origin', branch], 45000);
     if (/(^|\n)package(-lock)?\.json(\r|$)/.test(diffFiles)) {
-      console.log('[auto-update] Dependencies changed — updating packages...');
+      console.log('[auto-update] Dependencies changed — installing locked packages (install scripts disabled)...');
       if (process.platform === 'win32') {
-        await runCmd(process.env.ComSpec || 'cmd.exe', ['/d', '/s', '/c', 'npm install --omit=dev'], 120000);
+        await runCmd(process.env.ComSpec || 'cmd.exe', ['/d', '/s', '/c', 'npm ci --omit=dev --ignore-scripts'], 120000);
       } else {
-        await runCmd('npm', ['install', '--omit=dev'], 120000);
+        await runCmd('npm', ['ci', '--omit=dev', '--ignore-scripts'], 120000);
       }
     }
     console.log('[auto-update] Update complete! Restarting server cleanly...');

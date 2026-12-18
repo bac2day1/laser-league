@@ -2,6 +2,10 @@
 
 **DISC. DIVE. DOMINATE.**
 
+[![CI](https://github.com/bac2day1/laser-league/actions/workflows/ci.yml/badge.svg)](https://github.com/bac2day1/laser-league/actions/workflows/ci.yml)
+[![License: AGPL v3](https://img.shields.io/badge/license-AGPL--3.0-blue.svg)](./LICENSE)
+![Node.js 20+](https://img.shields.io/badge/node-20%2B-339933.svg)
+
 A high-speed **1v1–4v4 3D neon arena disc sport** targeting 144 Hz — solo against hive-mind **GOD-Mode bots**, or **up to 8 players + 2 spectators** over LAN or Internet on an authoritative **120 Hz Dedicated Server** with **Passkey accounts**. Native 4K/144 is a target, not a hardware guarantee. See the [LAN readiness audit and party UI pitch](./game/lan-readiness.html).
 
 ![Laser League Homepage & Live 3D Arena](./docs/img/home.png)
@@ -147,7 +151,7 @@ As long as you started the server with **`npm run server`** or **`npm run share`
    - The server **waits patiently** until all rooms and arcade sessions finish.
 3. **Auto-downloads, installs & restarts cleanly:** The moment nobody is in a room, the server automatically:
    - Downloads your new push (`git pull --ff-only`)
-   - Installs any updated packages (`npm install --omit=dev`) if `package.json` changed
+   - Installs the locked packages (`npm ci --omit=dev --ignore-scripts`) if `package.json` or the lockfile changed
    - Restarts itself on the newest version in under 1 second:
      ```text
      [auto-update] Update complete! Restarting server cleanly...
@@ -156,6 +160,7 @@ As long as you started the server with **`npm run server`** or **`npm run share`
 4. **Friends grab the new content:** Once you see `Update complete!`, everyone just refreshes their browser (`F5` for gameplay/UI updates, or **`Ctrl + Shift + R`** if an existing 3D model or sound was replaced).
 
 **Good to know:**
+- **Auto-update trusts `origin/main`.** Anyone who can push there can change the code your server runs. Only host a clone you trust, or set `AUTO_UPDATE=0`.
 - **Don't edit code directly on the LAN host PC** — if tracked files have local edits, the updater skips pulling so it won't overwrite your changes. (Accounts, leaderboards, and custom music live in separate data/audio folders and are always preserved!)
 - **To stop the server:** Click the PowerShell window and press **`Ctrl + C`**.
 - **To start it again later:** Open PowerShell and run:
@@ -225,4 +230,30 @@ As long as you started the server with **`npm run server`** or **`npm run share`
 
 ### Custom Arena Music
 Drop any `.mp3`, `.ogg`, `.wav`, or `.m4a` files into `assets/audio/music/` — they automatically join the in-game music player!
+
+---
+
+## 🔒 Security
+
+- Report vulnerabilities privately via **Security → Report a vulnerability** — see [SECURITY.md](./SECURITY.md).
+- Claim the administrator on `http://localhost:5177` **before** exposing a tunnel or reverse proxy.
+- Behind a proxy set `TRUST_PROXY=1` and `PUBLIC_ORIGIN`; the server then rate-limits sign-ins by the proxy-reported client address.
+
+---
+
+## 📜 License & Credits
+
+Laser League is free software under the **[GNU Affero General Public License v3.0 or later](./LICENSE)** (`AGPL-3.0-or-later`).
+
+If you run a modified version as a network service, the AGPL requires you to offer your players the source of your changes — publishing your fork on GitHub and linking it from your server is enough.
+
+Third-party material:
+
+| Item | Source | License |
+| :--- | :--- | :--- |
+| Hero, prop and animation models (`assets/kk/`) | [KayKit](https://kaylousberg.com) by Kay Lousberg | CC0 1.0 |
+| Fredoka / Rajdhani fonts (`assets/fonts/`) | Fredoka Project Authors / Indian Type Foundry | SIL OFL 1.1 ([Fredoka](./assets/fonts/Fredoka-OFL.txt), [Rajdhani](./assets/fonts/Rajdhani-OFL.txt)) |
+| [three.js](https://threejs.org), [ws](https://github.com/websockets/ws), [SimpleWebAuthn](https://simplewebauthn.dev), [Playwright](https://playwright.dev) | npm | MIT / MIT / MIT / Apache-2.0 |
+| Arena soundtrack (`assets/audio/music/`) | Original tracks made by the author with Suno | Included for use in this game; not covered by the AGPL grant |
+| Sound effects | Synthesized in code (`game/audio.js`) | AGPL, like the rest of the code |
 

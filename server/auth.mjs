@@ -25,6 +25,7 @@ const MAX_SESSIONS_PER_MEMBER = 10;
 const MAX_RATE_KEYS = 2000;
 const RATE_WINDOW_MS = 15 * 60 * 1000;
 const MAX_FAILED_ATTEMPTS = 10;
+const MAX_SIGNUPS_PER_WINDOW = 30;
 const MAX_BODY_BYTES = 128 * 1024;
 const TRUST_PROXY = process.env.TRUST_PROXY === '1';
 const PUBLIC_ORIGIN = (process.env.PUBLIC_ORIGIN || '').trim().replace(/\/+$/, '');
@@ -181,12 +182,25 @@ export function createAuthSystem({ dataDir, arenaAdmin = {} }) {
     }
   }
 
+  // Behind a trusted proxy use the right-most X-Forwarded-For hop (appended by the proxy itself);
+  // the left-most entries are client-supplied and must never be used as a rate-limit key.
   function getClientKey(req) {
-    if (isTrustedProxy(req) && req.headers['x-forwarded-for']) {
-      const fwd = String(req.headers['x-forwarded-for']).split(',')[0].trim();
-      if (fwd) return fwd;
+    if (isTrustedProxy(req)) {
+      const hops = String(req.headers['x-forwarded-for'] || '').split(',').map((s) => s.trim()).filter(Boolean);
+      if (hops.length) return hops[hops.length - 1];
     }
     return req.socket?.remoteAddress || 'local';
+  }
+
+  const signupHits = new Map();
+  function allowSignupAttempt(clientKey) {
+    const now = Date.now();
+    if (signupHits.size >= MAX_RATE_KEYS) signupHits.clear();
+    const list = (signupHits.get(clientKey) || []).filter((t) => now - t < RATE_WINDOW_MS);
+    if (list.length >= MAX_SIGNUPS_PER_WINDOW) { signupHits.set(clientKey, list); return false; }
+    list.push(now);
+    signupHits.set(clientKey, list);
+    return true;
   }
 
   function checkRateLimit(clientKey) {
@@ -708,6 +722,7 @@ export function createAuthSystem({ dataDir, arenaAdmin = {} }) {
         const store = loadStore();
         if (!store.members.length && !localSetup(req)) return sendJson(res, 403, { error: setupHint });
         if (getAuth(req, store)) return sendJson(res, 409, { error: 'You are already signed in.' });
+        if (!allowSignupAttempt(getClientKey(req))) return sendJson(res, 429, { error: 'Too many account attempts. Wait 15 minutes.' });
         pruneChallenges();
         const name = cleanName(body?.name);
         const guest = ensureGuestCookie(store, req, res, { persist: true });
@@ -1261,5 +1276,5 @@ export function createAuthSystem({ dataDir, arenaAdmin = {} }) {
     }
   }
 
-  return { handle, getAuth };
+  return { handle, getAuth, clientIp: getClientKey };
 }

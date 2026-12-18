@@ -4,6 +4,12 @@
   "private": true,
   "type": "module",
   "description": "Laser League Disc Arena: 3D web disc sport for up to 4v4 players with bots and online play.",
+  "license": "AGPL-3.0-or-later",
+  "engines": { "node": ">=20" },
+  "author": "bac2day1",
+  "repository": { "type": "git", "url": "git+https://github.com/bac2day1/laser-league.git" },
+  "bugs": { "url": "https://github.com/bac2day1/laser-league/issues" },
+  "homepage": "https://github.com/bac2day1/laser-league#readme",
   "scripts": {
     "test:lan": "node --test tools/lan-audit.test.mjs",
     "audit:courts": "node tools/audit-courts.mjs",

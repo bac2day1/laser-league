@@ -11,3 +11,5 @@ tools/sfx-studio/.env
 __pycache__/
 *.pyc
 data/
+.env
+.env.*
