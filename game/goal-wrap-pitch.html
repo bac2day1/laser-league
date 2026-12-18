@@ -1,0 +1,345 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Vyro Disc League · Goal Wraps · Pitch</title>
+<link rel="icon" href="/assets/brand/solar-cut.svg" type="image/svg+xml">
+<script>try { const u = JSON.parse(localStorage.getItem('ll-goal-wrap-ui') || '{}'); if (u.theme === 'dark') document.documentElement.dataset.theme = 'dark'; } catch {}</script>
+<script type="importmap">
+{ "imports": { "three": "/node_modules/three/build/three.module.js", "three/examples/jsm/": "/node_modules/three/examples/jsm/" } }
+</script>
+<style>
+@font-face { font-family: 'Fredoka'; src: url('/assets/fonts/fredoka.woff2') format('woff2'); font-weight: 300 700; font-display: swap; }
+@font-face { font-family: 'Rajdhani'; src: url('/assets/fonts/rajdhani-600.woff2') format('woff2'); font-weight: 600; font-display: swap; }
+@font-face { font-family: 'Rajdhani'; src: url('/assets/fonts/rajdhani-700.woff2') format('woff2'); font-weight: 700; font-display: swap; }
+:root { --gold: #ffbf32; --cyan: #19e3ff; --orange: #ff8a1f; --cut: #e5484d; --radius: 18px; }
+:root[data-theme="light"] { --bg: #f1f5fb; --panel: #fff; --line: #d9e2ef; --ink: #0d1a2c; --mut: #53627c; --chip: #eaf0f8; --lift: 0 8px 24px rgba(30,60,110,.09); --bar: rgba(241,245,251,.94); --goldtxt: #8a5a00; }
+:root[data-theme="dark"] { --bg: #070b14; --panel: #0f1727; --line: #26324a; --ink: #eaf2ff; --mut: #9aa7c0; --chip: #18233b; --lift: 0 8px 24px rgba(0,0,0,.35); --bar: rgba(7,11,20,.94); --goldtxt: #ffbf32; }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 600 17px/1.3 Rajdhani, system-ui, sans-serif; transition: background .25s, color .25s; }
+button { font: inherit; color: inherit; cursor: pointer; }
+:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
+.top { position: sticky; top: 0; z-index: 50; background: var(--bar); backdrop-filter: blur(10px); border-bottom: 2px solid var(--line); }
+.top-in { max-width: 1500px; margin: 0 auto; padding: 10px 20px; display: flex; align-items: center; gap: 12px 18px; flex-wrap: wrap; }
+.brand { display: flex; align-items: center; gap: 12px; margin-right: auto; }
+.brand img { width: 40px; height: 40px; }
+.brand h1 { margin: 0; font: 700 21px/1 Fredoka, sans-serif; }
+.brand small { display: block; margin-top: 3px; color: var(--mut); font-size: 13px; letter-spacing: .1em; text-transform: uppercase; }
+.grp { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.grp > span { font: 700 12.5px Fredoka, sans-serif; letter-spacing: .1em; text-transform: uppercase; color: var(--mut); }
+.seg { display: inline-flex; padding: 3px; gap: 3px; background: var(--chip); border: 2px solid var(--line); border-radius: 999px; }
+.seg button { border: 0; background: transparent; border-radius: 999px; padding: 4px 13px; font-weight: 700; font-size: 15px; letter-spacing: .05em; color: var(--mut); }
+.seg button:hover { color: var(--ink); }
+.seg button[aria-pressed="true"] { background: var(--ink); color: var(--bg); }
+.seg button[data-v="cyan"][aria-pressed="true"] { background: var(--cyan); color: #04222b; }
+.seg button[data-v="orange"][aria-pressed="true"] { background: var(--orange); color: #2b1300; }
+.go { border: 0; border-radius: 999px; padding: 7px 18px; background: var(--gold); color: #1d1300; font-weight: 700; font-size: 16px; letter-spacing: .06em; }
+.go:hover { filter: brightness(1.08); }
+main { max-width: 1500px; margin: 0 auto; padding: 16px 20px 50px; }
+.lead { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); gap: 14px; margin-bottom: 14px; }
+.panel { background: var(--panel); border: 2px solid var(--line); border-radius: var(--radius); box-shadow: var(--lift); padding: 14px 18px 16px; }
+.panel h2 { margin: 0 0 6px; font: 700 14px Fredoka, sans-serif; letter-spacing: .09em; text-transform: uppercase; color: var(--mut); }
+.panel ul { margin: 0; padding-left: 20px; }
+.panel li { margin: 2px 0; font-size: 17.5px; }
+.panel li::marker { color: var(--gold); }
+.grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 560px), 1fr)); gap: 16px; }
+.card { background: var(--panel); border: 2px solid var(--line); border-radius: 22px; box-shadow: var(--lift); padding: 14px; display: flex; flex-direction: column; gap: 10px; position: relative; overflow: hidden; }
+.card::before { content: ''; position: absolute; inset: 0 0 auto 0; height: 4px; background: linear-gradient(90deg, var(--gold), transparent 80%); }
+.card[hidden] { display: none; }
+.card.pick { border-color: var(--gold); }
+.c-head { display: flex; gap: 12px; align-items: flex-start; }
+.num { flex: none; width: 48px; height: 48px; border-radius: 14px; display: grid; place-items: center; font: 700 22px Fredoka, sans-serif; color: #1d1300; background: linear-gradient(145deg, var(--gold), #e39a10); }
+.card.now .num { background: var(--chip); color: var(--mut); }
+.c-head .t { flex: 1; min-width: 0; }
+.c-head h2 { margin: 0; font: 700 23px/1.05 Fredoka, sans-serif; }
+.c-head p { margin: 3px 0 0; color: var(--mut); font-size: 17px; line-height: 1.22; }
+.fav { flex: none; border: 2px solid var(--line); background: var(--chip); border-radius: 999px; padding: 4px 12px; font-weight: 700; font-size: 14px; }
+.fav:hover { border-color: var(--gold); }
+.fav[aria-pressed="true"] { background: var(--gold); border-color: var(--gold); color: #1d1300; }
+.stage { position: relative; border-radius: 14px; overflow: hidden; background: #05070f; border: 2px solid var(--line); touch-action: none; cursor: grab; }
+.stage:active { cursor: grabbing; }
+.stage canvas { display: block; width: 100%; aspect-ratio: 16 / 10; }
+.stage .state { position: absolute; left: 8px; top: 8px; font: 700 13px Fredoka, sans-serif; letter-spacing: .08em; padding: 3px 11px; border-radius: 999px; background: rgba(5,8,16,.78); color: #fff; }
+.stage .state i { font-style: normal; color: var(--gold); }
+.ctl { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.pill { border: 2px solid var(--line); background: var(--panel); border-radius: 999px; padding: 4px 14px; font-weight: 700; font-size: 15px; letter-spacing: .05em; }
+.pill:hover { border-color: var(--gold); }
+.pill.play { background: var(--gold); border-color: var(--gold); color: #1d1300; }
+.see { margin: 0; padding-left: 20px; display: grid; gap: 2px; }
+.see li::marker { color: var(--gold); }
+.see b { color: var(--goldtxt); }
+.err { display: none; margin-bottom: 14px; padding: 14px; background: var(--cut); color: #fff; border-radius: 12px; font-weight: 700; }
+.hint { margin: 0 2px 12px; color: var(--mut); font-size: 15px; }
+.sec { margin: 26px 0 12px; font: 700 20px Fredoka, sans-serif; }
+.sheets { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 560px), 1fr)); gap: 16px; }
+.sheet { background: var(--panel); border: 2px solid var(--line); border-radius: 18px; padding: 14px; box-shadow: var(--lift); }
+.sheet h3 { margin: 0 0 10px; font: 700 18px Fredoka, sans-serif; }
+.sheet .row { display: flex; gap: 12px; align-items: flex-start; }
+.sheet canvas { display: block; border-radius: 6px; border: 1px solid var(--line); background: #000; }
+.sheet .posts { display: flex; gap: 10px; flex: none; }
+.sheet .posts canvas { height: 300px; width: auto; }
+.sheet .bar { flex: 1; min-width: 0; }
+.sheet .bar canvas { width: 100%; height: auto; margin-bottom: 8px; }
+.sheet small { color: var(--mut); font-size: 13px; letter-spacing: .06em; text-transform: uppercase; }
+body.solo .lead, body.solo .hint, body.solo .see, body.solo .top, body.solo .sec, body.solo .sheets { display: none; }
+body.solo .stage canvas { aspect-ratio: 16 / 9; }
+</style>
+</head>
+<body>
+<header class="top"><div class="top-in">
+  <div class="brand"><img src="/assets/brand/solar-cut.svg" alt=""><div><h1>Goal Wraps</h1><small>Vyro Disc League · pitch</small></div></div>
+  <div class="grp"><span>Defending</span><div class="seg" id="team"><button data-v="cyan" aria-pressed="true">Cyan</button><button data-v="orange" aria-pressed="false">Orange</button></div></div>
+  <div class="grp"><span>View</span><div class="seg" id="view"><button data-v="game" aria-pressed="true">Game</button><button data-v="front" aria-pressed="false">Head-on</button><button data-v="close" aria-pressed="false">Close</button></div></div>
+  <div class="grp"><button class="go" id="scoreAll">Score a goal</button><div class="seg"><button id="auto" aria-pressed="true">Auto-loop</button></div></div>
+  <div class="seg"><button id="theme" aria-pressed="false">Dark page</button></div>
+</div></header>
+<main>
+  <div class="err" id="err" role="alert"></div>
+  <div class="lead">
+    <div class="panel"><h2>What changed from your note</h2><ul>
+      <li><b>No attachments.</b> Posts and the top bar are <b>printed</b> with real VDL artwork, like a team kit.</li>
+      <li>Force field, portal and aura are <b>untouched</b>.</li>
+      <li>The <b>scoreboard is redesigned</b> to match the wrap.</li>
+      <li>Still most of the time. A goal sends a <b>wave of light up the frame</b>.</li>
+    </ul></div>
+    <div class="panel"><h2>How to look</h2><ul>
+      <li><b>Score a goal</b> or leave <b>Auto-loop</b> on.</li>
+      <li>Drag a goal to turn it. Flip Cyan / Orange up top.</li>
+      <li>Heart your favourite. The scoreboard is now framed by the wrap.</li>
+    </ul></div>
+  </div>
+  <p class="hint">Card 0 is today's goal. Cards 1 and 2 are the new wraps on the same goal. Force field, portal, floor lane, pulses and net are unchanged. The artwork is shown flat underneath.</p>
+  <div class="grid" id="grid"></div>
+  <h2 class="sec">The artwork, flat</h2>
+  <div class="sheets" id="sheets"></div>
+</main>
+<script type="module">
+import * as THREE from 'three';
+import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
+import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
+import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
+import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { createWrap, paintBoard, SURFACES, SIZES } from './goalwrap.js';
+
+const $ = (s, r = document) => r.querySelector(s);
+const solo = new URLSearchParams(location.search).get('solo'); if (solo) document.body.classList.add('solo');
+const err = $('#err');
+const fail = (m) => { err.style.display = 'block'; err.textContent = 'This page needs WebGL, and it could not start: ' + m; };
+const ui = (() => { try { return JSON.parse(localStorage.getItem('ll-goal-wrap-ui') || '{}'); } catch { return {}; } })();
+const saveUi = () => { try { localStorage.setItem('ll-goal-wrap-ui', JSON.stringify(ui)); } catch {} };
+ui.favs = ui.favs || [];
+
+const eqHex = (h, T = 0.36) => { const c = new THREE.Color(h); c.multiplyScalar(Math.min(1.3, T / (0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b))); return c.getHex(); };
+const TEAMS = { cyan: eqHex(0x19e3ff), orange: eqHex(0xff8a1f) };
+const GW = 2.75, PW = 1.2, PH = 4.0, MH = 3.95;
+const CONCEPTS = [
+  { key: 'now', n: '0', name: 'Today', promise: 'The current goal: dull blue posts and a plain bar.', see: ['One flat dark-blue colour', 'Thin team-colour strips at the corners'] },
+  { key: 'kit', n: '1', name: 'Team Kit', promise: 'Like a pro team strip: the real VYRO lockup reads up each post, a team-colour lower third with the team name, gold hairlines.', see: ['<b>VYRO DISC LEAGUE</b> logo up the post, Solar Cut crest on top', 'Team-colour band + name at the foot of each post', 'Bar: crest and VDL mark either side, tagline, branded scoreboard', 'A goal: every ink flares and light climbs the frame'] },
+  { key: 'flare', n: '2', name: 'Solar Flare', promise: 'Hero key-art: a giant Solar Cut glows through the post on a warm dusk gradient, with a gold slash.', see: ['Huge gold split-ring and a gold slash on each post', 'Team name on a dark lower third', 'Bar: big logo, team name, gold sponsor strip, branded scoreboard', 'A goal: the whole kit surges'] },
+];
+const BOARD_CLOCK = '2:41';
+
+// ---- a neon studio for the metal to reflect (same idea as the game)
+function bakeEnv(renderer) {
+  const s = new THREE.Scene(), pm = new THREE.PMREMGenerator(renderer);
+  s.add(new THREE.Mesh(new THREE.BoxGeometry(70, 36, 70), new THREE.MeshBasicMaterial({ color: 0x16254f, side: THREE.BackSide })));
+  const bar = (c, k, w, h, d, x, y, z) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), new THREE.MeshBasicMaterial({ color: new THREE.Color(c).multiplyScalar(k) })); m.position.set(x, y, z); s.add(m); };
+  for (let i = -2; i <= 2; i++) bar(i % 2 ? 0x8f7bff : 0x59e6ff, 7, 1.4, 0.4, 56, i * 12, 17, 0);
+  bar(TEAMS.orange, 6, 0.5, 6, 56, -34, 5, 0); bar(TEAMS.cyan, 6, 0.5, 6, 56, 34, 5, 0);
+  bar(0xffffff, 5, 56, 1.2, 0.5, 0, 2, -34); bar(0x8f7bff, 6, 56, 2.5, 0.5, 0, 9, 34); bar(0x59e6ff, 4, 56, 0.6, 0.5, 0, 13, -34);
+  const tx = pm.fromScene(s, 0.03).texture; pm.dispose(); return tx;
+}
+
+const FIELD = 'uniform float uT; float sq(float x){ return x * x; }';
+// the force-field doorway, copied from the game (touch ripples left out)
+const goalMem = (hex) => new THREE.ShaderMaterial({
+  transparent: true, depthWrite: false, side: THREE.DoubleSide, fog: false, uniforms: { uT: { value: 0 }, uC: { value: new THREE.Color(hex) }, uFlash: { value: 0 }, uW: { value: GW }, uH: { value: MH } },
+  vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+  fragmentShader: `varying vec2 vUv; uniform vec3 uC; uniform float uFlash, uW, uH; ${FIELD}
+    void main(){
+      vec2 q = (vUv - 0.5) * vec2(uW * 2.0, uH);
+      float ex = min(vUv.x, 1.0 - vUv.x) * uW * 2.0, ey = min(vUv.y, 1.0 - vUv.y) * uH;
+      float rim = exp(-min(ex, ey) * 6.0);
+      float r = length(q * vec2(0.62, 1.0)), ang = atan(q.y, q.x);
+      float swirl = 0.5 + 0.5 * sin(r * 5.0 - uT * 2.6 + ang * 2.0);
+      float core = (1.0 - smoothstep(0.0, 2.6, r)) * (0.25 + 0.75 * swirl) * 0.35;
+      vec3 glow = uC * (rim * 1.1 + core + uFlash * (0.8 + rim)) + vec3(1.0) * uFlash * 0.5;
+      gl_FragColor = vec4(vec3(0.0, 0.005, 0.015) + glow, clamp(0.55 + rim * 0.2 + uFlash * 0.3, 0.0, 0.9));
+    }`,
+});
+const laneMat = (hex) => new THREE.ShaderMaterial({
+  transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, fog: false, uniforms: { uT: { value: 0 }, uC: { value: new THREE.Color(hex) } },
+  vertexShader: 'varying vec3 vW; void main(){ vW = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+  fragmentShader: `varying vec3 vW; uniform vec3 uC; ${FIELD}
+    void main(){
+      float d = abs(vW.y), x = vW.x;
+      float inX = 1.0 - smoothstep(GWm - 0.5, GWm + 0.3, abs(x));
+      float ph = fract((d - abs(x) * 0.5) * 0.5 + uT * 0.75);
+      float band = smoothstep(0.0, 0.1, ph) * (1.0 - smoothstep(0.1, 0.26, ph));
+      float fade = (1.0 - smoothstep(0.0, 5.0, d)) * smoothstep(0.3, 1.0, d);
+      float a = (band * fade * 0.85 + exp(-sq(d / 0.3))) * inX;
+      gl_FragColor = vec4(uC * a, 1.0);
+    }`.replace(/GWm/g, GW.toFixed(2)),
+});
+
+const gridTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'); g.strokeStyle = '#fff'; g.lineWidth = 3; g.strokeRect(0, 0, 64, 64); const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(5, 3); return t; })();
+
+function drawBoard(canvas, a, b) {
+  const x = canvas.getContext('2d'), ca = '#12b8e6', cb = '#ff8a1f';
+  x.fillStyle = '#070d18'; x.fillRect(0, 0, 1024, 212); x.textBaseline = 'middle'; x.textAlign = 'center';
+  x.font = '700 30px Fredoka, sans-serif'; x.fillStyle = ca; x.fillText('CYAN', 205, 34); x.fillStyle = cb; x.fillText('ORANGE', 819, 34);
+  x.font = '700 132px Fredoka, sans-serif'; x.shadowBlur = 22; x.shadowColor = ca; x.fillStyle = ca; x.fillText(String(a), 205, 128); x.shadowColor = cb; x.fillStyle = cb; x.fillText(String(b), 819, 128); x.shadowBlur = 0;
+  x.font = '600 76px Fredoka, sans-serif'; x.fillStyle = '#9fb3d4'; x.fillText('2:41', 512, 120);
+}
+
+// ---- one goal in its own little scene
+function buildCard(concept, env) {
+  const scene = new THREE.Scene(); scene.background = new THREE.Color(0x060a15); scene.fog = new THREE.Fog(0x060a15, 22, 52); scene.environment = env; scene.environmentIntensity = 0.9;
+  scene.add(new THREE.HemisphereLight(0x9fb4ff, 0x1a2036, 0.5));
+  const key = new THREE.DirectionalLight(0xffffff, 1.1); key.position.set(-6, 10, 12); scene.add(key);
+  const floor = new THREE.Mesh(new THREE.PlaneGeometry(90, 90).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0x080e1e, roughness: 0.45, metalness: 0.5, envMap: env, envMapIntensity: 0.22 })); scene.add(floor);
+  const wall = new THREE.Mesh(new THREE.PlaneGeometry(60, 20), new THREE.MeshStandardMaterial({ color: 0x0a1020, roughness: 0.5, metalness: 0.4, envMap: env, envMapIntensity: 0.4 })); wall.position.set(0, 10, -5); scene.add(wall);
+
+  const wrapped = concept.key !== 'now', G = new THREE.Group(); scene.add(G);
+  const mk = (c, o) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.34, metalness: 0.7, envMap: env, envMapIntensity: 1, ...o });
+  const postMat = mk(0x2a3a66), lintelMat = mk(0x1b2547, { roughness: 0.4, metalness: 0.6 }), footMat = new THREE.MeshStandardMaterial({ color: 0x4a5e92, roughness: 0.28, metalness: 0.85, envMap: env });
+  const litMat = new THREE.MeshBasicMaterial({ color: 0xffffff, toneMapped: false });
+  const faceTex = document.createElement('canvas'); faceTex.width = 1024; faceTex.height = 212; const ftex = new THREE.CanvasTexture(faceTex); ftex.colorSpace = THREE.SRGBColorSpace; ftex.anisotropy = 8;
+  const face = new THREE.MeshBasicMaterial({ map: ftex, toneMapped: false });
+  const cx = GW + PW / 2, postGeos = [], litGeos = [], footGeos = [], ringGeos = [];
+  const wrap = wrapped ? createWrap(THREE, concept.key, env) : null;
+  for (const x of [-cx, cx]) {
+    if (wrapped) { const pm = new THREE.Mesh(new RoundedBoxGeometry(PW, PH, 1.3, 3, 0.14), wrap.postMats()); pm.position.set(x, PH / 2, 0); G.add(pm); }
+    else {
+      postGeos.push(new RoundedBoxGeometry(PW, PH, 1.3, 3, 0.14).translate(x, PH / 2, 0));
+      for (const z of [0.67, -0.67]) litGeos.push(new THREE.BoxGeometry(0.14, 3.3, 0.05).translate(x, PH / 2, z));
+      for (const dx of [0.62, -0.62]) litGeos.push(new THREE.BoxGeometry(0.05, 3.3, 0.14).translate(x + dx, PH / 2, 0));
+    }
+    footGeos.push(new RoundedBoxGeometry(1.5, 0.22, 1.6, 2, 0.08).translate(x, 0.11, 0));
+    ringGeos.push(new THREE.RingGeometry(0.95, 1.05, 36).rotateX(-Math.PI / 2).translate(x, 0.06, 0));
+  }
+  if (!wrapped) G.add(new THREE.Mesh(mergeGeometries(postGeos), postMat));
+  const body = new THREE.Mesh(new RoundedBoxGeometry(GW * 2 + 2.4, 1.9, 1.3, 3, 0.1), wrapped ? wrap.barMats() : lintelMat); body.position.set(0, 4.95, 0); G.add(body);
+  // the board sits inside the wrapped frame window; today it fills the bar edge to edge
+  const fw = wrapped ? 4.62 : GW * 2 + 2, fh = wrapped ? 0.955 : 1.55, faceGeos = [];
+  for (const f of [1, -1]) { const fg = new THREE.PlaneGeometry(fw, fh); if (f < 0) fg.rotateY(Math.PI); fg.translate(0, 4.95, f * 0.66); faceGeos.push(fg); litGeos.push(new THREE.BoxGeometry(GW * 2 + 2.2, 0.07, 0.07).translate(0, 3.98, f * 0.65)); }
+  G.add(new THREE.Mesh(mergeGeometries(faceGeos), face)); G.add(new THREE.Mesh(mergeGeometries(litGeos), litMat)); G.add(new THREE.Mesh(mergeGeometries(footGeos), footMat));
+  const ringMat = new THREE.MeshBasicMaterial({ color: 0xffffff, toneMapped: false, transparent: true, opacity: 0.7, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide });
+  G.add(new THREE.Mesh(mergeGeometries(ringGeos), ringMat));
+  // the four travelling frames that suck toward the goal line, copied from the game
+  const pulseGeo = mergeGeometries([
+    new THREE.BoxGeometry(GW * 2 - 0.1, 0.1, 0.1).translate(0, MH - 0.05, 0), new THREE.BoxGeometry(GW * 2 - 0.1, 0.1, 0.1).translate(0, 0.12, 0),
+    new THREE.BoxGeometry(0.1, MH - 0.1, 0.1).translate(-GW + 0.05, MH / 2, 0), new THREE.BoxGeometry(0.1, MH - 0.1, 0.1).translate(GW - 0.05, MH / 2, 0),
+  ]);
+  const pulses = [];
+  for (const dir of [-1, 1]) for (const off of [0, 0.5]) {
+    const m = new THREE.MeshBasicMaterial({ color: 0xffffff, toneMapped: false, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide });
+    const g = new THREE.Mesh(pulseGeo, m); g.userData = { dir, off, m }; g.renderOrder = 5; G.add(g); pulses.push(g);
+  }
+  const mouth = new THREE.Mesh(new THREE.PlaneGeometry(GW * 2, MH), goalMem(0xffffff)); mouth.position.set(0, MH / 2, 0); mouth.renderOrder = 5; G.add(mouth);
+  const lane = new THREE.Mesh(new THREE.PlaneGeometry(GW * 2 + 2, 10.4), laneMat(0xffffff)); lane.rotation.x = -Math.PI / 2; lane.position.set(0, 0.055, 0); lane.renderOrder = 4; G.add(lane);
+  const nm = new THREE.MeshBasicMaterial({ map: gridTex, color: 0xffffff, transparent: true, opacity: 0.4, depthWrite: false, side: THREE.DoubleSide, toneMapped: false });
+  const net = new THREE.Mesh(new THREE.BoxGeometry(GW * 2, MH, 2.2), nm); net.position.set(0, MH / 2, -1.1); net.renderOrder = 4; G.add(net);
+  const disc = new THREE.Mesh(new THREE.CylinderGeometry(0.4, 0.4, 0.1, 40), new THREE.MeshBasicMaterial({ color: new THREE.Color(1, 0.74, 0.2).multiplyScalar(1.5), toneMapped: false })); G.add(disc);
+
+  const camera = new THREE.PerspectiveCamera(36, 16 / 10, 0.1, 120);
+  const S = { scene, camera, concept, wrap, pulses, ringMat, team: '', surge: 0, score: [1, 1], yaw: 0, pitch: 0, disc, mouth, lane, nm, litMat, face, faceTex, ftex, el: null, last: -1 };
+  S.setTeam = (name) => {
+    if (S.team === name) return; S.team = name; const hex = TEAMS[name], other = name === 'cyan' ? 'orange' : 'cyan';
+    mouth.material.uniforms.uC.value.set(hex); lane.material.uniforms.uC.value.set(hex); nm.color.set(hex).multiplyScalar(0.9); litMat.color.set(hex).multiplyScalar(2.2);
+    ringMat.color.set(hex).multiplyScalar(1.6); for (const p of pulses) p.userData.m.color.set(hex).multiplyScalar(1.2);
+    if (wrap) wrap.setTeam(name); S.other = other; S.paintBoard();
+  };
+  S.paintBoard = () => { if (wrapped) paintBoard(faceTex, S.score[0], S.score[1], BOARD_CLOCK, concept.key); else drawBoard(faceTex, S.score[0], S.score[1]); ftex.needsUpdate = true; };
+  S.fire = () => { S.surge = 1; S.t0 = performance.now(); const i = S.team === 'cyan' ? 1 : 0; S.score[i]++; S.paintBoard(); };
+  return S;
+}
+
+const VIEWS = { game: { d: 16.5, h: 7.4, look: 2.5, fov: 36 }, front: { d: 15.5, h: 2.9, look: 2.9, fov: 34 }, close: { d: 9.5, h: 3.6, look: 3.4, fov: 38 } };
+function place(S, view, yaw, pitch) {
+  const V = VIEWS[view], a = yaw + (view === 'game' ? 0.0 : 0), p = Math.max(-0.35, Math.min(0.5, pitch));
+  const cy = V.h + p * V.d * 0.9, r = V.d * Math.cos(p * 0.4);
+  S.camera.position.set(Math.sin(a) * r, cy, Math.cos(a) * r); S.camera.fov = V.fov; S.camera.updateProjectionMatrix(); S.camera.lookAt(0, V.look, 0);
+}
+
+async function main() {
+  await Promise.all(['700 40px Rajdhani', '700 40px Fredoka'].map((f) => document.fonts.load(f)));
+  const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false, preserveDrawingBuffer: false });
+  renderer.setPixelRatio(1); renderer.toneMapping = THREE.NeutralToneMapping; renderer.toneMappingExposure = 1;
+  const W = 880, H = 550; renderer.setSize(W, H);
+  const env = bakeEnv(renderer);
+  const composer = new EffectComposer(renderer); const rp = new RenderPass(new THREE.Scene(), new THREE.PerspectiveCamera()); composer.addPass(rp);
+  composer.addPass(new UnrealBloomPass(new THREE.Vector2(W, H), 0.5, 0.42, 0.9)); composer.addPass(new OutputPass()); composer.setSize(W, H);
+
+  const grid = $('#grid'), cards = [];
+  let team = 'cyan', view = 'game', auto = ui.auto !== false;
+  const hp = new URLSearchParams(location.search).get('hold'), HOLD = hp === null ? null : Number(hp); if (HOLD !== null) auto = false;
+  for (const c of CONCEPTS) {
+    const el = document.createElement('article'); el.className = 'card' + (c.key === 'now' ? ' now' : ''); el.id = 'c-' + c.key;
+    el.innerHTML = `<div class="c-head"><div class="num">${c.n}</div><div class="t"><h2>${c.name}</h2><p>${c.promise}</p></div>${c.key === 'now' ? '' : '<button class="fav" aria-pressed="false">♡ Favourite</button>'}</div>
+      <div class="stage"><canvas width="${W}" height="${H}"></canvas><div class="state">IDLE</div></div>
+      <div class="ctl"><button class="pill play">Score a goal</button></div>
+      <ul class="see">${c.see.map((s) => `<li>${s}</li>`).join('')}</ul>`;
+    grid.appendChild(el); if (solo && solo !== c.key) el.hidden = true;
+    const S = buildCard(c, env); S.el = el; S.cv = $('canvas', el); S.cx = S.cv.getContext('2d'); S.state = $('.state', el); S.vis = true; S.yaw = 0; S.pitch = 0;
+    new IntersectionObserver((e) => { S.vis = e[0].isIntersecting; }).observe(el);
+    $('.play', el).onclick = () => S.fire();
+    const fav = $('.fav', el); if (fav) { const sync = () => { const on = ui.favs.includes(c.key); fav.setAttribute('aria-pressed', on); fav.textContent = on ? '♥ Favourite' : '♡ Favourite'; el.classList.toggle('pick', on); }; fav.onclick = () => { ui.favs = ui.favs.includes(c.key) ? ui.favs.filter((k) => k !== c.key) : [...ui.favs, c.key]; saveUi(); sync(); }; sync(); }
+    const st = $('.stage', el); let drag = null;
+    st.onpointerdown = (e) => { drag = [e.clientX, e.clientY, S.yaw, S.pitch]; st.setPointerCapture(e.pointerId); };
+    st.onpointermove = (e) => { if (!drag) return; S.yaw = drag[2] - (e.clientX - drag[0]) * 0.006; S.pitch = drag[3] + (e.clientY - drag[1]) * 0.004; };
+    st.onpointerup = st.ondblclick = (e) => { if (e.type === 'dblclick') { S.yaw = 0; S.pitch = 0; } drag = null; };
+    cards.push(S);
+  }
+  const sheets = $('#sheets'), sheetOf = [];
+  for (const S of cards) if (S.wrap) {
+    const d = document.createElement('div'); d.className = 'sheet'; d.innerHTML = `<h3>${S.concept.n} · ${S.concept.name}</h3><div class="row"><div class="posts"><canvas data-s="postFront"></canvas><canvas data-s="postSide"></canvas></div><div class="bar"><small>Top bar (front)</small><canvas data-s="barFront"></canvas><small>Scoreboard</small><canvas data-s="board" width="1024" height="212"></canvas></div></div>`;
+    sheets.appendChild(d); sheetOf.push([S, d]); if (solo) d.hidden = true;
+  }
+  const refreshSheets = () => { for (const [S, d] of sheetOf) for (const c of d.querySelectorAll('canvas')) {
+    const k = c.dataset.s;
+    if (k === 'board') paintBoard(c, S.score[0], S.score[1], BOARD_CLOCK, S.concept.key);
+    else { c.width = SIZES[k][0]; c.height = SIZES[k][1]; c.getContext('2d').drawImage(S.wrap.art[k], 0, 0); } } };
+  const setTeam = (t) => { team = t; for (const b of $('#team').children) b.setAttribute('aria-pressed', b.dataset.v === t); for (const S of cards) S.setTeam(t); refreshSheets(); };
+  const setView = (v) => { view = v; for (const b of $('#view').children) b.setAttribute('aria-pressed', b.dataset.v === v); for (const S of cards) { S.yaw = 0; S.pitch = 0; } };
+  $('#team').onclick = (e) => e.target.dataset.v && setTeam(e.target.dataset.v);
+  $('#view').onclick = (e) => e.target.dataset.v && setView(e.target.dataset.v);
+  $('#scoreAll').onclick = () => cards.forEach((S) => S.fire());
+  const autoBtn = $('#auto'); autoBtn.setAttribute('aria-pressed', auto); autoBtn.onclick = () => { auto = !auto; ui.auto = auto; saveUi(); autoBtn.setAttribute('aria-pressed', auto); };
+  const themeBtn = $('#theme'), applyTheme = () => { const d = ui.theme === 'dark'; document.documentElement.dataset.theme = d ? 'dark' : 'light'; themeBtn.textContent = d ? 'Light page' : 'Dark page'; };
+  themeBtn.onclick = () => { ui.theme = ui.theme === 'dark' ? 'light' : 'dark'; saveUi(); applyTheme(); }; applyTheme();
+  const qp = new URLSearchParams(location.search); setTeam(qp.get('team') === 'orange' ? 'orange' : 'cyan'); if (VIEWS[qp.get('view')]) setView(qp.get('view'));
+
+  let lastAuto = performance.now();
+  const loop = (now) => {
+    requestAnimationFrame(loop);
+    if (document.hidden) return;
+    if (auto && now - lastAuto > 5200) { lastAuto = now; cards.forEach((S) => S.fire()); }
+    const t = now / 1000;
+    for (const S of cards) {
+      if (!S.vis) continue;
+      let age = S.surge > 0 ? (now - S.t0) / 2600 : 1; S.surge = Math.max(0, 1 - age);
+      if (HOLD !== null) { S.surge = HOLD; age = 1 - HOLD; } // ?hold=0.5 freezes the goal surge for review
+      S.state.innerHTML = S.surge > 0 ? 'GOAL <i>▲</i>' : 'IDLE';
+      if (S.wrap) S.wrap.setSurge(S.surge);
+      for (const g of S.pulses) { const { dir, off, m } = g.userData, ph = (t * 0.45 + off) % 1; g.position.z = dir * (dir < 0 ? 0.2 + (1 - ph) * 3 : 0.3 + (1 - ph) * 6.5); m.opacity = Math.sin(ph * Math.PI) * 0.17; }
+      S.mouth.material.uniforms.uFlash.value = 0.5 * S.surge; S.mouth.material.uniforms.uT.value = t; S.lane.material.uniforms.uT.value = t;
+      const fl = S.surge > 0 ? 1 + S.surge * 1.6 : 1; S.litMat.color.set(TEAMS[team]).multiplyScalar(2.2 * fl);
+      // the disc rests in front of the goal; on a goal it is sucked in through the doorway
+      const k = S.surge > 0 ? Math.min(1, age / 0.18) : 0;
+      S.disc.position.set(0, 0.7 + (1 - k) * Math.sin(t * 1.4) * 0.06, 4.5 - k * 4.5); S.disc.rotation.y = t * 2; S.disc.visible = age < 0.22 || S.surge === 0;
+      place(S, view, S.yaw, S.pitch);
+      rp.scene = S.scene; rp.camera = S.camera; composer.render();
+      S.cx.drawImage(renderer.domElement, 0, 0, S.cv.width, S.cv.height);
+    }
+  };
+  requestAnimationFrame(loop);
+  window.__wrapPitch = { cards, setTeam, setView };
+}
+try { await main(); } catch (e) { console.error(e); fail(e && e.message ? e.message : String(e)); }
+</script>
+</body>
+</html>
