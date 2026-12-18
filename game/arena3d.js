@@ -618,7 +618,7 @@ export function start(sim, host, graphicsStatus = () => {}) {
       for (int i = 0; i < ${NIMP}; i++) { float age = uT - uImp[i].w; if (age > 0.0 && age < 1.8) { float d = length(w - uImp[i].xyz); ring += uImpS[i] * (exp(-sq((d - age * 15.0) / 0.9)) * exp(-age * 2.0) + exp(-d * d * 0.12) * exp(-age * 7.0) * 1.6); } }
       return vec2(glow, ring);
     }`;
-  // a force field is a pane of clear violet glass in a chunky dark frame (like Echo VR): you see straight through it, with a faint triangle lattice, a slow sheen and a lit edge
+  // a force field is a pane of clear violet glass in a chunky dark frame: you see straight through it, with a faint triangle lattice, a slow sheen and a lit edge
   const fieldMat = (hex, along, half) => new THREE.ShaderMaterial({
     transparent: true, depthWrite: false, side: THREE.DoubleSide, fog: false, uniforms: { ...fieldU, uC: { value: new THREE.Color(hex) }, uAlong: { value: new THREE.Vector2(...along) }, uHalf: { value: new THREE.Vector2(...half) } },
     vertexShader: 'varying vec3 vW; varying vec2 vL; void main(){ vL = position.xy; vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }',

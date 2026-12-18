@@ -213,9 +213,19 @@ export function createAudio() {
   // Every audio file in assets/audio/music plays in a shuffled loop with no repeats until all have played. Each song fades out while the next
   // fades in (equal-power), so the music never stops. New files are picked up each time a song starts; with no files the synthesised music plays instead.
   const XF = 6;
-  const mf = { list: [], bag: [], cur: null, nxt: null, last: '', busy: false, off: 0, fails: 0, retryAt: 0, timer: 0 };
+  const mf = { list: [], bag: [], cur: null, nxt: null, last: '', busy: false, off: 0, fails: 0, retryAt: 0, timer: 0, credits: null, now: null };
   const fileMode = () => mf.list.length > 0;
+  // assets/audio/music/credits.json maps a file name to { title, by, tool, url } so the game can credit each song when it starts
+  const trackInfo = (url) => {
+    const file = decodeURIComponent(String(url).split('/').pop() || ''), c = mf.credits?.[file] || {};
+    return { file, title: c.title || file.replace(/\.[^.]+$/, ''), by: c.by || '', tool: c.tool || '', url: c.url || '' };
+  };
+  function announce(url) {
+    mf.now = trackInfo(url);
+    try { window.dispatchEvent(new CustomEvent('ll-music', { detail: mf.now })); } catch { /* no window events */ }
+  }
   async function loadList() {
+    if (!mf.credits) { try { const c = await fetch('/assets/audio/music/credits.json', { cache: 'no-store' }); mf.credits = c.ok ? await c.json() : {}; } catch { mf.credits = {}; } }
     let a = []; try { const r = await fetch('/api/music', { cache: 'no-store' }); if (r.ok) a = await r.json(); } catch { /* no server list: synthesised music */ }
     if (!Array.isArray(a)) a = [];
     const known = new Set(mf.list); mf.list = a;
@@ -244,7 +254,7 @@ export function createAudio() {
       const t = ctx.currentTime, old = mf.cur, dur = old ? Math.max(0.5, Math.min(XF, (old.el.duration || XF) - old.el.currentTime)) : 1.5;
       tr.g.gain.setValueCurveAtTime(curve((x) => Math.sin(x * Math.PI / 2)), t, dur);
       if (old) { old.g.gain.cancelScheduledValues(t); old.g.gain.setValueCurveAtTime(curve((x) => Math.cos(x * Math.PI / 2)), t, dur); tr.fadeEnd = t + dur; mf.nxt = tr; } else mf.cur = tr;
-      el.onplaying = () => { mf.fails = 0; };
+      el.onplaying = () => { mf.fails = 0; if (!tr.announced) { tr.announced = true; announce(url); } };
       el.onended = () => { if (mf.cur === tr) { killTrack(tr); mf.cur = null; } };
       el.onerror = () => { mf.fails++; mf.retryAt = ctx.currentTime + Math.min(30, mf.fails * 2); if (mf.nxt === tr) { mf.nxt = null; if (old && !old.dead) { old.g.gain.cancelScheduledValues(ctx.currentTime); old.g.gain.value = 1; } } else if (mf.cur === tr) mf.cur = null; killTrack(tr); };
       mf.last = url; el.play().catch(() => { /* retried by the timer */ });

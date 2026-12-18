@@ -110,6 +110,13 @@ body.fe-on .snd { display: none; }
 .setbtns button.on { flex: 1 1 auto; box-shadow: 0 0 18px #19e3ff55; }
 .setov.inmenu .setbtns { padding: 0; background: none; border: 0; }
 .setov.inmenu .setbtns button.on { padding: 13px 20px; font-size: 20px; }
+.setabout { display: grid; gap: 6px; font-size: 13px; font-weight: 600; letter-spacing: .04em; color: #7f93b5; }
+.setabout a { color: #5ef0ff; text-decoration: none; }
+.setabout a:hover { text-decoration: underline; }
+.setabout .setnow { color: #c9d8f2; }
+.musicnote { position: fixed; left: 16px; bottom: 16px; z-index: 9999; max-width: min(360px, 80vw); padding: 9px 14px; border-radius: 14px; border: 1px solid #26324a; background: #0b1220d9; backdrop-filter: blur(8px); color: #eaf2ff; font-size: 13px; font-weight: 700; letter-spacing: .06em; line-height: 1.35; pointer-events: none; opacity: 0; transform: translateY(6px); transition: opacity .5s, transform .5s; }
+.musicnote.on { opacity: 1; transform: none; }
+.musicnote small { display: block; font-size: 11px; font-weight: 600; color: #7f93b5; letter-spacing: .1em; }
 body.v3d .snd { bottom: auto; top: calc(14px * var(--u, 1)); right: calc(var(--mm, 120px) * var(--u, 1)); transform: scale(var(--u, 1)); transform-origin: top right; }
 body.v3d #game { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; border-radius: 0; background: transparent; }
 .perf-chip { display: none; }
@@ -151,7 +158,7 @@ if (new URLSearchParams(location.search).get('view') === '3d') {
 </script>
 <div class="wrap">
 <header>
-  <div><h1>Disc Arena: Echo VR deep-dive + playable proof</h1><p class="sub">Real map numbers, real rules, then a 2D top/bottom version you can play right here.</p></div>
+  <div><h1>Disc Arena: Playable proof</h1><p class="sub">Real map numbers, real rules, then a 2D top/bottom version you can play right here.</p></div>
   <button id="theme">Dark page</button>
 </header>
 
@@ -199,9 +206,9 @@ if (new URLSearchParams(location.search).get('view') === '3d') {
 <div class="stage"><canvas id="ex"></canvas><div id="tip"></div></div>
 <p class="sub">Orange end left, cyan end right, like the game. Lighter blocks float higher. Dashed circles are the 3-point bubbles.</p>
 
-<h2>3. How Echo becomes 2D</h2>
+<h2>3. How Disc League becomes 2D</h2>
 <div class="table">
-  <div class="row head"><div>Echo VR (3D)</div><div>Our Disc arena (2D, top/bottom)</div></div>
+  <div class="row head"><div>Converting 3D examples into 2D</div><div>Our Disc arena (2D, top/bottom)</div></div>
   <div class="row"><div>80 × 32 m shell, floating blocks you fly over and under</div><div>Same footprint turned to run top/bottom. Echo is 3D, so we <b>slice at the middle plane</b>: only blocks that cross the middle height stay as obstacles (20 of 71), so lanes and sight lines stay open, and nothing sits in front of the goal force field <span class="tag d">IN PROOF</span></div></div>
   <div class="row"><div>Barrier lets players pass, stops the disc</div><div>Force-field gate: you phase through, the disc bounces <span class="tag d">IN PROOF</span></div></div>
   <div class="row"><div>2 / 3 point bubble</div><div>Same 8 m ring painted on the floor <span class="tag d">IN PROOF</span></div></div>
@@ -3598,9 +3605,22 @@ const flow = window.__flow = { maps: MAPS.map(({ id, name, tip, gw, tunnels, bar
     + `<div class="setline"><div class="lab"><b>${ICON.hand}</b><span>DOMINANT HAND<small>Throwing hand &amp; disc tricks</small></span></div><div class="setseg sethand" role="group" aria-label="Dominant hand"><button data-hand="right">RIGHT</button><button data-hand="left">LEFT</button></div></div>`
     + `<div class="setline"><div class="lab"><b>${ICON.pad}</b>CONTROLLER<em class="gp-pill" data-gpst>READY</em></div><div class="setseg setpad" role="group" aria-label="Controller layout"><button data-gp="0">STANDARD</button><button data-gp="1">SWAP HANDS</button></div><div class="gp-hint" data-gphint></div></div>`
     + '</div></section>'
+    + `<section class="setabout" aria-label="About"><div class="setnow" data-now></div><div>Free software · <a href="https://github.com/bac2day1/laser-league" target="_blank" rel="noopener">Source code</a> · <a href="https://github.com/bac2day1/laser-league/blob/main/LICENSE" target="_blank" rel="noopener">AGPL-3.0</a></div></section>`
     + '<div class="setbtns"><button class="on" data-a="resume">RESUME</button><button data-a="restart">RESTART MATCH</button><button data-a="leave">LEAVE MATCH</button></div></div>';
   stage.append(gear, ov);
   flow.setOv = ov;
+  { // credit each song when it starts (a short toast) and keep the current one listed in Settings
+    const note = document.createElement('div'); note.className = 'musicnote'; note.setAttribute('role', 'status'); document.body.append(note);
+    const nowEl = ov.querySelector('[data-now]');
+    const line = (m) => `♪ ${m.title}${m.by ? ` · ${m.by}` : ''}${m.tool ? ` · made with ${m.tool}` : ''}`;
+    let hideT = 0;
+    window.addEventListener('ll-music', (e) => {
+      const m = e.detail || {}; if (!m.title) return;
+      if (nowEl) nowEl.textContent = 'NOW PLAYING  ' + line(m);
+      note.replaceChildren(document.createTextNode(line(m)));
+      note.classList.add('on'); clearTimeout(hideT); hideT = setTimeout(() => note.classList.remove('on'), 6000);
+    });
+  }
   const getGfx = () => V3?.getQuality?.() || (() => { try { return localStorage.getItem('ll-gfx') || 'high'; } catch { return 'high'; } })();
   const getHud = () => V3?.getHudMode?.() || (() => { try { return localStorage.getItem('ll-hud') || 'compact'; } catch { return 'compact'; } })();
   const getAim = () => V3?.getAimStyle?.() || (() => { try { return localStorage.getItem('ll-aim') || 'dots'; } catch { return 'dots'; } })();

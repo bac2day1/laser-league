@@ -254,6 +254,18 @@ Third-party material:
 | Hero, prop and animation models (`assets/kk/`) | [KayKit](https://kaylousberg.com) by Kay Lousberg | CC0 1.0 |
 | Fredoka / Rajdhani fonts (`assets/fonts/`) | Fredoka Project Authors / Indian Type Foundry | SIL OFL 1.1 ([Fredoka](./assets/fonts/Fredoka-OFL.txt), [Rajdhani](./assets/fonts/Rajdhani-OFL.txt)) |
 | [three.js](https://threejs.org), [ws](https://github.com/websockets/ws), [SimpleWebAuthn](https://simplewebauthn.dev), [Playwright](https://playwright.dev) | npm | MIT / MIT / MIT / Apache-2.0 |
-| Arena soundtrack (`assets/audio/music/`) | Original tracks made by the author with Suno | Included for use in this game; not covered by the AGPL grant |
+| Arena soundtrack (`assets/audio/music/`) | Original tracks made by the author with [Suno](https://suno.com) — see [Music credits](#music-credits) | Included for use in this game; not covered by the AGPL grant |
 | Sound effects | Synthesized in code (`game/audio.js`) | AGPL, like the rest of the code |
+
+### Music credits
+
+All soundtrack songs were made by the author with [Suno](https://suno.com). The game shows a short "♪ title · made with Suno" note whenever a song starts, and lists the current song in Settings. Titles, artist and links live in [`assets/audio/music/credits.json`](./assets/audio/music/credits.json).
+
+| Song | Link |
+| :--- | :--- |
+| Disc Arena Mix 1 | — |
+| [Disc Arena Mix 2](https://suno.com/song/21f55fc4-7957-4f57-b53a-e6bfcc901bc8) | Suno |
+| Kawaii House 10 | — |
+| [Organic](https://suno.com/song/f35ddfa7-e15d-4c8b-a302-863c1071ea02) | Suno |
+| Quell | — |
 

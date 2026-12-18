@@ -1,6 +1,6 @@
 Audio credits:
 - In-game sound effects (throws, catches, dives, jukes, wall bounces, goals) are 100% procedurally synthesized via WebAudio in `game/audio.js`.
-- Arena soundtrack (`assets/audio/music/*.mp3`): Original game soundtrack tracks created by the author with Suno.
+- Arena soundtrack (`assets/audio/music/*.mp3`): original songs created by the author with Suno (https://suno.com). Per-song titles and links are in `assets/audio/music/credits.json`; the game shows them when each song starts.
 
 (Legacy third-party WAV SFX files were removed as unused.)
 
