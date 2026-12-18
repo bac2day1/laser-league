@@ -736,12 +736,13 @@ const rmMQ = matchMedia('(prefers-reduced-motion: reduce)');
 let R = null, OC = null;
 function initGL() {
   try {
-    OC = new OffscreenCanvas(2, 2);
+    OC = document.createElement('canvas'); OC.width = OC.height = 2;
     R = new THREE.WebGLRenderer({ canvas: OC, antialias: true, alpha: false, powerPreference: 'high-performance' });
     R.setPixelRatio(1); R.outputColorSpace = THREE.SRGBColorSpace;
     return true;
-  } catch (e) { $('#noGl').style.display = 'block'; return false; }
+  } catch (e) { fail('WebGL could not start (' + (e && e.message || e) + ')'); return false; }
 }
+function fail(msg) { const n = $('#noGl'); n.textContent = 'This page needs WebGL to show the animated goals. ' + msg; n.style.display = 'block'; }
 function renderTo(S, cam, canvas, refl = true) {
   const dpr = Math.min(window.devicePixelRatio || 1, 2), cw = canvas.clientWidth, ch = canvas.clientHeight;
   if (!cw || !ch) return;
@@ -750,7 +751,8 @@ function renderTo(S, cam, canvas, refl = true) {
   cam.aspect = w / h; cam.updateProjectionMatrix();
   S.refl.visible = refl;
   R.render(S.scene, cam);
-  canvas.getContext('bitmaprenderer').transferFromImageBitmap(OC.transferToImageBitmap());
+  if (canvas.width !== w) canvas.width = w; if (canvas.height !== h) canvas.height = h;
+  canvas.getContext('2d').drawImage(OC, 0, 0);
 }
 
 /* ---------- sound (muted by default) ---------- */
@@ -965,8 +967,7 @@ document.addEventListener('keydown', (e) => {
 });
 const headerH = () => document.documentElement.style.setProperty('--hh', $('#top').offsetHeight + 'px');
 headerH(); addEventListener('resize', headerH);
-main();
-window.__goalsPitch = { cards, st, setMode, setTab };
+main().catch((e) => { console.error(e); fail('Something went wrong while building the scenes (' + (e && e.message || e) + ')'); }); window.__goalsPitch = { cards, st, setMode, setTab };
 </script>
 </body>
 </html>
