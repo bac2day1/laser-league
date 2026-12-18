@@ -235,6 +235,11 @@ export function createAudio() {
     for (const u of a) if (!known.has(u) && !mf.bag.includes(u) && u !== mf.last) mf.bag.splice(Math.floor(Math.random() * (mf.bag.length + 1)), 0, u);
   }
   function pickTrack() {
+    if (!mf.opened) { // a fresh page load always opens with the credit entry marked "first": true (Steal the Sun)
+      mf.opened = true;
+      const first = mf.list.find((u) => mf.credits?.[decodeURIComponent(u.split('/').pop() || '')]?.first);
+      if (first) { mf.bag = mf.bag.filter((u) => u !== first); return first; }
+    }
     if (!mf.bag.length) {
       mf.bag = mf.list.slice();
       for (let i = mf.bag.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [mf.bag[i], mf.bag[j]] = [mf.bag[j], mf.bag[i]]; }
