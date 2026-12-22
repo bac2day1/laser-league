@@ -24,7 +24,7 @@
     - **Fake-Pump Cancel** *(while charging)* — bait goalies and defenders, then keep your dribble.
     - **Drop-Pass** *(while carrying)* — leave a primed one-timer disc behind you for a trailing teammate.
     - **Goalie Perfect-Catch Counter-Launch** *(catch an enemy fiery shot inside your 2-pt box)* — absorb its exact fiery speed into a free blazing Solar return shot!
-    - **Counter-Juke & Dive-Catch Boosts** — sidestep lunges for a grippy speed surge and extra tackler stun.
+    - **Counter-Juke & Dive-Catch Boosts** — cut across a committed lunge for a brief speed surge and a longer recovery for the tackler. A cut no longer slows every nearby defender.
   - **5 Full-Body Idle Disc Tricks + Summon Snap:** Snap your fingers to materialize the disc, then show off **Air Spin**, **Coin Flip**, **Boomerang**, **Waist Orbit**, and **Boot Kick** — with **Left/Right Dominant Hand** support.
 - **🏟️ 6 Bespoke Courts & Flexible Formats:** **Classic**, **Colosseum**, **Ricochet**, **Hyperlane**, **Horizon**, and **Pinball** · **1v1, 2v2, 3v3, or 4v4** · **Score Target** (`5–20 PTS`) or **Timed + Sudden-Death OT** (`2–8 MIN`) · **4 AI Tiers** (`CHILL`, `PRO`, `LEGEND`, `GOD`).
   - **Horizon:** Two standard goals and a clear court. No obstacles, shields, tunnels or boost pads. Replaces [Fortress](./docs/archive/fortress.json).
@@ -36,7 +36,7 @@
   - **Mid-Match Bot Takeover & 2 Live Spectator Seats:** Join right into an open bot seat mid-match, or watch live on the sideline broadcast camera until a seat opens up.
 - **🔐 Guest Cookies + Passkey Accounts + Admin Panel:** Guests start playing instantly with saved progress and can upgrade ("heal up") to a **Face ID / Touch ID / Windows Hello Passkey** account in one tap. Admins manage members, unlocks, leaderboards, and live rooms straight from **Settings → ADMIN**.
   - **Arena Controls → Unlock everything for everyone** opens all locker rewards for current players, guests and new arrivals. Switch it off or restart the server to restore normal locks. Earned rewards, XP and individual admin grants are unchanged.
-- **🎨 Hero Locker, 40-Tier Battle Pass & Skill Arcade:** **63+ playable 3D heroes** (including custom Friends Crew squad), alternate skins, **14 Dive Trails**, **17 Stun FX** *(including an 8-planet Solar System)*, **16 Fresnel-glow Disc Charms**, **Titles**, and **5 Skill Arcade mini-games**.
+- **🎨 Athlete Studio, 40-Tier Battle Pass & Skill Arcade:** Build a human athlete, earn 12 Vyro Icons, customize dive trails, stun effects, disc charms and titles, or practice in five mini-games.
 
 ---
 
@@ -48,8 +48,16 @@
 ### Unified Play Arena (Offline vs Bots & Online Multiplayer)
 ![Unified Play Arena](./docs/img/play-arena.png)
 
-### Hero Locker — 3D Stage with Dive Trails, Stun FX, Disc Charms & Titles
-![Hero Locker](./docs/img/locker.png)
+### Athlete Studio
+
+- **Build and Hair:** Choose Ace or Jet, set your number (1–99), skin and hair. Style close-ups use a gray fitting head. Drag the live athlete to rotate.
+- **Jerseys and Gear:** Compare isolated jerseys from Signal, Flight, Vector and Orbit with your number, trim and both team colors. Inspect trainers and matching gear sets before selecting them.
+- **Battle Pass:** Select any reward to preview it without equipping it. Choose an earned Icon in the studio to wear it. **My athlete** restores your personal build. Existing XP and reward tiers carry over. The compact `vyro-` look and `star-` selection work in solo, training and multiplayer.
+- **Match options:** Eclipse courts start with a matte floor. Choose Satin or Glass in Settings; performance mode omits reflections. Players start in open lanes with the keeper in front of goal. Hyperlane starts the disc beside the central glass on the halfway line.
+- **Pace:** Players and bots sprint at 12 court units per second, or 11.4 carrying the disc, before lane and trick boosts. Running steps follow the distance covered. The faster pace does not shorten throw charging or match clocks.
+- **Footwork:** A 0.22-second juke takes one more 0.30-second plant before the next cut. A normal dive resets in 1.30 seconds, a lone keeper's in 0.75. A diving catch or strip lets you cut again after landing and planting. The readiness meter accounts for recovery and stuns.
+- **Court visibility:** The carrier has a soft team-colored shaft of light. Your goal, net and shield fade as you move into your defensive arc; their collision rules are unchanged. The court is wider, with larger tunnel windows, more room to turn at the exits and a wider Ricochet center slot.
+- **Match recap:** Switch between Overview, Defense and Shooting. Select a player to inspect individual stats alongside team totals and match highlights.
 
 ---
 
@@ -237,6 +245,34 @@ As long as you started the server with **`npm run server`** or **`npm run share`
 | `WEBAUTHN_UV` | `preferred` | Set to `required` to force biometric/PIN verification on every passkey sign-in |
 | `TICK_HZ` / `SNAP_HZ` | `120` / `60` | Server physics rate / LAN update rate (capped by physics). Web rooms use 30 updates/sec. |
 
+### Equipment studio (opt-in preview)
+With the server running, open [Equipment studio](http://localhost:5177/game/design-studio.html).
+
+- **Body test:** compare the legacy Saint (KayKit Pro) with the native Ace body in the same Signal uniform. Switch between Ready, Sprint and Windup. The legacy gallery remains a comparison tool, not the normal player selector.
+- **[Moves](http://localhost:5177/game/design-studio.html?view=moves&athlete=jet&move=pickup):** try all eight match athletes. Inspect 42 moves and sequences, including a running pickup, a plant and cut, and a defensive closeout. Pause, drag the timeline or step in 1/60-second increments. Incoming and outgoing angles are relative to the athlete; throws on the dominant side use a forehand flick. Half speed and Left hand affect only the preview; training uses the game's hand preference and normal speed.
+- **[Sequences](http://localhost:5177/game/design-studio.html?view=moves&move=stridePass&aim=-55&feed=70):** compare Catch, carry & pass, Low catch & pivot, and Give & go. For throws behind the runner, the preview shows a plant, turn and return to the original running line. Drag the timeline or jump to Catch, Gather or Release, then rotate the view or resume playback. Links beneath the selector open the reference plays at the relevant timestamps. Sustained running with possession is a Vyro adaptation, not an Ultimate rule.
+- **Dives:** compare the [diving catch](http://localhost:5177/game/design-studio.html?view=moves&move=diveCatch&slow=1) with the [tackle](http://localhost:5177/game/design-studio.html?view=moves&move=tackle&slow=1) and [strip](http://localhost:5177/game/design-studio.html?view=moves&move=strip&slow=1). Jump to Launch, Contact or Recover. Tackles and strips are Vyro contact plays, not Ultimate moves. Both stun the opponent on a successful hit. If the opponent has the disc, the diver takes possession immediately and keeps it through the slide. Jukes, grab immunity and home-zone protection still apply.
+- **[30-second rally](http://localhost:5177/game/design-studio.html?view=moves&move=rally):** a looping, choreographed 2v2 drill, not a bot match. Drag the timeline to pause on a cut, fake, diving catch or quick return. Orbit and zoom to inspect foot placement and grip.
+- **[Watch live 4v4](http://localhost:5177/game/?view=3d&finish=daybreak&cut=pro&jersey=slipstream&collection=signal&practice=ace&match=watch&level=god&court=colosseum)** or **[play as Cyan #7](http://localhost:5177/game/?view=3d&finish=daybreak&cut=pro&jersey=slipstream&collection=signal&practice=ace&match=play&level=legend)** from the studio. Choose any of six courts and four bot levels. First to five, no XP or records. Watch at half speed or wide angle. Take over #7 to return to full speed, or hand control back without resetting the score or changing difficulty.
+- **Play review:** while watching, choose **Review** to pause the local match. Replay the last five seconds of the current point on an isolated 3D stage. Follow a player or the disc, orbit, zoom or step one recorded frame at a time. **Back to live** resumes the same match. Poses stay in memory; no video, network replay or saved match is created.
+- **Bot play:** After turnovers one defender presses while available teammates protect the middle and track the deepest runner. Teammates can screen, tackle a pursuer and roll into space. Keepers read the incoming path from long range and need time to adjust to redirects and rebounds. God reacts first, followed by Legend, Pro and Chill. No tier gets a different collision radius, throw cap or stun duration.
+- **Head to head:** compare Orbit and Signal, or choose Flight or Vector for the first pair. Each collection has three jersey designs.
+- **Proportions:** compare four builds, including the Pro prototype with a tapered torso and continuous arms. In **[All heroes](http://localhost:5177/game/design-studio.html?view=roster&gallery=looks&compare=jet)**, search by hero or outfit, browse one portrait per hero or every look, and compare with a match athlete or uniform trial.
+- **Training:** opens Classic on Cyan with the selected uniform, court finish and athlete. Browser Back restores the studio selections. The preview does not install outfits, change collision sizes or replace the normal game launch.
+
+The arena uses the original dark metal disc with two glowing team rings, drawn 0.72 court units across. Ace stands 3.5 units tall. The studio preserves that ratio at its close-up scale. Both throw styles use the same relaxed running grip until charging, with the thumb and fingers on opposite faces of the rim. These visual changes do not change collision sizes or bank physics. The training Solar feed moves to the open side of the keeper area when the direct line is blocked.
+
+Run `node --test tools/athlete-moves.test.mjs tools/lan-audit.test.mjs` for movement and match regression tests. With the local server and Chrome available, run `node tools/exhibition-audit.mjs` to check both rigs, grip, head movement, play review, handoff, record isolation and rematches. Pass the local server URL as the first argument for a different port. Add `--full` to watch an uninterrupted God rematch through the final score and check live hand, foot and disc positions on every play frame.
+
+To rebuild the two athlete rigs, extract the Standard versions of [Universal Base Characters](https://quaternius.itch.io/universal-base-characters), [Animation Library 1](https://quaternius.itch.io/universal-animation-library) and [Animation Library 2](https://quaternius.itch.io/universal-animation-library-2). Using Blender 5.2, run these from the project root for Ace. Repeat both commands with `jet` appended as the last argument for Jet:
+
+```powershell
+blender -b --factory-startup --disable-autoexec --python-exit-code 1 --python tools\build-quaternius.py -- "C:\path\to\Universal Base Characters[Standard]"
+blender -b --factory-startup --disable-autoexec --python-exit-code 1 --python tools\build-ace-motion.py -- "C:\path\to\Universal Animation Library[Standard]\Unreal-Godot\UAL1_Standard.glb" "C:\path\to\Universal Animation Library 2[Standard]\Unreal-Godot\UAL2_Standard.glb"
+```
+
+The second step fits human motion clips to the dressed 65-joint model. Ace uses a disc-specific backhand instead of the generic overhand throw: the feet plant, the hips turn and the hand closes around the rim. Incoming passes cue a two-palm trap or a rim catch. The studio shows the full pull in slow motion; the game releases immediately on input. Ace does not use the 23-joint Hero Foundry importer.
+
 ### Custom Arena Music
 The homepage starts with **Kawaii House 10**, then crossfades through the shuffled soundtrack. If your browser blocks autoplay, tap Play music, click the page, or press a key. Watch mode isn't required.
 
@@ -262,7 +298,11 @@ Third-party material:
 
 | Item | Source | License |
 | :--- | :--- | :--- |
-| Hero, prop and animation models (`assets/kk/`) | [KayKit](https://kaylousberg.com) by Kay Lousberg | CC0 1.0 |
+| Hero, prop and animation models (`assets/kk/`, except `trial/`) | [KayKit](https://kaylousberg.com) by Kay Lousberg | CC0 1.0 |
+| Ace and Jet athletes (`assets/kk/trial/ace.glb`, `jet.glb`), adapted from both Superhero bodies, hairstyles and beard | [Quaternius Universal Base Characters, Standard](https://quaternius.com/packs/universalbasecharacters.html) | CC0 1.0 |
+| Signature shoulder, wrist and knee gear | [Quaternius Modular Character Outfits – Fantasy](https://quaternius.com/packs/modularcharacteroutfitsfantasy.html) | CC0 1.0 |
+| Finished shorts prints only (see `tools/build-signature-gear.py`) | Quaternius [Fantasy Races](https://quaternius.com/packs/charactersfantasyraces.html) and [Bestiary](https://quaternius.com/packs/bestiarydungeonmonsterskit.html) | [QAL](https://quaternius.com/license.html); no redistribution of the source packs |
+| Native movement and reaction clips (`assets/kk/trial/ace-motion.glb`, `jet-motion.glb`) | Quaternius Universal Animation Libraries [1](https://quaternius.itch.io/universal-animation-library) and [2](https://quaternius.itch.io/universal-animation-library-2), Standard | CC0 1.0 |
 | Fredoka / Rajdhani fonts (`assets/fonts/`) | Fredoka Project Authors / Indian Type Foundry | SIL OFL 1.1 ([Fredoka](./assets/fonts/Fredoka-OFL.txt), [Rajdhani](./assets/fonts/Rajdhani-OFL.txt)) |
 | [three.js](https://threejs.org), [ws](https://github.com/websockets/ws), [SimpleWebAuthn](https://simplewebauthn.dev), [Playwright](https://playwright.dev) | npm | MIT / MIT / MIT / Apache-2.0 |
 | Arena soundtrack (`assets/audio/music/`) | Songs by the Suno accounts credited in [Music credits](#music-credits) | Not covered by the AGPL grant; rights stay with the creators |

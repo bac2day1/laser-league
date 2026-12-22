@@ -19,8 +19,9 @@ const heroById = new Map(HEROES.map((h, i) => [h.id, { ...h, index: i }]));
 
 
 // ---------------------------------------------------------------- loading
-let animsP = null;
+let animsP = null, animationRig;
 export const loadKayKit = () => (animsP ||= loader.loadAsync(BASE + 'anims.glb').then((g) => {
+  animationRig = g.scene;
   const clips = new Map();
   for (const c of g.animations) { c.tracks = c.tracks.filter((t) => !/^root\.position/.test(t.name)); clips.set(c.name, c); } // the sim moves the character, never the clip
   return clips;
@@ -142,7 +143,15 @@ function createAnimator(rig, clips) {
     else if (S.wasKnocked) { S.wasKnocked = false; S.knockT = 0; S.standUp = 1.0; }
     else S.knockT = 0;
     if (alive && !want && S.standUp > 0) { want = 'Lie_StandUp'; rate = 2.3; loop = false; S.standUp -= dt; }
-    if (alive && !want && i.dance && clips.has(i.dance)) { want = i.dance; rate = i.danceRate || 1; } // victory dances: any full-body clip, looped
+    if (alive && !want && i.dance && clips.has(i.dance)) {
+      // A requested clip may not be one of the preloaded game actions.
+      want = FULL.includes(i.dance) ? i.dance : 'full:' + i.dance;
+      if (!base.has(want)) {
+        const clip = clips.get(i.dance).clone();
+        base.set(want, { a: act(clip), w: 0, dur: clip.duration });
+      }
+      rate = i.danceRate || 1;
+    }
     if (alive && !want && i.stunned) { want = 'Hit_B'; rate = 0.55; }
     if (alive && !want && i.dashing) { want = Math.abs(lat) > Math.abs(fwd) ? (lat > 0 ? 'Dodge_Left' : 'Dodge_Right') : fwd < -0.3 ? 'Dodge_Backward' : 'Dodge_Forward'; rate = 1.6; loop = false; }
     if (alive && !want && i.jetting) want = 'Jump_Idle';
@@ -152,7 +161,7 @@ function createAnimator(rig, clips) {
     if (want) S.fullT += dt * rate;
     let F = 0;
     for (const [n, b] of base) {
-      if (!FULL.includes(n)) continue;
+      if (LOCO.includes(n)) continue;
       b.w = sm(b.w, n === want ? 1 : 0, n === want ? 16 : 11, dt); F += b.w;
       if (b.w > 0.002) b.a.time = loop ? (S.fullT % b.dur) : Math.min(S.fullT, b.dur - 0.001); // one-shots hold their last pose
     }
@@ -165,7 +174,7 @@ function createAnimator(rig, clips) {
     const room = Math.max(0, 1 - Math.min(1, F));
     let tw = 0; for (const n of LOCO) tw += tgt[n] || 0;
     for (const n of LOCO) { const b = L.get(n); if (!b) continue; b.w = sm(b.w, (tgt[n] || 0) / (tw || 1), 12, dt); b.a.time = (n === 'Idle_A' ? (S.idleT = ((S.idleT || 0) + dt) % b.dur) : REVERSED[n] ? (1 - S.phase) * b.dur - 0.0005 : S.phase * b.dur); b.a.setEffectiveWeight(b.w * room); }
-    for (const n of FULL) { const b = L.get(n); if (b) b.a.setEffectiveWeight(b.w / Math.max(1, F)); }
+    for (const [n, b] of base) if (!LOCO.includes(n)) b.a.setEffectiveWeight(b.w / Math.max(1, F));
     // ---- upper-body overlays: carrying / charging the disc, then one-shots
     const holdTarget = alive && i.holding && !i.knocked && !i.stunned && !i.dashing ? 1 : 0;
     S.held = sm(S.held, holdTarget, 12, dt);
@@ -324,7 +333,7 @@ export function createHero({ hero, team = 0, kit = 0, scale = 5.4 } = {}) {
   const bindBones = (rig) => {
     const map = {};
     rig.traverse((o) => {
-      if (!o.isBone) return;
+      if (!o.isBone && !motion) return;
       const k = o.name.toLowerCase().replace(/[^a-z0-9]/g, '');
       map[k] = o;
       if (/^handslot.?r$/i.test(o.name)) R.hands.r = o;
@@ -405,7 +414,7 @@ export function createHero({ hero, team = 0, kit = 0, scale = 5.4 } = {}) {
     }
   };
   const waiters = []; R.whenReady = (fn) => { if (R.ready) fn(R); else waiters.push(fn); };
-  let ghost = false, disposed = false, A = null, auraFx = null;
+  let ghost = false, disposed = false, A = null, auraFx = null, motion = null;
   let mats = [];
   R.materials = () => mats;
   R.setQuality = (q) => { R.quality = q; };
@@ -428,7 +437,7 @@ export function createHero({ hero, team = 0, kit = 0, scale = 5.4 } = {}) {
     if (!disposed) { R.mesh.material.map = tex; R.mesh.material.needsUpdate = true; }
   };
   R.dispose = () => {
-    disposed = true; A?.dispose(); auraFx?.dispose?.(); auraFx = null;
+    disposed = true; A?.dispose(); motion?.dispose(); auraFx?.dispose?.(); auraFx = null;
     R.rig?.traverse(o => { if (o.isSkinnedMesh) o.skeleton.dispose(); });
     for (const m of mats) {
       if (m.emissiveMap && !info.custom) { m.emissiveMap.dispose(); m.emissiveMap = null; } // free per-instance neon CanvasTexture without touching shared palette cache!
@@ -440,10 +449,19 @@ export function createHero({ hero, team = 0, kit = 0, scale = 5.4 } = {}) {
   R.kit = outfit;
   if (info.custom && info.skinGlbs?.length) {
     const glbRel = info.skinGlbs[outfit] || info.skinGlbs[0];
-    Promise.all([loadCustomHero(glbRel, info.ver || 1), loadKayKit()]).then(([g, clips]) => {
+    const native = info.motionFile && loadCustomHero(info.motionFile, info.ver || 1);
+    Promise.all([loadCustomHero(glbRel, info.ver || 1), loadKayKit(), native]).then(([g, clips, nativeClips]) => {
       if (disposed) return;
       const rig = skClone(g.scene); rig.scale.setScalar(scale); holder.add(rig);
-      bindBones(rig);
+      motion = info.motion?.(rig, animationRig, nativeClips);
+      const driver = motion?.driver || rig;
+      bindBones(driver);
+      if (motion) {
+        R.hands = motion.hands;
+        R.discSocket = motion.discSocket;
+        R.ground = motion.ground;
+        Object.assign(R.bones, motion.feet);
+      }
       const seen = new Map();
       const cloneMat = (m) => {
         if (!m) return m;
@@ -466,7 +484,8 @@ export function createHero({ hero, team = 0, kit = 0, scale = 5.4 } = {}) {
         }
       });
       mats = [...seen.values()];
-      A = createAnimator(rig, fitClips(clips, rig)); R.rig = rig; R.height = heightOf(`${info.id}:${outfit}:${info.ver || 0}`, rig, A) * scale;
+      A = createAnimator(driver, fitClips(clips, driver)); R.rig = rig;
+      R.height = (motion?.height ?? heightOf(`${info.id}:${outfit}:${info.ver || 0}`, rig, A)) * scale;
       if (info.id === 'frostgolem') auraFx = attachGolemAura(rig, outfit);
       R.anim = { has: A.has, stopAll: A.stopAll, setDeath: A.setDeath, hit: A.hit, release: A.release, event: A.event, play: A.play, dispose: A.dispose };
       R.ready = true; if (ghost) R.setGhost(true); for (const fn of waiters.splice(0)) fn(R);
@@ -509,8 +528,8 @@ export function createHero({ hero, team = 0, kit = 0, scale = 5.4 } = {}) {
   R.update = (dt, t, input = {}) => {
     if (!R.ready) return;
     const S = A.update(dt, input), sq = S.sq * S.sq;
-    if (input.trick) applyTrickBones(input.trick, !!input.lefty);
-    else if (input.holding && input.lefty && R.bones) {
+    if (input.trick && !motion) applyTrickBones(input.trick, !!input.lefty);
+    else if (input.holding && input.lefty && R.bones && !motion) {
       // Mirror natural throwing/carrying arm to the left hand when dominant hand = LEFT (quaternion-safe)!
       const ch = clamp(input.charge || 0, 0, 1);
       const mulQ = (bn, x, y, z) => { if (!bn) return; _eDelta.set(x, y, z, 'XYZ'); _qDelta.setFromEuler(_eDelta); bn.quaternion.multiply(_qDelta); };
@@ -518,7 +537,8 @@ export function createHero({ hero, team = 0, kit = 0, scale = 5.4 } = {}) {
       mulQ(R.bones.armL, -(0.75 + ch * 0.55), 0, 0.22 + ch * 0.25);
       mulQ(R.bones.foreL, -(0.45 + ch * 0.35), 0, 0);
     }
-    holder.scale.set(1 + 0.12 * sq, 1 - 0.2 * sq, 1 + 0.12 * sq); holder.rotation.x = S.lean;
+    motion?.sync(input, S, dt);
+    holder.scale.set(1 + 0.12 * sq, 1 - 0.2 * sq, 1 + 0.12 * sq); holder.rotation.x = motion ? 0 : S.lean;
     if (auraFx) auraFx.update(dt, t);
   };
   return R;

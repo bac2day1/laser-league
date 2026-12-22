@@ -2,16 +2,15 @@
 // Live matches can be joined mid-game: an open bot seat is taken over, otherwise up to 2 spectators can watch and claim a seat when one opens.
 // The dedicated game server (serve.mjs) runs the match; every player streams stick, aim and button presses. The lobby itself is kept in step by the host's browser.
 // The room code doubles as the passcode: it is never exposed in the public games list, where rooms are identified by an opaque rid.
-import { HEROES } from '../shared/kkroster.js';
+import { athleteInfo, initialLook } from './athlete-profile.js';
 import { portrait } from './heroview.js';
 import { trailOk, stunOk, charmOk, randTrail, randStun, randCharm } from './cosmetics.js';
 
 const NAME_KEY = 'll-name';
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
-const shuffle = (a) => { const b = [...a]; for (let i = b.length - 1; i > 0; i--) { const j = (Math.random() * (i + 1)) | 0; [b[i], b[j]] = [b[j], b[i]]; } return b; };
 const cleanName = (s) => String(s ?? '').replace(/[^\w .\-!?]/g, '').trim().slice(0, 14) || 'PLAYER';
 const cleanText = (s, n) => String(s ?? '').replace(/[^\w .\-!?]/g, '').slice(0, n);
-const heroOf = (id) => HEROES.find((h) => h.id === id) || HEROES[0];
+const heroOf = id => athleteInfo(id) || athleteInfo(initialLook);
 const mmss = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
 const SIG = '<i class="sig"><b></b><b></b><b></b><b></b></i>';
 // live round-trip quality: <35 EXCELLENT (4 bars) · <80 GOOD (3) · <150 FAIR (2) · otherwise HIGH (1)
@@ -62,7 +61,7 @@ export const onlineMarkup = ({ maps, back, locker, sizeSeg, diffSeg, fmtBox }) =
         <div class="lb-addr"></div>
         <footer class="acts lb-acts">
           <button class="b sm" data-ol="leave">${back}<span>LEAVE</span></button>
-          <button class="b sm" data-go="locker">${locker}<span>HERO LOCKER</span></button>
+          <button class="b sm" data-go="locker">${locker}<span>ATHLETE STUDIO</span></button>
           <button class="b sm" data-ol="copy"><span>COPY INVITE</span></button>
           <span class="lb-sp"></span>
           <button class="b sm lb-ready" data-ol="ready" aria-pressed="false"><span>✓ READY</span></button>
@@ -299,7 +298,7 @@ export function mountOnline(ctx) {
   const setTeam = (pid, team) => { const p = net.players.find((q) => q.pid === pid), ts = cfgNow().teamSize; if (!p || p.team === team || net.players.filter((q) => q.team === team).length >= ts) return; p.team = team; };
 
   function buildRoster() { // cfg.teamSize seats a team: humans take the skater seats first (the last human takes the goal), bots fill every other seat with heroes nobody picked
-    const ts = cfgNow().teamSize, used = new Set(net.players.map((p) => p.hero)), spare = shuffle(HEROES.filter((h) => !used.has(h.id))), roster = [];
+    const ts = cfgNow().teamSize, roster = [];
     const order = ts > 1 ? [1, 2, 3, 0].filter((i) => i < ts) : [0];
     for (const team of ['A', 'B']) {
       const seats = Array(ts).fill(null);
@@ -307,7 +306,7 @@ export function mountOnline(ctx) {
       for (let slot = 0; slot < ts; slot++) {
         const p = seats[slot];
         if (p) roster.push({ team, slot, pid: p.pid, name: p.name, hero: p.hero, kit: p.kit, trail: p.trail, stunfx: p.stunfx, charm: p.charm || 'arrow' });
-        else { const h = spare.pop() || HEROES[(Math.random() * HEROES.length) | 0]; roster.push({ team, slot, pid: null, name: null, hero: h.id, kit: Math.random() < 0.5 ? 0 : (Math.random() * (h.skins || 1)) | 0, trail: randTrail(), stunfx: randStun(), charm: randCharm() }); }
+        else roster.push({ team, slot, pid: null, name: null, hero: 'ace', kit: 0, trail: randTrail(), stunfx: randStun(), charm: randCharm() });
       }
     }
     return roster;

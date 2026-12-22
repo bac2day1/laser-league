@@ -1,11 +1,21 @@
 // The studio: a small private WebGL stage that shows one hero (drag to spin, click to cheer), the portrait tiles for the locker, and a hover viewer that brings a tile's hero to life.
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
-import { createHero } from '../client/kaykit3d.js';
+import { createHero as createRig } from '../client/kaykit3d.js';
+import { athleteInfo } from './athlete-profile.js';
+import { customPlayer, dressExhibition, trialHero } from './match-kits.js';
 import { HEROES } from '../shared/kkroster.js';
 import { makeCharm, makeStun, createFX } from './fx.js';
 
-const heroVer = (id) => HEROES.find((h) => h.id === id)?.ver || 0;
+const heroVer = (id) => athleteInfo(id) ? 'native5' : HEROES.find((h) => h.id === id)?.ver || 0;
+function createHero(options) {
+  const profile = athleteInfo(options.hero);
+  if (!profile) return createRig(options);
+  const player = customPlayer(profile);
+  const R = createRig({ ...options, hero: trialHero('ace', player), team: options.team === 1 ? 1 : 0 });
+  R.whenReady(() => { if (R.ready) dressExhibition(R, player.design, player); });
+  return R;
+}
 const H = 2.1, CYAN = 0x19e3ff, ORANGE = 0xff8a1f;
 const env = new Map();
 const envFor = (r) => { let t = env.get(r); if (!t) { const pm = new THREE.PMREMGenerator(r); t = pm.fromScene(new RoomEnvironment(), 0.04).texture; pm.dispose(); env.set(r, t); } return t; };
@@ -86,8 +96,9 @@ export function createStage(canvas) {
       }
       if (top <= 0.95 && bot >= -0.95 && side <= 0.96) break; d *= 1.02;
     }
-    const baseDist = d, zoomMul = trailId ? 1.34 : 1.0, dFinal = baseDist * zoomMul;
-    const lx = trailId ? -0.05 : 0, lyFinal = trailId ? ly + 0.04 : ly;
+    const close = R?.hero.motion && !trailId && !stunId && !charmId;
+    const baseDist = d, zoomMul = trailId ? 1.34 : close ? .74 : 1, dFinal = baseDist * zoomMul;
+    const lx = trailId ? -0.05 : 0, lyFinal = trailId ? ly + .04 : close ? 1.05 : ly;
     cam.position.set(lx, lyFinal + 0.35 + dFinal * 0.1, dFinal); cam.lookAt(lx, lyFinal, 0); cam.updateProjectionMatrix();
   };
   const ensure = () => {
@@ -123,12 +134,13 @@ export function createStage(canvas) {
       scene.add(charmObj.group);
     }
     if (charmLight) { charmLight.visible = !!charmObj; charmLight.intensity = charmObj ? 4.2 : 0; }
+    size();
   }
   const trailOrigin = () => {
     if (R?.ready) {
       spinG.updateMatrixWorld(true);
-      const hips = R.bones?.hips || R.rig?.getObjectByName?.('hips');
-      const head = R.bones?.head || R.rig?.getObjectByName?.('head');
+      const hips = R.rig.getObjectByName('pelvis') || R.bones?.hips;
+      const head = R.rig.getObjectByName('Head') || R.bones?.head;
       const footL = R.bones?.footL, footR = R.bones?.footR;
       if (hips && head) {
         hips.getWorldPosition(_hipsW);
@@ -196,7 +208,7 @@ export function createStage(canvas) {
   }
   function setStun(id) {
     const next = id || null;
-    if (stunId === next && (!next || (stunObj && loadedKey.startsWith('dummy|')))) return;
+    if (stunId === next) return;
     stunId = next;
     ensure();
     if (stunObj && scene) { scene.remove(stunObj.group); stunObj.dispose(); stunObj = null; }
@@ -204,20 +216,21 @@ export function createStage(canvas) {
       stunObj = makeStun(stunId, H + 0.14);
       scene.add(stunObj.group);
       yaw = 0; vyaw = 0; idleT = 0;
-      show('dummy', 0, -1);
     } else if (R?.base) {
       R.root.position.copy(R.base); R.root.rotation.set(0, 0, 0);
     }
+    size();
   }
   async function show(id, kit = 0, team = -1) {
     ensure();
     const wantKey = `${id}|${kit}|${team}`;
-    if (R && loadedKey === wantKey) { size(); r.render(scene, cam); return; }
+    if (R && loadedKey === wantKey) { token++; size(); r.render(scene, cam); return; }
     const my = ++token, N = createHero({ hero: id, team, kit, scale: 1 }); await ready(N);
     if (my !== token) { N.dispose(); return; }
     neon(N, r); pose(N); fit(N);
     if (R) { spinG.remove(R.root); R.dispose(); }
-    R = N; spinG.add(R.root); kind = id + kit; loadedKey = wantKey; yaw = trailId ? Math.PI : 0; vyaw = 0; idleT = 0;
+    if (!R || trailId || !N.hero.motion) yaw = trailId ? Math.PI : 0;
+    R = N; spinG.add(R.root); kind = id + kit; loadedKey = wantKey; vyaw = 0; idleT = 0;
     R.baseS = R.root.scale.y; R.base = R.root.position.clone();
     // Synchronously size to final layout, settle idle pose, and paint 1 crisp frame so the hero NEVER appears flat or stretched on reveal!
     size();
@@ -237,7 +250,7 @@ export function createStage(canvas) {
           const diff = Math.atan2(Math.sin(targetYaw - yaw), Math.cos(targetYaw - yaw));
           yaw += diff * Math.min(1, dt * 3.2);
         }
-      } else if (Math.abs(vyaw) < 0.2 && idleT > 2.2) yaw += dt * 0.4;
+      } else if (!R?.hero.motion && Math.abs(vyaw) < 0.2 && idleT > 2.2) yaw += dt * 0.4;
     } else idleT = 0;
     spinG.rotation.y = yaw;
     if (R?.ready) {
@@ -245,7 +258,7 @@ export function createStage(canvas) {
       _stageSt.jetting = Boolean(trailId);
       _stageSt.stunned = !trailId && Boolean(stunId);
       _stageSt.celebrate = !trailId && !stunId && cheerT > 0;
-      _stageSt.dance = _stageSt.celebrate ? cheerD : null;
+      _stageSt.dance = _stageSt.celebrate ? (R.hero.motion ? 'Dance_Loop' : cheerD) : null;
       R.update(dt, t, _stageSt);
       if (R.base) {
         if (trailId) {
@@ -332,40 +345,131 @@ const idbPut = async (k, v) => {
   const db = await idbOpen(); if (!db || !v) return;
   try { db.transaction('p', 'readwrite').objectStore('p').put(v, k); } catch { /* ignore quota */ }
 };
-async function render(id, kit) {
+// Keep the skull and hairline intact, but smooth the facial features out
+// of the fitting head. GLB geometry is shared with the live stage.
+function fittingHead(mesh, jet) {
+  const shape = mesh.geometry.clone(), { position, normal } = shape.attributes;
+  for (let i = 0; i < position.count; i++) {
+    const x = position.getX(i), y = position.getY(i) + (jet ? .04 : 0), z = position.getZ(i);
+    if (y < 1.57 || y > 1.75 || z < .02) continue;
+    const blend = THREE.MathUtils.smoothstep(z, .02, .065) * THREE.MathUtils.smoothstep(y, 1.57, 1.60) * (1 - THREE.MathUtils.smoothstep(y, 1.715, 1.75));
+    const dy = Math.min(0, y - 1.695);
+    const front = (jet ? .087 : .091) - 6.3 * x * x - 1.15 * dy * dy;
+    position.setZ(i, THREE.MathUtils.lerp(z, front, blend));
+    const n = new THREE.Vector3().fromBufferAttribute(normal, i).lerp(new THREE.Vector3(12.6 * x, 2.3 * dy, 1).normalize(), blend).normalize();
+    normal.setXYZ(i, n.x, n.y, n.z);
+  }
+  mesh.geometry = shape;
+  mesh.material.addEventListener('dispose', () => shape.dispose());
+}
+
+// Photograph only the item being compared, on a disposable copy of the
+// match rig. Fitting visible vertices excludes hidden skin and accessories.
+function frameItem(R, part, cam) {
+  const hair = part === 'cut' || part === 'beard', shoes = part === 'accent';
+  R.root.rotation.y = hair ? -.79 : shoes ? 1.03 : part === 'pattern' ? .06 : -.22;
+  R.root.updateMatrixWorld(true);
+  const box = new THREE.Box3(), v = new THREE.Vector3();
+  const head = R.rig.getObjectByName('Head').getWorldPosition(new THREE.Vector3());
+  const trainer = R.rig.getObjectByName('Trainer');
+  const pieces = [];
+  R.rig.traverse(mesh => {
+    if (!mesh.isMesh || !mesh.visible) return;
+    const m = mesh.material;
+    if (hair || part === 'body') {
+      const skin = m.name.startsWith('MI_Superhero_');
+      mesh.visible = skin || (hair ? mesh.name.startsWith('Hair_') : ['Jersey', 'Sleeve', 'Binding', 'Shorts'].includes(m.name));
+      if (skin) fittingHead(mesh, R.hero.id === 'jet');
+      if (mesh.visible && (skin || !hair)) {
+        m.color.set(skin ? '#93989e' : m.name === 'Shorts' ? '#35455b' : '#65849c');
+        m.map = null;
+        m.roughness = 1;
+        m.needsUpdate = true;
+      }
+    } else if (shoes) mesh.visible = mesh.parent === trainer;
+    else if (part === 'gear') {
+      mesh.visible = mesh.name.startsWith('Signature_') && mesh.name.endsWith('_l');
+      if (mesh.visible) {
+        pieces.push(mesh);
+        m.side = THREE.DoubleSide;
+      }
+      return;
+    } else {
+      mesh.visible = ['Jersey', 'Sleeve', 'Binding'].includes(m.name);
+      if (mesh.visible) m.side = THREE.DoubleSide;
+    }
+    if (!mesh.visible) return;
+    for (let i = 0; i < mesh.geometry.attributes.position.count; i++) {
+      mesh.getVertexPosition(i, v).applyMatrix4(mesh.matrixWorld);
+      if (hair && v.y < head.y - .015) continue;
+      box.expandByPoint(v);
+    }
+  });
+  // Lay the matching pieces out together instead of leaving empty space
+  // between shoulder, wrist and knee.
+  for (const [i, piece] of pieces.entries()) {
+    R.root.attach(piece);
+    const bounds = new THREE.Box3().setFromObject(piece, true);
+    const s = bounds.getSize(v);
+    piece.scale.multiplyScalar(.3 / Math.max(s.x, s.y, s.z));
+    const center = bounds.setFromObject(piece, true).getCenter(v);
+    const x = i === 2 ? 0 : i === 0 ? -.145 : .145, y = i === 2 ? -.17 : .15;
+    piece.position.add(R.root.worldToLocal(new THREE.Vector3(x, y, 0)).sub(R.root.worldToLocal(center)));
+    box.expandByObject(piece, true);
+  }
+  if (box.isEmpty()) throw new Error(`Missing ${part} product mesh on ${R.hero.id}`);
+  const size = box.getSize(v), center = box.getCenter(new THREE.Vector3());
+  const span = Math.max(size.y, size.x * PH / PW) * (part === 'body' ? .72 : 1.1);
+  if (part === 'body') center.y = box.max.y - span * .44;
+  const distance = span / (2 * Math.tan(THREE.MathUtils.degToRad(12)));
+  cam.position.copy(center);
+  cam.position.z += distance;
+  cam.position.y += distance * (hair && part === 'cut' ? .27 : shoes ? .34 : .08);
+  cam.lookAt(center);
+}
+async function render(id, kit, part) {
   const ver = heroVer(id);
   const key = ver ? `${id}|${kit}|${ver}` : `${id}|${kit}`;
-  const hit = await idbGet(key);
+  const hit = !part && await idbGet(key);
   if (hit) return hit;
   if (!pr) {
     const cv = document.createElement('canvas'); cv.width = PW; cv.height = PH;
     pr = new THREE.WebGLRenderer({ canvas: cv, antialias: true, alpha: true, preserveDrawingBuffer: true }); setup(pr);
     prScene = rig(pr); prCam = new THREE.PerspectiveCamera(); frame(prCam);
   }
-  const R = createHero({ hero: id, team: -1, kit, scale: 1 }); await ready(R);
-  if (R.failed || !R.ready) { R.dispose(); return ''; }
-  neon(R, pr); pose(R); fit(R); R.root.rotation.y = -0.24; prScene.add(R.root);
-  const bx = new THREE.Box3().setFromObject(R.root), topY = bx.max.y;
-  // Uniform standing size across every hero (never pull back for wide T-pose rest arms on Rig_Large heroes!)
-  frame(prCam, Math.min(1.12, Math.max(1, topY / 2.65)), topY > 2.38 ? 1.14 : 1.06);
-  pr.render(prScene, prCam); const url = pr.domElement.toDataURL('image/webp', 0.9) || pr.domElement.toDataURL('image/png');
-  prScene.remove(R.root); R.dispose();
-  idbPut(key, url);
-  return url;
+  const R = createHero({ hero: id, team: part ? kit : -1, kit: part ? 0 : kit, scale: 1 });
+  try {
+    await ready(R);
+    if (!pr || R.failed || !R.ready) return '';
+    neon(R, pr); pose(R); fit(R); R.root.rotation.y = -0.24; prScene.add(R.root);
+    if (part) frameItem(R, part, prCam);
+    else if (R.hero.motion) {
+      const head = R.rig.getObjectByName('Head').getWorldPosition(_hipPos);
+      R.root.rotation.y = .32;
+      frame(prCam, .47, head.y - .25);
+    } else {
+      const topY = new THREE.Box3().setFromObject(R.root).max.y;
+      frame(prCam, Math.min(1.12, Math.max(1, topY / 2.65)), topY > 2.38 ? 1.14 : 1.06);
+    }
+    pr.render(prScene, prCam);
+    const url = pr.domElement.toDataURL('image/webp', .94);
+    if (!part) idbPut(key, url);
+    return url;
+  } finally { R.root.removeFromParent(); R.dispose(); }
 }
 async function pump() {
   if (busy) return; busy = true;
   while (jobs.length) {
     const j = jobs.shift();
-    try { j.res(await render(j.id, j.kit)); } catch (e) { console.warn('portrait', j.id, e); j.res(''); }
+    try { j.res(await render(j.id, j.kit, j.part)); } catch (e) { console.warn('portrait', j.id, e); j.res(''); }
     await new Promise((r) => setTimeout(r, 12)); // yield one frame between portrait toDataURL() encodes so scrolling/hovering stays silky!
   }
   busy = false;
 }
 // one at a time, cached; urgent ones (the picked hero's skins) jump the queue
-export function portrait(id, kit = 0, urgent = false) {
-  const key = id + '|' + kit; let p = cache.get(key);
-  if (!p) { let res; p = new Promise((r) => { res = r; }); cache.set(key, p); const j = { id, kit, res, p }; if (urgent) jobs.unshift(j); else jobs.push(j); pump(); }
+export function portrait(id, kit = 0, urgent = false, part = '') {
+  const key = id + '|' + kit + '|' + part; let p = cache.get(key);
+  if (!p) { let res; p = new Promise((r) => { res = r; }); cache.set(key, p); const j = { id, kit, res, p, part }; if (urgent) jobs.unshift(j); else jobs.push(j); pump(); }
   else if (urgent) { const i = jobs.findIndex((j) => j.p === p); if (i > 0) jobs.unshift(jobs.splice(i, 1)[0]); }
   return p;
 }
@@ -501,7 +605,7 @@ export function createPeek(canvas) {
     if (!R?.ready || !r) return;
     rise = Math.min(1, rise + dt / 0.95); R.root.position.y = R.baseY - 1.3 * (1 - ease(rise));
     const slot = rise >= 1 ? Math.floor((t - 1.2) / 3.3) : -1, want = slot >= 0 ? PEEK_SEQ[slot % PEEK_SEQ.length] : null;
-    R.update(dt, t, want ? { stance: 'menu', alive: true, dance: want, danceRate: 0.9 } : { stance: 'menu', alive: true });
+    R.update(dt, t, want ? { stance: 'menu', alive: true, dance: R.hero.motion ? 'Dance_Loop' : want, danceRate: 0.9 } : { stance: 'menu', alive: true });
     R.root.rotation.y = -0.22 + Math.sin(t * 0.7) * 0.05;
     canvas.classList.add('in'); r.render(scene, cam);
   }

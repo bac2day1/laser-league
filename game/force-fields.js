@@ -1,4 +1,39 @@
 // Court-space footprints at playing height. The glass is a plane; only its two uprights have depth.
+export const courtSpace = {
+  scale: 1.4, shieldY: 28, split: 2.4, tunnelHalf: 4.95, windowHalf: 3.8,
+  ricochet: [['rot', 13, 18.5, 5.2, 1.3, .55], ['rot', 16.8, 10, 3.8, 1.2, -.45]],
+};
+
+export function courtOutline(outline) {
+  // The original side-wall recess protrudes through the outer tunnel
+  // wall. Bridge the recess so its visible inner face is the only stop.
+  return outline.filter(([y]) => Math.abs(y) > courtSpace.tunnelHalf)
+    .map(([y, x]) => [x * courtSpace.scale, y]);
+}
+
+export function goalShields(barriers) {
+  return barriers.map(({ top, t }) => {
+    const edges = top.map(([y]) => y);
+    const y = Math.sign(edges[0]) * courtSpace.shieldY;
+    const half = (Math.max(...edges) - Math.min(...edges)) / 2;
+    return { y0: y - half, y1: y + half, t };
+  });
+}
+
+export function classicBlocks(blocks) {
+  // The two stacked bow-tie footprints touch at a single point. Use one
+  // continuous bank surface on each end instead of a snag between them.
+  const result = blocks.filter(b => b.h[0] <= .2 && b.h[1] >= -.2 && b.name !== 'Bow-Tie');
+  for (const sign of [-1, 1]) {
+    const y = sign * 17.5, r = 1.85;
+    result.push({
+      ...part([[0, y-r], [r, y], [0, y+r], [-r, y]], `diamond${sign}`),
+      team: sign > 0 ? 'b' : 'o', name: 'Diamond', ids: [], h: [0, 2.5],
+    });
+  }
+  return result;
+}
+
 function part(poly, key) {
   const xs = poly.map(p => p[0]), ys = poly.map(p => p[1]);
   const bb = [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)];
@@ -28,7 +63,7 @@ export function courtBarriers(refs, map) {
   if (map.barrMode === 'none') return [];
   const w = map.barrW || 4.6, fields = [];
   for (const { y0, y1, t } of refs) {
-    const spans = map.barrMode === 'split' ? [[-w, -1.85], [1.85, w]] : [[-w, w]];
+    const spans = map.barrMode === 'split' ? [[-w, -courtSpace.split], [courtSpace.split, w]] : [[-w, w]];
     for (const [x0, x1] of spans) fields.push(makeField(x0, y0, x1, y1, 'goalfield' + fields.length, t));
   }
   if (map.barrMode === 'midgate') fields.push(makeField(-6.5, -0.22, 6.5, 0.22, 'midgate'));

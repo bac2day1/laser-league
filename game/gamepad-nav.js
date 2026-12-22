@@ -224,7 +224,7 @@ export function mountGamepadNav(flow) {
 
     // Smooth right-stick scrolling inside scrollable cards (Hero Locker, Battle Pass, Records, Settings)
     if (Math.abs(ry) > 0.25) {
-      const scroller = scope.root.querySelector('.grid, .rec-pane:not([hidden]), .set-body, .fx-grid, .title-grid');
+      const scroller = scope.root.querySelector('.lk-pane:not([hidden]) .ac-content, .rec-pane:not([hidden]), .set-body, .lk-pane:not([hidden]) .fx-grid, .lk-pane:not([hidden]) .title-grid');
       if (scroller && scroller.scrollHeight > scroller.clientHeight + 4) {
         scroller.scrollTop += Math.sign(ry) * Math.pow(Math.abs(ry), 1.4) * 680 * dt;
       }

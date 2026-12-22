@@ -1,6 +1,6 @@
 // Procedural sound for the Disc Arena: punchy electro-house in the Daft Punk spirit (four-on-the-floor kick that pumps the
 // bass and chords, funky bass, filtered chord stabs, a robot-voice lead) that builds with the action, plus hard electronic
-// SFX with stereo placement and a crowd bed. Everything is synthesised with WebAudio, so there are no sample files.
+// SFX with stereo placement and a crowd bed. WebAudio mixes the studio samples and procedural effects.
 // The page owns one instance; the lab leaves it null so simulations stay silent.
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const smooth = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
@@ -12,6 +12,9 @@ const CHORDS = [{ r: 62, q: [0, 3, 7, 10] }, { r: 58, q: [0, 4, 7, 11] }, { r: 6
 // robot lead, per two bars: [step, chord-tone index (0-7 over two octaves), length in steps, vowel 0/1]
 const LEAD = [[0, 4, 2, 0], [2, 5, 1, 1], [3, 6, 1, 0], [4, 7, 3, 1], [8, 6, 2, 0], [10, 5, 2, 1], [12, 4, 1, 0], [14, 6, 2, 1], [16, 4, 2, 0], [18, 7, 1, 1], [20, 6, 2, 0], [22, 5, 1, 1], [24, 4, 3, 1], [28, 3, 2, 0]];
 const TONES = (c) => [c.q[0], c.q[1], c.q[2], c.q[3], 12 + c.q[0], 12 + c.q[1], 12 + c.q[2], 12 + c.q[3]];
+
+// A second redirect reaches 1.61. Only ignition and keeper returns send 1.8.
+const solarThrow = power => power >= 1.8;
 
 export function createAudio() {
   let ctx = null, master, meter, comp, sfxBus, crowdBus, musBus, musLp, sideBus, sfxSend, musSend, noiseBuf, delay, delayIn, fileBus;
@@ -318,7 +321,7 @@ export function createAudio() {
       voice(t + 0.55, 0.7, 0.22, 0.004, out, (g) => { const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 3600; lp.connect(g); for (const m of [62, 65, 69, 72]) osc('sawtooth', mtof(m), t + 0.55, 0.7, lp, 0, 6); });
     },
     throw: (t, c, out) => {
-      const ov = c > 1.5, ot = !ov && c > 1.05;
+      const ov = solarThrow(c), ot = !ov && c > 1.05;
       c = clamp(c, 0, 1);
       voice(t, 0.3, 0.5, 0.01, out, (g) => noise(t, 0.3, g, 'bandpass', 500, 3200 * (0.7 + c), 1.5));
       voice(t, 0.34, 0.3, 0.004, out, (g) => { const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 4200; lp.connect(g); osc('sawtooth', 2600 + c * 1200, t, 0.3, lp, 260); osc('square', 1300 + c * 600, t, 0.3, lp, 130); });
@@ -332,6 +335,11 @@ export function createAudio() {
     },
     overcharge: (t, v, out) => { // crisp rising ignition ping when the 0.28s fiery sweet-spot opens!
       voice(t, 0.18, 0.34, 0.004, out, (g) => { osc('sine', 880, t, 0.16, g, 1760); osc('triangle', 1320, t, 0.14, g, 2640); });
+    },
+    shoe: (t, speed, out) => {
+      const pitch = 930 + Math.random() * 350, force = clamp(speed / 10, .5, 1);
+      voice(t, .095, .105 * force, .004, out, g => noise(t, .1, g, 'bandpass', pitch, pitch * 1.45, 12));
+      voice(t + .022, .078, .055 * force, .006, out, g => osc('sine', pitch * 1.18, t + .022, .08, g, pitch * .86));
     },
     grab: (t, v, out) => {
       voice(t, 0.06, 0.4, 0.002, out, (g) => noise(t, 0.06, g, 'bandpass', 3200, 0, 2.5));
@@ -386,7 +394,7 @@ export function createAudio() {
       voice(t + 0.1, 3.6, 0.55, 0.35, out, (g) => { noise(t + 0.1, 3.6, g, 'bandpass', 520, 0, 0.6); noise(t + 0.1, 3.6, g, 'bandpass', 1500, 0, 0.8); });
     },
   };
-  const COOL = { wall: 0.05, thud: 0.07, field: 0.06, grab: 0.05, stun: 0.04, discHit: 0.04, throw: 0.03, overcharge: 0.18, boost: 0.05, juke: 0.05, block: 0.05, parry: 0.05, counter: 0.1, goal: 1.5, start: 3.5, crowd_ooh: 3.2, ui_click: 0.03, ui_confirm: 0.2, countdown: 0.15, mg_star: 0.04, mg_save: 0.06 };
+  const COOL = { shoe: .42, wall: 0.05, thud: 0.07, field: 0.06, grab: 0.05, stun: 0.04, discHit: 0.04, throw: 0.03, overcharge: 0.18, boost: 0.05, juke: 0.05, block: 0.05, parry: 0.05, counter: 0.1, goal: 1.5, start: 3.5, crowd_ooh: 3.2, ui_click: 0.03, ui_confirm: 0.2, countdown: 0.15, mg_star: 0.04, mg_save: 0.06 };
   const CENTER_SOUNDS = new Set(['goal', 'start', 'crowd_roar', 'crowd_ooh', 'ui_click', 'ui_confirm', 'countdown', 'mg_star', 'mg_save']);
   const VARIANCE_SOUNDS = new Set(['throw', 'grab', 'wall', 'thud', 'field', 'juke', 'boost', 'discHit']);
 
@@ -398,7 +406,7 @@ export function createAudio() {
     const t = ctx.currentTime;
     if (lastPlay[name] && t - lastPlay[name] < (COOL[name] || 0.03)) return; lastPlay[name] = t;
     const dx = x - st.lx, dy = y - st.ly, d = Math.hypot(dx, dy), big = CENTER_SOUNDS.has(name);
-    const vol = big ? 1 : 0.34 + 0.66 / (1 + (d / 18) ** 2), pan = big ? 0 : clamp(dx / 16, -1, 1) * 0.85;
+    const vol = big ? 1 : 0.34 + 0.66 / (1 + (d / 18) ** 2), pan = big ? 0 : clamp((st.sideline ? -dy : dx) / 16, -1, 1) * 0.85;
     const isCrowd = name === 'crowd_roar' || name === 'crowd_ooh';
     const g = gainNode(vol * S.sfxVol);
     const p = !big && ctx.createStereoPanner ? ctx.createStereoPanner() : null;
@@ -413,7 +421,7 @@ export function createAudio() {
 
     if (pack.ready) {
       if (name === 'throw') {
-        const ov = v > 1.5, ot = !ov && v > 1.05;
+        const ov = solarThrow(v), ot = !ov && v > 1.05;
         const okRel = playSampleDef('throw', t0, g, { gainScale: 0.92, pitchMul: jitter * (0.96 + clamp(v, 0, 1) * 0.1) });
         if (ov) handled = playSampleDef('throw_overcharge', t0, g, { gainScale: 0.95, delaySec: 0.015 }) || okRel;
         else if (ot) handled = playSampleDef('throw_onetimer', t0, g, { gainScale: 0.92, delaySec: 0.015 }) || okRel;
@@ -425,6 +433,9 @@ export function createAudio() {
         setTimeout(() => { try { cg.disconnect(); } catch { /* ignore */ } }, 4600);
         if (okCrowd) st.goalRoarT = 3.4;
         handled = okHorn || okCrowd;
+      } else if (name === 'grab' && v > 0) {
+        const force = clamp(v / 35, 0, 1);
+        handled = playSampleDef('grab', t0, g, { gainScale: .64 + force * .4, pitchMul: jitter * (1.06 - force * .14) });
       } else if (name === 'wall') {
         const k = clamp(v > 0 ? v / 22 : 0.7, 0.28, 1.05);
         handled = playSampleDef('wall', t0, g, { gainScale: k, pitchMul: jitter * (0.94 + k * 0.12) });
@@ -533,7 +544,7 @@ export function createAudio() {
   // s: { discX, discY, discVx, discVy, discSpeed, discSpin, discAirborne, hx, hy, play (round live), menu }
   function update(dt, s) {
     if (!ctx) return;
-    st.lx = s.hx || 0; st.ly = s.hy || 0;
+    st.lx = s.hx || 0; st.ly = s.hy || 0; st.sideline = s.sideline;
     st.heat = Math.max(0, st.heat - dt * (st.heat > 1 ? 0.25 : 0.08));
     st.duck = Math.max(0, st.duck - dt * 0.5);
     st.goalRoarT = Math.max(0, st.goalRoarT - dt);
@@ -551,7 +562,7 @@ export function createAudio() {
       if (airborne) {
         const dx = (s.discX || 0) - st.lx, dy = (s.discY || 0) - st.ly, dist = Math.hypot(dx, dy);
         const att = 0.24 + 0.76 / (1 + (dist / 16) ** 2);
-        const pan = clamp(dx / 15, -1, 1) * 0.86;
+        const pan = clamp((st.sideline ? -dy : dx) / 15, -1, 1) * 0.86;
         const vRad = dist > 0.4 ? (dx * (s.discVx || 0) + dy * (s.discVy || 0)) / dist : 0;
         const doppler = clamp(1 - vRad / 115, 0.84, 1.18); // pitches up approaching, drops passing!
         const spin = clamp(Math.abs(s.discSpin || 0) / 7, 0, 1);

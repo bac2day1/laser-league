@@ -1,48 +1,21 @@
 // The front end: home, match setup, hero locker, how to play and the end-of-match screen. It sits on top of the live 3D arena, which keeps playing behind the home screen.
-import { HEROES, HERO_ALIASES, HERO_PACKS, SPECIAL_SKINS } from '../shared/kkroster.js';
-import { createStage, createHover, createPeek, portrait, charmPortrait, releasePortraits } from './heroview.js';
+import { accents, athleteInfo, decodeLook, initialLook, stars } from './athlete-profile.js';
+import { availableAthlete, mountCreator } from './athlete-creator.js';
+import { renderMatchRecap } from './match-recap.js';
+import { createStage, createPeek, portrait, charmPortrait, releasePortraits } from './heroview.js';
 import { TRAILS, STUNS, CHARMS, trailOk, stunOk, charmOk } from './cosmetics.js';
 import { onlineMarkup, mountOnline } from './online.js';
-import { BADGES, PASS_TIERS, TITLES, MAX_TIER, passProgress, loadRecords, setFreePlay, setServerUnlocks, hasFreePlay, setAdminRole, isUnlocked, isHeroUnlocked, isSkinUnlocked, heroUnlockHint, heroUnlockShort, skinUnlockHint, unlockHint, unlockShort, getNewHeroes, markHeroSeen, recordMatch, hydrateRecords, onRecordsChange, onUnlockCelebration } from './records.js';
+import { BADGES, PASS_TIERS, TITLES, MAX_TIER, passProgress, loadRecords, setFreePlay, setServerUnlocks, hasFreePlay, setAdminRole, isUnlocked, unlockHint, unlockShort, recordMatch, hydrateRecords, onRecordsChange, onUnlockCelebration } from './records.js';
 import { mountMiniGames } from './minigames.js';
 import { mountGamepadNav } from './gamepad-nav.js';
 import { createAccountController } from './account.js';
+import { levels as LEVELS } from './bot-play.js';
+import { courtSpace } from './force-fields.js';
 
 const KEY = 'll-fe1';
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
-const byName = (a, b) => a.name.localeCompare(b.name, 'en', { numeric: true });
-// Hero Locker order: the featured Friends Crew squad first, then EVERY other hero (VDL customs + KayKit) strictly A–Z.
-const FRIENDS = HEROES.filter((h) => h.pack === 'Friends Crew').sort(byName);
-const REST = HEROES.filter((h) => h.pack !== 'Friends Crew').sort(byName);
-const POOL = [...FRIENDS, ...REST];
-// Battle Pass alt-skin showcase: 3 iconic KayKit heroes per skin set, guaranteed to own >= 4 outfits so every portrait is valid.
-const SKIN_FAN = (() => {
-  const ok = HEROES.filter((h) => !h.custom && (h.skins || 1) >= 4);
-  const pref = { 1: ['knight', 'mage', 'barbarian'], 2: ['ranger', 'rogue', 'druid'], 3: ['ninja', 'magicalgirl', 'engineer'] };
-  const out = {};
-  for (const k of [1, 2, 3]) {
-    const pick = pref[k].map((id) => ok.find((h) => h.id === id)).filter(Boolean);
-    for (const h of ok) { if (pick.length >= 3) break; if (!pick.includes(h)) pick.push(h); }
-    out[k] = pick.slice(0, 3).map((h) => h.id);
-  }
-  return out;
-})();
-const DEF = { hero: 'protagonist-a', kits: {}, skill: 0, target: 10, matchMode: 'score', timeSec: 180, teamSize: 4, map: 'classic', trail: 'team', stunfx: 'stars', charm: 'arrow', title: 'rookie' };
-// Legacy saves may still point at a retired standalone hero id (e.g. '4gtn-forgotten'): fold it into its parent hero + outfit.
-const migrateHero = (id, kits) => {
-  const al = HERO_ALIASES[id];
-  if (!al) return id;
-  const [hid, k] = al;
-  if (kits && typeof kits === 'object' && k > 0) kits[hid] = k;
-  return hid;
-};
+const DEF = { hero: initialLook, customLook: initialLook, kits: {}, skill: 0, target: 10, matchMode: 'score', timeSec: 180, teamSize: 4, map: 'classic', trail: 'team', stunfx: 'stars', charm: 'arrow', title: 'rookie' };
 // Bot difficulty tiers (ids are the sim's skillUp values). Saves from the retired 1.0 tier fold into LEGEND.
-const LEVELS = [
-  { id: -0.35, name: 'CHILL', tone: 'chill', bars: 1, tag: 'Relaxed warm-up', tip: 'Relaxed bots. Learn the moves.' },
-  { id: 0, name: 'PRO', tone: 'pro', bars: 2, tag: 'Balanced team play', tip: 'A fair fight.' },
-  { id: 0.5, name: 'LEGEND', tone: 'legend', bars: 3, tag: 'Fast bank shots', tip: 'Sharp passing, fast lanes and bank-shot finishes.' },
-  { id: 2, name: 'GOD', tone: 'god', bars: 4, tag: 'Hive-mind elite AI', tip: 'Hive-mind squad. Zero hesitation, surgical chain shots.' },
-];
 const fixSkill = (v) => { const n = Number(v); if (n === 1) return 0.5; return LEVELS.some((l) => l.id === n) ? n : null; };
 const TARGETS = [5, 10, 15, 20];
 const TIMES = [120, 180, 300, 480];
@@ -78,9 +51,25 @@ const ICON = {
   arcade: '<svg viewBox="0 0 24 24"><rect x="3" y="8" width="18" height="12" rx="3"/><path d="M8 14h4M10 12v4M15.5 13h.01M17.5 15h.01M12 8V4"/><circle cx="12" cy="3.5" r="1.5"/></svg>',
 };
 
-const load = (maps = []) => { try { const s = { ...DEF, ...JSON.parse(localStorage.getItem(KEY) || '{}') }; s.kits = s.kits && typeof s.kits === 'object' ? { ...s.kits } : {}; s.hero = migrateHero(s.hero, s.kits); if (!POOL.some((h) => h.id === s.hero)) s.hero = DEF.hero; if (typeof s.title !== 'string' || !TITLES.some((t) => t.id === s.title)) s.title = DEF.title; s.skill = fixSkill(s.skill) ?? 0; if (!TARGETS.includes(s.target)) s.target = 10; if (s.matchMode !== 'time') s.matchMode = 'score'; if (!TIMES.includes(s.timeSec)) s.timeSec = 180; if (!SIZES.includes(s.teamSize)) s.teamSize = 4; if (!maps.some((m) => m.id === s.map)) s.map = 'classic'; delete s.dance; delete s.aura; if (!trailOk(s.trail)) s.trail = 'team'; if (!stunOk(s.stunfx)) s.stunfx = 'stars'; if (!charmOk(s.charm)) s.charm = 'arrow'; const kits = {}; for (const h of POOL) { const k = Number(s.kits?.[h.id]); if (k > 0 && k < (h.skins || 1)) kits[h.id] = k; } s.kits = kits; delete s.kit; return s; } catch { return { ...DEF }; } };
-const hero = (id) => HEROES.find((h) => h.id === id);
-const skinLabel = (h, k) => h.skinNames?.[k] || (k ? 'ALT ' + k : 'ORIGINAL');
+function load(maps = []) {
+  let saved;
+  try { saved = JSON.parse(localStorage.getItem(KEY) || '{}'); }
+  catch (error) { console.warn('Could not restore player preferences', error); }
+  const s = { ...DEF, ...saved };
+  if (!decodeLook(s.customLook)) s.customLook = initialLook;
+  if (!athleteInfo(s.hero)) s.hero = s.customLook;
+  if (!TITLES.some(t => t.id === s.title)) s.title = DEF.title;
+  s.skill = fixSkill(s.skill) ?? 0;
+  if (!TARGETS.includes(s.target)) s.target = 10;
+  if (s.matchMode !== 'time') s.matchMode = 'score';
+  if (!TIMES.includes(s.timeSec)) s.timeSec = 180;
+  if (!SIZES.includes(s.teamSize)) s.teamSize = 4;
+  if (!maps.some(m => m.id === s.map)) s.map = 'classic';
+  if (!trailOk(s.trail)) s.trail = 'team';
+  if (!stunOk(s.stunfx)) s.stunfx = 'stars';
+  if (!charmOk(s.charm)) s.charm = 'arrow';
+  return s;
+}
 const titleOf = (id) => TITLES.find((t) => t.id === id);
 // 'TIER 3' -> 'BATTLE PASS TIER 3'; achievement names pass through unchanged
 const passShort = (s) => (/^TIER\b/.test(s || '') ? `BATTLE PASS ${s}` : s || 'LOCKED');
@@ -207,10 +196,11 @@ function mountTrainPanel(flow, host, blip) {
 export function mountFrontEnd(flow, host, opts = {}) {
   const deferPeek = !!opts.deferPeek;
   let peekAllowed = !deferPeek;
-  if (!document.querySelector('link[data-fe]')) { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = new URL('./frontend.css', import.meta.url).href; l.dataset.fe = '1'; document.head.appendChild(l); }
+  if (!document.querySelector('link[data-fe]')) for (const file of ['frontend', 'athlete-creator', 'match-recap']) {
+    const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = new URL(`./${file}.css`, import.meta.url).href; l.dataset.fe = '1'; document.head.appendChild(l);
+  }
   let S = load(flow.maps);
-  // Hero Locker preview state: a LOCKED hero (lkView) or a locked outfit (lkPvKit) can be admired on the 3D stage but never equipped into S.
-  let lkView = null, lkPvKit = null;
+  let lkView = null;
   const viewId = () => lkView || S.hero;
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch { /* storage may be blocked */ } flow.account?.syncProfile?.(); };
   const blip = (v = 0.55) => { try { const a = flow.audio; if (a?.ready) a.play('ui_click', 0, 0, v); } catch { /* audio is optional */ } };
@@ -241,11 +231,11 @@ export function mountFrontEnd(flow, host, opts = {}) {
           <button class="b feat" data-act="train">${ICON.target}<span class="b-txt"><b>TRAINING</b><small>FREE PRACTICE</small></span></button>
         </div>
         <div class="m-sub">
-          <button class="b sub-b" data-go="locker">${ICON.locker}<span>HERO LOCKER</span></button>
+          <button class="b sub-b" data-go="locker">${ICON.locker}<span>ATHLETE STUDIO</span></button>
           <button class="b sub-b bp-nav" data-go="pass">${ICON.pass}<span>BATTLE PASS</span></button>
           <button class="b sub-b" data-go="records">${ICON.trophy}<span>RECORDS</span></button>
         </div>
-        <button class="peek" data-go="locker" tabindex="-1" title="Change hero" aria-label="Change hero"><canvas></canvas><span class="peek-tag" hidden><i class="peek-title"></i></span></button>
+        <button class="peek" data-go="locker" tabindex="-1" title="Change athlete" aria-label="Change athlete"><canvas></canvas><span class="peek-tag" hidden><i class="peek-title"></i></span></button>
       </div>
     </section>
 
@@ -268,7 +258,7 @@ export function mountFrontEnd(flow, host, opts = {}) {
               ${diffSeg()}
               <div class="lab">MATCH FORMAT</div>
               ${fmtBox()}
-              <div class="acts"><button class="b sm" data-go="home">${ICON.back}<span>BACK</span></button><button class="b sm" data-go="locker">${ICON.locker}<span>HERO LOCKER</span></button><button class="b big" data-act="kick"><span>KICK OFF</span></button></div>
+              <div class="acts"><button class="b sm" data-go="home">${ICON.back}<span>BACK</span></button><button class="b sm" data-go="locker">${ICON.locker}<span>ATHLETE STUDIO</span></button><button class="b big" data-act="kick"><span>KICK OFF</span></button></div>
             </div>
 
             <div class="pm-pane ol-pane" data-pane="online" hidden>
@@ -283,7 +273,7 @@ export function mountFrontEnd(flow, host, opts = {}) {
                 <div class="ol-th"><span>ROOM</span><span>HOST</span><span>COURT &amp; MODE</span><span>PLAYERS</span><span>STATE</span><span>PING</span></div>
                 <div class="rooms"></div>
               </div>
-              <div class="acts"><button class="b sm" data-go="home">${ICON.back}<span>BACK</span></button><button class="b sm" data-go="locker">${ICON.locker}<span>HERO LOCKER</span></button></div>
+              <div class="acts"><button class="b sm" data-go="home">${ICON.back}<span>BACK</span></button><button class="b sm" data-go="locker">${ICON.locker}<span>ATHLETE STUDIO</span></button></div>
               <div class="ol-pass" hidden role="dialog" aria-modal="true" aria-label="Enter room code">
                 <div class="op-box">
                   <b class="op-t">🔒 ENTER ROOM CODE</b>
@@ -315,25 +305,25 @@ export function mountFrontEnd(flow, host, opts = {}) {
       <div class="lk-load" hidden>
         <div class="lk-load-box">
           <div class="lk-disc" aria-hidden="true"><i></i></div>
-          <b class="lk-load-t">PREPARING HERO LOCKER</b>
+          <b class="lk-load-t">PREPARING ATHLETE STUDIO</b>
           <div class="lk-load-bar"><i></i></div>
-          <small class="lk-load-sub">Loading 3D hero &amp; roster…</small>
+          <small class="lk-load-sub">Loading athlete &amp; roster…</small>
         </div>
       </div>
       <div class="lk-left"><div class="nm lk-nm"></div><span class="lk-title" hidden></span><div class="hint">Drag to spin · Click to cheer</div></div>
-      <div class="lk-bot"><div class="lk-unlock" role="status" hidden></div><div class="skins"></div></div>
+      <div class="lk-bot"><div class="lk-unlock" role="status" hidden></div></div>
       <div class="card">
         <div class="lk-head">
-          <h2>HERO LOCKER</h2>
+          <h2>ATHLETE STUDIO</h2>
           <div class="lk-tabs" role="tablist">
-            <button class="lktab on" data-lktab="heroes" role="tab">HEROES</button>
+            <button class="lktab on" data-lktab="heroes" role="tab">CREATE</button>
             <button class="lktab" data-lktab="trail" role="tab">DIVE TRAILS</button>
             <button class="lktab" data-lktab="stunfx" role="tab">STUN FX</button>
             <button class="lktab" data-lktab="charm" role="tab">DISC CHARM</button>
             <button class="lktab" data-lktab="titles" role="tab">TITLES</button>
           </div>
         </div>
-        <div class="lk-pane" data-lkp="heroes"><div class="grid"></div></div>
+        <div class="lk-pane" data-lkp="heroes"><div class="athlete-creator"></div></div>
         <div class="lk-pane" data-lkp="trail" hidden><div class="fx-grid" data-k="trail"></div></div>
         <div class="lk-pane" data-lkp="stunfx" hidden><div class="fx-grid" data-k="stunfx"></div></div>
         <div class="lk-pane" data-lkp="charm" hidden><div class="fx-grid" data-k="charm"></div></div>
@@ -379,8 +369,12 @@ export function mountFrontEnd(flow, host, opts = {}) {
           <div class="rec-hr">
           </div>
         </div>
+        <div class="pass-filter" role="group" aria-label="Battle pass rewards">
+          <button data-rewards="all" aria-pressed="true">All rewards</button>
+          <button data-rewards="icons" aria-pressed="false">Vyro Icons · ${stars.length}</button>
+          <span>Select any reward to preview it</span>
+        </div>
         <div class="rec-pane" data-rp="pass">
-          <div class="bp-sub">SEASON 1 PROGRESSION · EARN XP FROM MATCHES, GOALS, PASSES, STUNS &amp; ACHIEVEMENTS</div>
           <div class="bp-grid"></div>
         </div>
         <div class="acts"><button class="b sm" data-go="home">${ICON.back}<span>BACK</span></button><button class="b big" data-go="setup"><span>PLAY</span></button></div>
@@ -451,10 +445,7 @@ export function mountFrontEnd(flow, host, opts = {}) {
           <div class="ff-cv"><canvas class="ff-canvas"></canvas><div class="ff-tip" hidden></div></div>
         </section>
 
-        <section class="fin-teams">
-          <div class="fin-box tA"><div class="fb-hd"><b>CYAN SQUAD</b><i>PTS</i><i>AST</i><i>PAS</i><i>STL</i><i>SAV</i><i>BLK</i><i>JUK</i><i>STN</i></div><div class="fb-body"></div><div class="fb-tot"></div></div>
-          <div class="fin-box tB"><div class="fb-hd"><b>ORANGE SQUAD</b><i>PTS</i><i>AST</i><i>PAS</i><i>STL</i><i>SAV</i><i>BLK</i><i>JUK</i><i>STN</i></div><div class="fb-body"></div><div class="fb-tot"></div></div>
-        </section>
+        <section class="fin-teams"></section>
 
         <footer class="acts fin-acts">
           <button class="b big pri" data-act="again"><span>REMATCH</span></button>
@@ -467,7 +458,19 @@ export function mountFrontEnd(flow, host, opts = {}) {
   host.appendChild(root);
   const $ = (s, el = root) => el.querySelector(s), $$ = (s, el = root) => [...el.querySelectorAll(s)];
   const stage = createStage($('.fe-hero')), peek = createPeek($('.peek canvas'));
-  const hover = createHover();
+  const creator = mountCreator($('.athlete-creator'), {
+    state: () => S,
+    equip(id) {
+      S.hero = id;
+      if (decodeLook(id)) S.customLook = id;
+      save();
+    },
+    preview(id, team) {
+      lkView = id !== S.hero ? id : null;
+      stage.show(id, 0, team);
+      refresh(); syncLkBanner(); blip(.3);
+    },
+  });
   // Crisp tactical blueprint preview of the selected court (used in Play Arena & Online Lobby)
   const drawMapPreview = (mapId, targetCv) => {
     const cv = targetCv || $('.setup .map-ov'), mg = flow.mapGeo, mp = flow.maps.find((m) => m.id === mapId) || flow.maps[0];
@@ -517,10 +520,10 @@ export function mountFrontEnd(flow, host, opts = {}) {
     }
     const bw = mp.barrW || 4.6;
     if (mp.barrMode !== 'none') for (const s of [-1, 1]) {
-      const col = s < 0 ? '#ff8a1fcc' : '#19e3ffcc', yB = s * 28.94;
+      const col = s < 0 ? '#ff8a1fcc' : '#19e3ffcc', yB = s * courtSpace.shieldY;
       g.strokeStyle = col; g.lineWidth = 2.6;
       if (mp.barrMode === 'split') {
-        g.beginPath(); g.moveTo(tx(yB), ty(-bw)); g.lineTo(tx(yB), ty(-1.85)); g.moveTo(tx(yB), ty(1.85)); g.lineTo(tx(yB), ty(bw)); g.stroke();
+        g.beginPath(); g.moveTo(tx(yB), ty(-bw)); g.lineTo(tx(yB), ty(-courtSpace.split)); g.moveTo(tx(yB), ty(courtSpace.split)); g.lineTo(tx(yB), ty(bw)); g.stroke();
       } else {
         g.beginPath(); g.moveTo(tx(yB), ty(-bw)); g.lineTo(tx(yB), ty(bw)); g.stroke();
       }
@@ -589,14 +592,10 @@ export function mountFrontEnd(flow, host, opts = {}) {
   let lkLoadTok = 0;
   const unloadLocker = () => {
     lkLoadTok++;
-    clearTimeout(hoverT);
     charmQueue.length = 0;
     cancelAnimationFrame(charmRaf); charmRaf = 0;
-    hover.unload();
     stage.unload();
     releasePortraits();
-    filled.clear();
-    for (const im of $$('.grid .tile img, .skins img')) { im.removeAttribute('src'); im.classList.remove('in'); }
     $('.lk-load').hidden = true;
     $('.scr.locker')?.classList.remove('loading');
   };
@@ -623,71 +622,15 @@ export function mountFrontEnd(flow, host, opts = {}) {
   };
   const enterLocker = async () => {
     const tok = ++lkLoadTok;
-    const lkEl = $('.scr.locker'), ldEl = $('.lk-load'), bar = $('.lk-load-bar i'), sub = $('.lk-load-sub');
-    const hid = viewId(), kit = shownKit();
-    const wantKey = `${hid}|${kit}|-1`;
-    const hotCached = stage.loadedKey === wantKey && grid.children.length > 0 && !!$('img.in', grid);
-    if (!hotCached) {
-      lkEl.classList.add('loading');
-      ldEl.hidden = false;
-      if (bar) bar.style.width = '10%';
-      if (sub) sub.textContent = 'Opening Hero Locker…';
-      // Paint the loading screen on frame 1 before any DOM or WebGL work runs!
-      await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
-      if (tok !== lkLoadTok || screen !== 'locker') return;
-    }
     if (enforceUnlockPolicy()) refresh();
-    renderHeroGrid();
+    creator.open();
     setLkTab(lkTab);
-    layoutGrid();
-    skinChips();
     cosRows();
     renderTitleGrid();
-    const visTiles = () => {
-      const gr = grid.getBoundingClientRect();
-      return $$('.tile', grid).filter((t) => {
-        const r = t.getBoundingClientRect();
-        return r.width > 0 && r.bottom >= gr.top - 100 && r.top <= gr.bottom + 140;
-      });
-    };
-    const tiles = visTiles().slice(0, 12);
-    const needLoad = !hotCached || tiles.some((t) => { const im = $('img', t); return !im || !im.getAttribute('src'); });
     stage.start();
-    applyLkFx();
-    if (!needLoad) {
-      await stage.show(hid, kit);
-      if (tok === lkLoadTok && screen === 'locker') applyLkFx(true);
-      fillTiles();
-      return;
-    }
-    if (ldEl.hidden) {
-      lkEl.classList.add('loading');
-      ldEl.hidden = false;
-    }
-    if (bar) bar.style.width = '18%';
-    if (sub) sub.textContent = 'Posing 3D hero & loading roster…';
-    let done = 0;
-    const total = 1 + tiles.length;
-    const bump = (msg) => {
-      done++;
-      if (bar) bar.style.width = `${Math.min(100, Math.round(18 + (done / total) * 82))}%`;
-      if (sub && msg) sub.textContent = msg;
-    };
-    const stageP = stage.show(hid, kit).then(() => { if (tok === lkLoadTok && screen === 'locker') applyLkFx(true); bump('Loading hero portraits…'); });
-    const tilePs = tiles.map((t) => {
-      const id = t.dataset.id, k = kitOf(id);
-      filled.set(id, k);
-      return portrait(id, k, true).then((u) => {
-        if (u && kitOf(id) === k && t.isConnected) { const im = $('img', t); im.src = u; im.classList.add('in'); }
-        bump();
-      }).catch(() => bump());
-    });
-    await Promise.race([Promise.all([stageP, ...tilePs]), new Promise((r) => setTimeout(r, 4200))]);
+    await stage.show(viewId(), 0, creator.team);
     if (tok !== lkLoadTok || screen !== 'locker') return;
-    stage.size();
-    lkEl.classList.remove('loading');
-    ldEl.hidden = true;
-    fillTiles();
+    stage.size(); applyLkFx(true);
   };
   const show = (s) => {
     if (s === 'online') { setPlayMode('online'); s = 'setup'; }
@@ -695,7 +638,7 @@ export function mountFrontEnd(flow, host, opts = {}) {
     const leavingPlay = screen === 'play';
     screen = s; root.dataset.s = s; document.body.classList.toggle('fe-on', s !== 'play');
     if (leavingPlay && peekAllowed) syncAccountAvatar();
-    lkView = null; lkPvKit = null; lkFxPv = null;
+    lkView = null; lkFxPv = null;
     if (s !== 'home' && watchMode) setWatch(false);
     $$('.scr').forEach((e) => e.classList.toggle('on', e.dataset.n === s));
     if (s === 'locker') {
@@ -708,7 +651,6 @@ export function mountFrontEnd(flow, host, opts = {}) {
       stage.setStun?.(null);
       stage.setCharm?.(null);
       stage.stop();
-      hover.detach();
     }
     if (s === 'play') unloadLocker();
     if (s === 'home') { if (peekAllowed) { peek.start(); peek.show(S.hero, kitOf(S.hero)); } startSubDisc(); } else { peek.stop(); stopSubDisc(); }
@@ -880,9 +822,7 @@ export function mountFrontEnd(flow, host, opts = {}) {
       drawDisc(dx, dy, 7, '#ff5cf4');
       g.fillStyle = '#ff8df8'; g.font = '700 11px Rajdhani, sans-serif'; g.textAlign = 'center'; g.fillText('BEND AROUND SHIELDS · CHAIN PASS = FASTER!', w * 0.5, 20);
     } else if (k === 'juke') {
-      // One crisp 3-player top-down sequence:
-      // 1) Empty Cyan #1 dives into Orange Carrier -> DIVE TACKLE pops disc loose!
-      // 2) Cyan #2 scoops the loose disc & SIDESTEPS sideways as Orange lunges back!
+      // Cyan takes possession on contact, then passes to the sidestepping teammate.
       const midY = h * 0.52;
       const p1 = Math.min(1, u / 0.44), p2 = u > 0.44 ? Math.min(1, (u - 0.44) / 0.56) : 0;
       // Player 1: Cyan Diver (left -> hits Orange at x = 0.44)
@@ -891,7 +831,7 @@ export function mountFrontEnd(flow, host, opts = {}) {
       const hit = u >= 0.34;
       const ox = hit ? w * (0.46 + p2 * 0.32) : w * 0.46;
       const oy = hit ? midY - 12 + p2 * 14 : midY - 12;
-      // Player 3: Cyan Teammate (waits at 0.66, scoops loose disc, then SIDESTEPS cleanly down out of Orange's rush!)
+      // Player 3: Cyan teammate receives and sidesteps.
       const stepY = p2 > 0.42 ? Math.min(1, (p2 - 0.42) / 0.32) * 34 : 0;
       const c2x = w * 0.68, c2y = midY + 4 + stepY;
       // Dive streak line (Cyan #1)
@@ -909,13 +849,13 @@ export function mountFrontEnd(flow, host, opts = {}) {
       g.fillStyle = '#19e3ff'; g.beginPath(); g.arc(c1x, c1y, 9, 0, 6.283); g.fill();
       g.fillStyle = hit && p2 < 0.35 ? '#ff4d6d' : '#ff8a1f'; g.beginPath(); g.arc(ox, oy, 10, 0, 6.283); g.fill();
       g.fillStyle = '#19e3ff'; g.beginPath(); g.arc(c2x, c2y, 10, 0, 6.283); g.fill();
-      // Disc: starts with Orange -> pops loose to Cyan #2 -> carried through sidestep!
-      const dx = !hit ? ox + 11 : p2 < 0.28 ? w * (0.48 + (p2 / 0.28) * 0.19) : c2x + 11;
-      const dy = !hit ? oy : p2 < 0.28 ? midY - 12 + (p2 / 0.28) * 16 : c2y - 4;
-      drawDisc(dx, dy, 5.5, hit && p2 < 0.28 ? '#ffd23f' : '#19e3ff');
+      const pass = Math.min(1, Math.max(0, (p2 - .11) / .21));
+      const dx = !hit ? ox + 11 : c1x + 11 + (c2x - c1x) * pass;
+      const dy = !hit ? oy : c1y + (c2y - 4 - c1y) * pass;
+      drawDisc(dx, dy, 5.5, hit ? '#19e3ff' : '#ff8a1f');
       g.fillStyle = !hit ? '#19e3ff' : p2 < 0.42 ? '#ffd23f' : '#5cffb0';
       g.font = '700 11px Rajdhani, sans-serif'; g.textAlign = 'center';
-      g.fillText(!hit ? '1. DIVE TACKLE → POPS DISC LOOSE' : p2 < 0.42 ? '2. TEAMMATE SCOOPS LOOSE DISC!' : '3. SIDESTEP OUT OF TACKLE LANE!', w * 0.5, 20);
+      g.fillText(!hit ? '1. DIVE TO STRIP THE CARRIER' : p2 < .11 ? '2. DISC STOLEN · CARRIER STUNNED' : p2 < .42 ? '3. PASS TO YOUR TEAMMATE' : '4. SIDESTEP OUT OF TACKLE LANE!', w * 0.5, 20);
     } else if (k === 'lanes') {
       // Cleanly split 2-panel diagram: LEFT = Purple Speed Lane | RIGHT = Own Goal Shield (attacker bounces off!)
       const midX = w * 0.5;
@@ -984,66 +924,26 @@ export function mountFrontEnd(flow, host, opts = {}) {
       if (old) drawFxCard(old, 0.8);
     }
   });
-  const kitOf = (id) => S.kits[id] || 0;
-  // the outfit row under the big hero: only the outfits this hero really has, one chip each (respects Battle Pass mode!)
-  const skinTierId = (k) => (k === 1 ? 'alt-1' : k === 2 ? 'alt-2' : 'alt-3');
-  const skinUnlockShort = (h, k) => {
-    if (!h) return '';
-    if (!isHeroUnlocked(h.id)) return heroUnlockShort(h.id);
-    const spec = h.skinSpecs?.[k]?.unlock;
-    if (spec) return unlockShort('skin', spec);
-    return k > 0 ? unlockShort('skin', skinTierId(k)) : '';
-  };
-  // the chip that is lit: the equipped outfit, or the outfit being previewed on a locked hero
-  const shownKit = () => (lkPvKit != null ? lkPvKit : lkView ? 0 : kitOf(S.hero));
-  const markChips = () => {
-    const cur = shownKit();
-    $$('.skins button').forEach((b) => {
-      const k = Number(b.dataset.kit);
-      b.classList.toggle('on', !lkView && k === kitOf(S.hero));
-      b.classList.toggle('pv', !!(lkView || lkPvKit != null) && k === cur && (!!lkView || k !== kitOf(S.hero)));
-    });
-  };
+  const kitOf = id => athleteInfo(id) ? 0 : S.kits?.[id] || 0;
   // crisp unlock hint under the outfit row whenever a locked hero or outfit is on the stage
   const syncLkBanner = () => {
     const el = $('.lk-unlock'); if (!el) return;
-    const h = hero(viewId());
+    const h = athleteInfo(viewId());
     let msg = '', hint = '';
-    if (lkFxPv && lkFxPv.k === lkTab) { const x = COS[lkFxPv.k].list.find((c) => c.id === lkFxPv.id); msg = `🔒 ${x ? x.name : 'LOCKED'} · UNLOCK: ${passShort(cosUnlockShort(lkFxPv.k, lkFxPv.id))}`; hint = unlockHint(lkFxPv.k, lkFxPv.id) || ''; }
+    if (lkFxPv && lkFxPv.k === lkTab) {
+      const { k, id } = lkFxPv, kind = k === 'titles' ? 'title' : k;
+      const item = kind === 'title' ? titleOf(id) : COS[k].list.find(c => c.id === id);
+      msg = isUnlocked(kind, id) ? `Preview · ${item.name}` : `🔒 ${item.name} · ${passShort(cosUnlockShort(kind, id))}`;
+      hint = unlockHint(kind, id) || '';
+    }
     else if (lkTab === 'stunfx') { /* the test dummy is on stage: no hero unlock hints */ }
-    else if (lkView && h) { msg = `🔒 UNLOCK: ${passShort(heroUnlockShort(h.id))}`; hint = heroUnlockHint(h.id); }
-    else if (h && lkPvKit != null && !isSkinUnlocked(h, lkPvKit)) { msg = `🔒 ${skinLabel(h, lkPvKit)} · UNLOCK: ${passShort(skinUnlockShort(h, lkPvKit))}`; hint = skinUnlockHint(h, lkPvKit); }
+    else if (lkView && h) { msg = availableAthlete(lkView) ? 'Preview · Select to equip' : `Preview only · Tier ${PASS_TIERS.find(t => t.id === h.reward).tier}`; }
     el.hidden = !msg; el.textContent = msg; el.title = hint || '';
-    $('.lk-left')?.classList.toggle('pv-locked', !!lkView);
-  };
-  const heroRar = (h) => {
-    if (!h) return 'base';
-    if (h.pack === 'Friends Crew') return 'mythic';
-    if (HERO_PACKS['pack-phantom']?.heroes.includes(h.id)) return 'legend';
-    if (HERO_PACKS['pack-ll']?.heroes.includes(h.id) || HERO_PACKS['pack-monster']?.heroes.includes(h.id)) return 'epic';
-    if (HERO_PACKS['pack-holiday']?.heroes.includes(h.id) || HERO_PACKS['pack-skeletons']?.heroes.includes(h.id)) return 'rare';
-    return 'base';
-  };
-  const skinRar = (h, k) => {
-    if (!k) return 'base';
-    if (HERO_PACKS['pack-phantom']?.heroes.includes(h?.id)) return 'legend';
-    if (h?.skinSpecs?.[k]?.unlock) return 'epic';
-    if (k === 1) return 'rare';
-    if (k === 2) return 'epic';
-    return 'legend';
-  };
-  const skinChips = () => {
-    const id = viewId(), h = hero(id), row = $('.skins'), n = h.skins || 1; row.hidden = n < 2; row.dataset.for = h.id;
-    row.innerHTML = Array.from({ length: n }, (_, k) => {
-      const ok = isSkinUnlocked(h, k), rar = skinRar(h, k);
-      return `<button data-kit="${k}" class="r-${rar}${ok ? '' : ' locked'}" title="${ok ? `${TITLE_RAR[rar] || 'BASIC'} · ${skinLabel(h, k)}` : esc(skinUnlockHint(h, k))}"><img class="chip sk" alt=""><span>${ok ? '' : '🔒 '}${esc(skinLabel(h, k))}</span></button>`;
-    }).join('');
-    $$('button', row).forEach((b) => { const k = Number(b.dataset.kit); portrait(h.id, k, true).then((u) => { if (u && row.dataset.for === h.id && k === Number(b.dataset.kit)) $('.chip', b).src = u; }); });
-    markChips(); syncLkBanner();
+    $('.lk-left')?.classList.toggle('pv-locked', !!lkView && !availableAthlete(lkView));
   };
   const COS = { trail: { title: 'DIVE TRAIL', list: TRAILS }, stunfx: { title: 'STUN FX', list: STUNS }, charm: { title: 'DISC CHARM', list: CHARMS } };
   let lkTab = 'heroes';
-  // a LOCKED trail / stun / charm being admired live on the 3D stage (never equipped): { k, id }
+  // A preview on the left stage never changes the saved loadout.
   let lkFxPv = null;
   const fxWant = (k) => (lkTab === k ? (lkFxPv?.k === k ? lkFxPv.id : S[k]) : null);
   // push the active tab's cosmetic onto the native 3D stage (force re-applies after the hero model changes)
@@ -1065,7 +965,7 @@ export function mountFrontEnd(flow, host, opts = {}) {
     el.addEventListener('scroll', () => syncLkFade(el), { passive: true });
   }
   addEventListener('resize', syncAllLkFades);
-  const lkName = () => (lkTab === 'stunfx' ? 'TEST DUMMY' : (hero(viewId()) || hero(S.hero)).name.toUpperCase());
+  const lkName = () => athleteInfo(viewId()).name.toUpperCase();
   const setLkTab = (tb) => {
     const prev = lkTab;
     lkTab = tb;
@@ -1074,11 +974,11 @@ export function mountFrontEnd(flow, host, opts = {}) {
     $$('.lktab').forEach((b) => b.classList.toggle('on', b.dataset.lktab === tb));
     $$('.lk-pane').forEach((p) => { p.hidden = p.dataset.lkp !== tb; });
     applyLkFx();
-    if (prev === 'stunfx' && tb !== 'stunfx' && screen === 'locker') stage.show(viewId(), shownKit());
+    if (prev === 'stunfx' && tb !== 'stunfx' && screen === 'locker') stage.show(viewId(), 0, creator.team);
     const nm = $('.lk-nm'); if (nm) nm.textContent = lkName();
     if (prev !== tb) cosRows();
+    syncTitles();
     syncLkBanner();
-    if (tb === 'heroes') layoutGrid();
     if (tb === 'charm') fillCharmImgs($('.fx-grid[data-k="charm"]'));
     if (tb === 'titles') renderTitleGrid();
     requestAnimationFrame(syncAllLkFades);
@@ -1097,9 +997,10 @@ export function mountFrontEnd(flow, host, opts = {}) {
     }
     for (const [sel, cls] of [['.lk-title', 'lk-title'], ['.peek-title', 'peek-title']]) {
       const el = $(sel); if (!el) continue;
-      el.hidden = !t;
-      el.className = t ? `${cls} r-${t.rar}` : cls;
-      el.textContent = t ? t.name : '';
+      const shown = cls === 'lk-title' && lkFxPv?.k === 'titles' ? titleOf(lkFxPv.id) : t;
+      el.hidden = !shown;
+      el.className = shown ? `${cls} r-${shown.rar}` : cls;
+      el.textContent = shown ? shown.name : '';
     }
   };
   function renderTitleGrid() {
@@ -1108,7 +1009,7 @@ export function mountFrontEnd(flow, host, opts = {}) {
     const ok = rows.filter((r) => r.ok), locked = rows.filter((r) => !r.ok);
     const card = ({ t, ok: open }) => {
       const on = open && t.id === (activeTitle()?.id || '');
-      const st = on ? '✓ EQUIPPED' : open ? 'EQUIP' : '🔒 LOCKED';
+      const st = on ? '✓ EQUIPPED' : open ? 'EQUIP' : lkFxPv?.k === 'titles' && lkFxPv.id === t.id ? 'PREVIEWING' : '🔒 PREVIEW';
       const plate = t.id ? `<i>★</i><b>${esc(t.name)}</b><i>★</i>` : `<b>${esc(t.name)}</b>`;
       return `<button class="title-card r-${t.rar}${on ? ' on' : ''}${open ? '' : ' locked'}" data-title="${esc(t.id)}" title="${esc(open ? t.name : `${t.name} · ${unlockHint('title', t.id) || t.sub}`)}">
         <span class="tc-row">${t.rar && t.rar !== 'base' ? `<small class="tc-rar">${TITLE_RAR[t.rar] || 'RARE'}</small>` : ''}<em class="tc-st">${st}</em></span>
@@ -1176,7 +1077,8 @@ export function mountFrontEnd(flow, host, opts = {}) {
     g.restore(); g.globalAlpha = 1;
   };
   const drawFxCard = (cv, t) => {
-    const g = cv.getContext('2d'), w = cv.width, h = cv.height, k = cv.dataset.fk, id = cv.dataset.fid;
+    const g = cv.getContext('2d'), w = 210, h = 68, k = cv.dataset.fk, id = cv.dataset.fid;
+    g.setTransform(cv.width / w, 0, 0, cv.height / h, 0, 0);
     g.clearRect(0, 0, w, h);
     if (k === 'apex') { drawApex(g, w, h, t); return; }
     g.fillStyle = '#060e1f'; g.fillRect(0, 0, w, h);
@@ -1299,29 +1201,19 @@ export function mountFrontEnd(flow, host, opts = {}) {
       }
       g.restore();
     } else {
-      // Stun FX card: stunned hero silhouette with glowing orbital ring & rotating stun icons!
-      const cx = w * 0.5, cy = h * 0.58;
-      // Subtle pedestal + hero silhouette
-      g.fillStyle = '#122242'; g.strokeStyle = '#335994'; g.lineWidth = 1.8;
-      g.beginPath(); g.arc(cx, cy + 8, 13, Math.PI, 0); g.fill(); g.stroke();
-      g.fillStyle = '#182e57'; g.strokeStyle = '#5f8ed4'; g.lineWidth = 1.8;
-      g.beginPath(); g.arc(cx, cy - 3, 9.5, 0, 6.283); g.fill(); g.stroke();
-      // Orbiting stun ellipse ring
+      const cx = w * .5, cy = h * .5;
       const stunObj = STUNS.find((x) => x.id === id) || STUNS[0];
-      g.strokeStyle = 'rgba(25,227,255,0.38)'; g.lineWidth = 1.6;
-      g.beginPath(); g.ellipse(cx, cy - 16, 36, 10, 0, 0, 6.283); g.stroke();
-      // 4 orbiting 3D-depth icons (back ones smaller/dimmer, front ones bigger/brighter!)
       const items = [];
       for (let i = 0; i < 4; i++) {
         const a = t * 2.6 + (i * Math.PI) / 2;
-        items.push({ x: cx + Math.cos(a) * 36, y: cy - 16 + Math.sin(a) * 10, z: Math.sin(a) });
+        items.push({ x: cx + Math.cos(a) * 55, y: cy + Math.sin(a) * 12, z: Math.sin(a) });
       }
       items.sort((a, b) => a.z - b.z);
       g.textAlign = 'center'; g.textBaseline = 'middle';
       for (const it of items) {
         const sc = 0.78 + (it.z + 1) * 0.24;
         g.globalAlpha = 0.55 + (it.z + 1) * 0.22;
-        g.font = `${Math.round(16 * sc)}px "Segoe UI Emoji", "Apple Color Emoji", sans-serif`;
+        g.font = `${Math.round(26 * sc)}px "Segoe UI Emoji", "Apple Color Emoji", sans-serif`;
         g.fillText(stunObj.ico || '⭐', it.x, it.y);
       }
       g.globalAlpha = 1;
@@ -1373,7 +1265,7 @@ export function mountFrontEnd(flow, host, opts = {}) {
         const reqLine = !ok ? `<span class="fx-req">${esc(cosUnlockShort(k, x.id))}</span>` : '';
         const media = k === 'charm'
           ? `<div class="fx-cv charm-thumb"><img alt="${esc(x.name)}" data-ch="${esc(x.id)}"></div>`
-          : `<canvas class="fx-cv" width="210" height="68" data-fk="${k}" data-fid="${x.id}"></canvas>`;
+          : `<canvas class="fx-cv" width="420" height="136" data-fk="${k}" data-fid="${x.id}"></canvas>`;
         return `<button class="fx-card r-${rar}${on ? ' on' : ''}${pv ? ' pvw' : ''}${ok ? '' : ' locked'}" data-cos="${x.id}" data-ck="${k}"${ok ? '' : ` title="${esc(unlockHint(k, x.id))}"`}>
           <div class="fx-thumb">${media}${rarPill}${badge}</div>
           <div class="fx-meta">
@@ -1417,44 +1309,23 @@ export function mountFrontEnd(flow, host, opts = {}) {
     if (t.kind === 'stunfx') { const r = STUNS.find((x) => x.id === t.id)?.rar; return BP_RAR[r] ? r : 'rare'; }
     if (tier >= MAX_TIER) return 'mythic';
     if (tier >= 27 || t.id === 'pack-phantom') return 'legend';
-    if (tier >= 9 || t.kind === 'pack' || SPECIAL_SKINS[t.id]) return 'epic';
+    if (tier >= 9 || t.kind === 'pack') return 'epic';
     return 'rare';
   };
   const bpKindLbl = (t) => {
-    if (t.kind === 'pack') { const n = HERO_PACKS[t.id]?.heroes.length || 0; return n > 1 ? `HERO PACK · ${n} HEROES` : 'HERO + SKINS'; }
-    if (t.kind === 'skin') return SPECIAL_SKINS[t.id] ? 'SPECIAL SKIN' : `${BP_KIND.skin} · KIT ${Number(String(t.id).split('-')[1]) || 1}`;
+    if (t.kind === 'pack' || t.kind === 'skin') return 'VYRO ICON';
     if (t.kind === 'title') return t.id === 'apex' ? 'MYTHIC TITLE' : BP_KIND.title;
     return BP_KIND[t.kind] || '';
   };
-  // overlapping 3D portrait fan (skin cards) vs. clean full-squad hero lineup (all unlocked heroes standing side-by-side without card frames!)
-  const fanHtml = (list) => `<div class="bp-skins n${list.length}">${list.map(([id, kit]) => `<i><img alt="" data-h="${esc(id)}" data-sk="${Number(kit) || 0}"></i>`).join('')}</div>`;
-  const heroLineupHtml = (list) => {
-    const n = list.length, mid = (n - 1) / 2;
-    return `<div class="bp-heroes" style="--n:${n}">${list.map(([id, kit], idx) => {
-      const dist = n > 1 ? Math.abs(idx - mid) / Math.max(1, mid) : 0; // 0 = center front, 1 = outer flank
-      const xPct = n > 1 ? (14 + (idx / (n - 1)) * 72) : 50;
-      const sc = n <= 3 ? (1.02 - dist * 0.10) : n <= 5 ? (0.98 - dist * 0.14) : (0.94 - dist * 0.16);
-      const lift = Math.round(dist * (n >= 5 ? 9 : 5));
-      const z = 10 - Math.round(dist * 6);
-      return `<span class="bp-h" style="left:${xPct.toFixed(1)}%;bottom:${lift - 4}%;z-index:${z};--sc:${sc.toFixed(3)};--dl:${(idx * -0.45).toFixed(2)}s"><img alt="" data-h="${esc(id)}" data-sk="${Number(kit) || 0}"></span>`;
-    }).join('')}</div>`;
-  };
+  const iconArt = icon => `<span class="icon-print"><img alt="" data-h="${icon.id}" data-sk="0"></span>`;
   const titlePlate = (id) => { const t = titleOf(id); return `<div class="bp-title-plate r-${t?.rar || 'epic'}"><b>★ ${esc(t?.name || String(id).toUpperCase())} ★</b></div>`; };
   // Shared showcase for Battle Pass cards and unlock celebration cards. cvCls picks which animation loop owns the canvas.
   const rewardStage = (kind, id, sw, ico, cvCls, plateApex = false) => {
-    if (kind === 'trail' || kind === 'stunfx') return `<canvas class="${cvCls}" width="210" height="68" data-fk="${kind}" data-fid="${esc(id)}"></canvas>`;
+    if (kind === 'trail' || kind === 'stunfx') return `<canvas class="${cvCls}" width="420" height="136" data-fk="${kind}" data-fid="${esc(id)}"></canvas>`;
     if (kind === 'charm') return `<div class="bp-charm"><img alt="" data-ch="${esc(id)}"></div>`;
     if (kind === 'title') return id === 'apex' && !plateApex ? `<canvas class="${cvCls}" width="210" height="68" data-fk="apex" data-fid="${esc(id)}"></canvas>` : titlePlate(id);
-    if (kind === 'pack' && HERO_PACKS[id]) {
-      const pk = HERO_PACKS[id];
-      const list = pk.lineup || pk.heroes.map((h) => [h, 0]);
-      return heroLineupHtml(list);
-    }
-    if (kind === 'skin') {
-      if (SPECIAL_SKINS[id]) return fanHtml(SPECIAL_SKINS[id].preview || [[SPECIAL_SKINS[id].hero, SPECIAL_SKINS[id].kit]]);
-      const kit = Number(String(id).split('-')[1]) || 1;
-      return fanHtml((SKIN_FAN[kit] || []).map((h) => [h, kit]));
-    }
+    const icon = stars.find(s => s.reward === id);
+    if (icon) return iconArt(icon);
     return `<div class="bp-ico" style="background:${sw || '#19e3ff'}">${ico || '★'}</div>`;
   };
   const bpStage = (t) => rewardStage(t.kind, t.id, t.sw, t.ico, 'bp-cv');
@@ -1470,16 +1341,41 @@ export function mountFrontEnd(flow, host, opts = {}) {
     if (!isUnlocked('trail', S.trail)) { S.trail = 'team'; dirty = true; }
     if (!isUnlocked('stunfx', S.stunfx)) { S.stunfx = 'stars'; dirty = true; }
     if (!isUnlocked('charm', S.charm)) { S.charm = 'arrow'; dirty = true; }
-    if (!hero(S.hero) || !isHeroUnlocked(S.hero)) { S.hero = 'protagonist-a'; dirty = true; }
-    for (const id of Object.keys(S.kits || {})) {
-      if (!isSkinUnlocked(hero(id), S.kits[id])) { delete S.kits[id]; dirty = true; }
-    }
+    if (!availableAthlete(S.hero)) { S.hero = S.customLook; dirty = true; }
     if (S.title && !isUnlocked('title', S.title)) { S.title = 'rookie'; dirty = true; }
     if (dirty) {
       try { localStorage.setItem(KEY, JSON.stringify(S)); } catch { /* ignore */ }
     }
     return dirty;
   };
+  const passGrid = $('.bp-grid');
+  $('.pass-filter').onclick = event => {
+    const button = event.target.closest('[data-rewards]');
+    if (!button) return;
+    passGrid.classList.toggle('icons-only', button.dataset.rewards === 'icons');
+    for (const b of $$('.pass-filter button')) b.setAttribute('aria-pressed', String(b === button));
+    passGrid.parentElement.scrollTop = 0;
+    blip();
+  };
+  passGrid.addEventListener('click', event => {
+    const card = event.target.closest('[data-tier]');
+    if (!card) return;
+    lockerFrom = 'pass';
+    show('locker');
+    if (card.dataset.icon) {
+      setLkTab('heroes');
+      creator.showIcon(card.dataset.icon, true);
+      return;
+    }
+    const { kind, id } = PASS_TIERS.find(t => t.tier === Number(card.dataset.tier));
+    const k = kind === 'title' ? 'titles' : kind;
+    setLkTab(k);
+    lkFxPv = { k, id };
+    if (k === 'titles') { renderTitleGrid(); syncTitles(); }
+    else { cosRows(); applyLkFx(); }
+    syncLkBanner();
+    requestAnimationFrame(() => ulScrollTo($(k === 'titles' ? `[data-title="${id}"]` : `[data-ck="${k}"][data-cos="${id}"]`)));
+  });
   const fillRecords = () => {
     enforceUnlockPolicy();
     const s = loadRecords(), pp = passProgress(), free = hasFreePlay();
@@ -1487,24 +1383,33 @@ export function mountFrontEnd(flow, host, opts = {}) {
     $$('.rx-bar i').forEach((el) => { el.style.width = `${pp.pct}%`; });
     $$('.rx-num').forEach((el) => { el.textContent = pp.tier >= pp.maxTier ? `${pp.xp.toLocaleString()} XP · MAX` : `${pp.into}/${pp.needed} XP`; });
 
-    // Tab 1: 32-Tier Visual Battle Pass Track — live trail/stun canvases, hero-pack & special-skin portrait fans, title plates & the mythic Tier 32 trophy
-    const bpGrid = $('.bp-grid');
-    bpGrid.innerHTML = PASS_TIERS.map((t) => {
+    passGrid.innerHTML = PASS_TIERS.map((t) => {
       const earned = pp.tier >= t.tier, open = earned || free, locked = !open;
       const next = !earned && t.tier === pp.tier + 1;
       const rar = bpRarity(t);
       const pill = earned ? '✓ EARNED' : free ? 'FREE PLAY' : `🔒 TIER ${t.tier}`;
       const st = earned ? 'UNLOCKED' : free ? 'FREE PLAY · UNLOCKED' : next ? 'NEXT REWARD' : `REACH TIER ${t.tier}`;
       const kindLbl = bpKindLbl(t);
-      return `<div class="bp-card r-${rar}${earned ? ' done' : free ? ' free' : ' locked'}${next ? ' next' : ''}" tabindex="0" data-tier="${t.tier}" title="${esc(t.name)}${locked ? ' · ' + esc(unlockHint(t.kind, t.id) || `Battle Pass Tier ${t.tier}`) : ''}">
+      const icon = stars.find(s => s.reward === t.id);
+      if (icon) {
+        const { number, accent } = decodeLook(icon.look);
+        return `<button class="bp-card icon-card r-${rar}${next ? ' next' : ''}" data-icon="${icon.id}" data-tier="${t.tier}" style="--foil:${accents[accent]}" aria-label="Preview ${icon.name}, tier ${t.tier}${open ? ', unlocked' : ''}">
+          <span class="icon-no" aria-hidden="true">${String(number).padStart(2, '0')}</span>
+          ${iconArt(icon)}
+          <span class="icon-tier">${next ? 'NEXT · ' : ''}TIER ${t.tier}</span>
+          <span class="icon-copy"><small>VYRO ICON</small><b>${icon.name}</b><span>${open ? 'Unlocked' : `${(Math.max(0, (t.tier - 1) * pp.needed - pp.xp)).toLocaleString()} XP to go`}</span></span>
+          <span class="icon-open" aria-hidden="true">↗</span>
+        </button>`;
+      }
+      return `<button class="bp-card r-${rar}${earned ? ' done' : free ? ' free' : ' locked'}${next ? ' next' : ''}" data-tier="${t.tier}" title="${esc(t.name)}${locked ? ' · ' + esc(unlockHint(t.kind, t.id) || `Battle Pass Tier ${t.tier}`) : ''}">
         <div class="bp-top"><span class="bp-t">TIER ${t.tier}</span><span class="bp-rar">${BP_RAR[rar]}</span></div>
         <div class="bp-stage">${bpStage(t)}${next ? '<span class="bp-nx">NEXT UP</span>' : ''}<span class="bp-pill">${pill}</span></div>
         <div class="bp-meta"><b class="bp-nm">${esc(t.name)}</b><small class="bp-st">${esc(kindLbl)} · ${st}</small></div>
-      </div>`;
+      </button>`;
     }).join('');
-    $$('.bp-cv', bpGrid).forEach((cv) => drawFxCard(cv, 0.8));
-    fillCharmImgs(bpGrid);
-    $$('.bp-skins img, .bp-heroes img', bpGrid).forEach((im) => {
+    $$('.bp-cv', passGrid).forEach((cv) => drawFxCard(cv, 0.8));
+    fillCharmImgs(passGrid);
+    $$('.icon-print img', passGrid).forEach((im) => {
       portrait(im.dataset.h, Number(im.dataset.sk)).then((u) => { if (u && im.isConnected) { im.src = u; im.classList.add('in'); } });
     });
 
@@ -1524,10 +1429,10 @@ export function mountFrontEnd(flow, host, opts = {}) {
       `<div class="dna-r"><span>${lbl}</span><div class="dna-b"><i style="width:${Math.max(8, pct)}%;background:${col}"></i></div><b>${pct}</b></div>`
     ).join('');
     const topOf = (obj, fb) => Object.entries(obj || {}).sort((a, b) => b[1] - a[1])[0]?.[0] || fb;
-    const favMap = topOf(s.mapCounts, 'CLASSIC'), favHero = topOf(s.heroCounts, hero(S.hero)?.name || 'HERO');
+    const favMap = topOf(s.mapCounts, 'CLASSIC'), favHero = topOf(s.heroCounts, athleteInfo(S.hero).name);
     $('.car-spot').innerHTML = `
       <div class="cs-k"><span>FAV COURT</span><b>${esc(favMap)}</b></div>
-      <div class="cs-k"><span>MAIN HERO</span><b>${esc(String(favHero).toUpperCase())}</b></div>
+      <div class="cs-k"><span>MAIN ATHLETE</span><b>${esc(String(favHero).toUpperCase())}</b></div>
       <div class="cs-k"><span>TOP ROCKET</span><b>${s.fastestShot ? s.fastestShot + ' M/S' : '—'}</b></div>
       <div class="cs-k"><span>LONGEST GOAL</span><b>${s.longestGoal ? s.longestGoal + 'M' : '—'}</b></div>`;
 
@@ -1550,12 +1455,11 @@ export function mountFrontEnd(flow, host, opts = {}) {
     setRecTab(recTab);
   };
   const refresh = () => {
-    const h = hero(S.hero);
+    const h = athleteInfo(S.hero);
     $$('.hn').forEach((e) => { e.textContent = h.name.toUpperCase(); });
     const lkNm = $('.lk-nm'); if (lkNm) lkNm.textContent = lkName();
     syncTitles();
     $$('.seg[data-k]').forEach((sg) => { const k = sg.dataset.k; $$('button', sg).forEach((b) => b.classList.toggle('on', String(S[k]) === b.dataset.v)); });
-    markChips();
     $$('.fmt-box').forEach((el) => { el.dataset.mm = S.matchMode; });
     const curMp = flow.maps.find((m) => m.id === S.map);
     $('.tip.mp').textContent = curMp ? curMp.tip : '';
@@ -1569,81 +1473,7 @@ export function mountFrontEnd(flow, host, opts = {}) {
       $$('.setup .trait').forEach((el) => { const b = $('b', el); if (b && traits[el.dataset.t]) b.textContent = traits[el.dataset.t]; });
     }
     drawMapPreview(S.map);
-    $$('.grid .tile').forEach((t) => { t.classList.toggle('on', t.dataset.id === S.hero); t.classList.toggle('viewing', t.dataset.id === lkView); });
   };
-
-  // ---------------------------------------------------------------- locker grid: lazy-loads ONLY visible tiles via IntersectionObserver so opening Hero Locker is instant & butter-smooth!
-  const grid = $('.grid');
-  const filled = new Map(); // tile -> the outfit its portrait shows (each hero keeps its own pick)
-  const loadTile = (t) => {
-    const id = t.dataset.id, kit = kitOf(id);
-    if (filled.get(id) === kit) return;
-    filled.set(id, kit);
-    portrait(id, kit).then((u) => { if (u && kitOf(id) === kit && t.isConnected) { const im = $('img', t); im.src = u; im.classList.add('in'); } });
-  };
-  const tileIO = new IntersectionObserver((ents) => {
-    if (screen !== 'locker') return;
-    for (const e of ents) if (e.isIntersecting) loadTile(e.target);
-  }, { root: grid, rootMargin: '120px 0px' });
-  // Featured Friends Crew on top, then ALL HEROES: unlocked A–Z (fresh unlocks glow NEW), then a LOCKED · N divider and the locked pack heroes A–Z.
-  const tileHtml = (h, cls, fresh) => {
-    const lk = !isHeroUnlocked(h.id), nw = !lk && fresh.has(h.id), rar = heroRar(h);
-    const c = `tile${cls} r-${rar}${lk ? ' locked' : ''}${nw ? ' is-new' : ''}${h.id === S.hero ? ' on' : ''}${h.id === lkView ? ' viewing' : ''}`;
-    return `<button class="${c}" data-id="${esc(h.id)}" title="${esc(lk ? heroUnlockHint(h.id) : `${h.name} · ${TITLE_RAR[rar] || 'BASIC'}`)}"><div class="ph"><img alt=""></div>${nw ? '<i class="tile-new">NEW</i>' : ''}${lk ? '<i class="tile-lock" aria-hidden="true">🔒</i>' : '<i class="tile-chk" aria-hidden="true">✓</i>'}<span>${esc(h.name)}</span></button>`;
-  };
-  let gridSig = '';
-  const gridSigOf = () => JSON.stringify([HEROES.filter((h) => isHeroUnlocked(h.id)).map((h) => h.id), getNewHeroes()]);
-  const markTiles = () => $$('.tile', grid).forEach((t) => { t.classList.toggle('on', t.dataset.id === S.hero); t.classList.toggle('viewing', t.dataset.id === lkView); });
-  function renderHeroGrid() {
-    const sig = gridSigOf();
-    if (sig === gridSig) { markTiles(); return; }
-    gridSig = sig;
-    const fresh = new Set(getNewHeroes());
-    const open = REST.filter((h) => isHeroUnlocked(h.id)), locked = REST.filter((h) => !isHeroUnlocked(h.id));
-    const top = grid.scrollTop;
-    clearTimeout(hoverT); hover.detach(); tileIO.disconnect(); filled.clear();
-    grid.innerHTML = (FRIENDS.length ? `<div class="lk-feat">
-      <div class="lk-feat-hd"><span class="lk-feat-eb">★ FEATURED · FRIENDS CREW</span><small>${FRIENDS.length} HEROES</small></div>
-      <div class="lk-feat-grid">${FRIENDS.map((h) => tileHtml(h, ' feat-tile', fresh)).join('')}</div>
-    </div>
-    <div class="lk-sep"><span>ALL HEROES</span></div>` : '')
-      + open.map((h) => tileHtml(h, '', fresh)).join('')
-      + (locked.length ? `<div class="lk-sep locked-sep"><span>LOCKED · ${locked.length}</span></div>` + locked.map((h) => tileHtml(h, '', fresh)).join('') : '');
-    for (const t of $$('.tile', grid)) tileIO.observe(t);
-    grid.scrollTop = top;
-    if (screen === 'locker') fillTiles();
-  }
-  // clear a NEW highlight in place (no grid rebuild) the moment the hero is picked
-  const seeHero = (id) => {
-    if (!getNewHeroes().includes(id)) return;
-    for (const t of $$('.tile', grid)) if (t.dataset.id === id) { t.classList.remove('is-new'); $('.tile-new', t)?.remove(); }
-    markHeroSeen(id);
-    if (gridSig) gridSig = gridSigOf();
-  };
-  const fillTiles = () => {
-    const gr = grid.getBoundingClientRect();
-    for (const t of $$('.tile', grid)) {
-      const r = t.getBoundingClientRect();
-      if (r.bottom >= gr.top - 120 && r.top <= gr.bottom + 120) loadTile(t);
-    }
-  };
-  function layoutGrid() {
-    const w = grid.clientWidth - 6; if (!w) return;
-    const c = w < 440 ? 5 : 6, gap = 10, tw = Math.max(68, Math.floor((w - gap * (c - 1)) / c));
-    grid.style.setProperty('--tw', tw + 'px'); fillTiles();
-  }
-  new ResizeObserver(() => { if (screen === 'locker') layoutGrid(); }).observe(grid);
-
-  // a hovered hero comes alive in its tile
-  let hoverT = 0;
-  grid.addEventListener('pointerover', (e) => {
-    const t = e.target.closest('.tile'); if (!t || t.contains(e.relatedTarget)) return;
-    clearTimeout(hoverT); hoverT = setTimeout(() => hover.attach(t, t.dataset.id, kitOf(t.dataset.id)), 140);
-  });
-  grid.addEventListener('pointerout', (e) => {
-    const t = e.target.closest('.tile'); if (!t || t.contains(e.relatedTarget)) return;
-    clearTimeout(hoverT); hover.detach();
-  });
 
   // ---------------------------------------------------------------- post-match Battle Pass unlock celebration cards (float top-right from Recap -> Home until dismissed)
   const ulDock = document.createElement('div'); ulDock.className = 'fe-unlocks'; ulDock.setAttribute('aria-live', 'polite');
@@ -1651,7 +1481,6 @@ export function mountFrontEnd(flow, host, opts = {}) {
   const UL_LIFE = 6800, UL_GAP = 280, UL_MAX = 4, UL_OUT = 320;
   const ulQueue = [], ulCards = new Map(); // card element -> { key, stop }
   let ulRaf = 0, ulPumpT = 0;
-  const ulKit = (u) => Number(String(u.id).split('-')[1]) || 1;
   const ulKey = (u) => `${u.kind}:${u.id}`;
   const ulTick = (now) => {
     const cvs = $$('.ul-cv', ulDock);
@@ -1701,26 +1530,6 @@ export function mountFrontEnd(flow, host, opts = {}) {
     for (const [card, st] of ulCards) { st.stop(); card.remove(); }
     ulCards.clear(); cancelAnimationFrame(ulRaf); ulRaf = 0;
   };
-  // open the HEROES tab focused on one hero (equipped when unlocked, otherwise previewed), optionally on a given outfit, and ping its tile + chip
-  const lockerFocusHero = (hid, kit = null) => {
-    const h = hero(hid); if (!h) return false;
-    const open = isHeroUnlocked(h.id);
-    if (open) {
-      S.hero = h.id;
-      if (kit != null && isSkinUnlocked(h, kit)) { if (kit) S.kits[h.id] = kit; else delete S.kits[h.id]; }
-      save();
-    }
-    show('locker'); setLkTab('heroes');
-    lkView = open ? null : h.id; lkPvKit = kit != null && !(open && isSkinUnlocked(h, kit)) ? kit : null;
-    if (open) seeHero(h.id);
-    renderHeroGrid(); refresh(); skinChips(); fillTiles(); syncAccountAvatar();
-    stage.show(viewId(), shownKit());
-    requestAnimationFrame(() => {
-      const tile = $(`.grid .tile[data-id="${ulSel(h.id)}"]`);
-      ulScrollTo(tile); ulPing(tile); ulPing($('.skins button.on') || $('.skins button.pv'));
-    });
-    return true;
-  };
   // deep-link: jump straight to the right Locker tab / Battle Pass tier and select the exact unlocked item
   const ulGo = (u) => {
     const fromFinal = screen === 'final';
@@ -1751,20 +1560,10 @@ export function mountFrontEnd(flow, host, opts = {}) {
       });
       return;
     }
-    if (u.kind === 'pack') {
-      const pk = HERO_PACKS[u.id], hid = pk?.heroes.find((id) => hero(id));
-      if (hid) { lockerFocusHero(hid); return; }
+    const icon = stars.find(s => s.reward === u.id);
+    if (icon) {
       show('locker'); setLkTab('heroes');
-      return;
-    }
-    if (u.kind === 'skin' && SPECIAL_SKINS[u.id]) {
-      const sp = SPECIAL_SKINS[u.id];
-      if (lockerFocusHero(sp.hero, sp.kit)) return;
-    }
-    if (u.kind === 'skin') {
-      const kit = ulKit(u), fits = (h) => !!h && (h.skins || 1) > kit && isHeroUnlocked(h.id) && isSkinUnlocked(h, kit);
-      const target = fits(hero(S.hero)) ? S.hero : (SKIN_FAN[kit] || []).find((id) => fits(hero(id))) || POOL.find(fits)?.id || S.hero;
-      lockerFocusHero(target, fits(hero(target)) ? kit : null);
+      creator.showIcon(icon.id);
     }
   };
   const ulSpawn = (u) => {
@@ -1812,7 +1611,7 @@ export function mountFrontEnd(flow, host, opts = {}) {
     const cv = $('.ul-cv', card);
     if (cv) { drawFxCard(cv, 0.8); if (!ulRaf && !reduceMotion()) ulRaf = requestAnimationFrame(ulTick); }
     fillCharmImgs(card);
-    $$('.bp-skins img, .bp-heroes img', card).forEach((im) => portrait(im.dataset.h, Number(im.dataset.sk)).then((src) => { if (src && im.isConnected) { im.src = src; im.classList.add('in'); } }));
+    $$('.icon-print img', card).forEach((im) => portrait(im.dataset.h, Number(im.dataset.sk)).then((src) => { if (src && im.isConnected) { im.src = src; im.classList.add('in'); } }));
   };
   const ulPump = () => {
     if (ulPumpT) return;
@@ -1828,7 +1627,7 @@ export function mountFrontEnd(flow, host, opts = {}) {
   function celebrateUnlocks(items) {
     const list = (Array.isArray(items) ? items : [items]).filter((u) => u && u.kind && u.id != null);
     // fresh heroes / skins / titles: rebuild the Locker so NEW highlights & unlocked tiles are live before any card is clicked
-    if (list.length) { renderHeroGrid(); renderTitleGrid(); if (screen === 'locker') { skinChips(); fillTiles(); } }
+    if (list.length) { renderTitleGrid(); if (screen === 'locker') creator.refresh(); }
     for (const u of list) {
       const k = ulKey(u);
       if (ulQueue.some((q) => ulKey(q) === k) || [...ulCards].some(([c, st]) => st.key === k && !c.classList.contains('out'))) continue;
@@ -1862,18 +1661,11 @@ export function mountFrontEnd(flow, host, opts = {}) {
     if (t.dataset.go) { blip(); if (t.dataset.go === 'locker') lockerFrom = screen; if (t.dataset.go === 'home' && !flow.MENU) flow.goHome(); show(t.dataset.go); return; }
     if (t.classList.contains('title-card')) {
       const id = t.dataset.title || '';
-      if (!isUnlocked('title', id)) { blip(0.18); ulPing(t); return; }
-      S.title = id; save(); renderTitleGrid(); syncTitles(); blip(0.35); return;
-    }
-    if (t.classList.contains('tile')) {
-      const id = t.dataset.id;
-      if (!isHeroUnlocked(id)) {
-        // locked: admire on the stage only — S.hero is never touched, so a locked hero can't reach a match
-        blip(0.18); lkView = id; lkPvKit = null;
-        refresh(); skinChips(); stage.show(id, 0); return;
+      if (!isUnlocked('title', id)) {
+        lkFxPv = { k: 'titles', id }; syncLkBanner(); syncTitles(); renderTitleGrid(); blip(.18); return;
       }
-      lkView = null; lkPvKit = null;
-      S.hero = id; seeHero(id); save(); refresh(); skinChips(); syncAccountAvatar(); blip(0.35); stage.show(S.hero, kitOf(S.hero)); return;
+      lkFxPv = null; syncLkBanner();
+      S.title = id; save(); renderTitleGrid(); syncTitles(); blip(0.35); return;
     }
     if (t.dataset.hwm) { howMode = t.dataset.hwm; refreshHowControls(); blip(0.35); return; }
     if (t.dataset.act === 'gpswap') { flow.gamepad?.setSwap?.(!flow.gamepad?.swap); refreshHowControls(); blip(0.35); return; }
@@ -1886,13 +1678,6 @@ export function mountFrontEnd(flow, host, opts = {}) {
       lkFxPv = null; S[k] = id; save(); cosRows(); syncLkBanner(); blip(0.35); stage[fn]?.(id);
       if (k === 'charm') stage.cheer();
       return;
-    }
-    if (t.dataset.kit) {
-      const k = Number(t.dataset.kit), id = viewId(), h = hero(id);
-      if (lkView || !isSkinUnlocked(h, k)) { blip(0.18); lkPvKit = k; markChips(); syncLkBanner(); stage.show(id, k); return; }
-      lkPvKit = null;
-      if (k) S.kits[S.hero] = k; else delete S.kits[S.hero];
-      save(); refresh(); syncLkBanner(); fillTiles(); syncAccountAvatar(); blip(0.35); stage.show(S.hero, k); return;
     }
     const sg = t.closest('.seg');
     if (sg) { const k = sg.dataset.k; S[k] = k === 'map' || k === 'matchMode' ? t.dataset.v : Number(t.dataset.v); save(); refresh(); blip(0.35); OL?.onCfg?.(); return; }
@@ -1914,8 +1699,9 @@ export function mountFrontEnd(flow, host, opts = {}) {
       syncWatchAudio();
     }
     else if (a === 'tolobby') { flow.goHome(); show('setup'); }
-    else if (a === 'done') show(lockerFrom);
+    else if (a === 'done') { syncAccountAvatar(); show(lockerFrom); }
     else if (a === 'train') { unloadLocker(); enforceUnlockPolicy(); confirmSfx(); flow.startTraining({ hero: S.hero, kit: kitOf(S.hero), trail: S.trail, stunfx: S.stunfx, charm: S.charm, map: S.map, titleName: activeTitleName(), titleRar: activeTitleRar() }); show('play'); }
+    else if (a === 'again' && flow.G.exhibition) { confirmSfx(); flow.restart(); show('play'); }
     else if (a === 'kick' || a === 'again') { unloadLocker(); enforceUnlockPolicy(); confirmSfx(); flow.startMatch({ hero: S.hero, kit: kitOf(S.hero), trail: S.trail, stunfx: S.stunfx, charm: S.charm, map: S.map, matchMode: S.matchMode, target: S.target, timeSec: S.timeSec, teamSize: S.teamSize, skill: S.skill, titleName: activeTitleName(), titleRar: activeTitleRar() }); show('play'); }
   });
   const wake = () => { try { flow.wake?.(); } catch { /* audio is optional */ } };
@@ -2013,7 +1799,8 @@ export function mountFrontEnd(flow, host, opts = {}) {
   function fillFinal() {
     const finEl = $('.final');
     const sc = flow.G.score, on = !!flow.ONLINE, hostOn = on && (flow.ONLINE.role === 'host' || flow.ONLINE.leader), mine = on ? flow.ME().team : 'A', theirs = mine === 'A' ? 'B' : 'A', win = sc[mine] > sc[theirs];
-    $('.res', finEl).textContent = win ? 'VICTORY' : 'DEFEAT';
+    const exhibition = flow.G.exhibition;
+    $('.res', finEl).textContent = exhibition && !flow.ME().human ? (win ? 'CYAN WINS' : 'ORANGE WINS') : win ? 'VICTORY' : 'DEFEAT';
     $('.res', finEl).className = 'res ' + (win ? 'w' : 'l');
     $('.fa', finEl).textContent = sc.A; $('.fb', finEl).textContent = sc.B;
     finEl.classList.toggle('on-net', on); finEl.classList.toggle('on-host', hostOn);
@@ -2024,12 +1811,12 @@ export function mountFrontEnd(flow, host, opts = {}) {
     const psList = (flow.P || []).map((p, i) => {
       const ex = (mt.pStats || []).find((x) => x.p === p);
       if (ex) { if (p.hero) { ex.hero = p.hero; ex.kit = p.kit || 0; } return ex; }
-      return { p, idx: i, team: p.team, name: p.name ? p.name.toUpperCase() : p.human ? 'YOU' : (p.callsign || `BOT ${i + 1}`), hero: p.hero || (p.human ? S.hero : POOL[i % POOL.length].id), kit: p.kit || (p.human ? kitOf(S.hero) : 0), human: !!p.human, pts: 0, goals: 0, ast: 0, passes: 0, steals: 0, saves: 0, blocks: 0, stuns: 0, jukes: 0, longs: 0, fastest: 0, longest: 0 };
+      return { p, idx: i, team: p.team, name: p.name ? p.name.toUpperCase() : p.human ? 'YOU' : (p.callsign || `BOT ${i + 1}`), hero: p.hero || S.hero, kit: 0, human: !!p.human, pts: 0, goals: 0, ast: 0, passes: 0, steals: 0, saves: 0, blocks: 0, stuns: 0, jukes: 0, longs: 0, fastest: 0, longest: 0 };
     });
 
     // Zone 2: Time-Grounded Match Flow + Possession + 3 Key Match Highlight Chips
     const goals = mt.goals || [];
-    const dur = Math.max(20, Math.ceil(mt.dur || (goals.length ? goals[goals.length - 1].t + 3 : flow.G.clock || 60)));
+    const dur = Math.max(1, Math.ceil(mt.dur || (goals.length ? goals[goals.length - 1].t : flow.G.clock)));
     const pTot = (mt.poss?.A || 0) + (mt.poss?.B || 0);
     const pa = pTot > 0.2 ? Math.round((mt.poss.A / pTot) * 100) : Math.round(((mt.pass?.A || 0) + 1) / ((mt.pass?.A || 0) + (mt.pass?.B || 0) + 2) * 100);
     $('.ff-pa', finEl).textContent = `${pa}%`; $('.ff-pb', finEl).textContent = `${100 - pa}%`;
@@ -2061,35 +1848,16 @@ export function mountFrontEnd(flow, host, opts = {}) {
     if (mvp) awMap.set(mvp, 'mvp');
     if (playmaker) awMap.set(playmaker, 'play');
     if (clutch) awMap.set(clutch, 'clutch');
-    const AWL = { mvp: '👑 MVP', play: '⚡ PLAYMAKER', clutch: '🛡️ CLUTCH' };
-
-    const COLS = ['pts', 'ast', 'passes', 'steals', 'saves', 'blocks', 'jukes', 'stuns'];
-    ['A', 'B'].forEach((tm) => {
-      const bx = $(`.fin-box.t${tm}`, finEl);
-      const list = psList.filter((p) => p.team === tm).sort((a, b) => (b.pts - a.pts) || ((b.ast || 0) - (a.ast || 0)) || (b.passes - a.passes)).slice(0, 4);
-      const top = Object.fromEntries(COLS.map((k) => [k, Math.max(0, ...list.map((p) => p[k] || 0))]));
-      $('.fb-body', bx).innerHTML = list.map((p) => {
-        const me = isMine(p), a = awMap.get(p);
-        const hId = p.hero || (me ? S.hero : POOL[0].id), hKit = p.kit || (me ? kitOf(S.hero) : 0);
-        const tt = me && myTitle ? `<small class="r-${myTitle.rar}">${myTitle.rar === 'legend' || myTitle.rar === 'mythic' ? '✦ ' : ''}${esc(myTitle.name)}${myTitle.rar === 'legend' || myTitle.rar === 'mythic' ? ' ✦' : ''}</small>` : '';
-        return `<div class="fb-pr${me ? ' me' : ''}${a ? ' aw-' + a : ''}">
-          <div class="fb-who"><img data-h="${esc(hId)}" data-k="${Number(hKit) || 0}" alt="">
-            <div class="fb-nm"><b><span>${esc(p.name)}</span>${me ? '<span class="fb-you">YOU</span>' : ''}${a ? `<span class="fb-aw ${a}">${AWL[a]}</span>` : ''}</b>${tt}</div>
-          </div>${COLS.map((k) => { const v = p[k] || 0; return `<i class="${!v ? 'z' : v === top[k] && list.length > 1 ? 'top' : ''}">${v}</i>`; }).join('')}</div>`;
-      }).join('');
-      const teamTotals = COLS.map((k) => {
-        if (k === 'pts') return sc[tm] ?? list.reduce((s, p) => s + (p[k] || 0), 0);
-        const sum = list.reduce((s, p) => s + (p[k] || 0), 0);
-        const mtKey = k === 'passes' ? 'pass' : k === 'steals' ? 'steal' : k === 'saves' ? 'save' : k === 'blocks' ? 'block' : k === 'jukes' ? 'juke' : k === 'stuns' ? 'stun' : null;
-        return mtKey ? Math.max(sum, mt[mtKey]?.[tm] || 0) : sum;
-      });
-      $('.fb-tot', bx).innerHTML = `<b>TEAM TOTAL</b>${teamTotals.map((v) => `<i>${v}</i>`).join('')}`;
-      $$('img[data-h]', bx).forEach((im) => portrait(im.dataset.h, Number(im.dataset.k), true).then((u) => { if (u && im.isConnected) im.src = u; }));
-    });
+    renderMatchRecap(finEl, { psList, mt, sc, mine, awMap, exhibition, on, isMine, myTitle });
 
     const lv = LEVELS.find((l) => l.id === flow.CFG.skillUp) || LEVELS.find((l) => l.id === fixSkill(flow.CFG.skillUp)) || LEVELS[1], mp = flow.maps.find((m) => m.id === flow.MAP), ts = Number(flow.CFG.teamSize) || 4;
     $('.cfgline', finEl).textContent = `${on ? 'ONLINE · ' : ''}${mp ? mp.name : 'CLASSIC'} · ${fmtLabel(flow.CFG)} · ${ts}v${ts} · ${lv.name} BOTS`;
 
+    $('.fin-prog', finEl).style.display = exhibition ? 'none' : '';
+    if (exhibition) {
+      $('.cfgline', finEl).textContent += ' · EXHIBITION';
+      return;
+    }
     // Persistent local-player records + clean XP/Tier pill + floating Celebration Cards for Unlocks & YOUR New Personal Records!
     const myStat = psList.find(isMine);
     const rec = recordMatch({
@@ -2100,7 +1868,7 @@ export function mountFrontEnd(flow, host, opts = {}) {
       myStuns: myStat?.stuns || 0, myPasses: myStat?.passes || 0, myLongs: myStat?.longs || 0,
       mySaves: myStat?.saves || 0, myJukes: myStat?.jukes || 0,
       ovGoals: goals.filter((gl) => gl.team === mine && gl.ov && (!myStat || gl.scorer === myStat.name)).length,
-      map: flow.MAP, mapName: mp ? mp.name : 'CLASSIC', lvl: lv.name, skill: flow.CFG.skillUp, hero: hero(S.hero)?.name || S.hero,
+      map: flow.MAP, mapName: mp ? mp.name : 'CLASSIC', lvl: lv.name, skill: flow.CFG.skillUp, hero: athleteInfo(S.hero).name,
     });
     $('.fp-xp', finEl).textContent = `+${(rec.gainedXp || 0).toLocaleString()} XP`;
     const t0 = rec.tierNow ?? rec.tierFrom ?? 1, t1 = rec.tierTo ?? Math.min(MAX_TIER, t0 + 1);
@@ -2154,7 +1922,7 @@ export function mountFrontEnd(flow, host, opts = {}) {
     return {
       name: name || undefined,
       settings: flow.getGameSettings ? flow.getGameSettings() : undefined,
-      loadout: { hero: S.hero, kits: S.kits, trail: S.trail, stunfx: S.stunfx, charm: S.charm, map: S.map, target: S.target, matchMode: S.matchMode, timeSec: S.timeSec, teamSize: S.teamSize, skill: S.skill, title: S.title },
+      loadout: { hero: S.hero, customLook: S.customLook, kits: S.kits, trail: S.trail, stunfx: S.stunfx, charm: S.charm, map: S.map, target: S.target, matchMode: S.matchMode, timeSec: S.timeSec, teamSize: S.teamSize, skill: S.skill, title: S.title },
       records: loadRecords(),
     };
   };
@@ -2172,13 +1940,9 @@ export function mountFrontEnd(flow, host, opts = {}) {
     if (prof.settings && flow.applyGameSettings) flow.applyGameSettings(prof.settings);
     if (prof.loadout && typeof prof.loadout === 'object') {
       const l = prof.loadout;
-      if (l.kits && typeof l.kits === 'object') {
-        const kits = { ...S.kits };
-        for (const [id, v] of Object.entries(l.kits)) { const h = hero(id), k = Number(v); if (h && k > 0 && k < (h.skins || 1)) kits[id] = k; }
-        S.kits = kits;
-      }
-      const lh = typeof l.hero === 'string' ? migrateHero(l.hero, S.kits) : '';
-      if (lh && POOL.some((h) => h.id === lh)) S.hero = lh;
+      if (athleteInfo(l.hero)) S.hero = l.hero;
+      if (decodeLook(l.hero)) S.customLook = l.hero;
+      else if (decodeLook(l.customLook)) S.customLook = l.customLook;
       if (l.trail && trailOk(l.trail)) S.trail = l.trail;
       if (l.stunfx && stunOk(l.stunfx)) S.stunfx = l.stunfx;
       if (l.charm && charmOk(l.charm)) S.charm = l.charm;
@@ -2193,12 +1957,12 @@ export function mountFrontEnd(flow, host, opts = {}) {
     }
     if (prof.records && typeof prof.records === 'object') hydrateRecords(prof.records);
     enforceUnlockPolicy();
-    lkView = null; lkPvKit = null;
+    lkView = null;
     refresh();
-    renderHeroGrid(); renderTitleGrid();
+    renderTitleGrid();
     syncAccountAvatar();
     if (screen === 'pass' || screen === 'records') fillRecords();
-    if (screen === 'locker') { skinChips(); cosRows(); fillTiles(); if (lkTab !== 'stunfx') stage.show(S.hero, kitOf(S.hero)); applyLkFx(); }
+    if (screen === 'locker') { creator.open(); cosRows(); if (lkTab !== 'stunfx') stage.show(S.hero, 0); applyLkFx(); }
     if (screen === 'home' && peekAllowed && !watchMode) peek.show(S.hero, kitOf(S.hero));
   };
   const account = flow.account = createAccountController({
@@ -2211,11 +1975,11 @@ export function mountFrontEnd(flow, host, opts = {}) {
         const nmIn = $('.in.nm'); if (nmIn) nmIn.value = st.member.name.slice(0, 14);
       }
       const changedLoadout = enforceUnlockPolicy();
-      refresh(); renderHeroGrid(); renderTitleGrid();
+      refresh(); renderTitleGrid();
       if (screen === 'pass' || screen === 'records') fillRecords();
       if (screen === 'locker') {
-        skinChips(); cosRows(); fillTiles(); syncLkBanner();
-        if (changedLoadout && lkTab !== 'stunfx') stage.show(viewId(), shownKit());
+        creator.open(); cosRows(); syncLkBanner();
+        if (changedLoadout && lkTab !== 'stunfx') stage.show(viewId(), 0);
         applyLkFx();
       }
       if (changedLoadout) {
@@ -2233,7 +1997,7 @@ export function mountFrontEnd(flow, host, opts = {}) {
   account.boot();
 
   setInterval(tick, 100);
-  renderHeroGrid(); renderTitleGrid();
+  renderTitleGrid();
   refresh(); show(flow.MENU ? 'home' : 'play'); tick();
   // Portraits now render ONLY on demand (when you open Hero Locker or Setup) — never blocking Home or live gameplay after page load!
   return {

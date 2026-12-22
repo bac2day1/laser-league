@@ -12,10 +12,29 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { createHero, TEAM_STYLE } from '../client/kaykit3d.js';
 import { createCrowd } from './crowd3d.js';
+import { ATHLETE_SCALE, bankAngle, DISC_RADIUS, GRIP_OFFSET, matchDisc as makeDisc } from './match-disc.js';
+import { advanceMove, bearing, catchTurn, liveDive, incomingDisc, isReceive, isThrow, outletStance, pressureSide, releasePoint, runningTurn, startMove, throwKind, trickDisc, tricks, useFlick } from './athlete-moves.js';
 import { addAfterburnFrame, createWrap, paintBoard, prepareDisc, SURGE_SECONDS } from './goalwrap.js';
 import { createFX, makeStun, makeCharm, STUNS, CHARMS } from './fx.js';
 
 const [matchDisc] = await Promise.all([prepareDisc(), document.fonts.load('700 40px Rajdhani')]);
+import { athleteInfo } from './athlete-profile.js';
+import * as kits from './match-kits.js';
+const trial = new URLSearchParams(location.search);
+const finishId = trial.get('finish') || 'eclipse';
+const studio = ['eclipse', 'daybreak'].includes(finishId)
+  ? await import('./court-finishes.js') : null;
+const cut = kits && Object.hasOwn(kits.builds, trial.get('cut')) ? trial.get('cut') : 'original';
+const jersey = kits?.jerseys.includes(trial.get('jersey')) ? trial.get('jersey') : null;
+const collection = kits?.collections.includes(trial.get('collection')) ? trial.get('collection') : 'flight';
+const humanTrial = trial.get('practice') === 'ace' && collection === 'signal';
+export const trialAthlete = jersey && (humanTrial || kits.athletes.includes(trial.get('practice'))) && !trial.has('join')
+  ? trial.get('practice') : null;
+export const exhibition = trialAthlete === 'ace' && ['watch', 'play'].includes(trial.get('match'))
+  ? { teams: kits.exhibitionTeams, watch: trial.get('match') === 'watch' } : null;
+const practicePlayer = trialAthlete === 'ace' && !exhibition
+  ? Object.values(kits.exhibitionTeams).flat().find(p => p.name.toLowerCase() === trial.get('athlete')) : null;
+const reviewTools = exhibition ? await import('./play-review.js') : null;
 
 /* the three team colours are balanced to the same perceived brightness so cyan can't out-glow orange or violet */
 const eqHex = (h, T = 0.36) => { const c = new THREE.Color(h); c.multiplyScalar(Math.min(1.3, T / (0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b))); return c.getHex(); };
@@ -23,8 +42,7 @@ const CA = eqHex(0x19e3ff), CB = eqHex(0xff8a1f), VIO = eqHex(0x8f7bff);
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const lerp = (a, b, k) => a + (b - a) * k;
 const smooth = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
-const ROSTER = { A: ['saint', 'sparkles', 'paradochs', 'striker'], B: ['stucco', 'broken', 'pulse', 'phantom'] };
-const HERO_H = 2.1, WALL_H = 9, BLOCK_H = 1.7, ROOF_H = 3.3;
+const HERO_H = 2.1, WALL_H = 9, BLOCK_H = 1.7, ROOF_H = 4.4;
 
 export function start(sim, host, graphicsStatus = () => {}) {
   const { OUT, WALLS, GATES, BARR, TW, LANES, GY, BUBBLE, BUBBLE_Y, SP, CFG, XS, HW } = sim;
@@ -46,6 +64,7 @@ export function start(sim, host, graphicsStatus = () => {}) {
   // ------------------------------------------------------------ renderer, scene, post
   const canvas = document.createElement('canvas'); canvas.className = 'gl3d'; host.prepend(canvas);
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+  const review = reviewTools?.createPlayReview(host, renderer);
   renderer.info.autoReset = false;
   renderer.setPixelRatio(Math.min(devicePixelRatio || 1, gfxCfg.dpr));
   renderer.toneMapping = THREE.NeutralToneMapping;
@@ -148,7 +167,7 @@ export function start(sim, host, graphicsStatus = () => {}) {
     const T = dark ? MOODS.dark : MOODS.light;
     for (const n of ['top', 'mid', 'hor', 'fog', 'floor', 'ground', 'sky', 'gnd']) mood[n].lerp(tmpC.set(T[n]), k);
     for (const n of ['fogD', 'hemi', 'key', 'bloom', 'expo', 'dk', 'fop', 'bk']) mood[n] = lerp(mood[n], T[n], k);
-    groundU.uBase.value.copy(mood.ground); groundU.uFog.value.copy(mood.fog); groundU.uFogD.value = mood.fogD; groundU.uDk.value = mood.dk; floorMat.opacity = gfxCfg.mirrorOn ? mood.fop : 1; floorMat.emissiveIntensity = mood.bk;
+    groundU.uBase.value.copy(mood.ground); groundU.uFog.value.copy(mood.fog); groundU.uFogD.value = mood.fogD; groundU.uDk.value = mood.dk; floorMat.opacity = floorOpacity(); floorMat.emissiveIntensity = mood.bk;
     for (const t of tints) t.mat.color.setHex(t.hex).multiplyScalar(lerp(t.kL, t.kD, mood.bk));
     for (const s of solids) s.mat.color.setHex(s.light).lerp(tmpC.setHex(s.dark), mood.bk);
     for (const h of haloMats) h.opacity = lerp(h.userData.l, h.userData.d, mood.bk);
@@ -170,6 +189,7 @@ export function start(sim, host, graphicsStatus = () => {}) {
     const tx = pm.fromScene(s, 0.03).texture; pm.dispose(); disposeGroup(s); return tx;
   };
   let tronEnv = bakeTronEnv();
+  const finish = studio?.createCourtFinish(finishId, tronEnv);
   // a panel: faint seam lines and a thin glowing inset (a lit seam), tiled one per metre on slabs
   const panelTex = (glow) => { const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d'); g.fillStyle = glow ? '#000' : '#fff'; g.fillRect(0, 0, 128, 128);
     if (glow) { g.strokeStyle = '#2d6dff'; g.lineWidth = 2; g.strokeRect(9, 9, 110, 110); g.strokeStyle = '#1b3f9a'; g.lineWidth = 1; g.beginPath(); g.moveTo(9, 64); g.lineTo(26, 64); g.moveTo(119, 64); g.lineTo(102, 64); g.stroke(); }
@@ -362,6 +382,28 @@ export function start(sim, host, graphicsStatus = () => {}) {
   const floorMat = new THREE.MeshStandardMaterial({ map: floorTex, color: 0xffffff, roughness: gfxCfg.mirrorOn ? 0.4 : 0.26, metalness: gfxCfg.mirrorOn ? 0 : 0.22, envMap: tronEnv, envMapIntensity: gfxCfg.mirrorOn ? 0 : 0.75, transparent: gfxCfg.mirrorOn, opacity: gfxCfg.mirrorOn ? 0.8 : 1, emissive: 0xffffff, emissiveMap: glowTexF, emissiveIntensity: 0 });
   const floor = new THREE.Mesh(floorGeo, floorMat); floor.position.y = 0.01; floor.receiveShadow = true; floor.renderOrder = -6; scene.add(floor);
   const mirror = new Reflector(new THREE.ShapeGeometry(shapeOf(outPts)), { textureWidth: 768, textureHeight: 768, color: 0xa8b0c4, clipBias: 0.003, multisample: 0 }); mirror.rotation.x = -Math.PI / 2; mirror.position.y = 0.005; mirror.visible = gfxCfg.mirrorOn; mirror.renderOrder = -7; scene.add(mirror);
+  const finishes = {
+    matte: { roughness: .94, metalness: 0, light: .12, reflection: 0 },
+    satin: { roughness: .62, metalness: .06, light: .32, reflection: .23 },
+    glass: { roughness: .4, metalness: .12, light: .6, reflection: 1 },
+  };
+  let surface = 'matte';
+  try {
+    const saved = trial.get('floor') || localStorage.getItem('ll-floor');
+    if (Object.hasOwn(finishes, saved)) surface = saved;
+  } catch (error) { console.warn('Could not read floor preference', error); }
+  const floorOpacity = () => gfxCfg.mirrorOn ? 1 - (1 - mood.fop) * finishes[surface].reflection : 1;
+  function applyFloor() {
+    const f = finishes[surface];
+    mirror.visible = gfxCfg.mirrorOn && f.reflection > 0;
+    floorMat.transparent = mirror.visible;
+    floorMat.opacity = floorOpacity();
+    floorMat.roughness = f.roughness;
+    floorMat.metalness = f.metalness;
+    floorMat.envMapIntensity = f.light;
+    floorMat.needsUpdate = true;
+  }
+  applyFloor();
   {
     const draw = mirror.onBeforeRender;
     const savedVis = [];
@@ -484,7 +526,15 @@ export function start(sim, host, graphicsStatus = () => {}) {
     const wRail0 = new THREE.Mesh(ribbon(outPts, 0.92, 1.14, sideColor(1.02)), railMat); wRail0.renderOrder = -3;
     const wRail1 = new THREE.Mesh(ribbon(outPts, WALL_H - 0.18, WALL_H, sideColor(0.95)), railMat); wRail1.renderOrder = -3;
     const wBeam = new THREE.Mesh(ribbon(outPts, WALL_H - 0.75, WALL_H - 0.18), beamMat); wBeam.renderOrder = -3;
-    scene.add(wSkirt, wGlass, wRail0, wRail1, wBeam);
+    scene.add(wGlass, wRail1, wBeam);
+    if (finish) {
+      const boards = finish.boards(outPts);
+      for (const panel of boards.children) {
+        tearAway(panel.material, true);
+        panel.renderOrder = -4;
+      }
+      scene.add(boards);
+    } else scene.add(wSkirt, wRail0);
   }
 
   // ------------------------------------------------------------ blocks (monoliths with a belt of team light)
@@ -500,13 +550,13 @@ export function start(sim, host, graphicsStatus = () => {}) {
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.setIndex(idx); return g;
   };
   // each block keeps its collision footprint but is dressed as one of four dark-slab pillars: slab, frustum, crate stack or hex block (navy panels, a clean team-colour outline, a curtain of light aimed up from the top)
-  const PIL_H = { slab: 2.5, frus: 2.3, crate: 2.4, hex: 2.3 }, PIL_PANEL = { [CA]: 0x123454, [CB]: 0x452814, [VIO]: 0x2c1f5c };
+  const PIL_H = { slab: 2.5, frus: 2.3 }, PIL_PANEL = { [CA]: 0x123454, [CB]: 0x452814, [VIO]: 0x2c1f5c };
   const pilBase = (hex) => new THREE.MeshStandardMaterial({ color: PIL_PANEL[hex], roughness: 0.34, metalness: 0.55, envMap: tronEnv, envMapIntensity: 0.7, map: panelMap, emissive: hex, emissiveMap: panelGlow, emissiveIntensity: 0.55, transparent: true });
   const pilBases = new Map(), pilFades = [], objTmp = new THREE.Object3D(), vY = new THREE.Vector3(0, 1, 0);
   const pilShape = (b) => { // which pillar a footprint becomes (mirrored blocks match)
     const w = b.bb[2] - b.bb[0], d = b.bb[3] - b.bb[1], cz = Math.abs((b.bb[1] + b.bb[3]) / 2);
     if (b.team === 'm' && Math.abs(b.bb[0] + b.bb[2]) > 4 && cz < 3) return 'frus';
-    if (Math.abs(w - d) < 0.3 && w > 2.5) return cz > 17 ? 'crate' : 'frus';
+    if (Math.abs(w - d) < 0.3 && w > 2.5) return 'frus';
     return w * d > 5.5 ? (w > d + 0.5 ? 'slab' : 'frus') : 'slab';
   };
   const blockFrame = (b) => { // the real hitbox outline: centre, side lengths and turn (many obstacles are diamonds), so what you see is exactly what blocks you
@@ -517,9 +567,7 @@ export function start(sim, host, graphicsStatus = () => {}) {
   const framePoly = (f) => [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([sx, sz]) => [f.cx + Math.cos(-f.rot) * sx * f.w / 2 - Math.sin(-f.rot) * sz * f.d / 2, f.cz + Math.sin(-f.rot) * sx * f.w / 2 + Math.cos(-f.rot) * sz * f.d / 2]); // the same outline the pillar stands on, so the base, glow and pillar can never disagree
   const pilTiers = (kind, cx, cz, w, d, rot) => {
     const H = PIL_H[kind];
-    if (kind === 'slab') return [{ k: 'box', cx, cz, w, d, y: 0.2, h: H, top: 1, rot }];
-    if (kind === 'frus') return [{ k: 'box', cx, cz, w, d, y: 0.2, h: H, top: 0.85, rot }];
-    return [{ k: 'box', cx, cz, w, d, y: 0.2, h: 1.4, top: 1, rot }, { k: 'box', cx, cz, w, d, y: 1.6, h: 1.0, top: 1, rot }];
+    return [{ k: 'box', cx, cz, w, d, y: 0.2, h: H, top: kind === 'frus' ? .85 : 1, rot }];
   };
   const tierRing = (t, up, grow = 1) => { // the corners of one tier's bottom or top outline, in the same turn the solid itself has
     const s = (up ? t.top : 1) * grow, pts = [], rot = t.rot || 0, y = t.y + (up ? t.h : 0);
@@ -543,6 +591,16 @@ export function start(sim, host, graphicsStatus = () => {}) {
     for (const b of list) {
       const hex = b.team === 'o' ? CB : b.team === 'b' ? CA : VIO;
       const w = b.bb[2] - b.bb[0], d = b.bb[3] - b.bb[1], cx = (b.bb[0] + b.bb[2]) / 2, cz = (b.bb[1] + b.bb[3]) / 2, kind = pilShape(b), fr = blockFrame(b), fpoly = framePoly(fr), tiers = pilTiers(kind, fr.cx, fr.cz, fr.w, fr.d, fr.rot), topT = tiers[tiers.length - 1], H = topT.y + topT.h;
+      if (finish) {
+        const pylon = finish.pylon(tiers, b.team);
+        const mats = pylon.children.map(mesh => {
+          mesh.material.transparent = true;
+          return [mesh.material, 0.2];
+        });
+        blockGroup.add(pylon);
+        pilFades.push({ cx, cz, hw: w / 2, hd: d / 2, H, v: 1, mats });
+        continue;
+      }
       if (!pilBases.has(hex)) pilBases.set(hex, pilBase(hex));
       const bodyMat = pilBases.get(hex).clone(), lit = tint(hex, 2.2, 1.7), vm = veilMat.clone();
       const body = new THREE.Mesh(mergeGeometries(tiers.map(tierBody)), bodyMat); body.castShadow = body.receiveShadow = true; blockGroup.add(body);
@@ -597,7 +655,7 @@ export function start(sim, host, graphicsStatus = () => {}) {
       for (const x of [x0, x0 + w]) barGeos.push(new THREE.BoxGeometry(0.14, 0.14, TW.half * 2).translate(x, ROOF_H, 0));
     }
     const rMesh = new THREE.Mesh(mergeGeometries(roofGeos), roofMat);
-    const bMesh = new THREE.Mesh(mergeGeometries(barGeos), basic(0x88b4ff, 0.95));
+    const bMesh = new THREE.Mesh(mergeGeometries(barGeos), basic(0x88b4ff, .95, { transparent: true, opacity: .5, depthWrite: false }));
     tunnelGroup.add(rMesh, bMesh);
     mirrorHide.push(rMesh);
   }
@@ -623,9 +681,9 @@ export function start(sim, host, graphicsStatus = () => {}) {
     }`;
   // a force field is a pane of clear violet glass in a chunky dark frame: you see straight through it, with a faint triangle lattice, a slow sheen and a lit edge
   const fieldMat = (hex, along, half) => new THREE.ShaderMaterial({
-    transparent: true, depthWrite: false, side: THREE.DoubleSide, fog: false, uniforms: { ...fieldU, uC: { value: new THREE.Color(hex) }, uAlong: { value: new THREE.Vector2(...along) }, uHalf: { value: new THREE.Vector2(...half) } },
+    transparent: true, depthWrite: false, side: THREE.DoubleSide, fog: false, uniforms: { ...fieldU, uView: { value: 1 }, uC: { value: new THREE.Color(hex) }, uAlong: { value: new THREE.Vector2(...along) }, uHalf: { value: new THREE.Vector2(...half) } },
     vertexShader: 'varying vec3 vW; varying vec2 vL; void main(){ vL = position.xy; vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }',
-    fragmentShader: `varying vec3 vW; varying vec2 vL; uniform vec3 uC; uniform vec2 uAlong, uHalf; ${FIELD_GLSL}
+    fragmentShader: `varying vec3 vW; varying vec2 vL; uniform vec3 uC; uniform float uView; uniform vec2 uAlong, uHalf; ${FIELD_GLSL}
       void main(){
         vec2 q = vec2(dot(vW.xz, uAlong), vW.y) * 0.75;
         vec3 v = vec3(q.y, q.x * 0.866 + q.y * 0.5, -q.x * 0.866 + q.y * 0.5), dd = 0.5 - abs(fract(v) - 0.5), fv = fwidth(v) * 1.3 + 0.01;
@@ -637,7 +695,7 @@ export function start(sim, host, graphicsStatus = () => {}) {
         float foot = exp(-vW.y * 2.2), fwY = max(fwidth(vW.y) * 1.5, 0.08), seat = exp(-vW.y / fwY * 0.6) * (0.08 / fwY); // energy-conserving anti-aliased base glow (no sub-pixel camera pulsing!)
         float a = 0.1 + sheen * 0.09 + lat * 0.24 + edge * 0.28 + foot * 0.28 + seat * 0.25 + tc.x * (0.3 + lat * 0.5) + tc.y * (0.75 + lat * 0.6);
         vec3 col = tint * (0.68 + lat * 0.8 + edge * 0.55 + foot * 0.65 + seat * 0.65) + vec3(1.0) * (tc.y * 0.45 + tc.x * 0.1 + seat * 0.16);
-        gl_FragColor = vec4(col, clamp(a, 0.0, 0.92));
+        gl_FragColor = vec4(col, clamp(a, 0.0, 0.92) * uView);
       }`,
   });
   // panes stand open at the bottom: the frame is an upside-down U and the glass runs straight into the floor (no bar on the ground)
@@ -677,7 +735,7 @@ export function start(sim, host, graphicsStatus = () => {}) {
       const glass = new THREE.Mesh(new THREE.ShapeGeometry(uGlass(ix, iy, ic, yb)), fieldMat(hex, alongX ? [1, 0] : [0, 1], [ix, iy])); glass.renderOrder = 4; pane.add(glass);
       pane.position.set(f.cx, h / 2, f.cy); pane.rotation.y = alongX ? 0 : Math.PI / 2; fieldGroup.add(pane);
       const pool = new THREE.Mesh(new THREE.PlaneGeometry(W + 0.6, 4.4), poolMat(hex)); pool.rotation.x = -Math.PI / 2; pool.position.y = -h / 2 + 0.035; pool.renderOrder = 3; pane.add(pool); fieldMirrorHide.push(pool);
-      fields.push({ bb: f.bb, pIn: new Map() });
+      fields.push({ bb: f.bb, pIn: new Map(), glass, side: f.key.startsWith('goalfield') ? Math.sign(f.cy) : 0 });
     }
   };
   buildFields();
@@ -698,9 +756,9 @@ export function start(sim, host, graphicsStatus = () => {}) {
   };
   const goalMem = (hex, GW, MH) => new THREE.ShaderMaterial({
     // a goal is a dark open doorway: a deep void that darkens what is behind it, team light only on the rim and spiralling inward
-    transparent: true, depthWrite: false, side: THREE.DoubleSide, fog: false, uniforms: { ...fieldU, uC: { value: new THREE.Color(hex) }, uFlash: { value: 0 }, uW: { value: GW }, uH: { value: MH } },
+    transparent: true, depthWrite: false, side: THREE.DoubleSide, fog: false, uniforms: { ...fieldU, uC: { value: new THREE.Color(hex) }, uView: { value: 1 }, uFlash: { value: 0 }, uW: { value: GW }, uH: { value: MH } },
     vertexShader: 'varying vec2 vUv; varying vec3 vW; void main(){ vUv = uv; vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }',
-    fragmentShader: `varying vec2 vUv; varying vec3 vW; uniform vec3 uC; uniform float uFlash, uW, uH; ${FIELD_GLSL}
+    fragmentShader: `varying vec2 vUv; varying vec3 vW; uniform vec3 uC; uniform float uView, uFlash, uW, uH; ${FIELD_GLSL}
       void main(){
         vec2 q = (vUv - 0.5) * vec2(uW * 2.0, uH);
         float ex = min(vUv.x, 1.0 - vUv.x) * uW * 2.0, ey = min(vUv.y, 1.0 - vUv.y) * uH;
@@ -712,7 +770,7 @@ export function start(sim, host, graphicsStatus = () => {}) {
         vec2 tc = touch(vW);
         vec3 glow = uC * (rim * 1.1 + core + tc.x * 0.5 + tc.y * 1.2 + uFlash * (0.8 + rim)) + vec3(1.0) * (tc.y * 0.25 + uFlash * 0.5);
         float a = clamp(0.55 + rim * 0.2 + uFlash * 0.3, 0.0, 0.9);
-        gl_FragColor = vec4(mix(vec3(0.0, 0.01, 0.03), vec3(0.0), 0.5) + glow, a);
+        gl_FragColor = vec4(mix(vec3(0.0, 0.01, 0.03), vec3(0.0), 0.5) + glow, a * uView);
       }`,
   });
   // chevrons on the floor that flow toward the goal line from BOTH sides: this is the "open both ways" cue
@@ -746,7 +804,8 @@ export function start(sim, host, graphicsStatus = () => {}) {
       const wrap = wraps[s < 0 ? 0 : 1], ringGeos = [];
       const boardFace = new THREE.MeshBasicMaterial({ map: boardTexture, toneMapped: false });
       addAfterburnFrame(goalGroup, wrap, boardFace, lit, GW, gy);
-      fadeSets.push({ s, v: 1, lit, wrap, mats: [wrap.material, lit, boardFace] });
+      const mats = [wrap.material, lit, boardFace];
+      for (const m of mats) m.transparent = true;
       for (const x of [-cx, cx]) {
         allFootGeos.push(new RoundedBoxGeometry(1.5, 0.22, 1.6, 2, 0.08).translate(x, 0.11, gy));
         ringGeos.push(new THREE.RingGeometry(0.95, 1.05, 36).rotateX(-Math.PI / 2).translate(x, 0.06, gy));
@@ -766,6 +825,7 @@ export function start(sim, host, graphicsStatus = () => {}) {
       }
       const nm = new THREE.MeshBasicMaterial({ map: gridTex, color: new THREE.Color(hex).multiplyScalar(0.9), transparent: true, opacity: 0.4, depthWrite: false, side: THREE.DoubleSide, toneMapped: false });
       const net = new THREE.Mesh(new THREE.BoxGeometry(GW * 2, MH, 2.2), nm); net.position.set(0, MH / 2, gy + s * 1.1); net.renderOrder = 4; goalGroup.add(net);
+      fadeSets.push({ s, v: 1, lit, wrap, mats, mouth, net });
       const beam = new THREE.Mesh(new THREE.CylinderGeometry(GW * 0.95, GW * 1.15, 34, 28, 1, true), addMat(hex, 0, 1.6)); beam.position.set(0, 17, gy); beam.visible = false; beam.renderOrder = 6; goalGroup.add(beam); beams.push(beam);
     }
     const fm = new THREE.Mesh(mergeGeometries(allFootGeos), footMat); fm.castShadow = true; goalGroup.add(fm);
@@ -786,18 +846,14 @@ export function start(sim, host, graphicsStatus = () => {}) {
   // ------------------------------------------------------------ disc, trail, glow
   const glowTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d'), gr = g.createRadialGradient(64, 64, 0, 64, 64, 64); gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.3, 'rgba(255,255,255,.35)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(0, 0, 128, 128); return new THREE.CanvasTexture(c); })();
   const discG = new THREE.Group(); scene.add(discG);
-  // a Tron identity disc: dark metal body, a bright team rim, a thin inner ring, a hub and tick marks that read as circuitry
-  const discRingMat = basic(0x9aa7bd, 1.5), discTilt = new THREE.Group(); discG.add(discTilt);
-  const discBody = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.42, 0.07, 40), new THREE.MeshStandardMaterial({ color: 0x141c30, roughness: 0.22, metalness: 0.85, envMap: tronEnv })); discTilt.add(discBody);
-  // two complete neon circles (the rim and a bold inner ring) on both faces, a dark bezel, and a dark open centre like the Tron Legacy disc
-  const discRing = new THREE.Mesh(new THREE.TorusGeometry(0.42, 0.042, 10, 64), discRingMat); discRing.rotation.x = Math.PI / 2; discTilt.add(discRing);
-  const plateMat = new THREE.MeshStandardMaterial({ color: 0x070b14, roughness: 0.35, metalness: 0.9, envMap: tronEnv }), coreMat = new THREE.MeshBasicMaterial({ color: 0x02040a });
-  for (const s of [1, -1]) {
-    const ring = new THREE.Mesh(new THREE.TorusGeometry(0.245, 0.03, 10, 64), discRingMat); ring.rotation.x = Math.PI / 2; ring.position.y = 0.034 * s; discTilt.add(ring);
-    const bezel = new THREE.Mesh(new THREE.TorusGeometry(0.19, 0.016, 8, 48), plateMat); bezel.rotation.x = Math.PI / 2; bezel.position.y = 0.03 * s; discTilt.add(bezel);
-    const core = new THREE.Mesh(new THREE.CircleGeometry(0.185, 40), coreMat); core.rotation.x = -Math.PI / 2 * s; core.position.y = 0.037 * s; discTilt.add(core);
+  const stripPose = { point: new THREE.Vector3(), rotation: new THREE.Quaternion() };
+  function carrierGrip() {
+    discTilt.getWorldPosition(stripPose.point);
+    discTilt.getWorldQuaternion(stripPose.rotation);
+    return stripPose;
   }
-  discTilt.scale.setScalar(SP.dr / (0.42 + 0.042));
+  const discRingMat = basic(0x9aa7bd, 1.5), discTilt = makeDisc(tronEnv, discRingMat);
+  discG.add(discTilt);
   const sbC = document.createElement('canvas'); sbC.width = 1024; sbC.height = 460; const sbX = sbC.getContext('2d'), sbTex = new THREE.CanvasTexture(sbC); sbTex.colorSpace = THREE.SRGBColorSpace; sbTex.anisotropy = 8; let sbKey = '';
   const sbMesh = new THREE.Mesh(new THREE.PlaneGeometry(8.5, 3.82).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: sbTex, transparent: true, opacity: 0.84, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false })); sbMesh.position.y = 0.07; sbMesh.renderOrder = 3; scene.add(sbMesh); mirrorHide.push(sbMesh);
   const leagueMark = new Image();
@@ -818,7 +874,7 @@ export function start(sim, host, graphicsStatus = () => {}) {
     sbTex.needsUpdate = true;
   };
   // (the goal shockwave is the screen-space shockPass further up)
-  let spinY = 0, handBlend = 0, pSpin = 0, pSpinX = 0, pSpinZ = 0; const qWild = new THREE.Quaternion(), qFlat = new THREE.Quaternion(); const pEul = new THREE.Euler(), vDir = new THREE.Vector3(); const handV = new THREE.Vector3();
+  let spinY = 0, pSpin = 0, pSpinX = 0, pSpinZ = 0; const qWild = new THREE.Quaternion(), qFlat = new THREE.Quaternion(); const pEul = new THREE.Euler(), vDir = new THREE.Vector3(); const handV = new THREE.Vector3();
   // ---- goal party: when the disc scores it becomes a dance-club laser rig. Thin light beams shoot out of it across the arena and bounce off the walls and blocks, flipping colour on the beat
   let partyT = 0, partyTot = 5, partyFresh = false, partyFire = false, dropPend = false; const BORD = [0, 6, 3, 9], BAT = [0, 0.35, 1.1, 1.8]; // which rim beams exist, and when each one switches on after the drop
   const partyDur = 5, REPORT_LEN = 6, DROP = 1.6, BOOM_AT = 1.3, PB = 4, MAXB = 5, MAXSEG = PB * MAXB, BEAM_LEN = 190; // REPORT_LEN matches the sim's recap card time: the show runs under the card
@@ -876,6 +932,7 @@ export function start(sim, host, graphicsStatus = () => {}) {
   const discHalo = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: 0xffffff, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, opacity: 0.22 })); discHalo.scale.setScalar(1.4); discHalo.renderOrder = 6; discG.add(discHalo);
   const discShadow = new THREE.Mesh(new THREE.CircleGeometry(0.5, 24), new THREE.MeshBasicMaterial({ color: 0x1d2433, transparent: true, opacity: 0.3, depthWrite: false })); discShadow.rotation.x = -Math.PI / 2; discShadow.position.y = 0.03; scene.add(discShadow); mirrorHide.push(discShadow);
   const TRAIL = 18, trailPos = new Float32Array(TRAIL * 2 * 3), trailCol = new Float32Array(TRAIL * 2 * 3), trailGeo = new THREE.BufferGeometry();
+  const rimTrail = [];
   trailGeo.setAttribute('position', new THREE.BufferAttribute(trailPos, 3)); trailGeo.setAttribute('color', new THREE.BufferAttribute(trailCol, 3));
   { const idx = []; for (let i = 0; i < TRAIL - 1; i++) { const a = i * 2; idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); } trailGeo.setIndex(idx); }
   const trail = new THREE.Mesh(trailGeo, new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide })); trail.frustumCulled = false; trail.renderOrder = 6; scene.add(trail); mirrorHide.push(trail);
@@ -949,7 +1006,7 @@ export function start(sim, host, graphicsStatus = () => {}) {
   const markerGeo = new THREE.ConeGeometry(0.28, 0.5, 4).rotateX(Math.PI);
   const crownRing = new THREE.RingGeometry(1.1, 1.42, 48).rotateX(-Math.PI / 2);
   const crownDashesGeo = mergeGeometries([0, 1, 2, 3].map((i) => new THREE.RingGeometry(1.62, 1.78, 12, 1, i * Math.PI / 2, 0.55).rotateX(-Math.PI / 2)));
-  const pillarGeo = new THREE.CylinderGeometry(0.95, 1.05, 9, 32, 1, true).translate(0, 4.5, 0); { const c = new Float32Array(pillarGeo.attributes.position.count * 3); for (let i = 0; i < c.length / 3; i++) { const k = 1 - pillarGeo.attributes.position.getY(i) / 9; c[i * 3] = c[i * 3 + 1] = c[i * 3 + 2] = k * k; } pillarGeo.setAttribute('color', new THREE.BufferAttribute(c, 3)); } // fades to nothing at the top
+  const pillarGeo = new THREE.CylinderGeometry(1.1, 1, 11, 32, 1, true).translate(0, 5.5, 0);
   const bubbleMat = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.FrontSide, uniforms: { uC: { value: new THREE.Color(VIO) } }, vertexShader: 'varying vec3 vN; varying vec3 vV; void main(){ vec4 mv = modelViewMatrix * vec4(position,1.0); vN = normalize(normalMatrix * normal); vV = normalize(-mv.xyz); gl_Position = projectionMatrix * mv; }', fragmentShader: 'varying vec3 vN; varying vec3 vV; uniform vec3 uC; void main(){ float f = pow(1.0 - abs(dot(vN, vV)), 2.2); gl_FragColor = vec4(uC * (0.25 + f * 1.8), 1.0); }' });
   // heroes get bounced studio light (a soft room environment on their own materials only), lazily built during prewarm so start() stays fast
   let heroEnv = null;
@@ -959,7 +1016,7 @@ export function start(sim, host, graphicsStatus = () => {}) {
     if (R.hero?.custom) {
       for (const m of R.materials?.() || []) {
         if (!m || m.transparent) continue;
-        m.envMap = envTex; m.envMapIntensity = 0.28; m.needsUpdate = true;
+        m.envMap = envTex; m.envMapIntensity = R.hero.motion ? .72 : .28; m.needsUpdate = true;
       }
       return;
     }
@@ -985,7 +1042,7 @@ export function start(sim, host, graphicsStatus = () => {}) {
     for (const h of heroes) if (!keep(h)) {
       h.R.dispose(); h.stun?.dispose(); h.charm?.dispose();
       h.ring.material.dispose(); h.aura.material.dispose();
-      h.crown.children[0].material.dispose(); h.crown.children[3]?.material?.dispose();
+      h.crown.children[0].material.dispose(); h.pillar.material.dispose();
       if (h.marker) h.marker.material.dispose();
       if (h.plate) { h.plate.material.map?.dispose(); h.plate.material.dispose(); }
       for (const f of fields) f.pIn.delete(h.p);
@@ -994,7 +1051,21 @@ export function start(sim, host, graphicsStatus = () => {}) {
     heroes = heroes.filter(keep); lastP = sim.P; lastN = sim.P.length;
     for (const p of sim.P) {
       if (heroes.some((h) => h.p === p)) continue;
-      const mine = !sim.MENU && !sim.SPECTATING && (p.me || (!sim.ONLINE && p.team === 'A' && p.slot === (sim.CFG?.teamSize === 1 ? 0 : 1))), pk = sim.PICK, used = new Set(heroes.filter((h) => h.p.team === p.team).map((h) => h.id)), pool = ROSTER[p.team].filter((h) => !(mine && h === pk.hero) && !(p.team === 'A' && !sim.MENU && !sim.SPECTATING && h === pk.hero) && !used.has(h)), id = p.hero || (mine ? pk.hero : (pool[0] || ROSTER[p.team][0])), kit = p.hero ? p.kit || 0 : mine ? pk.kit : 0, R = createHero({ hero: id, team: p.team === 'A' ? 0 : 1, kit, scale: 1 }), g = new THREE.Group(); g.add(R.root); scene.add(g); // an online match names every player's hero and outfit
+      const mine = !sim.MENU && !sim.SPECTATING && isMe(p);
+      const id = p.hero || (mine ? sim.PICK.hero : 'ace'), kit = p.kit || 0;
+      const profile = athleteInfo(id);
+      const fitting = !sim.ONLINE && mine && trialAthlete === id && kits.athletes.includes(id);
+      const squad = kits.exhibitionTeams[p.team];
+      const athlete = fitting ? null : profile ? kits.customPlayer(profile)
+        : (id === 'ace' && mine && practicePlayer) || squad[p.slot % squad.length];
+      const R = createHero({ hero: kits.trialHero(fitting ? id : 'ace', athlete), team: p.team === 'A' ? 0 : 1, scale: 1 });
+      const g = new THREE.Group(); g.add(R.root); scene.add(g);
+      R.whenReady(() => {
+        if (!R.ready) return;
+        const home = jersey || 'slipstream';
+        if (athlete) kits.dressExhibition(R, athlete.design || (p.team === 'A' ? home : home === 'relay' ? 'slipstream' : 'relay'), athlete);
+        else kits.dress(R, jersey, collection, cut);
+      });
       p.hero = id; p.kit = kit; // sync actual 3D hero & outfit back onto sim player so Post-Match Recap box scores show the exact hero!
       let plate = null; if (p.name) { plate = nameplate(p.name, p.team === 'A' ? '#19e3ff' : '#ff8a1f'); g.add(plate); }
       const hex = teamHex(p.team), ringM = addMat(hex, 0.62, 1.38); ringM.map = softRingTex; const ring = new THREE.Mesh(ringGeo, ringM); ring.position.y = 0.03; ring.renderOrder = 1; g.add(ring);
@@ -1005,16 +1076,33 @@ export function start(sim, host, graphicsStatus = () => {}) {
       const charmId = p.charm || (mine ? pk.charm : null) || 'arrow';
       const charm = makeCharm(charmId, hex, getHeroEnv(), true), chev = charm.group;
       chev.scale.setScalar(1.0);
-      const pillar = new THREE.Mesh(pillarGeo, new THREE.MeshBasicMaterial({ color: new THREE.Color(hex).multiplyScalar(1.5), vertexColors: true, toneMapped: false, transparent: true, opacity: 0.50, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.BackSide })); // only the far wall of the column draws, so the hero & glowing charm stand crisp in front of it!
+      const pillar = new THREE.Mesh(pillarGeo, new THREE.ShaderMaterial({
+        transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.BackSide,
+        uniforms: { light: { value: new THREE.Color(hex) }, power: { value: .5 } },
+        vertexShader: `varying float height; varying vec3 n, eye;
+          void main(){ vec4 view = modelViewMatrix * vec4(position,1.);
+            height = uv.y; n = normalMatrix * normal; eye = view.xyz; gl_Position = projectionMatrix * view; }`,
+        fragmentShader: `varying float height; varying vec3 n, eye; uniform vec3 light; uniform float power;
+          void main(){ float path = max(0., dot(normalize(n), normalize(eye)));
+            float fade = smoothstep(0.,.21,height) * (1. - smoothstep(.06,1.,height));
+            gl_FragColor = vec4(light, power * path * path * fade); }`,
+      }));
       pillar.renderOrder = 6; // always draw the carrier spotlight AFTER outer enclosure walls so far wall panels/pillars never slice across the beam!
       cRing.position.y = dashes.position.y = 0.06; crown.add(cRing, dashes, chev, pillar); crown.visible = false; g.add(crown);
+      if (athlete) {
+        cRing.visible = dashes.visible = false;
+        chev.scale.setScalar(.5);
+      }
       let marker = null;
-      if (isMe(p)) {
+      if (isMe(p) || (sim.G.exhibition && p === sim.P[0])) {
         marker = new THREE.Mesh(markerGeo, basic(0xffffff, 1.5)); g.add(marker);
       }
       R.root.rotation.order = 'YXZ'; // yaw first, then the forward tip used by the dive
-      const H = { p, id, kit, name: p.name, charmId, R, g, ring, shadow, aura, bubble, crown, chev, charm, dashes, stun: null, stunId: '', fxc: {}, marker, plate, seed: sim.P.indexOf(p) * 5 + 1, spin: 0, face: p.team === 'A' ? Math.PI : 0, pitch: 0, acc: 0, wasAir: false, wasSlip: false, arc: null, arcV: -1 };
-      R.whenReady(() => { R.root.scale.setScalar(HERO_H / R.height); R.root.traverse((o) => { if (o.isMesh) o.castShadow = false; }); neonSkin(R); R.root.updateMatrixWorld(true); const bb = new THREE.Box3().setFromObject(R.root); H.beam = clamp((Math.max(bb.max.x - bb.min.x, bb.max.z - bb.min.z) / 2 + 0.3) / 1.0, 0.85, 1.7); }); // heroes use their own smooth dive-reactive floor shadow (H.shadow) so we never re-skin 60k tris in the shadow pass!
+      const H = { p, id, kit, name: p.name, charmId, R, g, ring, shadow, aura, bubble, crown, pillar, chev, charm, dashes, stun: null, stunId: '', fxc: {}, marker, plate, seed: sim.P.indexOf(p) * 5 + 1, spin: 0, face: p.team === 'A' ? Math.PI : 0, pitch: 0, acc: 0, wasAir: false, wasSlip: false, arc: null, arcV: -1 };
+      H.height = (athlete?.height ?? HERO_H) * (R.hero.motion ? ATHLETE_SCALE : 1);
+      if (plate) plate.position.y = H.height + .85;
+      R.whenReady(() => { R.root.scale.setScalar(H.height / R.height); R.root.traverse((o) => { if (o.isMesh) o.castShadow = false; }); neonSkin(R); R.root.updateMatrixWorld(true); const bb = new THREE.Box3().setFromObject(R.root); H.beam = clamp((Math.max(bb.max.x - bb.min.x, bb.max.z - bb.min.z) / 2 + 0.3) / 1.0, 0.85, 1.7); }); // heroes use their own smooth dive-reactive floor shadow (H.shadow) so we never re-skin 60k tris in the shadow pass!
+      H.fitting = fitting;
       heroes.push(H);
     }
   };
@@ -1050,7 +1138,7 @@ export function start(sim, host, graphicsStatus = () => {}) {
   addEventListener('wheel', (e) => {
     if (!document.body.classList.contains('v3d') || sim.MENU) return;
     const me = sim.ME?.();
-    if (me && me.charging && sim.disc?.holder === me) return; // never zoom camera while scrolling to curve a charged throw!
+    if (me?.human && me.charging && sim.disc?.holder === me) return; // never zoom camera while scrolling to curve a charged throw!
     if (e.target && e.target.closest?.('.fe, .mg-wrap, .setov, .fe-tr')) return;
     camS.tD = clamp(camS.tD * (1 + Math.sign(e.deltaY) * 0.08), 18, 42);
   }, { passive: true });
@@ -1072,13 +1160,7 @@ export function start(sim, host, graphicsStatus = () => {}) {
     gfxName = q; gfxCfg = GFX_PRESETS[q];
     try { localStorage.setItem('ll-gfx', q); } catch { /* ignore */ }
     nanPass.enabled = gfxCfg.nanPass;
-    mirror.visible = gfxCfg.mirrorOn;
-    floorMat.transparent = gfxCfg.mirrorOn;
-    floorMat.opacity = gfxCfg.mirrorOn ? mood.fop : 1;
-    floorMat.roughness = gfxCfg.mirrorOn ? 0.4 : 0.26;
-    floorMat.metalness = gfxCfg.mirrorOn ? 0 : 0.22;
-    floorMat.envMapIntensity = gfxCfg.mirrorOn ? 0 : 0.75;
-    floorMat.needsUpdate = true;
+    applyFloor();
     if (key.shadow.mapSize.width !== gfxCfg.shadow) {
       key.shadow.mapSize.set(gfxCfg.shadow, gfxCfg.shadow);
       if (key.shadow.map) { key.shadow.map.dispose(); key.shadow.map = null; }
@@ -1155,9 +1237,6 @@ export function start(sim, host, graphicsStatus = () => {}) {
       lastDiscY = dsc.y;
       const near = Math.min(Math.abs(dsc.y - GY), Math.abs(dsc.y + GY));
       const prox = clamp(1 - near / 18, 0, 1);
-      for (const F of fadeSets) {
-        F.v += (1 - F.v) * (1 - Math.exp(-dt * 8)); for (const m of F.mats) m.opacity = F.v; // goals stay solid: they are real structures, never part of the back wall
-      }
       for (const g of pulses) {
         const { dir, off, gy, m } = g.userData, ph = (t * 0.45 + off) % 1;
         // Back side of the goal (toward the end wall) is half as deep so suction rings never clip through the back wall!
@@ -1167,21 +1246,76 @@ export function start(sim, host, graphicsStatus = () => {}) {
         m.opacity = Math.sin(ph * Math.PI) * (0.05 + prox * 0.2);
       }
     }
-    const { disc, G } = sim, hu = sim.ME ? sim.ME() : sim.P[0], cine = sim.MENU || sim.SPECTATING || G.mode === 'final';
+    const { disc, G } = sim, hu = sim.ME ? sim.ME() : sim.P[0], broadcast = G.exhibition && !hu.human && G.mode !== 'final';
+    const cine = sim.MENU || sim.SPECTATING || G.mode === 'final';
+    // From inside the defensive arc the crossbar sits between the camera
+    // and the keeper. Preserve the goal line and the opposite goal.
+    for (const F of fadeSets) {
+      const defending = !cine && !broadcast && !DBG_AT && (hu.team === 'A' ? 1 : -1) === F.s;
+      const near = defending ? 1 - smooth(6, 12, Math.hypot(hu.x, hu.y - F.s * GY)) : 0;
+      F.v = lerp(F.v, 1 - near * .91, 1 - Math.exp(-dt * 16));
+      for (const m of F.mats) { m.opacity = F.v; m.depthWrite = F.v > .97; }
+      F.net.material.opacity = .4 * F.v;
+      F.mouth.material.uniforms.uView.value = F.v;
+      for (const field of fields) if (field.side === F.s) field.glass.material.uniforms.uView.value = .18 + .82 * F.v;
+    }
     let foX = hu.x, foY = hu.y;
     if (sim.MENU || sim.SPECTATING) { foX = disc.x; foY = disc.y; }
-    else if (G.mode === 'final') { const wt = G.msg.startsWith('ORANGE') ? 'B' : 'A'; let sx = 0, sy = 0, cnt = 0; for (const e of sim.P) if (e.team === wt) { sx += e.x; sy += e.y; cnt++; } if (cnt) { foX = sx / cnt; foY = sy / cnt; } }
+    else if (G.mode === 'final') { const wt = G.score.B > G.score.A ? 'B' : 'A'; let sx = 0, sy = 0, cnt = 0; for (const e of sim.P) if (e.team === wt) { sx += e.x; sy += e.y; cnt++; } if (cnt) { foX = sx / cnt; foY = sy / cnt; } }
 
     // camera
-    // every screen frames the same 27 m of arena height, so bigger or sharper screens simply show heroes larger (only a very narrow window widens the view to keep the sides in sight)
+    // Keep a consistent court depth across displays. Widen for narrow screens.
     const flipB = !sim.MENU && !sim.SPECTATING && hu?.team === 'B' && G.mode !== 'final';
-    const vis = Math.max(27, 26 / camera.aspect), camDist = vis / (2 * Math.tan(THREE.MathUtils.degToRad(20))) * (camS.d / 34), lead = clamp(vis / 24.8, 0.6, 1.4);
+    const vis = Math.max(26, 24 / camera.aspect), camDist = vis / (2 * Math.tan(THREE.MathUtils.degToRad(20))) * (camS.d / 34), lead = clamp(vis / 24.8, 0.6, 1.4);
     const wide = view === 1; let tx = DBG_AT ? DBG_AT[0] : wide ? 0 : clamp(hu.x * 0.9 + clamp(hu.vx, -7, 7) * 0.2, -9 - SHIFT * 0.8, 9 + SHIFT * 0.8); let tz = DBG_AT ? DBG_AT[1] : wide ? 0 : flipB ? clamp(hu.y + 4 * lead + clamp(hu.vy, -7, 7) * 0.25 * lead, -33, 29) : clamp(hu.y - 4 * lead + clamp(hu.vy, -7, 7) * 0.25 * lead, -29, 33); let dist = DBG_AT ? DBG_AT[2] : wide ? 98 : camDist, tilt = DBG_AT && DBG_AT[3] ? DBG_AT[3] : wide ? 1.2 : 0.8;
     // menu and match-end shots: the camera eases off the hero and drifts around the action (the attract match follows the disc, the winners' dance is framed up close)
+    const opening = !cine && !DBG_AT && G.mode === 'count';
+    if (opening) camS.c = 0;
     camS.c = (camS.c || 0) + ((cine && !DBG_AT ? 1 : 0) - (camS.c || 0)) * (1 - Math.exp(-dt * 2.2)); const cs = smooth(0, 1, camS.c); let yawC = 0;
     if (cs > 0.001) { const fin = G.mode === 'final'; tx = lerp(tx, clamp(foX * 0.7, -8, 8), cs); tz = lerp(tz, clamp(fin ? foY - 3 : foY * 0.85, -28, 30), cs); dist = lerp(dist, camDist * (fin ? 0.62 : 0.95), cs); tilt = lerp(tilt, fin ? 0.5 : 0.6, cs); yawC = cs * Math.sin(t * 0.17) * (fin ? 0.6 : 0.42); }
     const rc = cs > 0.5 && !DBG_AT && G.mode !== 'final' ? sim.reelCam() : null; // the highlight reel directs its own camera
     if (rc) { tx = rc.x; tz = rc.z; dist = camDist * rc.d; tilt = rc.tilt; yawC = rc.yaw; }
+    if (broadcast) {
+      const focus = disc.holder || disc;
+      yawC = Math.PI / 2;
+      tilt = wide ? 1.18 : .63;
+      dist = wide ? Math.max(77, 135 / camera.aspect) : camDist * .71;
+      tx = wide ? 0 : clamp(focus.x * .88 + clamp(focus.vx * .1, -3, 3), -17, 17);
+      tz = wide ? 0 : clamp(focus.y + clamp(focus.vy * .14, -5, 5), -36, 36);
+      // Frame the race to a stationary opening disc, not an empty midfield.
+      if (!wide && (G.mode === 'count' || (G.mode === 'play' && !disc.holder && !disc.lastTeam && !disc.vx && !disc.vy))) {
+        const team = disc.y < 0 ? 'B' : 'A';
+        let gap = Infinity;
+        for (const p of sim.P) {
+          if (p.team === team && p.role !== 'goalie') gap = Math.min(gap, Math.abs(p.y - disc.y));
+        }
+        const neutral = Math.abs(disc.y) < .01;
+        const span = gap * (neutral ? 1 : .5) * smooth(2, 14, gap);
+        tz = neutral ? 0 : disc.y + (team === 'A' ? span : -span);
+        const formation = neutral ? smooth(13, 24, gap) : 0;
+        dist = Math.max(dist, (span + 6 + formation * 8) / (.32 * camera.aspect), 39 * formation);
+        tilt += .36 * smooth(6, 18, span);
+      }
+      aimGrp.visible = false;
+    }
+    if (camS.broadcast !== !!broadcast) {
+      camS.broadcast = !!broadcast;
+      if (G.exhibition) { camS.x = tx; camS.z = tz; }
+    }
+    camS.lineup = opening && !broadcast && !wide ? 1 : (camS.lineup || 0) * Math.exp(-dt * 5);
+    if (!broadcast && !wide && !cine && !DBG_AT) {
+      tilt += .24 * camS.lineup;
+      dist = lerp(dist, Math.max(dist, 34), camS.lineup);
+    }
+    if (opening && !broadcast && !wide) {
+      tx = 0;
+      tz = flipB ? -24 : 24;
+    }
+    if (opening && (!camS.count || camS.game !== G)) {
+      camS.x = tx; camS.z = tz;
+      camS.game = G;
+    }
+    camS.count = opening;
     if (rc && rc.snap) { camS.x = tx; camS.z = tz; rc.snap = false; } // crisp TV broadcast cut: jump straight to the new camera with zero dizzying spin
     else { const k = 1 - Math.exp(-dt * (rc ? rc.k : lerp(wide ? 3 : 5, 2.4, cs))); camS.x += (tx - camS.x) * k; camS.z += (tz - camS.z) * k; }
     camS.d += (camS.tD - camS.d) * (1 - Math.exp(-dt * 6));
@@ -1189,9 +1323,10 @@ export function start(sim, host, graphicsStatus = () => {}) {
     const dyaw = (DBG_AT && DBG_AT[4] ? DBG_AT[4] : 0) + yawC + (flipB ? Math.PI : 0), dy0 = (DBG_AT && DBG_AT[5] ? DBG_AT[5] : 0) + (rc && rc.y ? rc.y : 0);
     const czRaw = camS.z + Math.cos(dyaw) * Math.cos(tilt) * dist;
     const czPos = wide || Math.abs(yawC) > 1e-3 ? czRaw : flipB ? Math.max(-60, czRaw) : Math.min(60, czRaw);
-    camera.position.set(camS.x + Math.sin(dyaw) * Math.cos(tilt) * dist, Math.sin(tilt) * dist + dy0, czPos); camera.lookAt(camS.x, dy0, camS.z);
+    const eye = dy0 + (cine ? 0 : 1.2);
+    camera.position.set(camS.x + Math.sin(dyaw) * Math.cos(tilt) * dist, Math.sin(tilt) * dist + eye, czPos); camera.lookAt(camS.x, eye, camS.z);
     // Orient the center-court floor scoreboard cleanly for Cyan (0°), Orange (180°), or Spectator/Homepage right-sideline broadcast (always +90°).
-    sbMesh.rotation.y = (sim.MENU || sim.SPECTATING) ? Math.PI / 2 : flipB ? Math.PI : 0;
+    sbMesh.rotation.y = (sim.MENU || sim.SPECTATING || broadcast) ? Math.PI / 2 : flipB ? Math.PI : 0;
     { // true 3D camera-ray obstacle cutaway: ONLY fades an obstacle when a player or the disc is genuinely BEHIND it from the camera (never when merely touching its front face!), with silky smooth fade-out & fade-in
       const cx0 = camera.position.x, cy0 = camera.position.y, cz0 = camera.position.z;
       const blocksRay = (F, sx, sy, sz) => {
@@ -1226,15 +1361,54 @@ export function start(sim, host, graphicsStatus = () => {}) {
     // the score show runs on one clock: pAge counts seconds since the disc stopped (0 impact, 1.25 drop). It keeps going under the recap card and pOut eases everything back to calm over the last second
     if (G.mode === 'report') partyT = Math.min(partyT, G.t); else if (G.mode !== 'goal') partyT = Math.min(partyT, 1); // the card's own timer ends the show; leaving early (skip, final screen) just fades it
     const pOn = !!disc.frozen && partyT > 0, pAge = DBG_CHEER ? t % partyDur : partyTot - partyT, pOut = pOn ? smooth(0, 1, partyT) : 0, pCharge = pOn ? smooth(0.25, DROP, pAge) : 0;
-    const win = (G.mode === 'goal' && pOn && pAge >= DROP - 0.05) || G.mode === 'report' || G.mode === 'final' ? (G.msg.startsWith('CYAN') ? 'A' : G.msg.startsWith('ORANGE') ? 'B' : null) : null, watch = G.mode === 'goal' && !win; // before the drop everybody turns to watch the disc
+    const celebrating = (G.mode === 'goal' && pOn && pAge >= DROP - .05) || G.mode === 'report';
+    const win = G.mode === 'final' ? (G.score.A > G.score.B ? 'A' : G.score.B > G.score.A ? 'B' : null)
+      : celebrating ? (G.goalBanner?.team || (G.next < 0 ? 'A' : G.next > 0 ? 'B' : null)) : null;
+    const watch = G.mode === 'goal' && !win;
     danceT = win ? danceT + dt : 0;
+    let releaseActor = null, receiver = null, closest = Infinity;
     for (const H of heroes) {
       const { p, R } = H, sp = Math.hypot(p.vx, p.vy), g = H.g;
       g.position.set(p.x, 0, p.y);
       // heroes look where they aim (so they can run one way and face another); a dive points them along the leap; a juke keeps them upright with a crisp athletic cut
       const air = p.boostT > 0, slide = p.recT > 0, dive = air || slide, juke = (p.jukeT || 0) > 0;
       const fx = dive ? p.dvx : watch ? disc.x - p.x : p.aimx, fz = dive ? p.dvy : watch ? disc.y - p.y : p.aimy;
-      if (p.stun <= 0 && fx * fx + fz * fz > 0.01) H.face += wrap(Math.atan2(fx, fz) - H.face) * (1 - Math.exp(-dt * (dive ? 30 : isMe(p) ? 22 : 13)));
+      const athlete = !!R.hero.motion;
+      const pLefty = !!(p.lefty ?? (isMe(p) && sim.PICK?.lefty));
+      const approach = athlete && G.mode === 'play' ? incomingDisc(p, disc, CFG.diveReach) : null;
+      const aim = H.move?.releaseAim != null && H.move.u < .42 ? H.move.releaseAim : Math.atan2(fx, fz);
+      const running = athlete && !dive && !juke && !approach && sp > 1.4 && G.mode === 'play' && p.stun <= 0;
+      const travel = running ? Math.atan2(p.vx, p.vy) : 0;
+      // Let the first steps after a release continue along the same run.
+      // The cursor often remains on the receiver, behind the thrower.
+      if (athlete) {
+        if (!running || Math.cos(aim - travel) > .5) H.runOut = false;
+        else if (isThrow(H.move?.kind)) H.runOut = true;
+      }
+      const runningPlay = running && (disc.holder === p || isThrow(H.move?.kind) || H.runOut);
+      if (athlete) {
+        if (approach) {
+          H.low = approach.low;
+          const relative = bearing(approach.angle - H.face);
+          H.receiving = H.receiving == null ? relative : H.receiving + bearing(relative - H.receiving);
+        } else { H.receiving = null; H.low = false; }
+        if (disc.holder !== p || H.stance == null || (!p.charging && sp > 1.4 && !isReceive(H.move?.kind))) {
+          H.stance = sp > 1.4 ? Math.atan2(p.vx, p.vy) : H.face;
+        }
+        if (disc.holder === p) H.flick = useFlick(aim - H.stance, pLefty, H.flick);
+        else H.flick = false;
+      }
+      if (p.stun <= 0 && (!approach || dive) && fx * fx + fz * fz > 0.01) {
+        const gathering = athlete && isReceive(H.move?.kind) && !p.charging;
+        const rate = dive ? 30 : isMe(p) ? 22 : 13;
+        let facing = aim;
+        if (runningPlay) {
+          const load = isThrow(H.move?.kind) ? 1 - smooth(.38, .92, H.move.u) : (p.charge || 0) / .62;
+          facing = travel + runningTurn(aim - travel, load);
+        }
+        const turn = wrap(facing - H.face) * (1 - Math.exp(-dt * rate));
+        H.face += gathering ? turn * smooth(.18, .75, H.move.u) : turn;
+      }
       // Airborne parabolic dive: launch high into the air horizontally, then fall cleanly back down to the court as the dive trails off; juke stays an upright lateral hop!
       const rt = slide ? p.recT / (p.recMax || CFG.diveRec) : 0;
       const airPhase = air ? clamp(1 - p.boostT / SP.boostT, 0, 1) : 1;
@@ -1247,20 +1421,50 @@ export function start(sim, host, graphicsStatus = () => {}) {
         : (slide && rt > 0.72 ? smooth(0.72, 1.0, rt) * 0.37 : 0);
       const arcY = dive ? diveArcY : juke ? Math.sin(Math.PI * jukePhase) * 0.82 : 0;
       if (juke && !H.wasJuke) { FX.burst('hit', p.x, p.y, 10, 1.25); puffBurst(p.x, p.y, -p.dvx, -p.dvy, 7, 2.8, p.team); }
+      if (juke && !H.wasJuke) H.cutSide = Math.sign(Math.cos(H.face) * p.dvx - Math.sin(H.face) * p.dvy) || 1;
       H.wasJuke = juke;
       const slip = G.mode === 'play' && p.slipT > 0;
       if (slip && !H.wasSlip) { FX.burst('hit', p.x, p.y, 10, 1.1); puffBurst(p.x, p.y, p.vx * 0.25, p.vy * 0.25, 6, 2.2, p.team); }
       H.wasSlip = slip;
       // goal party: nobody steers any more, everybody dances (a new routine every ~1.5 s, scorers bigger with hops and twirls)
-      let dance = null, danceRate = 1, hop = 0, lean = juke ? Math.sin(Math.PI * jukePhase) * 0.38 * (Math.cos(H.face) * p.dvx - Math.sin(H.face) * p.dvy >= 0 ? -1 : 1) : slip ? Math.sin(t * 28) * 0.28 : 0;
+      let dance = null, danceRate = 1, hop = 0, lean = juke ? -Math.sin(Math.PI * jukePhase) * 0.38 * H.cutSide : slip ? Math.sin(t * 28) * 0.28 : 0;
       if (win) {
         const mine = win === p.team, pool = DANCE_WIN, seg = Math.floor((danceT + H.seed * 0.23) / 1.5), env = Math.min(1, danceT / 0.3);
         if (mine) { dance = pool[(H.seed + seg * (pool.length - 2)) % pool.length]; danceRate = 0.9 + (H.seed % 4) * 0.12; } else { if (!H.sad) H.sad = SAD[Math.floor(Math.random() * SAD.length)]; dance = H.sad[0]; danceRate = H.sad[1]; }
         const beat = (danceT * 2.13 + H.seed * 0.31) * Math.PI; hop = mine ? env * (0.2 + 0.1 * Math.sin(seg + H.seed)) * Math.abs(Math.sin(beat)) : 0; lean = mine ? env * Math.sin(beat * 0.5) * 0.12 : 0;
         if (mine && seg % 3 === 1) H.spin += dt * (5 + (H.seed % 3)); else H.spin += (Math.round(H.spin / 6.2832) * 6.2832 - H.spin) * (1 - Math.exp(-dt * 8)); // a twirl finishes on a whole turn
       } else { H.sad = null; H.spin += (Math.round(H.spin / 6.2832) * 6.2832 - H.spin) * (1 - Math.exp(-dt * 8)); }
-      R.root.rotation.set(H.pitch, H.face + H.spin, lean);
-      R.root.position.set(-Math.sin(H.face) * 1.0 * sPitch, arcY + 0.3 * sPitch + hop, -Math.cos(H.face) * 1.0 * sPitch);
+      const contact = H.move?.kind === 'diveCatch' || H.move?.kind === 'strip' || H.move?.kind === 'tackle';
+      // A successful dive releases controls early. Finish the slide visually
+      // only while the player hasn't interrupted it with another action.
+      const recover = contact && !H.move.onSlide && !air && !juke && !p.charging && !p.stun && H.move.u < .91;
+      const recovery = recover ? 1 - clamp((H.move.u - .09) / .82, 0, 1) : rt;
+      const flight = athlete ? liveDive(H, dt, air, airPhase, recovery, recover || p.recMax < .3) : null;
+      H.flight = flight;
+      const pitch = flight ? flight.pitch : athlete && !juke ? 0 : H.pitch;
+      if (athlete) H.pitch = pitch;
+      const tip = Math.sin(pitch);
+      const incoming = H.receiving ?? H.move?.incoming ?? 0;
+      if (athlete) {
+        const receiving = isReceive(H.move?.kind) && !p.charging && !juke;
+        if (flight) H.turn = 0;
+        else if (approach) H.turn = catchTurn(incoming, approach.progress);
+        else if (receiving) {
+          const pivot = catchTurn(incoming, 1);
+          const target = pivot + bearing(H.move.face - H.face);
+          H.turn = target * (1 - smooth(.3, 1, H.move.u));
+        }
+        else H.turn = dive ? 0 : (H.turn || 0) * Math.exp(-dt * 19);
+      }
+      let bodyFace = H.face + (H.turn || 0);
+      if (athlete) {
+        const last = H.bodyFace ?? bodyFace;
+        const limit = dt * (flight ? 9 : 13);
+        H.bodyFace = bodyFace = last + clamp(bearing(bodyFace - last), -limit, limit);
+      }
+      R.root.rotation.set(pitch, bodyFace + H.spin, lean);
+      const diveScale = flight ? H.height / HERO_H : 1;
+      R.root.position.set(-Math.sin(bodyFace) * tip * diveScale, (flight ? flight.lift * diveScale : arcY + .3 * tip) + hop, -Math.cos(bodyFace) * tip * diveScale);
       // Grounded shadow scales down subtly as the hero soars higher in the air so elevation reads cleanly!
       H.shadow.scale.setScalar(Math.max(0.55, 1 + sPitch * 0.42 - arcY * 0.18));
       const tr = p.trail && p.trail !== 'team' ? p.trail : null, dl = Math.hypot(p.dvx, p.dvy) || 1;
@@ -1274,11 +1478,38 @@ export function start(sim, host, graphicsStatus = () => {}) {
       if (!tr && slide && rt > 0.3) { H.acc += dt * 55; while (H.acc >= 1) { H.acc -= 1; puff(p.x - p.dvx * 0.6, p.y - p.dvy * 0.6, 0, 0, 0.5 + Math.random() * 0.5, 0.45, H.p.team); } } else H.acc = 0;
       if (sp > 4.5 && !win) { H.aAcc = (H.aAcc || 0) + dt * (p.inTurbo ? 28 : sp > 6 ? 16 : 9); while (H.aAcc >= 1) { H.aAcc -= 1; puff(p.x - p.dvx * 0.35, p.y - p.dvy * 0.35, -p.vx * 0.1, -p.vy * 0.1, (p.inTurbo ? 0.55 : 0.35) + Math.random() * 0.4, 0.55, p.team, p.inTurbo ? 0xc09bff : null); } } // team sprint ribbon — turns bright electric purple when riding a slingshot lane toward centre!
       const rk = clamp((clamp(sp / 6, 0, 1.55) * 0.74 - 0.3) / 0.3, 0, 1), stride = 1.15 + 0.95 * rk * rk * (3 - 2 * rk), gait = sp > 0.15 ? clamp(sp / stride, 0.5, 3.2) : 0.9; // stride loops/s = ground speed / distance one loop covers (about 1.15 walking, 2.1 sprinting), so planted feet don't skate
+      if (athlete && (disc.holder !== p || p.charging || juke || p.stun > 0 || (sp >= 1.85 && H.idleTrk?.kind !== 'summon'))) {
+        H.idleHoldT = 0; H.idleTrk = null;
+      }
       const activeTrk = disc.holder === p && H.idleTrk ? { kind: H.idleTrk.kind, u: clamp(H.idleTrk.t / H.idleTrk.dur, 0, 1) } : null;
-      const pLefty = !!(p.lefty ?? (isMe(p) && sim.PICK?.lefty));
+      if (athlete) H.trickPhase = activeTrk?.u ?? 0;
       // Keep holding=true during tricks (only pause on waistOrbit/bootStall/summon) so the hand NEVER snaps/jerks at start or end!
-      const holdAnim = disc.holder === p && (!activeTrk || activeTrk.kind === 'spinAir' || activeTrk.kind === 'flip' || activeTrk.kind === 'boomerang');
-      R.update(dt * (sim.TS || 1), t, { vx: p.vx, vy: p.vy, face: H.face, speed01: clamp(sp / 6, 0, 1.55) * 0.74, cadence: gait, alive: true, jetting: dive && H.pitch > 0.5, stunned: p.stun > 0, holding: holdAnim, lefty: pLefty, charge: p.charge || 0, celebrate: win === p.team, lose: !!win && win !== p.team, dance, danceRate, trick: activeTrk });
+      const holdAnim = disc.holder === p && (athlete || !activeTrk || activeTrk.kind === 'spinAir' || activeTrk.kind === 'flip' || activeTrk.kind === 'boomerang');
+      if (athlete && win) dance = win === p.team ? 'Dance_Loop' : null;
+      const step = dt * (sim.TS || 1);
+      const securing = isReceive(H.move?.kind) && H.move.u < .48 && holdAnim;
+      const pumping = H.move?.kind === 'fake' && H.move.u < .68;
+      const move = athlete ? advanceMove(H, step, win || p.stun > 0 || juke || activeTrk || (p.charging && !securing && !pumping), dive) : null;
+      if (R.ready && approach && approach.remaining < closest) {
+        receiver = H;
+        closest = approach.remaining;
+      }
+      if (R.ready && athlete && disc.thrower === p && isThrow(move?.kind)) releaseActor = H;
+      const carrier = disc.holder;
+      const reaching = athlete && air && carrier && carrier.team !== p.team && carrier.imm <= 0 && !(carrier.jukeT > .03)
+        && (carrier.x - p.x) * p.dvx + (carrier.y - p.y) * p.dvy > 0
+        && Math.hypot(p.x - carrier.x, p.y - carrier.y) < 3.5;
+      const stripTarget = reaching ? carrierGrip() : move?.stripTarget;
+      R.update(step, t, { x: p.x, y: p.y, vx: p.vx, vy: p.vy, face: bodyFace, speed01: clamp(sp / 6, 0, 1.55) * 0.74, cadence: gait, alive: true, jetting: dive && pitch > .5, stunned: p.stun > 0, holding: holdAnim, lefty: pLefty, charge: p.charge || 0, celebrate: win === p.team, lose: !!win && win !== p.team, dance, danceRate, trick: activeTrk,
+        move, approach, flight, stripTarget, spin: p.spin, freeSolar: p.freeSolar, slip, juke: jukePhase, arenaScale: ATHLETE_SCALE, runningPlay,
+        winding: p.windT > 0, defending: carrier && carrier.team !== p.team && Math.hypot(carrier.x - p.x, carrier.y - p.y) < 5,
+        redirect: isReceive(move?.kind) && p.charging && (p.freeSolar || G.clock - (p.oneTimerAt ?? -9) < .48),
+        pressure: athlete && holdAnim ? pressureSide(p, sim.P, bodyFace) : 0,
+        look: athlete && G.mode === 'play' ? bearing(Math.atan2(disc.x - p.x, disc.y - p.y) - bodyFace) : 0,
+        incoming: Math.sin(incoming) * .79, aim: runningPlay ? clamp(bearing(aim - bodyFace), -1.35, 1.35) : clamp(bearing(aim - bodyFace), -.6, .6), flick: H.flick,
+        cutSide: H.cutSide || 1 });
+      if (H.fitting && R.ready) kits.fitBuild(R, cut);
+      if (athlete && R.ready) R.ground();
       if (p.tpFx) { puffBurst(p.tpFx[0], p.tpFx[1], 0, 0, 14, 4, p.team); puffBurst(p.x, p.y, 0, 0, 14, 4, p.team); p.tpFx = null; } // a reset jump: a puff where they were, and they pop in at their start spot
       { const x = p.tpT > 0 ? 1 - p.tpT / 0.5 - 1 : 0; g.scale.setScalar(p.tpT > 0 ? Math.max(0.02, 1 + 2.70158 * x * x * x + 1.70158 * x * x) : 1); }
       { // everyone who isn't holding the disc wears a clear ring in their team colour; the carrier trades it for a gold crown; a lone defender holding the 2-pt box gets a subtle clutch pulse
@@ -1287,17 +1518,27 @@ export function start(sim, host, graphicsStatus = () => {}) {
         const loneCrease = !carrier && p.stun <= 0 && Math.hypot(p.x, p.y - ownBy) < BUBBLE && !sim.P.some((q) => q !== p && q.team === p.team && q.stun <= 0 && Math.hypot(q.x, q.y - ownBy) < BUBBLE);
         const pulse = loneCrease ? 0.5 + 0.5 * Math.sin(t * 9) : 0;
         H.ring.material.opacity = p.stun > 0 ? 0.24 : carrier ? 0.42 : loneCrease ? 0.78 + 0.22 * pulse : isMe(p) ? 0.84 : 0.68;
-        H.ring.scale.setScalar(loneCrease ? 1.06 + 0.08 * pulse : isMe(p) ? 1.06 : 1);
+        H.ring.scale.setScalar(carrier ? .84 : loneCrease ? .86 + .05 * pulse : isMe(p) && !broadcast ? .86 : .62);
+        if (!carrier) H.ring.material.opacity *= isMe(p) && !broadcast ? .74 : .56;
         H.aura.visible = false;
-        H.crown.visible = carrier; if (carrier) { const pu = 0.5 + 0.5 * Math.sin(t * 6); H.dashes.rotation.y = t * 2.2; H.crown.children[0].scale.setScalar(1 + 0.06 * pu); H.chev.position.y = HERO_H + 0.88 + Math.sin(t * 5) * 0.1; H.charm?.update(t, pu); H.crown.children[3].material.opacity = 0.42 + 0.16 * pu; const bs = H.beam || 1; H.crown.children[3].scale.set(bs, 1, bs); carrierLight.color.setHex(teamHex(p.team)); carrierLight.intensity = 12.0 + pu * 1.8; carrierLight.position.set(p.x + 0.85, H.chev.position.y + 0.95, p.y + 0.95); }
+        H.crown.visible = carrier;
+        if (carrier) {
+          const pu = .5 + .5 * Math.sin(t * 6), bs = H.beam || 1;
+          H.dashes.rotation.y = t * 2.2; H.crown.children[0].scale.setScalar(1 + .06 * pu);
+          H.chev.position.y = H.height + .88 + Math.sin(t * 5) * .1; H.charm?.update(t, pu);
+          H.pillar.material.uniforms.power.value = .84 + .1 * pu;
+          H.pillar.scale.set(bs, 1, bs);
+          carrierLight.color.setHex(teamHex(p.team)); carrierLight.intensity = 12 + pu * 1.8;
+          carrierLight.position.set(p.x + .85, H.chev.position.y + .95, p.y + .95);
+        }
       }
       if (p.stun > 0) { // whatever the attacker picked circles the victim's head
         const sid = p.stunFx || 'stars';
-        if (H.stunId !== sid) { if (H.stun) { g.remove(H.stun.group); H.stun.dispose(); } H.stun = makeStun(sid, HERO_H); H.stunId = sid; g.add(H.stun.group); }
+        if (H.stunId !== sid) { if (H.stun) { g.remove(H.stun.group); H.stun.dispose(); } H.stun = makeStun(sid, H.height); H.stunId = sid; g.add(H.stun.group); }
         H.stun.group.visible = true; H.stun.update(t);
       } else if (H.stun) H.stun.group.visible = false;
       H.bubble.visible = p.blockT > 0; if (p.blockT > 0) { H.bubble.scale.setScalar(p.r + 0.7); H.bubble.position.y = 1; }
-      if (H.marker) { H.marker.visible = !sim.MENU && !sim.SPECTATING && disc.holder !== p; H.marker.position.y = HERO_H + 0.75 + Math.sin(t * 4) * 0.12; H.marker.rotation.y = t * 2; }
+      if (H.marker) { H.marker.visible = !sim.MENU && !sim.SPECTATING && !broadcast && disc.holder !== p; H.marker.position.y = H.height + 0.75 + Math.sin(t * 4) * 0.12; H.marker.rotation.y = t * 2; }
       if ((p.ovAbsorbT || 0) > 0) { p.ovAbsorbT = Math.max(0, p.ovAbsorbT - dt); if (Math.random() < 0.7) FX.burst('solar', p.x, p.y, 2, 0.85); }
       if ((p.ovHitT || 0) > 0 && Math.random() < 0.7) FX.burst('ember', p.x, p.y, 2, 0.9);
       if ((p.fakeT || 0) > 0.22) { FX.burst('sparkle', p.x, p.y, 3, 1.0); }
@@ -1355,9 +1596,11 @@ export function start(sim, host, graphicsStatus = () => {}) {
 
     stepPuffs(dt); FX.step(dt);
     // disc
-    // disc: gripped in the holder's hand while held, then eases out of the hand when thrown
-    const held = !!disc.holder, dy = held ? 1.15 : 0.95; // a scored disc stays exactly where it stopped, at its normal height, and spins in place
+    // Pin the rim to the hand until release, then follow the simulated disc.
+    const held = !!disc.holder, athleteFlight = !trialAthlete || trialAthlete === 'ace';
+    const dy = athleteFlight && (held || disc.thrower || disc.vx || disc.vy) ? 1.22 * ATHLETE_SCALE : held ? 1.15 : .95;
     if (!held) carrierLight.intensity = 0;
+    else if (G.exhibition) carrierLight.intensity *= .46;
     let dtx = disc.x, dty = dy, dtz = disc.y, tiltT = 0;
     const HH = held ? heroes.find((h) => h.p === disc.holder) : null;
     const hLefty = !!(HH && (HH.p.lefty ?? (isMe(HH.p) && sim.PICK?.lefty)));
@@ -1365,7 +1608,7 @@ export function start(sim, host, graphicsStatus = () => {}) {
     const sideS = hLefty ? -1 : 1;
     // Living 3D Idle Disc-Holder Tricks (5 crisp, zero-jerk flourishes + quick Summon Disc snap!) — instant frame-0 cancel on move/charge/throw!
     const IDLE_TRICKS = ['spinAir', 'flip', 'boomerang', 'waistOrbit', 'bootStall'];
-    const TRICK_DUR = { spinAir: 1.75, flip: 1.05, boomerang: 1.35, waistOrbit: 1.45, bootStall: 1.75, summon: 0.54 };
+    let athleteTrick;
     let trkAct = null, trkU = 0;
     if (HH && hand) {
       const hp = HH.p, hSp = Math.hypot(hp.vx, hp.vy);
@@ -1376,7 +1619,7 @@ export function start(sim, host, graphicsStatus = () => {}) {
         if (!HH.idleTrk && HH.idleHoldT >= 1.55) {
           const pool = IDLE_TRICKS.filter((k) => k !== HH.lastTrk);
           const pick = pool[(Math.random() * pool.length) | 0];
-          HH.idleTrk = { kind: pick, t: 0, dur: TRICK_DUR[pick] || 1.5 };
+          HH.idleTrk = { kind: pick, t: 0, dur: tricks[pick] };
           HH.lastTrk = pick;
         }
         if (HH.idleTrk) {
@@ -1388,13 +1631,25 @@ export function start(sim, host, graphicsStatus = () => {}) {
         HH.idleHoldT = 0;
         HH.idleTrk = null;
       }
-      hand.getWorldPosition(handV);
+      const socket = HH.R.discSocket?.visible ? HH.R.discSocket : null;
+      (socket || hand).getWorldPosition(handV);
       const fa = HH.face, ch = hp.charge || 0;
       const fx = Math.sin(fa), fz = Math.cos(fa), rx = Math.cos(fa), rz = -Math.sin(fa);
-      const baseX = handV.x + fx * 0.22, baseZ = handV.z + fz * 0.22, baseY = Math.max(0.6, handV.y);
+      const grip = socket ? 0 : HH.R.hero.motion ? GRIP_OFFSET * ATHLETE_SCALE : .22;
+      const baseX = handV.x + fx * grip, baseZ = handV.z + fz * grip, baseY = Math.max(.18, handV.y);
       dtx = baseX; dtz = baseZ; dty = baseY;
-      tiltT = 0.35 + ch * 0.9;
-      if (trkAct === 'spinAir') {
+      tiltT = socket ? socket.rotation.z : bankAngle(ch, hLefty);
+      if (HH.R.hero.motion && trkAct && trkAct !== 'summon') {
+        const local = v => {
+          const x = (v.x - hp.x) / ATHLETE_SCALE, z = (v.z - hp.y) / ATHLETE_SCALE;
+          return { x: x * rx + z * rz, y: v.y / ATHLETE_SCALE, z: x * fx + z * fz };
+        };
+        const toe = hLefty ? HH.R.bones.toeL : HH.R.bones.toeR;
+        athleteTrick = trickDisc(trkAct, HH.trickPhase, hLefty, local(handV.set(baseX, baseY, baseZ)), local(toe.getWorldPosition(vDir)));
+        dtx = hp.x + (fx * athleteTrick.z + rx * athleteTrick.x) * ATHLETE_SCALE;
+        dtz = hp.y + (fz * athleteTrick.z + rz * athleteTrick.x) * ATHLETE_SCALE;
+        dty = athleteTrick.y * ATHLETE_SCALE;
+      } else if (trkAct === 'spinAir') {
         // Lock horizontal hover offset on frame 1 so the spinning disc sits rock-solid straight above the raised palm (ZERO sideways jerk!)
         if (HH.idleTrk.bx == null) { HH.idleTrk.bx = baseX - hp.x; HH.idleTrk.bz = baseZ - hp.y; }
         const env = smooth(0, 0.18, trkU) * smooth(1, 0.82, trkU);
@@ -1464,8 +1719,34 @@ export function start(sim, host, graphicsStatus = () => {}) {
         }
       }
     }
-    handBlend = lerp(handBlend, hand ? 1 : 0, 1 - Math.exp(-dt * (hand ? 30 : 9)));
-    discG.position.set(lerp(disc.x, dtx, handBlend), lerp(discG.position.y || dty, dty, 1 - Math.exp(-dt * (hand ? 40 : 14))), lerp(disc.y, dtz, handBlend));
+    let releaseGrip = null;
+    if (hand) discG.position.set(dtx, dty, dtz);
+    else {
+      discG.position.set(disc.x, lerp(discG.position.y || dty, dty, 1 - Math.exp(-dt * 14)), disc.y);
+      if (!disc.frozen && !disc.bank && releaseActor?.R.discSocket.visible) {
+        const release = releaseActor.move;
+        if (release.u < releasePoint) {
+          releaseGrip = releaseActor.R.discSocket;
+          releaseGrip.getWorldPosition(discG.position);
+        }
+        else {
+          // Preserve flight velocity. Blending from a stationary hand to
+          // a receding target used to double the speed mid-pass.
+          if (!release.offset) {
+            release.offset = releaseActor.R.discSocket.getWorldPosition(new THREE.Vector3()).sub(discG.position);
+            release.offset.y = 0;
+            release.at = disc.throwT;
+          }
+          discG.position.addScaledVector(release.offset, Math.max(0, 1 - (disc.throwT - release.at) / .15));
+        }
+      }
+      // A receiver can start preparing before the disc even leaves the
+      // thrower's hand. Only draw it into the catch for the final approach.
+      if (!disc.frozen && receiver?.R.discSocket.visible && closest < .09) {
+        const catchWeight = 1 - smooth(0, .09, closest);
+        discG.position.lerp(receiver.R.discSocket.getWorldPosition(handV), catchWeight);
+      }
+    }
     if (trkAct === 'summon') {
       const k = clamp((trkU - 0.44) / 0.34, 0, 1);
       const popSc = k <= 0 ? 0.001 : k < 0.65 ? (k / 0.65) * 1.16 : 1.16 - ((k - 0.65) / 0.35) * 0.16;
@@ -1478,9 +1759,20 @@ export function start(sim, host, graphicsStatus = () => {}) {
       const w = pOn ? (3 + 40 * pCharge * pCharge) * (0.1 + 0.9 * pOut) : 1.2, wild = pOn ? smooth(0.1, 0.6, pOut) * smooth(0.15, 0.9, pAge) : 0, wv = Math.min(w, 20); // once the show starts the disc tumbles fast around all three axes at once, then settles flat
       pSpin += dt * w; pSpinX += dt * wv * 0.78 * wild; pSpinZ += dt * wv * 0.53 * wild;
       qFlat.setFromAxisAngle(vDir.set(0, 1, 0), pSpin); qWild.setFromEuler(pEul.set(pSpinX, pSpin, pSpinZ, 'XYZ')); discTilt.quaternion.copy(qFlat).slerp(qWild, wild); discG.rotation.y = 0;
+    } else if (releaseGrip || (held && HH?.R.discSocket?.visible && !trkAct)) {
+      discG.rotation.y = 0;
+      (releaseGrip || HH.R.discSocket).getWorldQuaternion(discTilt.quaternion);
     } else if (trkAct) {
       discG.rotation.y = HH ? HH.face : 0;
-      if (trkAct === 'spinAir') { discTilt.rotation.set(0.14, (spinY += dt * 28), 0.08); }
+      if (athleteTrick) {
+        discTilt.rotation.set(athleteTrick.pitch, 0, athleteTrick.tilt);
+        discTilt.rotateY(athleteTrick.spin);
+        if (athleteTrick.grip && HH.R.discSocket.visible) {
+          qFlat.setFromAxisAngle(vDir.set(0, 1, 0), -discG.rotation.y);
+          discTilt.quaternion.slerp(HH.R.discSocket.getWorldQuaternion(qWild).premultiply(qFlat), athleteTrick.grip);
+        }
+      }
+      else if (trkAct === 'spinAir') { discTilt.rotation.set(0.14, (spinY += dt * 28), 0.08); }
       else if (trkAct === 'flip') { discTilt.rotation.set(trkU * Math.PI * 4, 0, 0.18); } // exactly 2 clean flips!
       else if (trkAct === 'boomerang') { discTilt.rotation.set(0.12, (spinY -= dt * 30), 0.10); }
       else if (trkAct === 'bootStall') { discTilt.rotation.set(trkU > 0.58 ? ((trkU - 0.58) / 0.42) * Math.PI * 4 : 0.04, (spinY += dt * 24), 0.05); }
@@ -1495,7 +1787,7 @@ export function start(sim, host, graphicsStatus = () => {}) {
         discTilt.rotation.y = (spinY += dt * (11 + Math.abs(spCurv) * 16) * Math.sign(spCurv));
       } else {
         discG.rotation.y = held ? (HH ? HH.face : 0) : (spinY = t * 9);
-        discTilt.rotation.z = held ? lerp(discTilt.rotation.z, tiltT, 1 - Math.exp(-dt * 14)) : lerp(discTilt.rotation.z, 0, 1 - Math.exp(-dt * 12)); discTilt.rotation.x = 0; // a held disc sits steady in the hand (it only leans further as the throw charges); a loose one levels out
+        discTilt.rotation.z = held ? tiltT : lerp(discTilt.rotation.z, 0, 1 - Math.exp(-dt * 12)); discTilt.rotation.x = 0;
         discTilt.rotation.y = 0;
       }
     }
@@ -1557,24 +1849,32 @@ export function start(sim, host, graphicsStatus = () => {}) {
       }
       bloom.strength = mood.bloom * (1 - 0.82 * env); // keep celebration laser beams razor-sharp!
       if (pOn) { discHalo.scale.setScalar(1.2 + 0.7 * pCharge * pOut + 0.4 * kick * env); pTmp.setHex(pal[pAge < DROP ? 0 : (bi + 1) % pal.length]); hazeD.lerp(pTmp, 1 - Math.exp(-dt * 10)); discHalo.material.color.copy(hazeD); }
-      else discHalo.scale.setScalar(disc.frozen ? lerp(discHalo.scale.x, 1.6, 1 - Math.exp(-dt * 3)) : 1.4);
+      else discHalo.scale.setScalar(disc.frozen ? lerp(discHalo.scale.x, 1.6, 1 - Math.exp(-dt * 3)) : 3.5 * DISC_RADIUS);
     }
     drawScoreboard(); drawLintels();
-    discShadow.position.set(discG.position.x, 0.03, discG.position.z); discShadow.scale.setScalar(1 - (discG.position.y - 0.9) * 0.2);
+    discShadow.position.set(discG.position.x, 0.03, discG.position.z);
+    discShadow.scale.setScalar(2.5 * DISC_RADIUS * Math.max(.2, 1 - (discG.position.y / (athleteFlight ? ATHLETE_SCALE : 1) - .9) * .2));
     { discHalo.material.opacity = disc.frozen ? (pOn ? 0.16 : 0.4) : 0.22; }
-    const tr = disc.trail, spd = Math.hypot(disc.vx, disc.vy), show = !held && spd > 5 && tr.length > 2, wakeShow = show && (spd > 30 || !!disc.overcharge);
+    const rim = discG.position;
+    if (athleteFlight) {
+      if (held || releaseGrip || G.mode !== 'play') rimTrail.length = 0;
+      const sample = rimTrail.length === TRAIL ? rimTrail.shift() : [];
+      sample[0] = rim.x; sample[1] = rim.z; sample[2] = rim.y;
+      rimTrail.push(sample);
+    }
+    const tr = athleteFlight ? rimTrail : disc.trail, spd = Math.hypot(disc.vx, disc.vy), show = !held && !releaseGrip && spd > 5 && tr.length > 2, wakeShow = show && (spd > 30 || !!disc.overcharge);
     const isOT = !!disc.oneTimer && show, isOV = !!disc.overcharge && show;
-    if (isOT && !render._wasOT) { FX.burst('hit', disc.x, disc.y, 9, 1.45); crowd.hype(disc.y, 0.95); }
+    if (isOT && !render._wasOT) { FX.burst('hit', rim.x, rim.z, 9, 1.45); crowd.hype(disc.y, 0.95); }
     if (isOV && !render._wasOV) {
-      FX.burst('solar', disc.x, disc.y, 20, 1.8); FX.burst('ember', disc.x, disc.y, 14, 1.5);
+      FX.burst('solar', rim.x, rim.z, 20, 1.8); FX.burst('ember', rim.x, rim.z, 14, 1.5);
       crowd.hype(disc.y, 1.0);
       // Localized crisp 6.5 m heat-wave pop right around the release point (never washing across the whole stadium!)
-      render._ovShockT = 0.001; render._ovShockC = [disc.x, disc.y];
+      render._ovShockT = 0.001; render._ovShockC = [rim.x, rim.z];
     }
     if (isOV) {
       const dl = Math.max(0.1, spd);
-      FX.trail('fire', render._ovFx || (render._ovFx = {}), disc.x, disc.y, -disc.vx / dl, -disc.vy / dl, 1.0, dt);
-      if (Math.random() < 0.75) FX.burst('solar', disc.x, disc.y, 3, 1.1);
+      FX.trail('fire', render._ovFx || (render._ovFx = {}), rim.x, rim.z, -disc.vx / dl, -disc.vy / dl, 1.0, dt);
+      if (Math.random() < 0.75) FX.burst('solar', rim.x, rim.z, 3, 1.1);
     }
     render._wasOT = isOT; render._wasOV = isOV;
     // Detect big stuns & clutch goalie saves to ripple the outer stadium stands (never distracting on the court!)
@@ -1594,7 +1894,7 @@ export function start(sim, host, graphicsStatus = () => {}) {
       for (let i = 0; i < TRAIL; i++) {
         const j = Math.min(n - 1, Math.max(0, i - (TRAIL - n))), q = tr[j], q2 = tr[Math.min(n - 1, j + 1)], q0 = tr[Math.max(0, j - 1)];
         trailV.set(q2[0] - q0[0], 0, q2[1] - q0[1]); const l = Math.hypot(trailV.x, trailV.z) || 1, nx = -trailV.z / l, nz = trailV.x / l, f = i / (TRAIL - 1);
-        const w = (0.04 + 0.32 * f) * wMul, y = discG.position.y;
+        const w = DISC_RADIUS * (.1 + .8 * f) * wMul, y = q[2] ?? rim.y;
         const o = i * 6;
         trailPos[o] = q[0] + nx * w; trailPos[o + 1] = y; trailPos[o + 2] = q[1] + nz * w;
         trailPos[o + 3] = q[0] - nx * w; trailPos[o + 4] = y; trailPos[o + 5] = q[1] - nz * w;
@@ -1619,7 +1919,7 @@ export function start(sim, host, graphicsStatus = () => {}) {
       for (let i = 0; i < WAKE_N; i++) {
         const q = tr[n - 1 - i * 2];
         if (!q) { pts[i].z = 0; continue; }
-        wakeV.set(q[0], 0.5, q[1]).project(camera);
+        wakeV.set(q[0], q[2] ?? .5, q[1]).project(camera);
         pts[i].set(wakeV.x * 0.5 + 0.5, wakeV.y * 0.5 + 0.5, (1 - i / WAKE_N) * fade);
       }
       wakePass.uniforms.uAsp.value = camera.aspect; wakePass.uniforms.uT.value = t;
@@ -1672,6 +1972,7 @@ export function start(sim, host, graphicsStatus = () => {}) {
       if (gfxCfg.directComp && !shockPass.enabled && !wakePass.enabled) renderer.render(scene, camera);
       else composer.render();
     } catch (e) { stats.err = (stats.err || 0) + 1; if (stats.err < 3) console.error('render', e); }
+    review?.capture(G, heroes, discTilt, discRingMat.color);
     stats.ms = performance.now() - t0; stats.avg = lerp(stats.avg, stats.ms, 0.05);
   }
   const pv = new THREE.Vector3(); const project = (x, y, z) => { pv.set(x, y, z).project(camera); return [(pv.x + 1) / 2, (1 - pv.y) / 2]; }; // world point to 0..1 screen position
@@ -1766,13 +2067,44 @@ export function start(sim, host, graphicsStatus = () => {}) {
   const playTrick = (kind) => {
     const H = heroes.find((h) => h.p === sim.disc.holder) || heroes.find((h) => isMe(h.p));
     if (!H) return;
-    const durs = { spinAir: 1.75, flip: 1.05, boomerang: 1.35, waistOrbit: 1.45, bootStall: 1.75, summon: 0.54 };
-    const k = durs[kind] ? kind : 'spinAir';
+    const k = tricks[kind] ? kind : 'spinAir';
     H.idleHoldT = 0;
-    H.idleTrk = { kind: k, t: 0, dur: durs[k], popped: false };
+    H.idleTrk = { kind: k, t: 0, dur: tricks[k], popped: false };
     H.lastTrk = k;
   };
   const getGpuStats = () => ({ geometries: renderer.info.memory.geometries, textures: renderer.info.memory.textures, programs: renderer.info.programs?.length || 0, calls: renderer.info.render.calls, triangles: renderer.info.render.triangles });
   const fieldImpact = (x, y, speed) => addImpact(x, 1.0, y, clamp(0.7 + speed / 40, 0.7, 1.5));
-  return { render, resize, pick, project, prewarm, syncHeroes, playTrick, stats, getGpuStats, fields, fieldImpact, crowd, setQuality, getQuality, setHudMode, getHudMode, setAimStyle, getAimStyle, cheer: (side) => { cheerT = 4; flashSide = side; crowd.burst(side); }, get view() { return view; }, set view(v) { view = v; }, renderer, scene, camera, get heroes() { return heroes; } };
+  function playerMove(p, kind, shot) {
+    const actor = heroes.find(h => h.p === p);
+    if (actor?.R.hero.motion) {
+      startMove(actor, shot ? throwKind(shot) : kind, shot?.spin, shot?.charge ?? p.charge);
+      if (kind === 'diveCatch' && p.recT > 0) actor.move.onSlide = true;
+      if (kind === 'strip') {
+        const grip = carrierGrip();
+        actor.move.stripTarget = { point: grip.point.clone(), rotation: grip.rotation.clone() };
+      }
+      if (shot) {
+        actor.move.releaseAim = shot.aim ?? Math.atan2(p.aimx, p.aimy);
+        const reference = outletStance(actor);
+        const lefty = !!(p.lefty ?? sim.PICK?.lefty);
+        actor.move.flick = useFlick(actor.move.releaseAim - reference, lefty, actor.flick);
+      } else if (isReceive(kind)) {
+        actor.move.face = actor.face;
+        actor.move.low = !!(actor.low || sim.disc.dropPass);
+        actor.move.incoming = actor.receiving ?? (kind === 'brace' ? 0 : bearing(Math.atan2(sim.disc.x - p.x, sim.disc.y - p.y) - actor.face));
+        actor.stance = actor.face + catchTurn(actor.move.incoming, 1);
+      }
+    }
+  }
+  return { render, resize, pick, project, prewarm, syncHeroes, playTrick, playerMove, stats, getGpuStats, fields, fieldImpact, crowd, setQuality, getQuality, setHudMode, getHudMode, setAimStyle, getAimStyle, cheer: (side) => { cheerT = 4; flashSide = side; crowd.burst(side); }, get view() { return view; }, set view(v) { view = v; }, renderer, scene, camera, get heroes() { return heroes; },
+    review,
+    getFloor: () => surface,
+    setFloor(value) {
+      if (!Object.hasOwn(finishes, value)) throw Error('Unknown floor finish');
+      surface = value;
+      applyFloor();
+      try { localStorage.setItem('ll-floor', value); } catch (error) { console.warn('Could not save floor preference', error); }
+    },
+    get sideline() { return camS.broadcast ? { x: camS.x, y: camS.z } : null; },
+  };
 }

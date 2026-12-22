@@ -1,0 +1,221 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Vyro · Equipment studio</title>
+<link rel="icon" href="/assets/brand/solar-cut.svg">
+<script type="importmap">
+{ "imports": { "three": "/node_modules/three/build/three.module.js", "three/examples/jsm/": "/node_modules/three/examples/jsm/" } }
+</script>
+<style>
+@font-face{font-family:Rajdhani;src:url('/assets/fonts/rajdhani-700.woff2');font-weight:700;font-display:swap}
+@font-face{font-family:Fredoka;src:url('/assets/fonts/fredoka.woff2');font-weight:300 700;font-display:swap}
+*{box-sizing:border-box}
+:root{--paper:#edf1f6;--card:#fff;--text:#122137;--muted:#516278;--line:#d6deea;--on:#101e33;--off:#fff;--accent:#ffbd41}
+:root.dark{color-scheme:dark;--paper:#080e19;--card:#101b2e;--text:#e7efff;--muted:#adc1d9;--line:#304059;--on:#cff5ff;--off:#081a2d}
+body{margin:0;background:var(--paper);color:var(--text);font:450 16px/1.4 Fredoka,sans-serif}
+main{max-width:1540px;margin:auto;padding:18px clamp(12px,3vw,46px) 36px}
+header,.row,.tools,.group,nav,.brand{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+header,.row{justify-content:space-between}
+header{margin-bottom:20px}
+.brand{gap:14px}.brand img{width:46px}
+h1,h2,p{margin:0}h1{font:700 clamp(23px,3vw,33px)/1 Rajdhani,sans-serif;letter-spacing:-.02em}
+small,label,.eyebrow{display:block;font:700 13px/1.3 Rajdhani,sans-serif;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+button,.launch{background:var(--card);border:1px solid var(--line);color:inherit;font:550 15px Fredoka,sans-serif;border-radius:24px;cursor:pointer;padding:10px 15px;text-align:center;text-decoration:none}
+button:hover,.launch:hover{border-color:#07b9d3}
+:focus-visible{outline:3px solid #009cc0;outline-offset:3px}
+button[aria-pressed=true]{color:var(--off);background:var(--on);border-color:var(--on)}
+.layout{display:grid;grid-template-columns:minmax(0,1fr) 333px;gap:16px}
+.stage{min-width:0;border-radius:22px;min-height:490px;position:relative;overflow:hidden;background:#091323;color:#f3f7ff}
+@media(min-width:981px){.layout:has(#moves:not([hidden])) .stage{position:sticky;top:12px;align-self:start;height:clamp(490px,calc(100dvh - 156px),960px)}}
+canvas{display:block;width:100%;height:100%;position:absolute;inset:0;touch-action:none}
+.top,.tools,.labels,#status{position:absolute;z-index:1;left:18px;right:18px}
+.top{top:18px;pointer-events:none;text-shadow:0 2px 6px #000}
+.top strong{font:700 23px Rajdhani,sans-serif}.top small{color:#bbd0ed}
+.tools{bottom:16px;justify-content:center}
+.tools button{background:#091528df;border-color:#8296ae70;color:#fff;font-size:14px;padding:9px 14px}
+.tools button[aria-pressed=true]{background:#f5f8ff;color:#14233b}
+.labels{bottom:15%;display:grid;grid-auto-flow:column;grid-auto-columns:1fr;pointer-events:none;text-align:center;font:700 16px Rajdhani,sans-serif;letter-spacing:.065em;text-transform:uppercase}
+.labels span{justify-self:center;border-bottom:2px solid transparent;padding:3px 7px;text-shadow:0 1px 5px #000}
+.labels .sel{border-color:var(--accent);color:var(--accent)}
+#status{top:45%;text-align:center;background:#0b162bdd;padding:15px;border-radius:16px}
+[hidden]{display:none!important}
+aside,details{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:19px}
+aside{display:flex;flex-direction:column;gap:16px}
+h2{font-size:22px;font-weight:600}
+.group{gap:5px;margin-top:6px}
+.group button{padding:9px 10px;font-size:14px;flex:auto}
+#collection{display:grid;grid-template-columns:1fr 1fr}
+#collection button{border-radius:13px;line-height:1.1}
+#collection small{color:inherit;font-size:11px;margin-top:3px;letter-spacing:.07em}
+#comparison{font-size:14px;margin-top:9px;display:flex;align-items:center;gap:7px;letter-spacing:0;text-transform:none;font-family:Fredoka,sans-serif;font-weight:500;cursor:pointer}
+#comparison input{margin:0;accent-color:#0089a4;width:16px;height:16px}
+#scout{margin:12px 0 20px;padding:18px;background:var(--card);border-radius:20px;border:1px solid var(--line)}
+#scout .row{margin-bottom:10px}
+#scout .toolsList{display:flex;flex-wrap:wrap;gap:6px;max-width:100%}
+#scout select,#scout input{font:inherit;border:1px solid var(--line);border-radius:12px;padding:8px 12px;max-width:100%;color:var(--text);background:var(--paper)}
+#roster{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(110px,100%),1fr));gap:7px;margin-top:16px}
+#roster button{padding:6px;border-radius:14px;font-size:14px;background:var(--paper);max-width:165px;overflow-wrap:anywhere}
+#roster button[aria-pressed=true]{box-shadow:inset 0 0 0 3px var(--accent);color:var(--text)}
+#roster img{display:block;width:100%;height:108px;object-fit:contain}
+#roster small{font-size:11px;letter-spacing:.04em;margin-top:4px}
+#roster button small{line-height:1.2}
+#scoutInfo{display:grid;gap:8px}
+#scoutInfo select{width:100%;font:inherit;padding:9px;border:1px solid var(--line);border-radius:10px;background:var(--paper);color:var(--text)}
+aside.scouting>div:not(#scoutInfo):not(:first-child):not(.athlete):not(.build),aside.scouting>.note,aside.scouting>.launch{display:none}
+aside.scouting{gap:14px}
+aside.human .athlete,aside.human .build,aside.human #kitPicker{display:none}
+#moves{display:grid;gap:10px}
+#moves select,#matchCourt{width:100%;font:500 16px Fredoka,sans-serif;padding:10px;border-radius:12px;background:var(--paper);color:var(--text);border:1px solid var(--line)}
+#moves .row label{font:500 14px Fredoka,sans-serif;text-transform:none;letter-spacing:0;color:var(--text)}
+#moves input{accent-color:#078299}
+#sequenceNote a{color:var(--muted);font-size:14px;text-underline-offset:3px}
+#rallyTime{width:100%;margin:10px 0;cursor:pointer}
+#frameStep button{padding:4px 9px;font-size:13px}
+#frameStep output{margin-left:auto;font:700 14px Rajdhani,sans-serif;font-variant-numeric:tabular-nums}
+#rallyStart{background:var(--on);color:var(--off)}
+#directions{display:grid;gap:8px}
+#directions input{width:100%;margin:4px 0;cursor:pointer}
+#directions output{font:700 15px Rajdhani,sans-serif}
+#directions button{font-size:13px;padding:6px 11px}
+#technique{font-weight:600;color:var(--text)}
+#pilot{display:grid;gap:12px}
+#pilot b{font:700 19px Rajdhani,sans-serif}
+#pilot p{margin-top:2px}
+@media(max-width:600px){#roster{grid-template-columns:repeat(3,minmax(0,1fr))}#roster button{font-size:12px}#roster img{height:84px}#scout{padding:10px}}
+button i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;box-shadow:0 0 0 1px #9aa6b4;vertical-align:1px}
+.launch{display:block;margin-top:auto;background:var(--accent);border-color:transparent;color:#112036;font-weight:620}
+#exhibition{display:grid;grid-template-columns:1fr 1fr;gap:7px}
+#exhibition label,#exhibition p,#difficulty,#matchCourt{grid-column:1/-1}
+#difficulty{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));margin:0}
+#difficulty button{padding:8px 2px;font-size:13px}
+#exhibition a{padding:9px 5px;border:1px solid var(--line);border-radius:24px;text-align:center;text-decoration:none;font-weight:600;color:var(--text)}
+#exhibition a:first-of-type{background:var(--on);color:var(--off)}
+.note,p{color:var(--muted);font-size:14px}
+.note{margin-top:-8px}
+.caption{margin:12px 4px 16px;font-size:16px}.caption b{color:var(--text)}
+summary{cursor:pointer;font-weight:600}
+.sources{display:grid;gap:18px;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));margin-top:14px}
+.sources a{display:block;color:inherit;font-weight:550;text-underline-offset:3px;margin-bottom:6px}
+@media(max-width:980px){.layout{grid-template-columns:1fr}.stage{min-height:0;height:clamp(410px,58vw,570px)}aside{display:grid;grid-template-columns:1fr 1fr}.launch{margin:0;align-self:center}header nav{order:3;width:100%}.note{margin:0}}
+@media(max-width:600px){main{padding:12px}.stage{height:390px}.labels{font-size:13px;bottom:21%;left:0;right:0}.tools{gap:5px;bottom:10px;left:5px;right:5px}.tools button{font-size:13px;padding:8px 10px}aside{display:flex;gap:12px;padding:15px}nav{gap:5px}nav button{flex:auto;font-size:13px;padding:10px 7px}header{margin-bottom:12px}.brand{gap:8px}.brand img{width:35px}.top{top:12px;left:12px}.top strong{font-size:19px}.top small{font-size:11px}.caption{font-size:14px}}
+</style>
+</head>
+<body>
+<main>
+<header>
+  <div class="brand"><img src="/assets/brand/solar-cut.svg" alt=""><div><small>Vyro Disc League</small><h1>Equipment studio</h1></div></div>
+  <nav id="view" aria-label="Studio view"><button value="body">Body test</button><button value="moves">Moves</button><button value="collection">Head to head</button><button value="jersey">Jerseys</button><button value="cut">Proportions</button><button value="team">Lineup</button><button value="roster">All heroes</button><button value="court">Court</button></nav>
+  <button id="theme">Dark mode</button>
+</header>
+<div class="layout">
+  <div class="stage">
+    <canvas aria-label="Interactive 3D preview"></canvas>
+    <div class="top"><small id="sub"></small><strong id="title"></strong></div>
+    <div class="labels" id="labels"></div>
+    <div class="tools" id="courtTools"><button value="detail">Pylon</button><button value="rail">Boards</button><button value="wide">With goal</button><button value="above">Overhead</button></div>
+    <div class="tools" id="playerTools" hidden><button value="front">Front</button><button value="turn">¾</button><button value="side">Side</button><button value="back">Back</button><button value="spin">Rotate</button><button value="run">Run</button><button value="freeze">Pause</button><button value="solo">Solo</button></div>
+    <div role="status" id="status">Loading the studio...</div>
+  </div>
+  <aside>
+    <div><small>Selected combination</small><h2 id="choice"></h2></div>
+    <div id="moves" hidden>
+      <div id="athleteChoice"><label for="athlete">Match athlete</label><select id="athlete"></select></div>
+      <label for="move">Move library</label>
+      <select id="move"></select>
+      <div class="group" id="divePlays" hidden><button value="diveCatch">Catch</button><button value="tackle">Tackle</button><button value="strip">Strip</button></div>
+      <div id="sequenceNote" hidden><small id="beat"></small><a id="film" target="_blank" rel="noopener"></a></div>
+      <button id="rallyStart">Watch the 30-second rally</button>
+      <div id="rallyTools" hidden>
+        <div class="row" id="frameStep"><label for="rallyTime" id="timelineLabel">Rally replay</label><button id="frameBack" aria-label="Previous frame">&#9664;</button><button id="frameNext" aria-label="Next frame">&#9654;</button><output id="rallyClock" for="rallyTime"></output></div>
+        <input id="rallyTime" type="range" min="0" max="29.99" step=".001" value="0">
+        <p id="rallyHint">Drag to orbit, scroll to zoom. Scrub to pause on a play.</p>
+        <div class="row" id="moments" hidden><button id="meet">Catch</button><button id="set">Gather</button><button id="send">Release</button></div>
+      </div>
+      <div id="directions">
+        <div id="targetAngle">
+          <div class="row"><label for="aim">Throw toward</label><output for="aim" id="aimText"></output></div>
+          <input id="aim" type="range" min="-180" max="180" step="5" value="0">
+          <div class="row"><button id="normal">Backhand</button><button id="flick">Flick</button><span id="technique"></span></div>
+        </div>
+        <div id="sourceAngle">
+          <div class="row"><label for="feed">Receive from</label><output for="feed" id="feedText"></output></div>
+          <input id="feed" type="range" min="-180" max="180" step="5" value="0">
+          <div class="row"><button data-feed="90">Left</button><button data-feed="0">Front</button><button data-feed="-90">Right</button><button data-feed="180">Behind</button></div>
+        </div>
+      </div>
+      <div class="row"><button id="prevMove">Previous</button><button id="replay">Replay</button><button id="nextMove">Next</button></div>
+      <div class="row"><label><input type="checkbox" id="slow"> Half speed</label><label><input type="checkbox" id="lefty"> Left hand</label></div>
+      <p id="moveHint">Loop a play here, then try it with the game controls in training. Preview speed and hand stay in the studio.</p>
+    </div>
+    <div id="scoutInfo" hidden>
+      <small>Original roster / left</small>
+      <h2 id="scoutName"></h2>
+      <select id="outfit" aria-label="Original roster outfit"></select>
+      <p id="measure"></p>
+      <button id="browse">Browse all heroes ↓</button>
+      <label for="reference">Compare against / right</label>
+      <select id="reference"><option value="">Uniform trial</option></select>
+    </div>
+    <div id="pilot" hidden>
+      <div><small>01 &nbsp; Training athlete</small><div id="body" class="group"><button value="pro">Saint · KayKit</button><button value="ace">Ace · Quaternius</button></div></div>
+      <div><b>Same number. Same play.</b><p>Both wear Signal #7. Compare the shoulders, hands and stride, then go Solo for a closer look.</p></div>
+      <div><small>Motion</small><div id="action" class="group"><button value="idle">Ready</button><button value="run">Sprint</button><button value="windup">Windup</button></div></div>
+    </div>
+    <div id="kitPicker"><label>01 &nbsp; Uniform</label><div id="collection" class="group"></div><label id="comparison"><input type="checkbox" id="previous">Compare with previous design</label></div>
+    <div><label>02 &nbsp; Team</label><div id="team" class="group"><button value="cyan"><i style="background:#19e3ff"></i>Cyan</button><button value="orange"><i style="background:#ff8a1f"></i>Orange</button></div></div>
+    <div class="athlete"><label>03 &nbsp; Athlete</label><div id="hero" class="group"></div></div>
+    <div class="build"><label>04 &nbsp; Proportions</label><div id="cut" class="group"></div></div>
+    <div><label>05 &nbsp; Jersey</label><div id="jersey" class="group"></div></div>
+    <div><label>06 &nbsp; Shell finish</label><div id="finish" class="group"><button value="eclipse"><i style="background:#2f455c"></i>Eclipse</button><button value="daybreak"><i style="background:#eae7db"></i>Daybreak</button></div></div>
+    <div id="exhibition" hidden>
+      <label for="matchCourt">Live 4v4 / Court</label>
+      <select id="matchCourt"><option value="colosseum">Colosseum</option><option value="classic">Classic</option><option value="horizon">Horizon</option><option value="hyperlane">Hyperlane</option><option value="pinball">Pinball</option><option value="ricochet">Ricochet</option></select>
+      <div class="group" id="difficulty" role="group" aria-label="Bot difficulty"></div>
+      <a id="watchMatch">Watch 4v4</a><a id="playMatch">Play as #7</a>
+      <p>First to 5. Cyan wears your pick. Take over #7 or hand back to the bots at any time. No XP or records.</p>
+    </div>
+    <a class="launch" id="launch" href="/game/?view=3d">Try in training &#8599;</a>
+    <p class="note">Start on Classic with your athlete, cut and jersey. Training always starts on Cyan. Use Back to change the design.</p>
+  </aside>
+</div>
+<p class="caption" id="caption"></p>
+<section id="scout" hidden>
+  <div class="row"><h2 id="count"></h2><div class="toolsList">
+    <input id="search" type="search" placeholder="Find a hero or outfit" aria-label="Find a hero or outfit">
+    <select id="pack" aria-label="Hero collection"><option value="">All collections</option></select>
+    <select id="gallery" aria-label="Gallery layout"><option value="heroes">One per hero</option><option value="looks">Every outfit</option></select>
+  </div></div>
+  <p>Pick a hero to compare in motion. The 70 starting looks use just two body sizes: 64 standard and 6 heavy. The heavy models are armored or creature builds, not taller human athletes.</p>
+  <div class="sources">
+    <div><b>Today / Pro</b><p>Smaller head, a tapered torso and continuous arms in place of toy joints. Same movement library, familiar faces.</p></div>
+    <div><a href="?view=moves&athlete=jet&move=pickup">Match athletes ↗</a><p>Try both 65-joint bodies and all eight players. Choose a match athlete on the right to compare with any outfit.</p></div>
+    <div><a href="https://static.makehumancommunity.org/about/license.html" target="_blank" rel="noopener">More realistic / MakeHuman ↗</a><p>More control over anatomy, but more work to keep faces readable at court scale. Not installed here.</p></div>
+  </div>
+  <div id="roster"></div>
+</section>
+<details>
+  <summary>Design research &nbsp; / &nbsp; What shaped these options</summary>
+  <div class="sources">
+    <div><a href="https://www.youtube.com/watch?v=FO1eKPXcK2E&amp;t=206s" target="_blank" rel="noopener">Low carry / New York at Atlanta ↗</a><p>3:26. After the point, #6 lets the disc trail his turn and swing forward into a toss. Vyro extends that motion into a running carry.</p></div>
+    <div><a href="https://www.youtube.com/watch?v=a1HelzBNN-0&amp;t=17s" target="_blank" rel="noopener">Braking / Scandal vs. Brute Squad ↗</a><p>0:17. Watch the receiver shorten her steps, lower her hips and turn away from pressure.</p></div>
+    <div><a href="https://www.youtube.com/watch?v=jCCQGsqVPrA&amp;t=1220s" target="_blank" rel="noopener">Quick outlet / USA vs. Japan ↗</a><p>20:20. The receiver brings a high catch in, looks upfield and releases without a separate windup.</p></div>
+    <div><a href="https://www.youtube.com/watch?v=eAg8M47dZJs&amp;t=50s" target="_blank" rel="noopener">Outside plant / Salt Lake at Minnesota ↗</a><p>0:50. Watch the defender lean into the turn, plant wide, then accelerate the other way.</p></div>
+    <div><a href="https://www.flikulti.com/video/forehand-throw/" target="_blank" rel="noopener">Forehand / Flik ↗</a><p>Compare the elbow leading the disc, the late wrist snap and the hand continuing toward the target.</p></div>
+    <div><a href="https://www.youtube.com/watch?v=A0sN5tpVR5I&amp;t=21s" target="_blank" rel="noopener">Throw / Ultimate101 ↗</a><p>Watch the flat backhand at 0:21. The elbow bends as the disc crosses the chest, then the wrist snaps through and the arm follows.</p></div>
+    <div><a href="https://www.flikulti.com/theory/introduction-to-ultimate-for-beginners/how-to-catch-a-disc/" target="_blank" rel="noopener">Catch / Flik ↗</a><p>Watch the hands prepare before contact. The player keeps running while the elbows soften and the disc comes in.</p></div>
+    <div><a href="https://www.nba.com/news/2024-25-nike-city-edition-uniforms" target="_blank" rel="noopener">Orbit / City Edition ↗</a><p>Sonnet used one graphic to tell the story of a throw. Follow the sweep into the shorts, then turn the player around to see the flight path cross the back number.</p></div>
+    <div><a href="https://www.creativereview.co.uk/designing-nigerias-world-cup-kit/" target="_blank" rel="noopener">Signal / Team identity ↗</a><p>Opus drew a number style just for Vyro. On Slipstream, the gold marks around the front eclipse count out the player's number. The same gold returns on the soles.</p></div>
+    <div><a href="https://www.red-dot.org/project/us-olympic-two-man-bobsled-34001" target="_blank" rel="noopener">BMW / Olympic bobsled ↗</a><p>Give the shell an aerodynamic profile. The angled split is a real recess between two sections, not a decal.</p></div>
+    <div><a href="https://pininfarina.it/sectors/product-design" target="_blank" rel="noopener">Pininfarina / Product design ↗</a><p>Use the way light catches adjoining materials. A polished edge separates the woven shell from the team finish.</p></div>
+    <div><a href="https://olympics.ie/news/official-look-of-the-la28-games-unveiled/" target="_blank" rel="noopener">LA28 / Venue identity ↗</a><p>Reduce graphic density close to play. Let the goal carry the name. The perimeter carries one continuous wave.</p></div>
+    <div><a href="https://about.nike.com/en-GB/newsroom/collections/a-first-look-at-the-2024-national-and-federation-kits" target="_blank" rel="noopener">Nike / Athlete silhouettes ↗</a><p>Compare the same athlete at the same scale and in motion. Sport and Sprint put the added length in the legs rather than just stretching the whole model.</p></div>
+    <div><a href="https://documents.uefa.com/r/G4ozoVUlyB6CEGZ1efpJPg/_xmVDZGRigAabXoSDMpTsw" target="_blank" rel="noopener">UEFA / Shirt numbers ↗</a><p>Reserve a clean, contrasting back number. Keep the color on moving shoulders and use the chest for the smaller number.</p></div>
+    <div><a href="https://www.puma-catchup.com/sports/how-puma-creates-a-formula-1-race-suit/" target="_blank" rel="noopener">PUMA / Racewear ↗</a><p>Vector carries the same color panels across the shirt and shorts, with a close-fitting sleeve and unbroken tights to the shoes.</p></div>
+    <div><a href="https://about.fiba.basketball/en/services/resource-hub/downloads" target="_blank" rel="noopener">FIBA / Basketball uniforms ↗</a><p>Flight pairs a sleeveless cut with matching above-knee shorts and crew socks. Larger back numbers make the runner easier to identify.</p></div>
+  </div>
+</details>
+</main>
+<script type="module" src="./design-studio.js"></script>
+</body></html>

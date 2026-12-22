@@ -1,5 +1,6 @@
 // Persistent Career Meta, 32-Tier Season Battle Pass, Hero & Skin Packs, Unlockable Titles, and Achievements.
-import { HEROES, HERO_PACKS, SPECIAL_SKINS } from '../shared/kkroster.js';
+import { HERO_PACKS } from '../shared/kkroster.js';
+import { stars } from './athlete-profile.js';
 
 const KEY = 'll-rec1';
 export const XP_PER_TIER = 400;
@@ -72,6 +73,10 @@ export const PASS_TIERS = [
   { tier: 40, kind: 'title',  id: 'apex',           name: 'DISC CHAMPION',      ico: '🏆', sw: 'linear-gradient(135deg,#ffd23f,#ff5a0a)' },
 ];
 
+for (const star of stars) {
+  const reward = PASS_TIERS.find(t => t.id === star.reward);
+  reward.name = star.name.toUpperCase();
+}
 export const MAX_TIER = PASS_TIERS.length;
 
 export const BADGES = [
@@ -225,6 +230,11 @@ export function heroPackOf(heroId) {
 }
 
 export function isHeroUnlocked(heroId) {
+  const star = stars.find(s => s.id === heroId);
+  if (star) {
+    const reward = PASS_TIERS.find(t => t.id === star.reward);
+    return isUnlocked(reward.kind, reward.id);
+  }
   const pid = heroPackOf(heroId);
   return !pid || isUnlocked('pack', pid);
 }
@@ -291,23 +301,12 @@ export function markHeroSeen(heroId) {
 }
 
 function collectUnlockedHeroIds() {
-  const out = new Set();
-  for (const h of HEROES) if (isHeroUnlocked(h.id)) out.add(h.id);
-  return out;
+  return new Set(stars.filter(s => isHeroUnlocked(s.id)).map(s => s.id));
 }
 
 function heroesFromUnlocks(unlocks, prevSet) {
   const fresh = new Set();
-  for (const h of HEROES) {
-    if (isHeroUnlocked(h.id) && !prevSet.has(h.id)) fresh.add(h.id);
-  }
-  for (const u of unlocks) {
-    if (u.kind === 'pack' && HERO_PACKS[u.id]) {
-      for (const hid of HERO_PACKS[u.id].heroes) fresh.add(hid);
-    } else if (u.kind === 'skin' && SPECIAL_SKINS[u.id]) {
-      fresh.add(SPECIAL_SKINS[u.id].hero);
-    }
-  }
+  for (const star of stars) if (!prevSet.has(star.id) && (isHeroUnlocked(star.id) || unlocks.some(u => u.id === star.reward))) fresh.add(star.id);
   return [...fresh];
 }
 

@@ -390,6 +390,7 @@ export function createAuthSystem({ dataDir, arenaAdmin = {} }) {
         };
       }
       if (['comp', 'high', 'ultra'].includes(s.gfx)) out.settings.gfx = s.gfx;
+      if (['matte', 'satin', 'glass'].includes(s.floor)) out.settings.floor = s.floor;
       if (['compact', 'bar', 'min'].includes(s.hud)) out.settings.hud = s.hud;
       if (['dots', 'brackets', 'rail'].includes(s.aim)) out.settings.aim = s.aim;
       if (typeof s.gpSwap === 'boolean') out.settings.gpSwap = s.gpSwap;
@@ -398,6 +399,7 @@ export function createAuthSystem({ dataDir, arenaAdmin = {} }) {
       const l = raw.loadout;
       out.loadout = {
         hero: typeof l.hero === 'string' ? l.hero.slice(0, 48) : undefined,
+        customLook: typeof l.customLook === 'string' && /^vyro-\d{10,11}$/.test(l.customLook) ? l.customLook : undefined,
         kits: l.kits && typeof l.kits === 'object' ? Object.fromEntries(Object.entries(l.kits).slice(0, 90).map(([k, v]) => [String(k).slice(0, 48), Math.max(0, Math.min(12, Number(v) | 0))])) : undefined,
         trail: typeof l.trail === 'string' ? l.trail.slice(0, 24) : undefined,
         stunfx: typeof l.stunfx === 'string' ? l.stunfx.slice(0, 24) : undefined,

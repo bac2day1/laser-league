@@ -11,6 +11,7 @@ import { createInterface } from 'node:readline';
 import { setTimeout as sleep } from 'node:timers/promises';
 import WebSocket from 'ws';
 import { createSim } from '../game/sim.js';
+import { leadPass, meetPass, productiveOutlet, unsafeOutlet } from '../game/bot-play.js';
 import { createAuthSystem } from '../server/auth.mjs';
 import { sweepFields } from '../game/force-fields.js';
 import { isUnlocked, loadRecords, setFreePlay, setServerUnlocks } from '../game/records.js';
@@ -260,7 +261,8 @@ test('field contact matches the glass in both directions on every court, includi
     }
   }
   sim.setMap('ricochet');
-  const { cy } = sim.BARR[0], edge = 1.85 - 0.25 - 0.04 - r;
+  const { cy } = sim.BARR[0], edge = sim.BARR.find(f => f.cy === cy && f.cx > 0).bounds[0] - r;
+  assert.ok(edge > 1.7, 'the carried rim has clearance between the split uprights');
   const throughSlot = x => sweepFields(sim.FIELDS, x, cy - 4, x, cy + 4, r);
   assert.equal(throughSlot(edge - 0.001), null);
   const clip = throughSlot(edge + 0.001);
@@ -314,6 +316,225 @@ test('remote stick preserves analog travel and cannot exceed unit length; sub in
   assert.equal(player.lg, sim.P[2].lg);
 });
 
+test('a full-stick sprint covers ground immediately and still brakes within one step', async () => {
+  const arena = JSON.parse(await readFile(new URL('../game/arena.json', import.meta.url)));
+  for (const fps of [30, 60, 120]) for (const carry of [false, true]) {
+    const sim = createSim(arena);
+    sim.startDedicated({ map: 'horizon', teamSize: 1, roster: [
+      { pid: 7, team: 'A', slot: 0 }, { pid: 8, team: 'B', slot: 0 },
+    ] });
+    sim.G.mode = 'play';
+    sim.CFG.lanes = false;
+    const p = sim.P[0], start = p.y;
+    if (carry) Object.assign(sim.disc, { holder: p, x: p.x, y: p.y, lastTeam: p.team });
+    sim.applyInput(7, { t: 'in', iy: -1, ay: -1 });
+    for (let i = 0; i < fps; i++) sim.stepSim(1 / fps);
+    const distance = start - p.y;
+    assert.ok(Math.abs(distance - (carry ? 11 : 11.55)) < .1, `${fps} Hz: ${distance} traveled`);
+    sim.applyInput(7, { t: 'in', iy: 1, ay: 1 });
+    for (let i = 0; i < fps / 10; i++) sim.stepSim(1 / fps);
+    assert.ok(p.vy > 0 && start - p.y - distance < .5, 'fast reversal without coasting');
+  }
+});
+
+test('a solo bot contests the opening disc and recovers a loose disc in its own end', async () => {
+  const arena = JSON.parse(await readFile(new URL('../game/arena.json', import.meta.url)));
+  for (const skill of [2, .5, 0, -.35]) {
+    const sim = createSim(arena);
+    sim.startDedicated({ map: 'horizon', skill, teamSize: 1, roster: [
+      { pid: 7, team: 'A', slot: 0 }, { team: 'B', slot: 0 },
+    ] });
+    const bot = sim.P[1];
+    for (let i = 0; i < 840 && !sim.disc.holder; i++) sim.stepSim(1 / 120);
+    assert.equal(sim.disc.holder, bot, `opening rush: ${skill}`);
+    Object.assign(sim.disc, { holder: null, x: 0, y: -18, vx: 0, vy: 0, lastTeam: null });
+    for (let i = 0; i < 480 && !sim.disc.holder; i++) sim.stepSim(1 / 120);
+    assert.equal(sim.disc.holder, bot, `defensive recovery: ${skill}`);
+  }
+});
+
+test('kickoff leaves open running lanes and keeps everyone in front of the posts', async () => {
+  const arena = JSON.parse(await readFile(new URL('../game/arena.json', import.meta.url)));
+  const sim = createSim(arena);
+  for (const { id: map } of sim.MAPS) for (const teamSize of [1, 2, 3, 4]) {
+    const roster = Array.from({ length: teamSize * 2 }, (_, i) => ({ team: i < teamSize ? 'A' : 'B', slot: i % teamSize }));
+    sim.startDedicated({ map, teamSize, roster });
+    for (const p of sim.P) {
+      assert.ok(Math.abs(p.y) < sim.GY - 2 && sim.reelFree(p.x, p.y, 1.5), map);
+      if (p.role !== 'goalie') {
+        assert.ok(Math.abs(p.y) < 27, map);
+        for (let d = 0; d <= 9; d += .25) assert.ok(sim.reelFree(p.x, p.y - Math.sign(p.y) * d, 1.15), `${map}: blocked lane for ${p.team}${p.slot}`);
+      }
+      const opposite = sim.P.find(q => q.team !== p.team && q.slot === p.slot);
+      assert.ok(p.x + opposite.x === 0 && p.y + opposite.y === 0);
+    }
+    const startX = sim.disc.x;
+    for (let i = 0; i < 103; i++) sim.stepSim(1 / 60);
+    assert.equal(sim.disc.y, 0, `${map}: glass knocked the faceoff disc toward one side`);
+    assert.equal(sim.disc.x, startX);
+  }
+});
+
+test('a carrier clears both outer Ricochet posts without turning back into the shield', async () => {
+  const arena = JSON.parse(await readFile(new URL('../game/arena.json', import.meta.url)));
+  for (const side of [-1, 1]) {
+    const sim = createSim(arena);
+    sim.startDedicated({ map: 'ricochet', skill: .5, teamSize: 2, roster: [
+      { team: 'A', slot: 0, pid: 1 }, { team: 'A', slot: 1 },
+      { team: 'B', slot: 0, pid: 2 }, { team: 'B', slot: 1, pid: 3 },
+    ] });
+    sim.G.mode = 'play';
+    const p = sim.P[1];
+    // Keep the goalkeeper out of passing range to isolate the carrier's route.
+    Object.assign(sim.P[0], { x: 0, y: -12 });
+    Object.assign(p, { x: side * 6.2, y: 31.05, aimx: side, aimy: 0 });
+    Object.assign(sim.disc, { x: p.x + side, y: p.y, lastTeam: p.team, holder: p });
+    for (let i = 0; i < 240 && p.y > 26; i++) sim.stepSim(1 / 120);
+    assert.ok(p.y <= 26 && p.x * side > 6.7);
+    assert.equal(sim.disc.holder, p);
+  }
+});
+
+test('an unmarked carrier cuts around the Ricochet bumper instead of circling inside the tunnel', async () => {
+  const arena = JSON.parse(await readFile(new URL('../game/arena.json', import.meta.url)));
+  const sim = createSim(arena);
+  sim.startDedicated({ map: 'ricochet', skill: 2, teamSize: 2, roster: [
+    { team: 'A', slot: 0, pid: 1 }, { team: 'A', slot: 1 },
+    { team: 'B', slot: 0, pid: 2 }, { team: 'B', slot: 1, pid: 3 },
+  ] });
+  sim.G.mode = 'play';
+  const p = sim.P[1];
+  Object.assign(p, { x: 14, y: 0, aimx: 0, aimy: -1 });
+  Object.assign(sim.disc, { x: 14, y: -1, holder: p, lastTeam: p.team });
+  for (let i = 0; i < 300 && p.y > -8; i++) sim.stepSim(1 / 120);
+  assert.ok(p.y <= -8);
+  assert.equal(sim.disc.holder, p);
+});
+
+test('a keeper can complete a clearance when every field teammate is out of range', async () => {
+  const arena = JSON.parse(await readFile(new URL('../game/arena.json', import.meta.url)));
+  for (const map of ['horizon', 'ricochet']) {
+    const sim = createSim(arena);
+    sim.startDedicated({ map, skill: 2, teamSize: 2, roster: [
+      { team: 'A', slot: 0 }, { team: 'A', slot: 1, pid: 1 },
+      { team: 'B', slot: 0, pid: 2 }, { team: 'B', slot: 1, pid: 3 },
+    ] });
+    sim.G.mode = 'play';
+    const [keeper, mate] = sim.P;
+    Object.assign(keeper, { x: 2, y: 33, aimx: 1, aimy: 0 });
+    Object.assign(mate, { x: -12, y: -17 });
+    Object.assign(sim.disc, { x: 3, y: 33, holder: keeper, lastTeam: 'A' });
+    for (let i = 0; i < 360 && sim.disc.holder === keeper; i++) sim.stepSim(1 / 120);
+    assert.equal(sim.disc.thrower, keeper, map);
+    assert.ok(sim.disc.vy < -20, map);
+    assert.equal(sim.disc.fieldAt, undefined, map);
+  }
+});
+
+test('an elite keeper absorbs a Solar shot before countering, without skipping the catch', async () => {
+  const arena = JSON.parse(await readFile(new URL('../game/arena.json', import.meta.url)));
+  for (const skill of [2, .5]) {
+    const sim = createSim(arena);
+    sim.startDedicated({ map: 'horizon', skill, teamSize: 2, roster: [
+      { team: 'A', slot: 0 }, { team: 'A', slot: 1, pid: 1 },
+      { team: 'B', slot: 0, pid: 2 }, { team: 'B', slot: 1, pid: 3 },
+    ] });
+    const [keeper, mate, opponent, shooter] = sim.P;
+    Object.assign(keeper, { x: 0, y: 34, aimx: 0, aimy: -1 });
+    Object.assign(mate, { x: 12, y: 19 });
+    Object.assign(opponent, { x: 5, y: -32 });
+    Object.assign(shooter, { x: -12, y: 5 });
+    Object.assign(sim.disc, { x: 0, y: 16, vx: 0, vy: 68, overcharge: 2, lastTeam: 'B', thrower: shooter, throwT: .35 });
+    sim.G.mode = 'play';
+    for (let i = 0; i < 40; i++) sim.stepSim(1 / 120);
+    assert.equal(sim.disc.holder, keeper);
+    assert.equal(keeper.freeSolar, true);
+    assert.equal(sim.MT.save.A, 1);
+    for (let i = 0; i < 72 && sim.disc.holder; i++) sim.stepSim(1 / 120);
+    assert.equal(sim.disc.thrower, keeper);
+    assert.equal(sim.disc.overcharge, 2);
+    assert.ok(sim.disc.vy < -60);
+  }
+});
+
+test('a temporarily stunned player blocks the pass lane only while still down', () => {
+  const p = { x: 0, y: 0, r: .7, team: 'A' }, mate = { x: 14, y: 0 };
+  const other = { x: 8, y: .85, team: 'B', r: .7, stun: .4 };
+  const blocked = () => unsafeOutlet(p, mate, [p, mate, other], mate.x, mate.y, 32, .4);
+  assert.equal(blocked(), true);
+  other.stun = .03;
+  assert.equal(blocked(), false);
+});
+
+test('a cross-court lead meets the runner in stride despite opposing lateral momentum', () => {
+  const p = { x: -8, y: 9, vx: 1, vy: 8, r: .7 };
+  const runner = { x: 7, y: 7, vx: 0, vy: -8, r: .7 };
+  for (const speed of [31, 54, 72]) {
+    const { ax, ay } = leadPass(p, runner, speed, .4);
+    const disc = { x: p.x + ax * 1.25, y: p.y + ay * 1.25, vx: p.vx * .8 + ax * speed, vy: p.vy * .8 + ay * speed, r: .4 };
+    const meet = meetPass(runner, disc);
+    assert.ok(meet.onLine && meet.runY < runner.y);
+    const t = (runner.x - disc.x) / disc.vx;
+    assert.ok(Math.abs(disc.y + disc.vy * t - runner.y - runner.vy * t) < .3);
+    assert.equal(meetPass(runner, { ...disc, x: 18, y: -12 }), null);
+  }
+});
+
+test('a hot possession favors a cut or a weak-side finish over repeated lateral returns', () => {
+  const back = { x: -7, y: 0 };
+  const p = { god: true, x: 5, y: 0, gotFrom: back, oneTimerAt: 2, chainCount: 3, imm: 1 };
+  assert.equal(productiveOutlet(p, back, -1, 2.1, -36), false);
+  assert.equal(productiveOutlet({ ...p, god: false }, back, -1, 2.1, -36), false);
+  assert.equal(productiveOutlet(p, { x: -7, y: -6 }, -1, 2.1, -36), true);
+  assert.equal(productiveOutlet({ ...p, y: -21 }, { x: -7, y: -20 }, -1, 2.1, -36), true);
+  assert.equal(productiveOutlet(p, back, -1, 2.6, -36), true);
+});
+
+test('dedicated dive hits stun the target and transfer the disc only on a strip', async () => {
+  const arena = JSON.parse(await readFile(new URL('../game/arena.json', import.meta.url)));
+  for (const outcome of ['strip', 'tackle', 'immune', 'juke', 'home']) {
+    const sim = createSim(arena);
+    sim.startDedicated({ map: 'horizon', teamSize: 1, roster: [
+      { pid: 7, team: 'A', slot: 0 }, { pid: 8, team: 'B', slot: 0 },
+    ] });
+    const [diver, target] = sim.P;
+    sim.G.mode = 'play';
+    const y = outcome === 'home' ? -sim.BUBBLE_Y : 0;
+    Object.assign(diver, { x: 0, y: y + 1.43, aimx: 0, aimy: -1 });
+    Object.assign(target, { x: 0, y, aimx: 0, aimy: -1 });
+    if (outcome === 'tackle') Object.assign(sim.disc, { x: 8, y: 0 });
+    else {
+      Object.assign(sim.disc, { x: 0, y: y - .6, holder: null });
+      sim.stepSim(1 / 120);
+      assert.equal(sim.disc.holder, target);
+      target.imm = 0;
+      sim.disc.chain = 2;
+      if (outcome === 'immune') target.imm = .3;
+      if (outcome === 'juke') target.jukeT = .16;
+    }
+    sim.doBoost(diver);
+    sim.stepSim(1 / 120);
+    const hit = outcome === 'strip' || outcome === 'tackle';
+    const snapshot = sim.snapOut();
+    assert.equal(snapshot.p[1][6] > 0, hit, outcome);
+    assert.equal(snapshot.moves?.find(([i]) => i === 0)?.[1], hit ? outcome : undefined);
+    assert.equal(snapshot.d[4], outcome === 'strip' ? 0 : outcome === 'tackle' ? -1 : 1, outcome);
+    if (outcome === 'strip') {
+      assert.equal(sim.disc.lastTeam, 'A');
+      assert.equal(sim.disc.chain, 0);
+      assert.ok(diver.imm > 0);
+      assert.equal(sim.MT.steal.A, 1);
+      assert.equal(snapshot.ps[0][4], 1);
+      for (let i = 0; i < 30; i++) sim.stepSim(1 / 120);
+      assert.equal(sim.disc.holder, diver);
+      assert.equal(sim.MT.stun.A, 1);
+      for (let i = 0; i < 30; i++) sim.stepSim(1 / 120);
+      sim.doBoost(diver);
+      assert.ok(diver.jukeT > 0, 'after a clean strip the next plant unlocks a cut');
+    }
+  }
+});
+
 test('online defenders recover from a juke and never carry the stumble into the next round', async () => {
   const sim = createSim(JSON.parse(await readFile(new URL('../game/arena.json', import.meta.url))));
   sim.startDedicated({ map: 'classic', teamSize: 1, roster: [
@@ -321,8 +542,8 @@ test('online defenders recover from a juke and never carry the stumble into the 
   ] });
   const [carrier, defender] = sim.P;
   sim.G.mode = 'play';
-  Object.assign(carrier, { x: 1, y: 12 });
-  Object.assign(defender, { x: 4, y: 12 });
+  Object.assign(carrier, { x: 1, y: 12, inx: 0, iny: -1 });
+  Object.assign(defender, { x: 4, y: 12, vx: -15, vy: 0, boostT: .2 });
   Object.assign(sim.disc, { holder: carrier, x: 1, y: 11 });
   sim.doBoost(carrier);
   const remaining = () => sim.snapOut().p[1][24];
@@ -332,6 +553,105 @@ test('online defenders recover from a juke and never carry the stumble into the 
   defender.slipT = 0.5;
   sim.resetRound(1);
   assert.equal(remaining(), 0);
+});
+
+test('loaded runners have clearance around the shields and through both tunnel exits', async () => {
+  const sim = createSim(JSON.parse(await readFile(new URL('../game/arena.json', import.meta.url))));
+  const roster = [{ team: 'A', slot: 0 }, { team: 'B', slot: 0 }];
+  for (const { id: map, tunnels, barrW } of sim.MAPS) {
+    sim.startDedicated({ map, roster, teamSize: 1 });
+    for (const sx of [-1, 1]) for (const sy of [-1, 1]) {
+      if (barrW) for (let y = 24; y <= 32; y += .25) {
+        assert.ok(sim.reelFree(sx * (barrW + 2.6), sy * y, 1.15, true), `${map} shield`);
+      }
+      if (!tunnels) continue;
+      for (let y = 0; y <= 12; y += .25) {
+        assert.ok(sim.reelFree(sx * 20, sy * y, 1.15, true), `${map} tunnel at ${y}`);
+      }
+    }
+  }
+});
+
+test('a clean cut needs a landing and plant, and cannot freeze a nearby stationary defender', async () => {
+  const sim = createSim(JSON.parse(await readFile(new URL('../game/arena.json', import.meta.url))));
+  sim.startDedicated({ map: 'horizon', teamSize: 1, roster: [
+    { team: 'A', slot: 0, pid: 1 }, { team: 'B', slot: 0, pid: 2 },
+  ] });
+  sim.G.mode = 'play';
+  const [p, defender] = sim.P;
+  Object.assign(p, { x: 0, y: 10, inx: 1, iny: 0 });
+  Object.assign(defender, { x: 0, y: 7 });
+  Object.assign(sim.disc, { holder: p, x: 0, y: 9 });
+  sim.doBoost(p);
+  assert.equal(defender.slipT, 0);
+  for (let i = 0; i < 36; i++) sim.stepSim(1 / 120);
+  sim.doBoost(p);
+  assert.equal(p.jukeT, 0);
+  for (let i = 0; i < 30; i++) sim.stepSim(1 / 120);
+  sim.doBoost(p);
+  assert.ok(p.jukeT > 0);
+});
+
+test('a midfield turnover sends two defenders goal-side on separate lanes, not after the disc', async () => {
+  const arena = JSON.parse(await readFile(new URL('../game/arena.json', import.meta.url)));
+  for (const team of ['A', 'B']) {
+    const sim = createSim(arena), sign = team === 'A' ? 1 : -1;
+    const roster = Array.from({ length: 8 }, (_, i) => {
+      const side = i < 4 ? 'A' : 'B';
+      return { team: side, slot: i % 4, pid: side === team ? i + 1 : null };
+    });
+    sim.startDedicated({ map: 'horizon', teamSize: 4, skill: 2, roster });
+    sim.G.mode = 'play';
+    const attackers = sim.P.filter(p => p.team === team), defenders = sim.P.filter(p => p.team !== team);
+    Object.assign(sim.disc, { holder: defenders[2], x: defenders[2].x, y: defenders[2].y });
+    sim.stepSim(1 / 60);
+    const spots = [[0, 33], [0, 0], [9, -9], [-9, 0], [0, -33], [-3, 1], [-6, -1], [7, 2]];
+    [...attackers, ...defenders].forEach((p, i) => Object.assign(p, { x: spots[i][0], y: spots[i][1] * sign, vx: 0, vy: 0 }));
+    Object.assign(sim.disc, { holder: attackers[1], lastTeam: team, x: 0, y: 0 });
+    attackers[1].imm = .78;
+    for (let i = 0; i < 42; i++) sim.stepSim(1 / 60);
+    assert.ok(defenders[2].y * sign < -6 && defenders[3].y * sign < -4);
+    assert.ok(defenders[3].x - defenders[2].x > 6);
+    assert.ok(Math.hypot(defenders[1].x, defenders[1].y) < 4);
+    assert.ok(defenders[0].y * sign < -30);
+  }
+});
+
+test('a teammate tackles the on-ball defender and rolls into space for a return pass', async () => {
+  const sim = createSim(JSON.parse(await readFile(new URL('../game/arena.json', import.meta.url))));
+  const roster = Array.from({ length: 8 }, (_, i) => ({ team: i < 4 ? 'A' : 'B', slot: i % 4, pid: i === 2 ? null : i+1 }));
+  sim.startDedicated({ map: 'horizon', skill: 2, teamSize: 4, roster });
+  sim.G.mode = 'play';
+  const spots = [[0, 33], [0, 1], [3, -3], [-9, -12], [0, -33], [0, -3.5], [15, -10], [-15, -14]];
+  sim.P.forEach((p, i) => Object.assign(p, { x: spots[i][0], y: spots[i][1] }));
+  Object.assign(sim.disc, { holder: sim.P[1], lastTeam: 'A', x: 0, y: 0 });
+  for (let i = 0; i < 60; i++) sim.stepSim(1 / 60);
+  assert.ok(sim.P[5].stun > 0);
+  assert.ok(sim.P[2].y < -6 && sim.P[2].vy < 0);
+  assert.equal(sim.disc.holder, sim.P[1]);
+});
+
+test('keepers move early on diagonal long shots and stay home when the far team protects possession', async () => {
+  const arena = JSON.parse(await readFile(new URL('../game/arena.json', import.meta.url)));
+  for (const side of [1, -1]) {
+    const sim = createSim(arena);
+    sim.startDedicated({ map: 'horizon', skill: 2, teamSize: 2, roster: [
+      { team: 'A', slot: 0 }, { team: 'A', slot: 1, pid: 1 },
+      { team: 'B', slot: 0, pid: 2 }, { team: 'B', slot: 1, pid: 3 },
+    ] });
+    sim.G.mode = 'play';
+    const [keeper, mate, rival, shooter] = sim.P;
+    Object.assign(mate, { x: -15, y: 10 });
+    Object.assign(sim.disc, { holder: rival, x: rival.x, y: rival.y, lastTeam: 'B' });
+    for (let i = 0; i < 120; i++) sim.stepSim(1 / 60);
+    assert.ok(keeper.y > 30, 'opponent possession cannot pull the keeper out of goal');
+    const speed = 52 / Math.hypot(26, 11.9);
+    Object.assign(sim.disc, { holder: null, thrower: shooter, throwT: 0, x: 14 * side, y: sim.GY - 26, vx: -11.9 * speed * side, vy: 26 * speed });
+    for (let i = 0; i < 16; i++) sim.stepSim(1 / 60);
+    assert.ok(keeper.x * side > .5, 'keeper must move toward the flight path before the disc is close');
+    for (let i = 0; i < 35; i++) sim.stepSim(1 / 60);
+    assert.equal(sim.G.score.B, 0);
+  }
 });
 
 test('dedicated throws use the charged aim sweep, not a spin value from the client', async () => {
@@ -363,6 +683,10 @@ test('dedicated throws use the charged aim sweep, not a spin value from the clie
     assert.equal(d.holder, p);
     event('up'); tick();
     assert.equal(d.holder, null);
+    const release = sim.snapOut().moves.find(([, kind]) => kind === 'throw');
+    assert.equal(release[0], 0);
+    assert.equal(release[2].aim, Math.atan2(p.aimx, p.aimy));
+    assert.equal(sim.snapOut().moves, undefined, 'a release animation must not repeat on the next snapshot');
     return d.spin;
   }
   assert.equal(shoot(0, [2], { legacySpin: 0.8 }), 0, 'steady aim from an older client stays straight');
