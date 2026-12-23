@@ -937,7 +937,7 @@ export function mountFrontEnd(flow, host, opts = {}) {
       hint = unlockHint(kind, id) || '';
     }
     else if (lkTab === 'stunfx') { /* the test dummy is on stage: no hero unlock hints */ }
-    else if (lkView && h) { msg = availableAthlete(lkView) ? 'Preview · Select to equip' : `Preview only · Tier ${PASS_TIERS.find(t => t.id === h.reward).tier}`; }
+    else if (lkView && h) { msg = availableAthlete(lkView) ? 'Preview · Select to equip' : h.reward ? `Preview only · Tier ${PASS_TIERS.find(t => t.id === h.reward).tier}` : 'Preview only'; }
     el.hidden = !msg; el.textContent = msg; el.title = hint || '';
     $('.lk-left')?.classList.toggle('pv-locked', !!lkView && !availableAthlete(lkView));
   };
@@ -1341,7 +1341,7 @@ export function mountFrontEnd(flow, host, opts = {}) {
     if (!isUnlocked('trail', S.trail)) { S.trail = 'team'; dirty = true; }
     if (!isUnlocked('stunfx', S.stunfx)) { S.stunfx = 'stars'; dirty = true; }
     if (!isUnlocked('charm', S.charm)) { S.charm = 'arrow'; dirty = true; }
-    if (!availableAthlete(S.hero)) { S.hero = S.customLook; dirty = true; }
+    if (!availableAthlete(S.hero)) { S.hero = availableAthlete(S.customLook) ? S.customLook : initialLook; dirty = true; }
     if (S.title && !isUnlocked('title', S.title)) { S.title = 'rookie'; dirty = true; }
     if (dirty) {
       try { localStorage.setItem(KEY, JSON.stringify(S)); } catch { /* ignore */ }
@@ -1367,7 +1367,7 @@ export function mountFrontEnd(flow, host, opts = {}) {
       creator.showIcon(card.dataset.icon, true);
       return;
     }
-    const { kind, id } = PASS_TIERS.find(t => t.tier === Number(card.dataset.tier));
+    const { kind, id } = PASS_TIERS.find(t => t.id === card.dataset.reward);
     const k = kind === 'title' ? 'titles' : kind;
     setLkTab(k);
     lkFxPv = { k, id };
@@ -1397,11 +1397,11 @@ export function mountFrontEnd(flow, host, opts = {}) {
           <span class="icon-no" aria-hidden="true">${String(number).padStart(2, '0')}</span>
           ${iconArt(icon)}
           <span class="icon-tier">${next ? 'NEXT · ' : ''}TIER ${t.tier}</span>
-          <span class="icon-copy"><small>VYRO ICON</small><b>${icon.name}</b><span>${open ? 'Unlocked' : `${(Math.max(0, (t.tier - 1) * pp.needed - pp.xp)).toLocaleString()} XP to go`}</span></span>
+          <span class="icon-copy"><small>${icon.beast?.toUpperCase() || 'VYRO ICON'}</small><b>${icon.name}</b><span>${open ? 'Unlocked' : `${(Math.max(0, (t.tier - 1) * pp.needed - pp.xp)).toLocaleString()} XP to go`}</span></span>
           <span class="icon-open" aria-hidden="true">↗</span>
         </button>`;
       }
-      return `<button class="bp-card r-${rar}${earned ? ' done' : free ? ' free' : ' locked'}${next ? ' next' : ''}" data-tier="${t.tier}" title="${esc(t.name)}${locked ? ' · ' + esc(unlockHint(t.kind, t.id) || `Battle Pass Tier ${t.tier}`) : ''}">
+      return `<button class="bp-card r-${rar}${earned ? ' done' : free ? ' free' : ' locked'}${next ? ' next' : ''}" data-tier="${t.tier}" data-reward="${t.id}" title="${esc(t.name)}${locked ? ' · ' + esc(unlockHint(t.kind, t.id) || `Battle Pass Tier ${t.tier}`) : ''}">
         <div class="bp-top"><span class="bp-t">TIER ${t.tier}</span><span class="bp-rar">${BP_RAR[rar]}</span></div>
         <div class="bp-stage">${bpStage(t)}${next ? '<span class="bp-nx">NEXT UP</span>' : ''}<span class="bp-pill">${pill}</span></div>
         <div class="bp-meta"><b class="bp-nm">${esc(t.name)}</b><small class="bp-st">${esc(kindLbl)} · ${st}</small></div>

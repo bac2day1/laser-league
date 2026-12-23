@@ -7,7 +7,7 @@ import { customPlayer, dressExhibition, trialHero } from './match-kits.js';
 import { HEROES } from '../shared/kkroster.js';
 import { makeCharm, makeStun, createFX } from './fx.js';
 
-const heroVer = (id) => athleteInfo(id) ? 'native5' : HEROES.find((h) => h.id === id)?.ver || 0;
+const heroVer = (id) => athleteInfo(id) ? 'circuit3' : HEROES.find((h) => h.id === id)?.ver || 0;
 function createHero(options) {
   const profile = athleteInfo(options.hero);
   if (!profile) return createRig(options);
@@ -366,8 +366,9 @@ function fittingHead(mesh, jet) {
 // Photograph only the item being compared, on a disposable copy of the
 // match rig. Fitting visible vertices excludes hidden skin and accessories.
 function frameItem(R, part, cam) {
-  const hair = part === 'cut' || part === 'beard', shoes = part === 'accent';
-  R.root.rotation.y = hair ? -.79 : shoes ? 1.03 : part === 'pattern' ? .06 : -.22;
+  const accessory = part === 'gear' && R.rig.getObjectByName('CircuitAccessory');
+  const hair = part === 'cut' || part === 'beard' || accessory, shoes = part === 'accent';
+  R.root.rotation.y = part === 'cut' ? -.79 : hair ? -.36 : shoes ? 1.03 : part === 'pattern' ? .06 : -.22;
   R.root.updateMatrixWorld(true);
   const box = new THREE.Box3(), v = new THREE.Vector3();
   const head = R.rig.getObjectByName('Head').getWorldPosition(new THREE.Vector3());
@@ -378,7 +379,7 @@ function frameItem(R, part, cam) {
     const m = mesh.material;
     if (hair || part === 'body') {
       const skin = m.name.startsWith('MI_Superhero_');
-      mesh.visible = skin || (hair ? mesh.name.startsWith('Hair_') : ['Jersey', 'Sleeve', 'Binding', 'Shorts'].includes(m.name));
+      mesh.visible = skin || (hair ? mesh === accessory || mesh.name.startsWith('Hair_') : ['Jersey', 'Sleeve', 'Binding', 'Shorts'].includes(m.name));
       if (skin) fittingHead(mesh, R.hero.id === 'jet');
       if (mesh.visible && (skin || !hair)) {
         m.color.set(skin ? '#93989e' : m.name === 'Shorts' ? '#35455b' : '#65849c');
@@ -401,7 +402,7 @@ function frameItem(R, part, cam) {
     if (!mesh.visible) return;
     for (let i = 0; i < mesh.geometry.attributes.position.count; i++) {
       mesh.getVertexPosition(i, v).applyMatrix4(mesh.matrixWorld);
-      if (hair && v.y < head.y - .015) continue;
+      if (hair && m.name.startsWith('MI_Superhero_') && v.y < head.y - .015) continue;
       box.expandByPoint(v);
     }
   });
@@ -446,7 +447,8 @@ async function render(id, kit, part) {
     else if (R.hero.motion) {
       const head = R.rig.getObjectByName('Head').getWorldPosition(_hipPos);
       R.root.rotation.y = .32;
-      frame(prCam, .47, head.y - .25);
+      const star = athleteInfo(id)?.star;
+      frame(prCam, star?.beast ? .44 : star ? .38 : .47, head.y - (star ? .04 : .25));
     } else {
       const topY = new THREE.Box3().setFromObject(R.root).max.y;
       frame(prCam, Math.min(1.12, Math.max(1, topY / 2.65)), topY > 2.38 ? 1.14 : 1.06);

@@ -36,7 +36,7 @@
   - **Mid-Match Bot Takeover & 2 Live Spectator Seats:** Join right into an open bot seat mid-match, or watch live on the sideline broadcast camera until a seat opens up.
 - **🔐 Guest Cookies + Passkey Accounts + Admin Panel:** Guests start playing instantly with saved progress and can upgrade ("heal up") to a **Face ID / Touch ID / Windows Hello Passkey** account in one tap. Admins manage members, unlocks, leaderboards, and live rooms straight from **Settings → ADMIN**.
   - **Arena Controls → Unlock everything for everyone** opens all locker rewards for current players, guests and new arrivals. Switch it off or restart the server to restore normal locks. Earned rewards, XP and individual admin grants are unchanged.
-- **🎨 Athlete Studio, 40-Tier Battle Pass & Skill Arcade:** Build a human athlete, earn 12 Vyro Icons, customize dive trails, stun effects, disc charms and titles, or practice in five mini-games.
+- **🎨 Athlete Studio, 40-Tier Battle Pass & Skill Arcade:** Build a human athlete, earn 20 Wild Circuit Icons, customize dive trails, stun effects, disc charms and titles, or practice in five mini-games.
 
 ---
 
@@ -51,8 +51,9 @@
 ### Athlete Studio
 
 - **Build and Hair:** Choose Ace or Jet, set your number (1–99), skin and hair. Style close-ups use a gray fitting head. Drag the live athlete to rotate.
-- **Jerseys and Gear:** Compare isolated jerseys from Signal, Flight, Vector and Orbit with your number, trim and both team colors. Inspect trainers and matching gear sets before selecting them.
+- **Jerseys and Gear:** Compare 18 jerseys with your number, trim and both team colors. Pulse adds Rally, Decibel and Voltage. Heirloom adds Undertow, Hanami and Gilt. Each new design unlocks separately when you earn the first Icon wearing it.
 - **Battle Pass:** Select any reward to preview it without equipping it. Choose an earned Icon in the studio to wear it. **My athlete** restores your personal build. Existing XP and reward tiers carry over. The compact `vyro-` look and `star-` selection work in solo, training and multiplayer.
+- **Wild Circuit:** 14 human athletes and six beasts. Unlock ten new cuts, three facial hair styles and nine accessories for your own athlete. Riff (tier 8), Fen (moon wolf, 10), Pip (reef axolotl, 15), Raze (sun falcon, 22), Mira (23), Briar (crowned stag, 30), Onyx (basalt ram, 34) and Longwei (jade dragon, 40) are additional rewards alongside the original prizes. All are cosmetic.
 - **Match options:** Eclipse courts start with a matte floor. Choose Satin or Glass in Settings; performance mode omits reflections. Players start in open lanes with the keeper in front of goal. Hyperlane starts the disc beside the central glass on the halfway line.
 - **Pace:** Players and bots sprint at 12 court units per second, or 11.4 carrying the disc, before lane and trick boosts. Running steps follow the distance covered. The faster pace does not shorten throw charging or match clocks.
 - **Footwork:** A 0.22-second juke takes one more 0.30-second plant before the next cut. A normal dive resets in 1.30 seconds, a lone keeper's in 0.75. A diving catch or strip lets you cut again after landing and planting. The readiness meter accounts for recovery and stuns.
@@ -300,7 +301,8 @@ Third-party material:
 | :--- | :--- | :--- |
 | Hero, prop and animation models (`assets/kk/`, except `trial/`) | [KayKit](https://kaylousberg.com) by Kay Lousberg | CC0 1.0 |
 | Ace and Jet athletes (`assets/kk/trial/ace.glb`, `jet.glb`), adapted from both Superhero bodies, hairstyles and beard | [Quaternius Universal Base Characters, Standard](https://quaternius.com/packs/universalbasecharacters.html) | CC0 1.0 |
-| Signature shoulder, wrist and knee gear | [Quaternius Modular Character Outfits – Fantasy](https://quaternius.com/packs/modularcharacteroutfitsfantasy.html) | CC0 1.0 |
+| Signature shoulder, wrist and knee gear, Sirocco's hood | [Quaternius Modular Character Outfits – Fantasy](https://quaternius.com/packs/modularcharacteroutfitsfantasy.html) | CC0 1.0 |
+| Wild Circuit (`assets/kk/trial/gear/circuit.glb`) | Original sculpts plus Silk adapted from [Quaternius Universal Base Characters](https://quaternius.com/packs/universalbasecharacters.html) and the hood above. Rebuild with Python + NumPy: `python tools/build-wild-circuit.py "<base characters Standard zip>" "<fantasy outfits Standard zip>"`. | Original work under repository license; Quaternius inputs CC0 1.0 |
 | Finished shorts prints only (see `tools/build-signature-gear.py`) | Quaternius [Fantasy Races](https://quaternius.com/packs/charactersfantasyraces.html) and [Bestiary](https://quaternius.com/packs/bestiarydungeonmonsterskit.html) | [QAL](https://quaternius.com/license.html); no redistribution of the source packs |
 | Native movement and reaction clips (`assets/kk/trial/ace-motion.glb`, `jet-motion.glb`) | Quaternius Universal Animation Libraries [1](https://quaternius.itch.io/universal-animation-library) and [2](https://quaternius.itch.io/universal-animation-library-2), Standard | CC0 1.0 |
 | Fredoka / Rajdhani fonts (`assets/fonts/`) | Fredoka Project Authors / Indian Type Foundry | SIL OFL 1.1 ([Fredoka](./assets/fonts/Fredoka-OFL.txt), [Rajdhani](./assets/fonts/Rajdhani-OFL.txt)) |

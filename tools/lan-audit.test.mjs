@@ -218,11 +218,13 @@ test('server unlocks include guests and late joiners, but never become profile g
   assert.equal((await (await toggle(admin, true)).json()).serverUnlocks, true);
   assert.equal((await status('')).serverUnlocks, true);
   assert.equal((await (await request('/api/account/server-unlocks', guest)).json()).serverUnlocks, true);
-  const saved = await request('/api/account/profile', guest, { records: { xp: 400, freePlay: true } }, 'PUT');
+  const loadout = { hero: 'star-mira', customLook: 'vyro-1b02051308b' };
+  const saved = await request('/api/account/profile', guest, { loadout, records: { xp: 400, freePlay: true } }, 'PUT');
   assert.equal(saved.status, 200); guest = cookies(saved);
   assert.equal((await toggle(admin, false)).status, 200);
   assert.equal((await status(guest)).serverUnlocks, false);
-  const records = (await status(guest)).profile.records;
+  const { records, loadout: restored } = (await status(guest)).profile;
+  assert.equal(restored.customLook, loadout.customLook);
   assert.equal(records.xp, 400); assert.equal(records.freePlay, false);
   assert.equal((await toggle(admin, true)).status, 200);
   auth = createAuthSystem({ dataDir: dir });

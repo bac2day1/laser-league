@@ -1,13 +1,13 @@
 import * as THREE from 'three';
 import { HEROES } from '../shared/kkroster.js';
 import { flightKit } from './flight-kit.js';
-import { vectorKit } from './vector-kit.js';
+import { beastKit, circuitKit, vectorKit } from './vector-kit.js';
 import { orbitKit } from './orbit-kit.js';
 import { signalKit } from './signal-kit.js';
 import { tailor } from './tailor.js';
 import { ace, jet, uniform } from './quaternius.js';
 import { accents, hairColors, patterns, prints, skinTones } from './athlete-profile.js';
-import { applyGear, gearStyles } from './signature-gear.js';
+import { applyGear, fitCircuit, gearStyles } from './signature-gear.js';
 
 // The trial outfits share the same arm, leg and shoe construction.
 const bases = { saint: 'gym', sparkles: 'yosemite-sport', paradochs: 'beach-red' };
@@ -43,14 +43,22 @@ export function customPlayer(profile) {
   const p = profile.look;
   return {
     name: profile.name, number: p.number, body: p.body ? 'jet' : 'ace', height: p.body ? 2.04 : 2.1,
-    cropped: p.cut === 1, shaved: p.cut === 2, beard: !!p.beard,
-    skin: skinTones[p.tone], hair: hairColors[p.hair], accent: accents[p.accent],
-    print: prints[p.print], design: patterns[p.pattern], reward: profile.reward, gear: gearStyles[p.gear],
+    cut: p.cut, cropped: p.cut === 1 || p.cut >= 5, shaved: p.cut === 2 || p.cut === 4,
+    beard: p.beard === 1, facialHair: p.beard, star: profile.star,
+    skin: profile.star?.beast ? profile.star.dye : skinTones[p.tone],
+    hair: profile.star?.dye || hairColors[p.hair], accent: accents[p.accent],
+    print: prints[p.print], design: patterns[p.print][p.pattern], reward: profile.reward, gear: gearStyles[p.gear],
   };
 }
 
 export function dressExhibition(R, design, player) {
-  dress(R, design, player.print || 'signal', 'pro', player.number);
+  if (player.print === 'pulse' || player.print === 'heirloom') {
+    const kit = circuitKit(R.team, player.number, design);
+    uniform(R, kit, print(kit.shirt), print(kit.shorts));
+  } else if (player.star?.beast) {
+    const kit = beastKit(R.team, player.number, player.reward);
+    uniform(R, kit, print(kit.shirt), print(kit.shorts));
+  } else dress(R, design, player.print || 'signal', 'pro', player.number);
   const alternate = R.hero === jet;
   if (!alternate) R.rig.getObjectByName('Hair_Beard').visible = !!player.beard;
   R.rig.getObjectByName(alternate ? 'Hair_Buns' : 'Hair_SimpleParted').visible = !player.shaved && !player.cropped;
@@ -58,7 +66,7 @@ export function dressExhibition(R, design, player) {
   for (const material of R.materials()) {
     if (material.name.startsWith('MI_Hair_')) material.color.set(player.hair);
     if (material.name.startsWith('MI_Superhero_')) material.color.set(player.skin);
-    if (player.accent && ['Binding', 'Outsole', 'Sneaker'].includes(material.name)) material.color.set(player.accent);
+    if (!player.star?.beast && player.accent && ['Binding', 'Outsole', 'Sneaker'].includes(material.name)) material.color.set(player.accent);
     if (player.reward && material.name === 'Jersey') {
       const canvas = material.map.image, ctx = canvas.getContext('2d');
       ctx.save();
@@ -76,7 +84,8 @@ export function dressExhibition(R, design, player) {
       material.map.needsUpdate = true;
     }
   }
-  if (player.gear && player.gear !== 'none') applyGear(R, player.gear);
+  if (player.gear && player.gear !== 'none') applyGear(R, player.star?.armor || player.gear, player.star && player.accent);
+  if (player.cut != null) fitCircuit(R, player);
 }
 
 export function trialHero(id, player) {

@@ -1,6 +1,6 @@
-// Persistent Career Meta, 32-Tier Season Battle Pass, Hero & Skin Packs, Unlockable Titles, and Achievements.
+// Persistent Career Meta, Season Battle Pass, Hero & Skin Packs, Unlockable Titles, and Achievements.
 import { HERO_PACKS } from '../shared/kkroster.js';
-import { stars } from './athlete-profile.js';
+import { decodeLook, partReward, stars } from './athlete-profile.js';
 
 const KEY = 'll-rec1';
 export const XP_PER_TIER = 400;
@@ -39,13 +39,16 @@ export const PASS_TIERS = [
   { tier: 6,  kind: 'skin',   id: 'alt-1',          name: 'ALT SKINS · SET 1',  ico: '🎨', sw: 'linear-gradient(135deg,#19e3ff,#9a7bff)' },
   { tier: 7,  kind: 'pack',   id: 'pack-ll',        name: HERO_PACKS['pack-ll'].name, ico: '⚡', sw: 'linear-gradient(135deg,#19e3ff,#ff8a1f)' },
   { tier: 8,  kind: 'trail',  id: 'frost',          name: 'FROST TRAIL',        ico: '❄️', sw: 'linear-gradient(135deg,#3aa0ff,#c4f4ff)' },
+  { tier: 8,  kind: 'skin',   id: 'bassline' },
   { tier: 9,  kind: 'skin',   id: 'skin-wolf',      name: 'WOLF FORM SKINS',    ico: '🐺', sw: 'linear-gradient(135deg,#8b5cf6,#38bdf8)' },
   { tier: 10, kind: 'charm',  id: 'cactus',         name: 'CACTUS CHARM',       ico: '🌵', sw: 'linear-gradient(135deg,#19e3ff,#38bdf8)' },
+  { tier: 10, kind: 'skin',   id: 'moon-wolf' },
   { tier: 11, kind: 'stunfx', id: 'hearts',         name: 'HEARTS STUN',        ico: '💖', sw: '#ff4fa3' },
   { tier: 12, kind: 'charm',  id: 'heart',          name: 'HEART CHARM',        ico: '❤️', sw: 'linear-gradient(135deg,#9a7bff,#19e3ff)' },
   { tier: 13, kind: 'skin',   id: 'skin-flight',    name: 'FLIGHT MODE SKIN',   ico: '🚀', sw: 'linear-gradient(135deg,#38bdf8,#ffd23f)' },
   { tier: 14, kind: 'trail',  id: 'solar',          name: 'SOLAR TRAIL',        ico: '☀️', sw: 'linear-gradient(135deg,#ff5a1f,#fff2a6)' },
   { tier: 15, kind: 'charm',  id: 'trident',        name: 'TRIDENT CHARM',      ico: '🔱', sw: 'linear-gradient(135deg,#19e3ff,#0ea5e9)' },
+  { tier: 15, kind: 'skin',   id: 'reef-sprite' },
   { tier: 16, kind: 'skin',   id: 'skin-creepy',    name: 'CREEPY ANIMATRONIC', ico: '🐻', sw: 'linear-gradient(135deg,#ef4444,#7c3aed)' },
   { tier: 17, kind: 'charm',  id: 'star',           name: 'SPARKLING STAR',     ico: '✨', sw: 'linear-gradient(135deg,#9a7bff,#19e3ff)' },
   { tier: 18, kind: 'title',  id: 'breaker',        name: 'ANKLE BREAKER',      ico: '⚡', sw: 'linear-gradient(135deg,#9a7bff,#19e3ff)' },
@@ -53,7 +56,9 @@ export const PASS_TIERS = [
   { tier: 20, kind: 'skin',   id: 'alt-2',          name: 'ALT SKINS · SET 2',  ico: '✨', sw: 'linear-gradient(135deg,#ff8a1f,#ff4fa3)' },
   { tier: 21, kind: 'pack',   id: 'pack-monster',   name: 'MONSTER COSTUMES',   ico: '👾', sw: 'linear-gradient(135deg,#22c55e,#a855f7)' },
   { tier: 22, kind: 'charm',  id: 'crown',          name: 'CROWN CHARM',        ico: '👑', sw: 'linear-gradient(135deg,#9a7bff,#ffd23f)' },
+  { tier: 22, kind: 'skin',   id: 'sun-falcon' },
   { tier: 23, kind: 'trail',  id: 'plasma',         name: 'PLASMA TRAIL',       ico: '🔮', sw: 'linear-gradient(135deg,#19e3ff,#ff4fd8)' },
+  { tier: 23, kind: 'skin',   id: 'petal-storm' },
   { tier: 24, kind: 'skin',   id: 'skin-4gtn',      name: '4GTN FORGOTTEN',     ico: '🤖', sw: 'linear-gradient(135deg,#64748b,#38bdf8)' },
   { tier: 25, kind: 'charm',  id: 'gem',            name: 'SPARKLE GEM CHARM',  ico: '💎', sw: 'linear-gradient(135deg,#9a7bff,#19e3ff)' },
   { tier: 26, kind: 'stunfx', id: 'pizzas',         name: 'PIZZA STUN',         ico: '🍕', sw: 'linear-gradient(135deg,#ec9838,#e62929)' },
@@ -61,23 +66,26 @@ export const PASS_TIERS = [
   { tier: 28, kind: 'charm',  id: 'bolt',           name: 'LIGHTNING CHARM',    ico: '⚡', sw: 'linear-gradient(135deg,#9a7bff,#ffd23f)' },
   { tier: 29, kind: 'trail',  id: 'toxic',          name: 'TOXIC TRAIL',        ico: '☢️', sw: 'linear-gradient(135deg,#0a6b4e,#9eff3b)' },
   { tier: 30, kind: 'stunfx', id: 'birds',          name: 'BIRDS STUN',         ico: '🐦', sw: '#4fc3ff' },
+  { tier: 30, kind: 'skin',   id: 'crowned-stag' },
   { tier: 31, kind: 'pack',   id: 'pack-phantom',   name: 'PHANTOM SPECTRUM',   ico: '👻', sw: 'linear-gradient(135deg,#7c3aed,#19e3ff,#ff4fd8)' },
   { tier: 32, kind: 'charm',  id: 'earth',          name: 'EARTH CHARM',        ico: '🌍', sw: 'linear-gradient(135deg,#19e3ff,#9a7bff)' },
   { tier: 33, kind: 'title',  id: 'sniper',         name: 'SOLAR SNIPER',       ico: '🎯', sw: 'linear-gradient(135deg,#ff7b1c,#ffd23f)' },
   { tier: 34, kind: 'trail',  id: 'matrix',         name: 'CYBER TRAIL',        ico: '🟩', sw: 'linear-gradient(135deg,#076930,#2bff6e)' },
+  { tier: 34, kind: 'skin',   id: 'basalt-ram' },
   { tier: 35, kind: 'charm',  id: 'angel',          name: 'WINGED HALO CHARM',  ico: '😇', sw: 'linear-gradient(135deg,#ff8a1f,#ffd23f)' },
   { tier: 36, kind: 'skin',   id: 'alt-3',          name: 'PRESTIGE SKINS',     ico: '👑', sw: 'linear-gradient(135deg,#ffd23f,#ff4fd8)' },
   { tier: 37, kind: 'charm',  id: 'fire',           name: 'FIRE CHARM',         ico: '🔥', sw: 'linear-gradient(135deg,#ff5a0a,#ffd23f)' },
   { tier: 38, kind: 'trail',  id: 'rainbow',        name: 'RAINBOW TRAIL',      ico: '🌈', sw: 'linear-gradient(135deg,#ff2bd6,#00f5ff)' },
   { tier: 39, kind: 'charm',  id: 'poo',            name: 'POO CHARM',          ico: '💩', sw: 'linear-gradient(135deg,#ff8a1f,#ffd23f)' },
   { tier: 40, kind: 'title',  id: 'apex',           name: 'DISC CHAMPION',      ico: '🏆', sw: 'linear-gradient(135deg,#ffd23f,#ff5a0a)' },
+  { tier: 40, kind: 'skin',   id: 'jade-dragon' },
 ];
 
 for (const star of stars) {
   const reward = PASS_TIERS.find(t => t.id === star.reward);
   reward.name = star.name.toUpperCase();
 }
-export const MAX_TIER = PASS_TIERS.length;
+export const MAX_TIER = PASS_TIERS.at(-1).tier;
 
 export const BADGES = [
   // Achievements only unlock things the Battle Pass never gives (their own titles, stun FX and trails), and only "play a match" is easy.
@@ -229,7 +237,16 @@ export function heroPackOf(heroId) {
   return null;
 }
 
+export function lockedPart(part, index, print) {
+  const id = partReward(part, index, print);
+  if (!id) return;
+  const reward = PASS_TIERS.find(t => t.id === id);
+  if (!isUnlocked(reward.kind, id)) return reward;
+}
+
 export function isHeroUnlocked(heroId) {
+  const look = decodeLook(heroId);
+  if (look) return !['cut', 'beard', 'gear', 'pattern'].some(part => lockedPart(part, look[part], look.print));
   const star = stars.find(s => s.id === heroId);
   if (star) {
     const reward = PASS_TIERS.find(t => t.id === star.reward);

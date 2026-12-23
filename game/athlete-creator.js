@@ -1,5 +1,5 @@
-import { accents, athleteInfo, cuts, decodeLook, encodeLook, hairColors, initialLook, patterns, prints, skinTones, stars } from './athlete-profile.js';
-import { getNewHeroes, isHeroUnlocked, markHeroSeen, PASS_TIERS, passProgress } from './records.js';
+import { accents, athleteInfo, beards, cuts, decodeLook, encodeLook, hairColors, initialLook, patterns, prints, skinTones, stars } from './athlete-profile.js';
+import { getNewHeroes, isHeroUnlocked, lockedPart, markHeroSeen, PASS_TIERS, passProgress } from './records.js';
 import { portrait } from './heroview.js';
 import { gearStyles } from './signature-gear.js';
 
@@ -12,7 +12,7 @@ const dyes = ['Midnight', 'Walnut', 'Copper', 'Wheat', 'Silver', 'Iris', 'Berry'
 const trims = ['Pearl', 'Gold', 'Lime', 'Rose', 'Iris', 'Ink'];
 
 export function mountCreator(panel, { state, equip, preview }) {
-  let mode = 'build', section = 'body', team = 0, draft, focus;
+  let mode = 'build', section = 'body', team = 0, draft, focus, partPreview;
   panel.innerHTML = `
     <div class="ac-toolbar">
       <div><button data-mode="build">My athlete</button><button data-mode="icons">Vyro Icons</button></div>
@@ -35,12 +35,14 @@ export function mountCreator(panel, { state, equip, preview }) {
     if (part === 'pattern') Object.assign(look, { print, accent: draft.accent, number: draft.number });
     if (part === 'cut' || part === 'beard') { look.cut = 2; look.hair = draft.hair; }
     if (part === 'accent') Object.assign(look, { print: draft.print, pattern: draft.pattern });
-    if (part === 'body') look.cut = 2;
+    if (part === 'body' || part === 'gear') look.cut = 2;
     look[part] = i;
     const selected = draft[part] === i && (print == null || draft.print === print);
     const image = part === 'gear' && !i ? '<span class="ac-none">No gear</span>'
       : `<img alt="" data-look="${encodeLook(look)}">`;
-    return `<button class="ac-item" data-part="${part}" data-choice="${i}"${print == null ? '' : ` data-print="${print}"`} aria-pressed="${selected}" aria-label="${print == null ? name : `${prints[print]} ${name}`}">${image}<b>${name}</b></button>`;
+    const lock = lockedPart(part, i, print);
+    const label = print == null ? name : `${prints[print]} ${name}`;
+    return `<button class="ac-item" data-part="${part}" data-choice="${i}"${print == null ? '' : ` data-print="${print}"`} aria-pressed="${selected}" aria-label="${label}${lock ? ` · Preview, tier ${lock.tier}` : ''}">${image}${lock ? `<small>Tier ${lock.tier}</small>` : ''}<b>${name}</b></button>`;
   }
   const shelf = (key, label, names, print) => `<fieldset class="ac-shelf"><legend>${label}</legend><div>${names.map((name, i) => {
     if (key === 'cut' && (draft.body ? i === 0 : i === 3)) return '';
@@ -59,8 +61,8 @@ export function mountCreator(panel, { state, equip, preview }) {
         ${choice('tone', 'Skin', tones, skinTones)}`;
       else if (section === 'hair') content.innerHTML = `${choice('hair', 'Hair color', dyes, hairColors)}
         ${shelf('cut', 'Hair style', cuts)}
-        ${draft.body ? '' : shelf('beard', 'Facial hair', ['Clean', 'Beard'])}`;
-      else if (section === 'jersey') content.innerHTML = prints.map((name, i) => shelf('pattern', name, patterns, i)).join('');
+        ${draft.body ? '' : shelf('beard', 'Facial hair', beards)}`;
+      else if (section === 'jersey') content.innerHTML = [4, 5, 0, 1, 2, 3].map(i => shelf('pattern', prints[i], patterns[i], i)).join('');
       else content.innerHTML = `${shelf('gear', 'Signature gear', gearStyles)}${shelf('accent', 'Trim & shoes', trims)}`;
       for (const img of content.querySelectorAll('img[data-look]')) {
         const part = img.parentElement.dataset.part;
@@ -71,25 +73,29 @@ export function mountCreator(panel, { state, equip, preview }) {
           else status.textContent = 'Item image unavailable. Select it to preview on your athlete.';
         });
       }
-      status.textContent = section === 'jersey' ? `Jersey #${draft.number} · ${prints[draft.print].toUpperCase()} / ${patterns[draft.pattern].toUpperCase()}`
+      status.textContent = partPreview ? `Preview only · Earn with ${partPreview.name} at tier ${partPreview.tier}.`
+        : section === 'jersey' ? `Jersey #${draft.number} · ${prints[draft.print].toUpperCase()} / ${patterns[draft.print][draft.pattern].toUpperCase()}`
         : section === 'gear' ? 'Shoe color also sets your jersey trim.' : 'Changes save automatically.';
     } else {
       content.innerHTML = `<div class="ac-stars">${stars.map(star => {
         const tier = PASS_TIERS.find(t => t.id === star.reward);
         const owned = availableAthlete(star.id);
-        return `<button data-star="${star.id}" aria-pressed="${star.id === focus}" class="${owned ? '' : 'ac-locked'}"><img alt=""><b>${star.name}</b><small>${star.id === s.hero ? 'Equipped' : owned ? (getNewHeroes().includes(star.id) ? 'New · Equip' : 'Equip') : `Tier ${tier.tier} · Preview`}</small></button>`;
+        return `<button data-star="${star.id}" aria-pressed="${star.id === focus}" class="${owned ? '' : 'ac-locked'}${star.beast ? ' ac-beast' : ''}"><img alt=""><b>${star.name}</b><small>${star.id === s.hero ? 'Equipped' : owned ? (getNewHeroes().includes(star.id) ? 'New · Equip' : 'Equip') : `Tier ${tier.tier} · Preview`}</small></button>`;
       }).join('')}</div>`;
       for (const b of content.querySelectorAll('[data-star]')) portrait(b.dataset.star).then(src => {
         if (b.isConnected && src) b.querySelector('img').src = src;
       });
       const star = stars.find(t => t.id === focus);
-      status.textContent = star && !availableAthlete(focus)
-        ? `${star.name} unlocks at tier ${PASS_TIERS.find(t => t.id === star.reward).tier}. Your equipped athlete has not changed.`
-        : `Tier ${passProgress().tier} · Earn signature looks through play. No stat bonuses.`;
+      if (star) {
+        const { cut, beard, gear, print, pattern } = decodeLook(star.look);
+        const details = star.beast || [star.reward === 'pack-phantom' ? 'Dusk hood' : cuts[cut], beard && beards[beard], gearStyles[gear]].filter(Boolean).join(' · ');
+        status.textContent = `Tier ${PASS_TIERS.find(t => t.id === star.reward).tier} · ${details}${print >= 4 ? ` · ${patterns[print][pattern].toUpperCase()}` : ''}`;
+      } else status.textContent = `Tier ${passProgress().tier} · Wild Circuit · 14 athletes + 6 beasts. No stat bonuses.`;
     }
   }
   function select(id, redraw = true, previewOnly = false) {
     focus = id;
+    partPreview = null;
     if (!previewOnly && availableAthlete(id)) { markHeroSeen(id); equip(id); }
     if (redraw) render();
     preview(id, team);
@@ -104,6 +110,7 @@ export function mountCreator(panel, { state, equip, preview }) {
       return;
     }
     if (b.dataset.section) {
+      if (partPreview) select(encodeLook(draft), false, true);
       section = b.dataset.section;
       content.scrollTop = 0;
       render();
@@ -119,13 +126,26 @@ export function mountCreator(panel, { state, equip, preview }) {
       return;
     }
     else if (part) {
+      const lock = lockedPart(part, Number(choice), print);
+      if (lock) {
+        select(encodeLook({ ...draft, [part]: Number(choice), print: Number(print ?? draft.print) }), false, true);
+        partPreview = lock;
+        status.textContent = `Preview only · Earn with ${lock.name} at tier ${lock.tier}.`;
+        return;
+      }
       draft[part] = Number(choice);
       if (print != null) draft.print = Number(print);
     }
     else if (b.hasAttribute('data-reset')) draft = decodeLook(initialLook);
     else if (b.hasAttribute('data-random')) {
       const pick = n => Math.floor(Math.random() * n);
-      draft = { ...draft, body: pick(2), cut: pick(4), beard: pick(2), tone: pick(6), hair: pick(7), print: pick(4), pattern: pick(3), accent: pick(6), gear: pick(gearStyles.length) };
+      const unlocked = (key, list) => {
+        const ids = list.map((_, i) => i).filter(i => !lockedPart(key, i));
+        return ids[pick(ids.length)];
+      };
+      const jerseys = patterns.flatMap((row, print) => row.map((_, pattern) => ({ print, pattern })))
+        .filter(({ print, pattern }) => !lockedPart('pattern', pattern, print));
+      draft = { ...draft, ...jerseys[pick(jerseys.length)], body: pick(2), cut: unlocked('cut', cuts), beard: unlocked('beard', beards), tone: pick(6), hair: pick(7), accent: pick(6), gear: unlocked('gear', gearStyles) };
     }
     if (draft.body) { draft.beard = 0; if (!draft.cut) draft.cut = 3; }
     else if (draft.cut === 3) draft.cut = 0;
@@ -146,6 +166,7 @@ export function mountCreator(panel, { state, equip, preview }) {
   return {
     open() {
       const s = state();
+      partPreview = null;
       focus = s.hero;
       draft = decodeLook(s.hero) || decodeLook(s.customLook) || decodeLook(initialLook);
       mode = decodeLook(s.hero) ? 'build' : 'icons';

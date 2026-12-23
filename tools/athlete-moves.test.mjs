@@ -12,7 +12,7 @@ import { sampleRally } from '../game/rally-studio.js';
 import { athleteInfo, decodeLook, encodeLook, initialLook, stars } from '../game/athlete-profile.js';
 import { customPlayer } from '../game/match-kits.js';
 import { playerMotion } from '../game/player-motion.js';
-import { hydrateRecords, isHeroUnlocked, PASS_TIERS, XP_PER_TIER } from '../game/records.js';
+import { hydrateRecords, isHeroUnlocked, PASS_TIERS, passProgress, recordLabResult, XP_PER_TIER } from '../game/records.js';
 
 test('saved athlete keeps the selected uniform, number and equipment across the lobby wire format', () => {
   const look = { ...decodeLook(initialLook), body: 1, cut: 3, print: 3, pattern: 2, number: 92, gear: 4 };
@@ -22,9 +22,37 @@ test('saved athlete keeps the selected uniform, number and equipment across the 
   const player = customPlayer(athleteInfo(id));
   assert.deepEqual([player.body, player.print, player.design, player.number, player.gear], ['jet', 'orbit', 'apogee', 92, 'puglin']);
   assert.equal(customPlayer(athleteInfo(initialLook)).gear, 'none');
-  for (const invalid of [{ number: 0 }, { cut: 0 }, { beard: 1 }, { gear: 5 }, { body: 0 }]) {
+  for (const invalid of [{ number: 0 }, { cut: 0 }, { beard: 1 }, { gear: 14 }, { cut: 14 }, { body: 0 }]) {
     assert.equal(athleteInfo(encodeLook({ ...look, ...invalid })), null);
   }
+});
+
+test('new cuts and gear keep one slot each; the two shirt collections unlock per print', async () => {
+  const records = await import('../game/records.js?circuit-shirts');
+  const look = { ...decodeLook(initialLook), cut: 10, gear: 10, print: 4, pattern: 1, number: 55 };
+  const id = encodeLook(look);
+  assert.deepEqual(decodeLook(id), look);
+  assert.equal(customPlayer(athleteInfo(id)).design, 'decibel');
+  records.hydrateRecords({ xp: 7 * XP_PER_TIER });
+  assert.ok(records.isHeroUnlocked(id));
+  assert.equal(records.isHeroUnlocked(encodeLook({ ...look, pattern: 2 })), false);
+  const floral = encodeLook({ ...look, print: 5 });
+  assert.equal(records.isHeroUnlocked(floral), false);
+  records.hydrateRecords({ xp: 22 * XP_PER_TIER });
+  assert.ok(records.isHeroUnlocked(floral));
+  assert.equal(customPlayer(athleteInfo(floral)).design, 'hanami');
+});
+
+test('a mixed personal look needs every earned part, not just the first one', async () => {
+  const records = await import('../game/records.js?mixed-look');
+  const look = { ...decodeLook(initialLook), cut: 4, beard: 2, gear: 6 };
+  const id = encodeLook(look);
+  assert.deepEqual(decodeLook(id), look);
+  records.hydrateRecords({ xp: XP_PER_TIER, freePlay: false });
+  assert.ok(records.isHeroUnlocked(encodeLook({ ...look, beard: 0, gear: 5 })));
+  assert.equal(records.isHeroUnlocked(id), false);
+  records.hydrateRecords({ xp: 2 * XP_PER_TIER });
+  assert.ok(records.isHeroUnlocked(id));
 });
 
 test('returning players unlock each wearable Icon at its original reward threshold', () => {
@@ -33,7 +61,11 @@ test('returning players unlock each wearable Icon at its original reward thresho
     const xp = (tier - 1) * XP_PER_TIER;
     hydrateRecords({ xp: xp - 1, freePlay: false });
     assert.equal(isHeroUnlocked(star.id), false, star.name);
-    hydrateRecords({ xp });
+    if (tier === 40) {
+      const { unlocks } = recordLabResult({ score9: 1 });
+      assert.deepEqual(unlocks.map(u => u.id), ['apex', 'jade-dragon']);
+      assert.equal(passProgress().maxTier, 40);
+    } else hydrateRecords({ xp });
     assert.equal(isHeroUnlocked(star.id), true, star.name);
     assert.equal(encodeLook(athleteInfo(star.id).look), star.look);
   }

@@ -5,6 +5,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
+import { decodeLook } from '../game/athlete-profile.js';
 import {
   generateRegistrationOptions,
   verifyRegistrationResponse,
@@ -399,7 +400,7 @@ export function createAuthSystem({ dataDir, arenaAdmin = {} }) {
       const l = raw.loadout;
       out.loadout = {
         hero: typeof l.hero === 'string' ? l.hero.slice(0, 48) : undefined,
-        customLook: typeof l.customLook === 'string' && /^vyro-\d{10,11}$/.test(l.customLook) ? l.customLook : undefined,
+        customLook: decodeLook(l.customLook) ? l.customLook : undefined,
         kits: l.kits && typeof l.kits === 'object' ? Object.fromEntries(Object.entries(l.kits).slice(0, 90).map(([k, v]) => [String(k).slice(0, 48), Math.max(0, Math.min(12, Number(v) | 0))])) : undefined,
         trail: typeof l.trail === 'string' ? l.trail.slice(0, 24) : undefined,
         stunfx: typeof l.stunfx === 'string' ? l.stunfx.slice(0, 24) : undefined,
